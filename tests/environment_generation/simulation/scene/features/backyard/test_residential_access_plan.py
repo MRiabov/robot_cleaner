@@ -37,7 +37,7 @@ def test_entry_extension_projects_as_one_conservative_route_obstacle() -> None:
     scene = ResidentialSceneGenerator().generate(3012, "dublin-raised-basement-terrace")
 
     obstacles = project_route_obstacles(
-        tuple((item, item.geometry.world_bounds) for item in scene.objects),
+        tuple((item, item.geometry.world_frame_bounds) for item in scene.objects),
         maximum_y_m=100.0,
     )
     obstacle_ids = tuple(semantic_id for semantic_id, _ in obstacles)
@@ -79,13 +79,13 @@ def test_o5_default_spawn_has_complete_robot_bound_qualification(
     assert candidate.sampler_revision == "m8-o5-frontage-spawn-v3"
     assert len(candidate.wheel_support_gaps_m) == 4
     assert max(candidate.wheel_support_gaps_m) <= 0.01
-    assert candidate.initial_state.robot_revision == plan.robot_revision
+    assert candidate.initial_pose.robot_revision == plan.robot_revision
     assert sum(
-        value * value for value in candidate.initial_state.quaternion_xyzw
+        value * value for value in candidate.initial_pose.quaternion_xyzw
     ) == pytest.approx(1.0)
-    assert candidate.initial_state.base_linear_velocity_m_s == (0.0, 0.0, 0.0)
-    assert candidate.initial_state.base_angular_velocity_rad_s == (0.0, 0.0, 0.0)
-    assert set(candidate.initial_state.actuator_positions) == {
+    assert candidate.initial_pose.base_linear_velocity_m_s == (0.0, 0.0, 0.0)
+    assert candidate.initial_pose.base_angular_velocity_rad_s == (0.0, 0.0, 0.0)
+    assert set(candidate.initial_pose.actuator_positions) == {
         "mast.yaw",
         "mast.elevation",
         "mast.extension",
@@ -93,7 +93,7 @@ def test_o5_default_spawn_has_complete_robot_bound_qualification(
         "stabilizer.right",
         "camera.elevated.extension",
     }
-    assert candidate.initial_state.actuator_positions == {
+    assert candidate.initial_pose.actuator_positions == {
         "mast.yaw": 0.0,
         "mast.elevation": 0.26,
         "mast.extension": 0.0,
@@ -101,22 +101,22 @@ def test_o5_default_spawn_has_complete_robot_bound_qualification(
         "stabilizer.right": 0.0,
         "camera.elevated.extension": 0.0,
     }
-    assert {item.check for item in candidate.spawn_qualification_results} == set(
+    assert {item.check for item in candidate.spawn_admission_check_results} == set(
         SpawnAdmissionCheck
     )
-    assert all(item.passed for item in candidate.spawn_qualification_results)
-    assert {item.method for item in candidate.spawn_qualification_results} == {
-        SpawnAdmissionMethod.DETERMINISTIC_SCENE_PREFLIGHT
+    assert all(item.passed for item in candidate.spawn_admission_check_results)
+    assert {item.method for item in candidate.spawn_admission_check_results} == {
+        SpawnAdmissionMethod.REPEATABLE_SCENE_PREFLIGHT
     }
     stability = next(
         item
-        for item in candidate.spawn_qualification_results
+        for item in candidate.spawn_admission_check_results
         if item.check is SpawnAdmissionCheck.STABILITY
     )
     assert stability.maximum_height_variation_m is not None
     route = next(
         item
-        for item in candidate.spawn_qualification_results
+        for item in candidate.spawn_admission_check_results
         if item.check is SpawnAdmissionCheck.ROUTE
     )
     assert route.minimum_clearance_m is not None
@@ -142,8 +142,8 @@ def test_o5_nominal_route_starts_at_default_and_visits_two_approaches_and_safe_p
     assert route.reason is AccessRouteReason.VALID
     assert len(route.approach_window_ids) == 2
     assert "house.window.front.lower-ground" not in route.approach_window_ids
-    assert route.safe_completion_pose_included
-    assert route.points[-1] == scene.safe_completion_pose
+    assert route.safe_job_completion_pose_included
+    assert route.points[-1] == scene.safe_job_completion_pose
 
 
 def test_o6_rear_route_exposes_narrow_or_blocked_recovery_truth() -> None:
@@ -185,11 +185,11 @@ def test_o6_rear_route_exposes_narrow_or_blocked_recovery_truth() -> None:
 def test_partial_reset_state_fails_closed() -> None:
     scene = ResidentialSceneGenerator().generate(8, "dublin-raised-basement-terrace")
     candidate = scene.access_plan.spawn_candidates[0]
-    payload = candidate.initial_state.model_dump()
-    payload["actuator_positions"] = {"mast.yaw": 0.0}
+    document = candidate.initial_pose.model_dump()
+    document["actuator_positions"] = {"mast.yaw": 0.0}
 
     with pytest.raises(ValueError, match="O5_SPAWN_INITIAL_ACTUATORS_INCOMPLETE"):
-        type(candidate.initial_state).model_validate(payload)
+        type(candidate.initial_pose).model_validate(document)
 
 
 def test_spawn_preflight_rejects_unstable_terrain_instead_of_marking_it_passed() -> (
@@ -209,7 +209,7 @@ def test_spawn_preflight_rejects_unstable_terrain_instead_of_marking_it_passed()
             scene.objects,
             scene.stay_region,
             scene.no_go_regions,
-            scene.safe_completion_pose,
+            scene.safe_job_completion_pose,
             scene.approach_poses,
             scene_seed=scene.seed,
             terrain_height_at=rising_terrain,
@@ -244,7 +244,7 @@ def test_spawn_sampling_replays_one_seed_and_varies_across_scene_seeds() -> None
     assert replay == first
     assert different.sampling_seed != first.sampling_seed
     assert (
-        different.initial_state.position_site_m != first.initial_state.position_site_m
+        different.initial_pose.position_job_site_m != first.initial_pose.position_job_site_m
     )
 
 
@@ -264,12 +264,12 @@ def test_sloped_support_aligns_complete_reset_instead_of_dropping_level_robot() 
 def test_default_spawn_keeps_robot_envelope_clear_of_customer_vehicle() -> None:
     scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
     candidate = scene.access_plan.spawn_candidates[0]
-    center = candidate.initial_state.position_site_m
+    center = candidate.initial_pose.position_job_site_m
     vehicle = next(
-        item for item in scene.objects if item.semantic_id == "vehicle.customer"
+        item for item in scene.objects if item.semantic_id == "vehicle.property-owner"
     )
 
-    bounds = vehicle.geometry.world_bounds
+    bounds = vehicle.geometry.world_frame_bounds
     assert (
         center.x_m + 0.46 + 0.12 <= bounds.minimum.x_m
         or center.x_m - 0.46 - 0.12 >= bounds.maximum.x_m
@@ -286,7 +286,7 @@ def test_o5_front_route_keeps_complete_chassis_clear_of_customer_vehicle() -> No
         if item.route_id == "route.front.nominal"
     )
     vehicle = next(
-        item for item in scene.objects if item.semantic_id == "vehicle.customer"
+        item for item in scene.objects if item.semantic_id == "vehicle.property-owner"
     )
 
     assert route.executable
@@ -308,7 +308,7 @@ def test_o5_front_route_reports_sealed_procedural_site_as_blocked() -> None:
         sealed_objects,
         scene.stay_region,
         scene.no_go_regions,
-        scene.safe_completion_pose,
+        scene.safe_job_completion_pose,
         scene.approach_poses,
         scene_seed=scene.seed,
         terrain_height_at=scene.terrain.height_at_m,
@@ -329,7 +329,7 @@ def _sealed_frontage_objects(
     stay_minimum_x_m = min(point.x_m for point in scene.stay_region.vertices)
     stay_maximum_x_m = max(point.x_m for point in scene.stay_region.vertices)
     seal = next(
-        item for item in scene.objects if item.semantic_id == "boundary.front-wall"
+        item for item in scene.objects if item.semantic_id == "job_site_edge.front-wall"
     )
     return tuple(
         item.model_copy(
@@ -357,7 +357,7 @@ def test_o5_seeded_frontage_spawn_fails_when_site_has_no_qualified_route() -> No
             _sealed_frontage_objects(scene),
             scene.stay_region,
             scene.no_go_regions,
-            scene.safe_completion_pose,
+            scene.safe_job_completion_pose,
             scene.approach_poses,
             scene_seed=scene.seed,
             terrain_height_at=scene.terrain.height_at_m,
@@ -396,7 +396,7 @@ def test_rear_route_fails_closed_when_a_no_go_region_crosses_its_retreat() -> No
         scene.objects,
         scene.stay_region,
         (*scene.no_go_regions, blocker),
-        scene.safe_completion_pose,
+        scene.safe_job_completion_pose,
         scene.approach_poses,
         scene_seed=scene.seed,
         terrain_height_at=scene.terrain.height_at_m,

@@ -32,7 +32,7 @@ from robot_cleaner.simulation.scene.infrastructure.geometry import (
     ExtrudedPolygon,
     SceneGeometry,
     TriangleMeshReference,
-    world_bounds,
+    world_frame_bounds,
 )
 
 
@@ -65,7 +65,7 @@ class _FixtureEntity(Protocol):
 
 
 def render_p1_fixture(output_dir: Path) -> Path:
-    """Materialize shared P1 geometry in Genesis and write render plus evidence manifest."""
+    """Build shared P1 geometry in Genesis and write the render and measurement manifest."""
     geometry = p1_fixture_geometry()
     terrain = p1_native_terrain_spec()
     gs = get_genesis_module(seed=20260712)
@@ -168,7 +168,7 @@ def _validate_runtime_entities(
     entities: dict[str, _FixtureEntity],
     geometry: dict[str, SceneGeometry],
 ) -> tuple[dict[str, dict[str, dict[str, float]]], dict[str, float]]:
-    """Fail if Genesis changes a compiled fixture ID or world-space bounds."""
+    """Refuse if Genesis changes a compiled fixture ID or world-frame bounds."""
     terrain = p1_native_terrain_spec()
     if terrain_entity.name != terrain.semantic_id:
         raise RuntimeError("Genesis P1 fixture terrain semantic ID changed")
@@ -267,7 +267,7 @@ def _morph(gs: Any, geometry: SceneGeometry) -> object:
             fixed=True,
             collision=False,
         )
-    raise ValueError("P1 fixture does not materialize height-field references")
+    raise ValueError("P1 fixture does not build height-field references")
 
 
 def _mesh_path(geometry: ExtrudedPolygon | TriangleMeshReference) -> Path:
@@ -336,7 +336,7 @@ def _position(transform: Transform3D) -> tuple[float, float, float]:
 
 
 def _fixture_bounds(geometry: SceneGeometry) -> Bounds3D:
-    bounds = world_bounds(geometry)
+    bounds = world_frame_bounds(geometry)
     if bounds is None:
         raise ValueError("P1 fixture geometry must have finite bounds")
     return bounds

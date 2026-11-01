@@ -1,24 +1,24 @@
-"""Deterministic material raster for the one native residential terrain."""
+"""Fixed-seed material raster for the one native residential terrain."""
 
 from __future__ import annotations
 
 import numpy as np
 
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
-_MATERIAL_COLOURS: dict[SurfaceMaterial, tuple[int, int, int]] = {
-    SurfaceMaterial.GRASS: (53, 106, 43),
-    SurfaceMaterial.SOIL: (85, 57, 36),
-    SurfaceMaterial.DIRT: (112, 77, 45),
-    SurfaceMaterial.GRAVEL_COMPACT: (112, 105, 90),
-    SurfaceMaterial.GRAVEL_LOOSE: (132, 124, 105),
-    SurfaceMaterial.MUD_RISK: (78, 62, 45),
-    SurfaceMaterial.CONCRETE: (109, 108, 103),
-    SurfaceMaterial.TARMAC: (36, 38, 41),
-    SurfaceMaterial.PAVING: (121, 113, 99),
-    SurfaceMaterial.DECKING: (103, 79, 57),
-    SurfaceMaterial.STONE: (103, 101, 94),
+_MATERIAL_COLOURS: dict[MountingSurfaceMaterial, tuple[int, int, int]] = {
+    MountingSurfaceMaterial.GRASS: (53, 106, 43),
+    MountingSurfaceMaterial.SOIL: (85, 57, 36),
+    MountingSurfaceMaterial.DIRT: (112, 77, 45),
+    MountingSurfaceMaterial.GRAVEL_COMPACT: (112, 105, 90),
+    MountingSurfaceMaterial.GRAVEL_LOOSE: (132, 124, 105),
+    MountingSurfaceMaterial.MUD_RISK: (78, 62, 45),
+    MountingSurfaceMaterial.CONCRETE: (109, 108, 103),
+    MountingSurfaceMaterial.TARMAC: (36, 38, 41),
+    MountingSurfaceMaterial.PAVING: (121, 113, 99),
+    MountingSurfaceMaterial.DECKING: (103, 79, 57),
+    MountingSurfaceMaterial.STONE: (103, 101, 94),
 }
 
 
@@ -29,7 +29,7 @@ def o1_terrain_material_texture(specification: ResidentialSceneSpec) -> np.ndarr
     x_count, y_count = np.asarray(terrain.height_samples).shape
     texture = np.full(
         (x_count, y_count, 3),
-        _MATERIAL_COLOURS[SurfaceMaterial.GRASS],
+        _MATERIAL_COLOURS[MountingSurfaceMaterial.GRASS],
         dtype=np.uint8,
     )
     for material, inside in material_masks.items():
@@ -39,7 +39,7 @@ def o1_terrain_material_texture(specification: ResidentialSceneSpec) -> np.ndarr
 
 def o1_terrain_material_masks(
     specification: ResidentialSceneSpec,
-) -> dict[SurfaceMaterial, np.ndarray]:
+) -> dict[MountingSurfaceMaterial, np.ndarray]:
     """Return disjoint material masks in the terrain's native x/y grid order."""
     terrain = specification.terrain
     x_count, y_count = np.asarray(terrain.height_samples).shape
@@ -61,7 +61,7 @@ def o1_terrain_material_masks(
             specification.garden.regions.regions,
             key=lambda region: (
                 0
-                if region.region_id == "site"
+                if region.region_id == "job-site"
                 else 1
                 if region.region_id in broad_region_ids
                 else 2
@@ -76,10 +76,10 @@ def o1_terrain_material_masks(
             previous = vertices[-1]
             for current in vertices:
                 crosses = (current.y_m > grid_y_m) != (previous.y_m > grid_y_m)
-                boundary_x_m = (previous.x_m - current.x_m) * (
+                crossing_x_m = (previous.x_m - current.x_m) * (
                     grid_y_m - current.y_m
                 ) / (previous.y_m - current.y_m + 1e-12) + current.x_m
-                inside ^= crosses & (grid_x_m < boundary_x_m)
+                inside ^= crosses & (grid_x_m < crossing_x_m)
                 previous = current
             material_codes[inside] = code
 
@@ -88,15 +88,15 @@ def o1_terrain_material_masks(
         "reference.garden.lawn",
         "reference.terrain.gravel",
         "reference.access.side-drive",
-        "site.road",
+        "job_site.road",
         "reference.street.side-road",
-        "site.driveway.crossing",
+        "job_site.driveway.crossing",
         "terrain.driveway",
     ):
         item = objects.get(semantic_id)
         if item is None:
             continue
-        bounds = item.geometry.world_bounds
+        bounds = item.geometry.world_frame_bounds
         inside = (
             (grid_x_m >= bounds.minimum.x_m)
             & (grid_x_m <= bounds.maximum.x_m)

@@ -7,7 +7,7 @@ from statistics import fmean
 from typing import Protocol, cast
 
 from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
-    brush_world_center as _brush_world_center,
+    brush_world_frame_center as _brush_world_frame_center,
 )
 from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
     head_origin as _head_origin,
@@ -45,7 +45,7 @@ from robot_cleaner.simulation.hardware_definition.brush import (
 
 @dataclass(frozen=True)
 class BrushSample:
-    """Measured complete-robot and PBD state at one simulation time."""
+    """Measured complete-robot and PBD snapshot at one simulation time."""
 
     simulation_time_s: float
     elevation_rad: float
@@ -56,12 +56,12 @@ class BrushSample:
     maximum_particle_x_m: float
     carrier_clearance_m: float
     maximum_backing_attachment_error_m: float
-    finite_state: bool
+    values_finite: bool
 
 
 @dataclass(frozen=True)
 class BrushContactResult:
-    """Ordered rest, approach, hold, retreat, and recovery evidence."""
+    """Ordered rest, approach, hold, retreat, and recovery samples."""
 
     particle_count: int
     attached_particle_indices: tuple[int, ...]
@@ -267,7 +267,7 @@ class GenesisBrushContactEvaluator:
         )
         self._brush = None
         if capability_mode is BrushCapabilityMode.SOFT_CONTACT:
-            center = _brush_world_center(self.parameters)
+            center = _brush_world_frame_center(self.parameters)
             self._brush = cast(
                 _BrushEntity,
                 self._scene.add_entity(
@@ -326,7 +326,7 @@ class GenesisBrushContactEvaluator:
 
     @property
     def soft_entity_count(self) -> int:
-        """Return the number of PBD brush entities intentionally materialized."""
+        """Return the number of PBD brush entities intentionally created."""
         return 0 if self._brush is None else 1
 
     def close(self) -> None:
@@ -341,23 +341,23 @@ class GenesisBrushContactEvaluator:
 
     def run_contact_case(
         self,
-        frame_handler: Callable[[str, object], None] | None = None,
+        frame_writer: Callable[[str, object], None] | None = None,
     ) -> BrushContactResult:
         if self._brush is None:
             raise ValueError("brush contact requires soft_contact capability")
         rest = self.sample()
-        self._capture("rest-particles", frame_handler)
+        self._capture("rest-particles", frame_writer)
         approach = self._move_elevation(
             self.parameters.contact_elevation_rad, None, "approach"
         )
         hold = self._hold(
-            self.parameters.hold_time_s, frame_handler, "compressed-particles"
+            self.parameters.hold_time_s, frame_writer, "compressed-particles"
         )
         retreat = self._move_elevation(
             self.parameters.rest_elevation_rad, None, "retreat"
         )
         recovery = self._hold(
-            self.parameters.recovery_time_s, frame_handler, "recovered-particles"
+            self.parameters.recovery_time_s, frame_writer, "recovered-particles"
         )
         return BrushContactResult(
             particle_count=self.particle_count,
@@ -400,7 +400,7 @@ class GenesisBrushContactEvaluator:
             maximum_particle_x_m=max(item[0] for item in particle_positions),
             carrier_clearance_m=self._pane_front_x - aabb[1][0],
             maximum_backing_attachment_error_m=attachment_error,
-            finite_state=all(isfinite(value) for value in values),
+            values_finite=all(isfinite(value) for value in values),
         )
 
     def _set_reset_pose(self) -> None:
@@ -408,9 +408,9 @@ class GenesisBrushContactEvaluator:
             "mast_yaw": 0.0,
             "mast_elevation": self.parameters.rest_elevation_rad,
             "mast_extension": 0.0,
-            "mast_extension_stage_2": 0.0,
-            "mast_extension_stage_3": 0.0,
-            "mast_extension_stage_4": 0.0,
+            "mast_extension_tube_2": 0.0,
+            "mast_extension_tube_3": 0.0,
+            "mast_extension_tube_4": 0.0,
             "stabilizer_left": self._articulation.stabilizer_support_target_m,
             "stabilizer_right": self._articulation.stabilizer_support_target_m,
             "elevated_camera_extension": 0.0,
@@ -437,7 +437,7 @@ class GenesisBrushContactEvaluator:
                 list(axis.force_limits),
                 dofs_idx_local=indices,
             )
-        self._command_elevation(self.parameters.rest_elevation_rad)
+        self._write_elevation_target(self.parameters.rest_elevation_rad)
         for name in ("stabilizer_left", "stabilizer_right"):
             self._robot.control_dofs_position(
                 [self._articulation.stabilizer_support_target_m],
@@ -498,7 +498,7 @@ class GenesisBrushContactEvaluator:
     def _move_elevation(
         self,
         target: float,
-        frame_handler: Callable[[str, object], None] | None,
+        frame_writer: Callable[[str, object], None] | None,
         phase: str,
     ) -> tuple[BrushSample, ...]:
         current = self.sample().elevation_rad
@@ -509,26 +509,26 @@ class GenesisBrushContactEvaluator:
                 target,
                 self.parameters.approach_velocity_rad_s * self.parameters.timestep_s,
             )
-            self._command_elevation(current)
+            self._write_elevation_target(current)
             self._step_once()
             samples.append(self.sample())
-        self._capture(phase, frame_handler)
+        self._capture(phase, frame_writer)
         return tuple(samples)
 
     def _hold(
         self,
         duration_s: float,
-        frame_handler: Callable[[str, object], None] | None,
+        frame_writer: Callable[[str, object], None] | None,
         phase: str,
     ) -> tuple[BrushSample, ...]:
         samples = []
         for _ in range(round(duration_s / self.parameters.timestep_s)):
             self._step_once()
             samples.append(self.sample())
-        self._capture(phase, frame_handler)
+        self._capture(phase, frame_writer)
         return tuple(samples)
 
-    def _command_elevation(self, target: float) -> None:
+    def _write_elevation_target(self, target: float) -> None:
         self._robot.control_dofs_position(
             [target], dofs_idx_local=[self._single_dof_index("mast_elevation")]
         )
@@ -540,9 +540,9 @@ class GenesisBrushContactEvaluator:
         return joint.dofs_idx_local[0]
 
     def _capture(
-        self, phase: str, frame_handler: Callable[[str, object], None] | None
+        self, phase: str, frame_writer: Callable[[str, object], None] | None
     ) -> None:
-        if frame_handler is None:
+        if frame_writer is None:
             return
         if self._camera is None:
             raise ValueError("frame capture requires render_frames=True")
@@ -552,7 +552,7 @@ class GenesisBrushContactEvaluator:
         rgb, _, _, _ = self._camera.render(rgb=True, force_render=True)
         if rgb is None:
             raise RuntimeError("Genesis brush camera did not return RGB")
-        frame_handler(phase, rgb)
+        frame_writer(phase, rgb)
 
     def _step_once(self) -> None:
         self._elastic_mast.prepare_step(0.0)
@@ -589,7 +589,7 @@ def brush_contact_passes(
         >= parameters.minimum_carrier_clearance_m
         and max(sample.maximum_particle_x_m for sample in samples)
         <= _pane_front_x(parameters) + 1.0e-6
-        and all(sample.finite_state for sample in samples)
+        and all(sample.values_finite for sample in samples)
         and max(sample.maximum_backing_attachment_error_m for sample in samples)
         <= parameters.maximum_attachment_error_m
         and result.recovery_error_m <= parameters.maximum_recovery_error_m

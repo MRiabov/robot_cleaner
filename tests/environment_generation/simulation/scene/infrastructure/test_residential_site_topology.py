@@ -15,7 +15,7 @@ from robot_cleaner.simulation.scene.infrastructure.topology import (
     SettlementFamily,
     sample_residential_topology,
 )
-from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectKind
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectType
 
 _FAMILY_PROFILES: tuple[tuple[SettlementFamily, str], ...] = (
     (SettlementFamily.TERRACE, "dublin-raised-basement-terrace"),
@@ -37,7 +37,7 @@ _EXPECTED_GARDEN_REGION_IDS = {
     "garden.side-access",
     "garden.structure",
     "garden.water-exclusion",
-    "site",
+    "job-site",
 }
 
 
@@ -61,14 +61,14 @@ def _assert_portfolio_contracts(
     assert scene.topology.settlement_family is family, case
 
     by_id = {item.semantic_id: item for item in scene.objects}
-    assert {"site.road", "site.footpath", "site.kerb"} <= by_id.keys(), case
-    assert by_id["site.road"].owner == "public", case
-    assert by_id["site.footpath"].owner == "public", case
+    assert {"job_site.road", "job_site.footpath", "job_site.kerb"} <= by_id.keys(), case
+    assert by_id["job_site.road"].owner == "public", case
+    assert by_id["job_site.footpath"].owner == "public", case
     assert any(item.owner == "neighbour" for item in scene.objects), case
     assert all(
-        item.owner == "customer"
+        item.owner == "property_owner"
         for item in scene.objects
-        if item.scene_object_kind is SceneObjectKind.PANE
+        if item.scene_object_type is SceneObjectType.PANE
     ), case
     for item in scene.objects:
         if item.owner not in {"public", "neighbour"}:
@@ -80,7 +80,7 @@ def _assert_portfolio_contracts(
 
     assert scene.garden is not None, case
     garden = scene.garden
-    garden.validate_placement_evidence()
+    garden.validate_placement_ownership()
     expected_region_ids = set(_EXPECTED_GARDEN_REGION_IDS)
     if any(
         placement.semantic_id == "access.side-gate" for placement in garden.placements
@@ -188,7 +188,7 @@ def test_one_hundred_topology_samples_vary_every_axis(
         "kerb_width_m",
         "neighbour_west_offset_m",
         "neighbour_east_offset_m",
-        "boundary_variant",
+        "job_site_edge_variant",
         "drive_variant",
         "gate_variant",
     ):
@@ -212,7 +212,7 @@ def test_topology_sampling_is_deterministic_without_reusing_site_signatures() ->
             topology.kerb_width_m,
             topology.neighbour_west_offset_m,
             topology.neighbour_east_offset_m,
-            topology.boundary_variant,
+            topology.job_site_edge_variant,
             topology.drive_variant,
             topology.gate_variant,
         )

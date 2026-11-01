@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render a deterministic, shardable O1--O9 source batch for downstream DQA."""
+"""Render a repeatable, shardable O1--O9 source batch for downstream DQA."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     scene_manifest_digest,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_visual_specification,
+    create_o1_visual_specification,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8CatalogProfile,
@@ -43,7 +43,7 @@ from robot_cleaner.simulation.scene.infrastructure.corpus.dqa_render_batch_sampl
     shard_output_dir,
 )
 from scripts.assets.asset_store import primary_checkout, repository_root
-from scripts.qualification.final_scene_assets import materialize_final_scene_assets
+from scripts.qualification.final_scene_assets import create_final_scene_assets
 
 
 def capture_batch(options: Namespace) -> Path:
@@ -62,7 +62,7 @@ def capture_batch(options: Namespace) -> Path:
     )
     root = repository_root()
     primary = primary_checkout(root)
-    assets = materialize_final_scene_assets(
+    assets = create_final_scene_assets(
         root=root,
         primary=primary,
         texture_manifest_path=options.texture_manifest,
@@ -70,15 +70,15 @@ def capture_batch(options: Namespace) -> Path:
         o7_source_manifest_path=options.o7_source_manifest,
         cache_root=options.cache_root or primary / "data/distributed-assets",
         o7_asset_root=options.o7_asset_root,
-        o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+        o8_catalog_profile=O8CatalogProfile.QUICK_SCENE_REVIEW,
     )
     renderer = create_offline_renderer(
         RendererBackend.BLENDER,
         executable=options.blender,
         cache_dir=output_dir / ".blend-cache",
     )
-    sky_environment_path = (
-        options.sky_environment
+    sky_texture_path = (
+        options.sky_texture
         or root / "assets/environment/irish-overcast-sky-dome-v1.png"
     )
     by_seed: dict[int, list[DqaRenderSample]] = defaultdict(list)
@@ -89,12 +89,12 @@ def capture_batch(options: Namespace) -> Path:
     for seed, seed_samples in by_seed.items():
         try:
             first = seed_samples[0]
-            specification = materialize_o1_visual_specification(
+            specification = create_o1_visual_specification(
                 seed,
                 first.profile_id,
                 first.frontage_grade_deg,
             )
-            group_dir = output_dir / "groups" / first.reconstruction_group_id
+            group_dir = output_dir / "groups" / first.estimated_map_group_id
             manifest_path = render_m8_final_scene_offline(
                 seed,
                 first.profile_id,
@@ -104,14 +104,14 @@ def capture_batch(options: Namespace) -> Path:
                 texture_catalog=assets.texture_catalog,
                 o7_asset_root=assets.o7_asset_root,
                 o8_asset_root=assets.o8_asset_root,
-                sky_environment_path=sky_environment_path,
-                o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+                sky_texture_path=sky_texture_path,
+                o8_catalog_profile=O8CatalogProfile.QUICK_SCENE_REVIEW,
                 resolution=(options.width, options.height),
                 specification=specification,
                 view_ids=tuple(sample.camera_id for sample in seed_samples),
             )
-            payload = loads(manifest_path.read_text(encoding="utf-8"))
-            frames = {frame["camera_id"]: frame for frame in payload["dataset_frames"]}
+            document = loads(manifest_path.read_text(encoding="utf-8"))
+            frames = {frame["camera_id"]: frame for frame in document["dataset_frames"]}
             for sample in seed_samples:
                 frame = frames[sample.camera_id]
                 rgb = frame["artifacts"]["rgb"]
@@ -120,7 +120,7 @@ def capture_batch(options: Namespace) -> Path:
                         sample_id=sample.sample_id,
                         seed=sample.seed,
                         camera_id=sample.camera_id,
-                        reconstruction_group_id=sample.reconstruction_group_id,
+                        estimated_map_group_id=sample.estimated_map_group_id,
                         scene_manifest_digest=scene_manifest_digest(specification),
                         render_manifest_relative_path=manifest_path.relative_to(
                             output_dir
@@ -152,13 +152,13 @@ def capture_batch(options: Namespace) -> Path:
         requested_samples=samples,
         captures=tuple(captures),
         failures=tuple(failures),
-        claim_boundary=(
+        claim_limits=(
             "Static lot-local O1--O9 RGB/depth source frames and physically separate "
             "semantic/normal training truth with exact camera calibration and scene "
-            "provenance. 2D labels may be derived from stable semantic rasters; "
-            "multiple views from one reconstruction_group_id share exact scene "
-            "geometry. Temporal continuity, measured robot state, physics, policy "
-            "behavior, dataset adequacy, and model qualification are NOT_EVALUATED."
+            "source. 2D labels may be derived from stable semantic rasters; "
+            "multiple views from one estimated_map_group_id share exact scene "
+            "geometry. Temporal continuity, measured runtime snapshot, physics, policy "
+            "behavior, dataset adequacy, and data model policy qualification are NOT_EVALUATED."
         ),
     )
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -207,7 +207,7 @@ def parse_arguments(arguments: list[str] | None = None) -> Namespace:
     parser.add_argument("--o7-asset-root", type=Path)
     parser.add_argument("--cache-root", type=Path)
     parser.add_argument("--blender", type=Path, default=Path("blender"))
-    parser.add_argument("--sky-environment", type=Path)
+    parser.add_argument("--sky-texture", type=Path)
     return parser.parse_args(arguments)
 
 
@@ -217,7 +217,7 @@ def main(arguments: list[str] | None = None) -> int:
     report = DqaRenderBatchReport.model_validate_json(
         report_path.read_text(encoding="utf-8")
     )
-    print(report_path)  # noqa: T201 - command result
+    print(report_path)  # noqa: T201 - run output
     return 0 if report.complete else 1
 
 

@@ -5,7 +5,7 @@ from pydantic import ValidationError
 
 from robot_cleaner.evaluation.features.job_records.truth import (
     AuthorizedTrainingPair,
-    ObservationJoinKey,
+    PolicyObservationJoinKey,
     PolicyObservationRecord,
     TrainingTruth,
 )
@@ -14,9 +14,9 @@ from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
 )
 
 
-def _key(sequence_id: int = 2) -> ObservationJoinKey:
-    return ObservationJoinKey(
-        environment_configuration_digest="a" * 64,
+def _key(sequence_id: int = 2) -> PolicyObservationJoinKey:
+    return PolicyObservationJoinKey(
+        scene_configuration_digest="a" * 64,
         scene_id="m8.fixture.p2",
         sensor_id="camera.front",
         sensor_frame_id="robot.camera.front",
@@ -26,29 +26,29 @@ def _key(sequence_id: int = 2) -> ObservationJoinKey:
 
 
 def test_policy_view_rejects_simulator_and_evaluator_truth_injection() -> None:
-    payload: dict[str, object] = {
+    document: dict[str, object] = {
         "join_key": _key().model_dump(),
-        "policy_payload_reference": "fixture://observation/2",
+        "policy_observation_record_reference": "fixture://observation/2",
         "localization_reference": "fixture://localization/2",
         "spawn_qualified": True,
-        "exact_site_from_sensor_translation_m": [0.0, 0.0, 0.0],
-        "completion_denominator_id": "forbidden",
+        "exact_job_site_from_sensor_translation_m": [0.0, 0.0, 0.0],
+        "job_completion_counted_attempts_id": "forbidden",
         "pane_soiling_labels": [],
     }
     with pytest.raises(ValidationError):
-        PolicyObservationRecord.model_validate(payload)
+        PolicyObservationRecord.model_validate(document)
 
 
 def test_training_join_requires_scene_frame_time_and_sequence_identity() -> None:
     policy = PolicyObservationRecord(
         join_key=_key(),
-        policy_payload_reference="fixture://observation/2",
+        policy_observation_record_reference="fixture://observation/2",
         localization_reference="fixture://localization/2",
     )
     truth = TrainingTruth(
         join_key=_key(),
-        exact_site_from_sensor_translation_m=(0.0, 0.0, 0.0),
-        exact_site_from_sensor_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
+        exact_job_site_from_sensor_translation_m=(0.0, 0.0, 0.0),
+        exact_job_site_from_sensor_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
         semantic_labels_reference="fixture://labels/2",
     )
     assert AuthorizedTrainingPair(policy=policy, truth=truth).policy == policy
@@ -63,13 +63,13 @@ def test_training_truth_retains_soiling_labels_outside_policy_serialization() ->
     scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
     policy = PolicyObservationRecord(
         join_key=_key(),
-        policy_payload_reference="fixture://observation/2",
+        policy_observation_record_reference="fixture://observation/2",
         localization_reference="fixture://localization/2",
     )
     truth = TrainingTruth(
         join_key=_key(),
-        exact_site_from_sensor_translation_m=(0.0, 0.0, 0.0),
-        exact_site_from_sensor_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
+        exact_job_site_from_sensor_translation_m=(0.0, 0.0, 0.0),
+        exact_job_site_from_sensor_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
         semantic_labels_reference="fixture://labels/2",
         pane_soiling_labels=scene.pane_soiling,
     )

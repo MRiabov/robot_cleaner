@@ -136,7 +136,7 @@ def _text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def _kind(directory: Path, docs_root: Path) -> str:
+def _role(directory: Path, docs_root: Path) -> str:
     """Name the directory's role, which decides the documents it must hold."""
     relative = directory.relative_to(docs_root)
     if not relative.parts:
@@ -211,7 +211,7 @@ def _readme_problems(docs_root: Path) -> list[Problem]:
             )
             continue
         if (
-            _kind(directory, docs_root) == "container"
+            _role(directory, docs_root) == "container"
             and not _in_cross_cutting_area(readme, docs_root)
             and "Read next" not in _headings(readme, 2)
         ):
@@ -254,7 +254,7 @@ def _readme_required_sections(
 def _feature_problems(docs_root: Path) -> list[Problem]:
     problems: list[Problem] = []
     for directory in sorted(path for path in docs_root.rglob("*") if path.is_dir()):
-        if _kind(directory, docs_root) != "feature":
+        if _role(directory, docs_root) != "feature":
             continue
         for name in FEATURE_FILES:
             if not (directory / name).exists():
@@ -289,9 +289,9 @@ def _closed_set_problems(path: Path, docs_root: Path) -> list[Problem]:
         return []
     if _in_cross_cutting_area(path, docs_root):
         return []
-    if _kind(path.parent, docs_root) == "steps" or path.parent.name == "testing":
+    if _role(path.parent, docs_root) == "steps" or path.parent.name == "testing":
         return _step_set_problems(path, docs_root)
-    if _kind(path.parent, docs_root) != "feature":
+    if _role(path.parent, docs_root) != "feature":
         return []
     if path.name == "testing.md":
         return _testing_set_problems(path, docs_root)

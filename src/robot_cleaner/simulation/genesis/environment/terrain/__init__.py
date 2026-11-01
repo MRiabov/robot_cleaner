@@ -1,1 +1,1 @@
-"""Genesis terrain materialization by environment family."""
+"""Genesis terrain build by terrain family."""

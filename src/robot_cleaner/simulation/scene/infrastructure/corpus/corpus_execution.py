@@ -1,20 +1,20 @@
-"""Exact, backend-neutral accounting around a qualification corpus executor."""
+"""Exact, backend-neutral accounting around a policy qualification corpus executor."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
 
-from robot_cleaner.evaluation.features.policy_qualification.scene_qualification import (
+from robot_cleaner.evaluation.features.policy_qualification.scene_policy_qualification import (
     M8AggregatePerformance,
     M8CorpusExecutionReport,
-    M8ExecutionStage,
+    M8ExecutionPhase,
     M8ExecutionStatus,
     M8PerformanceBudget,
     M8SceneExecutionResult,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.corpus_analysis import (
-    audit_task_oracle,
+    audit_oracle_truth,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     SynthesisCorpusReport,
@@ -29,12 +29,12 @@ M8SceneExecutor = Callable[
 ]
 
 
-class M8StageFailure(RuntimeError):
-    """A structured stage boundary retained in the exact corpus denominator."""
+class M8PhaseFailure(RuntimeError):
+    """A structured failure at one execution step, kept in the exact counted job attempts."""
 
-    def __init__(self, stage: M8ExecutionStage, reason: str) -> None:
+    def __init__(self, openusd_stage: M8ExecutionPhase, reason: str) -> None:
         super().__init__(reason)
-        self.stage = stage
+        self.openusd_stage = openusd_stage
         self.reason = reason
 
 
@@ -55,15 +55,15 @@ def execute_m8_corpus(
     for ordinal, source in enumerate(selected):
         scene_digest = source.manifest_digest
         task_digest: str | None = None
-        stage = M8ExecutionStage.SOURCE
+        openusd_stage = M8ExecutionPhase.SOURCE
         try:
             if (
                 source.status is not SynthesisSceneStatus.GENERATED
                 or source.manifest_relative_path is None
                 or scene_digest is None
             ):
-                raise M8StageFailure(
-                    M8ExecutionStage.SOURCE,
+                raise M8PhaseFailure(
+                    M8ExecutionPhase.SOURCE,
                     "M8_EXECUTION_NEUTRAL_SOURCE_UNAVAILABLE",
                 )
             scene = ResidentialSceneSpec.model_validate_json(
@@ -72,15 +72,15 @@ def execute_m8_corpus(
                 )
             )
             if scene_manifest_digest(scene) != scene_digest:
-                raise M8StageFailure(
-                    M8ExecutionStage.SOURCE,
+                raise M8PhaseFailure(
+                    M8ExecutionPhase.SOURCE,
                     "M8_EXECUTION_NEUTRAL_DIGEST_MISMATCH",
                 )
-            stage = M8ExecutionStage.TASK_ORACLE
-            audit = audit_task_oracle(source.unit_id, scene)
-            task_digest = audit.task_oracle_digest
+            openusd_stage = M8ExecutionPhase.ORACLE_TRUTH
+            audit = audit_oracle_truth(source.unit_id, scene)
+            task_digest = audit.oracle_truth_digest
             if audit.failures:
-                raise M8StageFailure(stage, ",".join(audit.failures))
+                raise M8PhaseFailure(openusd_stage, ",".join(audit.failures))
             result = execute_scene(
                 ordinal,
                 source.unit_id,
@@ -90,25 +90,25 @@ def execute_m8_corpus(
                 budget,
             )
             if result.ordinal != ordinal or result.unit_id != source.unit_id:
-                raise M8StageFailure(
-                    M8ExecutionStage.IDENTITY,
+                raise M8PhaseFailure(
+                    M8ExecutionPhase.IDENTITY,
                     "M8_EXECUTION_CALLBACK_IDENTITY_MISMATCH",
                 )
             if result.source_scene_digest != scene_digest:
-                raise M8StageFailure(
-                    M8ExecutionStage.IDENTITY,
+                raise M8PhaseFailure(
+                    M8ExecutionPhase.IDENTITY,
                     "M8_EXECUTION_CALLBACK_SOURCE_DIGEST_MISMATCH",
                 )
             results.append(result)
-        except M8StageFailure as error:
+        except M8PhaseFailure as error:
             results.append(
                 M8SceneExecutionResult(
                     ordinal=ordinal,
                     unit_id=source.unit_id,
                     source_scene_digest=scene_digest,
-                    task_oracle_digest=task_digest,
+                    oracle_truth_digest=task_digest,
                     status=M8ExecutionStatus.FAILED,
-                    failed_stage=error.stage,
+                    failed_phase=error.openusd_stage,
                     failure_reason=error.reason,
                 )
             )
@@ -118,9 +118,9 @@ def execute_m8_corpus(
                     ordinal=ordinal,
                     unit_id=source.unit_id,
                     source_scene_digest=scene_digest,
-                    task_oracle_digest=task_digest,
+                    oracle_truth_digest=task_digest,
                     status=M8ExecutionStatus.FAILED,
-                    failed_stage=stage,
+                    failed_phase=openusd_stage,
                     failure_reason=f"{type(error).__name__}:{error}",
                 )
             )

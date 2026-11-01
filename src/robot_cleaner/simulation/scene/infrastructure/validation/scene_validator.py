@@ -1,4 +1,4 @@
-"""Deterministic semantic and spatial validation for generated scenes."""
+"""Repeatable semantic and spatial validation for generated scenes."""
 
 from typing import Protocol
 from weakref import ReferenceType, ref
@@ -29,17 +29,17 @@ from robot_cleaner.simulation.scene.infrastructure.anchors import (
     AnchorValidationError,
     validate_anchor_interfaces,
 )
-from robot_cleaner.simulation.scene.infrastructure.geometry import world_bounds
+from robot_cleaner.simulation.scene.infrastructure.geometry import world_frame_bounds
 from robot_cleaner.simulation.scene.infrastructure.queries.spatial import (
     SpatialEntry,
     SpatialIndex,
 )
 from robot_cleaner.simulation.scene.infrastructure.queries.surfaces import (
-    SurfaceQueryEngine,
-    SurfaceReason,
+    SupportQuery,
+    SupportReason,
 )
 from robot_cleaner.simulation.scene.infrastructure.validation.models import (
-    SceneValidationEvidence,
+    SceneValidationFinding,
     SceneValidationReason,
     SceneValidationReport,
 )
@@ -47,7 +47,7 @@ from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     ResidentialSceneSpec,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 _VALIDATION_CACHE: dict[
@@ -56,7 +56,7 @@ _VALIDATION_CACHE: dict[
 
 
 class _Reject(Protocol):
-    """Record one validation failure and its numeric evidence."""
+    """Note one validation failure and its numeric measurements."""
 
     def __call__(
         self,
@@ -67,10 +67,10 @@ class _Reject(Protocol):
 
 
 class SceneValidator:
-    """Reject invalid scene semantics before materialization or policy evaluation."""
+    """Reject invalid scene semantics before the scene is created or the policy is evaluated."""
 
     def validate(self, scene: ResidentialSceneSpec) -> SceneValidationReport:
-        """Reuse validation only for the same live immutable scene instance."""
+        """Reuse validation only for the same live kept scene instance."""
         scene_id = id(scene)
         cached = _VALIDATION_CACHE.get(scene_id)
         if cached is not None and cached[0]() is scene:
@@ -89,7 +89,7 @@ class SceneValidator:
         """Return stable failures for references, pane ownership, task, and visual roles."""
         identifiers = {item.semantic_id for item in scene.objects}
         reasons: list[SceneValidationReason] = []
-        validation_results: list[SceneValidationEvidence] = []
+        validation_results: list[SceneValidationFinding] = []
 
         def reject(
             reason: SceneValidationReason,
@@ -98,7 +98,7 @@ class SceneValidator:
         ) -> None:
             reasons.append(reason)
             validation_results.append(
-                SceneValidationEvidence(
+                SceneValidationFinding(
                     reason=reason,
                     involved_ids=tuple(sorted(involved_ids)),
                     numeric_values=numeric_values,
@@ -119,14 +119,14 @@ class SceneValidator:
                     (item.semantic_id, item.parent_id),
                 )
             if (
-                item.scene_object_kind is SceneObjectKind.PANE
+                item.scene_object_type is SceneObjectType.PANE
                 and item.parent_id
                 not in {
                     "house.main",
                     "rear.extension",
                 }
             ):
-                reject(SceneValidationReason.PANE_OUTSIDE_FACADE, (item.semantic_id,))
+                reject(SceneValidationReason.PANE_OUTSIDE_ELEVATION, (item.semantic_id,))
             if (
                 item.interaction_role is InteractionRole.KINEMATIC_VISUAL
                 and _intersects_task_envelope(item.geometry)
@@ -159,7 +159,7 @@ class SceneValidator:
         if len({pose.window_id for pose in scene.approach_poses}) < 2:
             reject(SceneValidationReason.INVALID_APPROACH_POSE)
         if not any(
-            item.scene_object_kind is SceneObjectKind.PANE
+            item.scene_object_type is SceneObjectType.PANE
             and item not in selectable_panes
             for item in scene.objects
         ):
@@ -201,7 +201,7 @@ class SceneValidator:
         for trunk in (
             item
             for item in scene.objects
-            if item.scene_object_kind is SceneObjectKind.TREE_TRUNK
+            if item.scene_object_type is SceneObjectType.TREE_TRUNK
         ):
             root_id = f"{trunk.semantic_id.removesuffix('.trunk')}.root"
             member_prefix = trunk.semantic_id.removesuffix(".trunk")
@@ -210,14 +210,14 @@ class SceneValidator:
                 item
                 for item in scene.objects
                 if item.semantic_id.startswith(f"{member_prefix}.branch.")
-                and item.scene_object_kind is SceneObjectKind.TREE_BRANCH
+                and item.scene_object_type is SceneObjectType.TREE_BRANCH
             )
             canopy = by_id.get(f"{member_prefix}.canopy")
             if (
                 root is None
                 or not branches
                 or canopy is None
-                or canopy.scene_object_kind is not SceneObjectKind.TREE_CANOPY
+                or canopy.scene_object_type is not SceneObjectType.TREE_CANOPY
             ):
                 reject(
                     SceneValidationReason.INVALID_VEGETATION_ASSEMBLY,
@@ -228,7 +228,7 @@ class SceneValidator:
                 trunk.geometry.center_x_m, trunk.geometry.center_y_m
             )
             for grounded in (trunk, root):
-                gap_m = abs(grounded.geometry.world_bounds.minimum.z_m - support_z_m)
+                gap_m = abs(grounded.geometry.world_frame_bounds.minimum.z_m - support_z_m)
                 if gap_m > 0.08:
                     reject(
                         SceneValidationReason.INVALID_VEGETATION_ASSEMBLY,
@@ -251,21 +251,21 @@ class SceneValidator:
                 tuple(sorted(set(expected) ^ set(actual))),
             )
         for pane_id in sorted(set(expected) & set(actual)):
-            expected_surface = expected[pane_id]
-            actual_surface = actual[pane_id]
+            expected_pane_surface = expected[pane_id]
+            actual_pane_surface = actual[pane_id]
             if (
-                actual_surface.window_id != expected_surface.window_id
-                or actual_surface.facade_id != expected_surface.facade_id
+                actual_pane_surface.window_id != expected_pane_surface.window_id
+                or actual_pane_surface.elevation_id != expected_pane_surface.elevation_id
             ):
                 reject(
                     SceneValidationReason.INVALID_PANE_OWNERSHIP,
                     (pane_id,),
                 )
             if (
-                actual_surface.pane_surface_boundary
-                != expected_surface.pane_surface_boundary
-                or actual_surface.approach_vector != expected_surface.approach_vector
-                or actual_surface.cleanability != expected_surface.cleanability
+                actual_pane_surface.pane_surface_outline
+                != expected_pane_surface.pane_surface_outline
+                or actual_pane_surface.approach_vector != expected_pane_surface.approach_vector
+                or actual_pane_surface.cleanability != expected_pane_surface.cleanability
             ):
                 reject(
                     SceneValidationReason.INVALID_PANE_GEOMETRY,
@@ -292,32 +292,32 @@ class SceneValidator:
     def _validate_opening_joins(
         self, scene: ResidentialSceneSpec, reject: _Reject
     ) -> None:
-        """Reject doors or panes moved back into their structural facade."""
+        """Reject doors or panes moved back into their structural wall."""
         by_id = {item.semantic_id: item for item in scene.objects}
         facades_by_tag: dict[str, list[SceneObject]] = {}
         for item in scene.objects:
-            if item.scene_object_kind is not SceneObjectKind.ELEVATION_WALL:
+            if item.scene_object_type is not SceneObjectType.ELEVATION_WALL:
                 continue
             for tag in item.tags:
-                if tag.endswith("-facade"):
+                if tag.endswith("-elevation"):
                     facades_by_tag.setdefault(tag, []).append(item)
-        bounds_by_object: dict[int, Bounds3D] = {}
+        bounds_by_scene_object: dict[int, Bounds3D] = {}
 
         def bounds(item: SceneObject) -> Bounds3D:
-            object_id = id(item)
-            cached = bounds_by_object.get(object_id)
+            scene_object_id = id(item)
+            cached = bounds_by_scene_object.get(scene_object_id)
             if cached is None:
-                cached = item.geometry.world_bounds
-                bounds_by_object[object_id] = cached
+                cached = item.geometry.world_frame_bounds
+                bounds_by_scene_object[scene_object_id] = cached
             return cached
 
         for item in scene.objects:
-            if item.scene_object_kind not in {
-                SceneObjectKind.DOOR,
-                SceneObjectKind.PANE,
+            if item.scene_object_type not in {
+                SceneObjectType.DOOR,
+                SceneObjectType.PANE,
             } or not item.semantic_id.startswith(("house.door.", "house.window.")):
                 continue
-            facade = next(
+            elevation = next(
                 (
                     tag.removesuffix("-door")
                     for tag in item.tags
@@ -325,8 +325,8 @@ class SceneValidator:
                 ),
                 None,
             )
-            if facade is None:
-                facade = next(
+            if elevation is None:
+                elevation = next(
                     (
                         tag.removesuffix("-glazing")
                         for tag in item.tags
@@ -334,15 +334,15 @@ class SceneValidator:
                     ),
                     None,
                 )
-            if facade is None:
+            if elevation is None:
                 continue
-            for wall in facades_by_tag.get(f"{facade}-facade", ()):
-                if _opening_overlaps_facade(bounds(item), bounds(wall), facade):
+            for wall in facades_by_tag.get(f"{elevation}-elevation", ()):
+                if _opening_overlaps_elevation(bounds(item), bounds(wall), elevation):
                     reject(
                         SceneValidationReason.INCOHERENT_JOIN,
                         (item.semantic_id, wall.semantic_id),
                     )
-            if item.scene_object_kind is SceneObjectKind.DOOR:
+            if item.scene_object_type is SceneObjectType.DOOR:
                 threshold = by_id.get(f"{item.semantic_id}.threshold")
                 if threshold is None or not _threshold_joins_door(
                     bounds(item), bounds(threshold)
@@ -363,7 +363,7 @@ class SceneValidator:
             reject(SceneValidationReason.INVALID_GARDEN_PLACEMENT)
             return
         try:
-            scene.garden.validate_placement_evidence()
+            scene.garden.validate_placement_ownership()
         except ValueError:
             reject(SceneValidationReason.INVALID_GARDEN_PLACEMENT)
             return
@@ -387,7 +387,7 @@ class SceneValidator:
                     (item.semantic_id, region.region_id),
                 )
             if _requires_full_garden_bounds(item) and not _bounds_inside_polygon(
-                item.geometry.world_bounds, region.polygon
+                item.geometry.world_frame_bounds, region.polygon
             ):
                 reject(
                     SceneValidationReason.INVALID_GARDEN_PLACEMENT,
@@ -395,7 +395,7 @@ class SceneValidator:
                 )
 
     def _validate_access(self, scene: ResidentialSceneSpec, reject: _Reject) -> None:
-        """Bind spawn and route truth back to the scene boundary and approaches."""
+        """Bind spawn and route truth back to the job site edge and approaches."""
         plan = scene.access_plan
         default = next(
             (
@@ -409,8 +409,8 @@ class SceneValidator:
             reject(SceneValidationReason.INVALID_ACCESS_PLAN)
             return
         spawn_point = Point2D(
-            x_m=default.initial_state.position_site_m.x_m,
-            y_m=default.initial_state.position_site_m.y_m,
+            x_m=default.initial_pose.position_job_site_m.x_m,
+            y_m=default.initial_pose.position_job_site_m.y_m,
         )
         if not _point_in_polygon(spawn_point, scene.stay_region) or any(
             _point_in_polygon(spawn_point, region) for region in scene.no_go_regions
@@ -432,8 +432,8 @@ class SceneValidator:
                 or set(route.approach_window_ids) - known_windows
                 or (route.executable and route.minimum_clearance_m <= 0.0)
                 or (
-                    route.safe_completion_pose_included
-                    and route.points[-1] != scene.safe_completion_pose
+                    route.safe_job_completion_pose_included
+                    and route.points[-1] != scene.safe_job_completion_pose
                 )
                 or (
                     route.executable
@@ -459,7 +459,7 @@ class SceneValidator:
             reject(SceneValidationReason.INVALID_PARTIAL_SCENE)
             return
         composition = scene.composition
-        if set(composition.compiled_object_ids) != identifiers:
+        if set(composition.compiled_scene_object_ids) != identifiers:
             reject(SceneValidationReason.INVALID_PARTIAL_SCENE)
         try:
             validate_anchor_interfaces(composition.anchors, composition.connections)
@@ -473,39 +473,39 @@ class SceneValidator:
             for item in scene.objects
         )
         index = SpatialIndex(entries)
-        for identifier in composition.context_object_ids:
+        for identifier in composition.context_scene_object_ids:
             item = objects.get(identifier)
             if item is None:
                 reject(SceneValidationReason.MISSING_REFERENCE, (identifier,))
                 continue
-            bounds = world_bounds(item.geometry.shared_geometry)
+            bounds = world_frame_bounds(item.geometry.shared_geometry)
             if bounds is None or not _bounds_inside_polygon(bounds, scene.active_lot):
                 reject(SceneValidationReason.LOT_CONTEXT_ESCAPE, (identifier,))
-        surface = SurfaceQueryEngine((), scene.terrain)
+        surface = SupportQuery((), scene.terrain)
         for requirement in composition.support_expectations:
-            if requirement.object_id not in objects:
+            if requirement.scene_object_id not in objects:
                 reject(
-                    SceneValidationReason.MISSING_REFERENCE, (requirement.object_id,)
+                    SceneValidationReason.MISSING_REFERENCE, (requirement.scene_object_id,)
                 )
                 continue
             result = surface.query(requirement.contact_point, requirement.tolerance_m)
             if (
-                result.reason is SurfaceReason.UNSUPPORTED
+                result.reason is SupportReason.UNSUPPORTED
                 or result.geometry_id != requirement.support_geometry_id
             ):
                 reject(
-                    SceneValidationReason.UNSUPPORTED_OBJECT,
-                    (requirement.object_id, requirement.support_geometry_id),
+                    SceneValidationReason.UNSUPPORTED_SCENE_OBJECT,
+                    (requirement.scene_object_id, requirement.support_geometry_id),
                 )
-            elif result.reason is SurfaceReason.FLOATING:
+            elif result.reason is SupportReason.FLOATING:
                 reject(
-                    SceneValidationReason.FLOATING_OBJECT,
-                    (requirement.object_id,),
+                    SceneValidationReason.FLOATING_SCENE_OBJECT,
+                    (requirement.scene_object_id,),
                     clearance_m=result.clearance_m or 0.0,
                 )
         exclusive = tuple(
             identifier
-            for identifier in composition.exclusive_object_ids
+            for identifier in composition.exclusive_scene_object_ids
             if identifier in objects
         )
         for first_index, first_id in enumerate(exclusive):
@@ -518,39 +518,39 @@ class SceneValidator:
                     )
         for requirement in composition.clearance_expectations:
             if (
-                requirement.first_object_id not in objects
-                or requirement.second_object_id not in objects
+                requirement.first_scene_object_id not in objects
+                or requirement.second_scene_object_id not in objects
             ):
                 reject(
                     SceneValidationReason.MISSING_REFERENCE,
-                    (requirement.first_object_id, requirement.second_object_id),
+                    (requirement.first_scene_object_id, requirement.second_scene_object_id),
                 )
                 continue
             result = index.query(
-                requirement.first_object_id, requirement.second_object_id
+                requirement.first_scene_object_id, requirement.second_scene_object_id
             )
             if result.distance_m < requirement.minimum_clearance_m:
                 reject(
                     SceneValidationReason.CLEARANCE_FAILURE,
-                    (requirement.first_object_id, requirement.second_object_id),
+                    (requirement.first_scene_object_id, requirement.second_scene_object_id),
                     distance_m=result.distance_m,
                     minimum_clearance_m=requirement.minimum_clearance_m,
                 )
         for requirement in composition.adjacency_expectations:
             if (
-                requirement.object_id not in objects
-                or requirement.support_object_id not in objects
+                requirement.scene_object_id not in objects
+                or requirement.support_scene_object_id not in objects
             ):
                 reject(
                     SceneValidationReason.MISSING_REFERENCE,
-                    (requirement.object_id, requirement.support_object_id),
+                    (requirement.scene_object_id, requirement.support_scene_object_id),
                 )
                 continue
-            result = index.query(requirement.object_id, requirement.support_object_id)
+            result = index.query(requirement.scene_object_id, requirement.support_scene_object_id)
             if result.distance_m > requirement.maximum_standoff_m:
                 reject(
-                    SceneValidationReason.INVALID_OBJECT_ADJACENCY,
-                    (requirement.object_id, requirement.support_object_id),
+                    SceneValidationReason.INVALID_SCENE_OBJECT_ADJACENCY,
+                    (requirement.scene_object_id, requirement.support_scene_object_id),
                     distance_m=result.distance_m,
                     maximum_standoff_m=requirement.maximum_standoff_m,
                 )
@@ -571,7 +571,7 @@ def select_cleanable_panes(
             (
                 item
                 for item in objects
-                if item.scene_object_kind is SceneObjectKind.PANE
+                if item.scene_object_type is SceneObjectType.PANE
                 and item.semantic_id in cleanable_ids
             ),
             key=lambda item: item.semantic_id,
@@ -579,20 +579,20 @@ def select_cleanable_panes(
     )
 
 
-def _opening_overlaps_facade(
-    opening_bounds: Bounds3D, facade_bounds: Bounds3D, orientation: str
+def _opening_overlaps_elevation(
+    opening_bounds: Bounds3D, elevation_bounds: Bounds3D, orientation: str
 ) -> bool:
     """Check aperture occupancy in the two coordinates shared with its wall."""
     horizontal_overlap = (
-        opening_bounds.minimum.x_m < facade_bounds.maximum.x_m
-        and facade_bounds.minimum.x_m < opening_bounds.maximum.x_m
+        opening_bounds.minimum.x_m < elevation_bounds.maximum.x_m
+        and elevation_bounds.minimum.x_m < opening_bounds.maximum.x_m
         if orientation in {"front", "rear"}
-        else opening_bounds.minimum.y_m < facade_bounds.maximum.y_m
-        and facade_bounds.minimum.y_m < opening_bounds.maximum.y_m
+        else opening_bounds.minimum.y_m < elevation_bounds.maximum.y_m
+        and elevation_bounds.minimum.y_m < opening_bounds.maximum.y_m
     )
     vertical_overlap = (
-        opening_bounds.minimum.z_m < facade_bounds.maximum.z_m
-        and facade_bounds.minimum.z_m < opening_bounds.maximum.z_m
+        opening_bounds.minimum.z_m < elevation_bounds.maximum.z_m
+        and elevation_bounds.minimum.z_m < opening_bounds.maximum.z_m
     )
     return horizontal_overlap and vertical_overlap
 
@@ -607,7 +607,7 @@ def _threshold_joins_door(door_bounds: Bounds3D, threshold_bounds: Bounds3D) -> 
     )
     # A threshold is grounded relative to its host door/foundation, not to the
     # global road datum.  A raised but plumb house therefore remains a valid
-    # assembly on a graded site.
+    # assembly on a graded job job_site.
     vertical_contact = (
         threshold_bounds.minimum.z_m - 0.02
         <= door_bounds.minimum.z_m
@@ -619,7 +619,7 @@ def _threshold_joins_door(door_bounds: Bounds3D, threshold_bounds: Bounds3D) -> 
 def _intersects_task_envelope(
     geometry: BoxGeometry | GablePrismGeometry | PolygonPaneGeometry,
 ) -> bool:
-    bounds = geometry.world_bounds
+    bounds = geometry.world_frame_bounds
     return (
         bounds.maximum.x_m >= -0.5
         and bounds.minimum.x_m <= 12.5

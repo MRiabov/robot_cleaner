@@ -31,7 +31,7 @@ from robot_cleaner.simulation.infrastructure.rendering.final_scene_offline impor
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 from scripts.assets.asset_store import primary_checkout, repository_root
-from scripts.qualification.final_scene_assets import materialize_final_scene_assets
+from scripts.qualification.final_scene_assets import create_final_scene_assets
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -61,7 +61,7 @@ def main(arguments: list[str] | None = None) -> int:
     parser.add_argument("--o7-asset-root", type=Path)
     parser.add_argument("--cache-root", type=Path)
     parser.add_argument("--blender", type=Path, default=Path("blender"))
-    parser.add_argument("--sky-environment", type=Path)
+    parser.add_argument("--sky-texture", type=Path)
     options = parser.parse_args(arguments)
     neutral = SynthesisCorpusReport.model_validate_json(
         options.neutral_report.read_text(encoding="utf-8")
@@ -70,7 +70,7 @@ def main(arguments: list[str] | None = None) -> int:
         raise ValueError("FINAL_CAPTURE_COUNT_OUTSIDE_NEUTRAL_REPORT")
     root = repository_root()
     primary = primary_checkout(root)
-    assets = materialize_final_scene_assets(
+    assets = create_final_scene_assets(
         root=root,
         primary=primary,
         texture_manifest_path=options.texture_manifest,
@@ -78,15 +78,15 @@ def main(arguments: list[str] | None = None) -> int:
         o7_source_manifest_path=options.o7_source_manifest,
         cache_root=options.cache_root or primary / "data/distributed-assets",
         o7_asset_root=options.o7_asset_root,
-        o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+        o8_catalog_profile=O8CatalogProfile.QUICK_SCENE_REVIEW,
     )
     renderer = create_offline_renderer(
         RendererBackend.BLENDER,
         executable=options.blender,
         cache_dir=options.output_dir / ".blend-cache",
     )
-    sky_environment_path = (
-        options.sky_environment
+    sky_texture_path = (
+        options.sky_texture
         or root / "assets/environment/irish-overcast-sky-dome-v1.png"
     )
     captures: list[FinalSceneCorpusCapture] = []
@@ -119,13 +119,13 @@ def main(arguments: list[str] | None = None) -> int:
                 texture_catalog=assets.texture_catalog,
                 o7_asset_root=assets.o7_asset_root,
                 o8_asset_root=assets.o8_asset_root,
-                sky_environment_path=sky_environment_path,
-                o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+                sky_texture_path=sky_texture_path,
+                o8_catalog_profile=O8CatalogProfile.QUICK_SCENE_REVIEW,
                 resolution=(options.width, options.height),
                 specification=specification,
             )
-            payload = loads(manifest_path.read_text(encoding="utf-8"))
-            frames = payload["dataset_frames"]
+            document = loads(manifest_path.read_text(encoding="utf-8"))
+            frames = document["dataset_frames"]
             captures.append(
                 FinalSceneCorpusCapture(
                     unit_id=result.unit_id,

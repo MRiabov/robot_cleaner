@@ -14,11 +14,11 @@ from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    CommandAuthority,
-    DriveVelocityCommand,
-    MastPositionCommand,
-    MastVelocityCommand,
-    WaterSetCommand,
+    ActuatorCommandAuthority,
+    DriveVelocityActuatorCommand,
+    MastPositionActuatorCommand,
+    MastVelocityActuatorCommand,
+    WaterSetActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.faults import (
     CommandRejectionReason,
@@ -27,7 +27,7 @@ from robot_cleaner.runtime.features.command_authorization.models.faults import (
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
     ActuatorCommandResult,
-    CommandResult,
+    DriveActuatorCommandResult,
 )
 from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
     PhysicalMode,
@@ -36,23 +36,23 @@ from robot_cleaner.runtime.features.command_authorization.models.workflow_state 
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
     SafetyInputs,
 )
-from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeEnvironment
+from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeSimulatorBackend
 from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
 
 
-def runtime() -> tuple[RuntimeController, FakeEnvironment, FakeSimulationClock]:
+def runtime() -> tuple[RuntimeController, FakeSimulatorBackend, FakeSimulationClock]:
     """Build a controller with its deterministic fake adapter."""
     clock = FakeSimulationClock()
-    environment = FakeEnvironment(clock=clock)
+    simulator_backend = FakeSimulatorBackend(clock=clock)
     controller = RuntimeController(
-        simulator_backend=environment,
+        simulator_backend=simulator_backend,
         clock=clock,
         safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
     )
     controller.boot_complete()
     controller.enable_manual()
     controller.enter_mobility()
-    return controller, environment, clock
+    return controller, simulator_backend, clock
 
 
 def mast_ready(controller: RuntimeController, clock: FakeSimulationClock) -> None:
@@ -75,25 +75,25 @@ def mast_ready(controller: RuntimeController, clock: FakeSimulationClock) -> Non
 
 def test_cross_mode_drive_mast_and_water_commands_never_reach_adapter() -> None:
     """No adapter command can bypass the v1 drive/mast mutual-exclusion gate."""
-    controller, environment, clock = runtime()
-    mast = MastPositionCommand(
+    controller, simulator_backend, clock = runtime()
+    mast = MastPositionActuatorCommand(
         sequence_id=1,
         issued_at_s=clock.now_s,
         yaw_rad=0.0,
         elevation_rad=0.5,
         extension_m=1.0,
     )
-    water = WaterSetCommand(sequence_id=2, issued_at_s=clock.now_s, enabled=True)
+    water = WaterSetActuatorCommand(sequence_id=2, issued_at_s=clock.now_s, enabled=True)
 
     assert controller.execute_mast(mast) is CommandRejectionReason.INVALID_PHYSICAL_MODE
     assert (
         controller.execute_water(water) is CommandRejectionReason.INVALID_PHYSICAL_MODE
     )
-    assert environment.received_mast_commands == []
-    assert environment.received_water_commands == []
+    assert simulator_backend.received_mast_commands == []
+    assert simulator_backend.received_water_commands == []
 
     mast_ready(controller, clock)
-    drive = DriveVelocityCommand(
+    drive = DriveVelocityActuatorCommand(
         sequence_id=3,
         issued_at_s=clock.now_s,
         linear_velocity_mps=0.2,
@@ -102,12 +102,12 @@ def test_cross_mode_drive_mast_and_water_commands_never_reach_adapter() -> None:
     assert (
         controller.execute_drive(drive) is CommandRejectionReason.INVALID_PHYSICAL_MODE
     )
-    assert environment.received_commands == []
+    assert simulator_backend.received_commands == []
 
 
 def test_mast_velocity_uses_the_same_loaded_support_authority_gate() -> None:
-    controller, environment, clock = runtime()
-    command = MastVelocityCommand(
+    controller, simulator_backend, clock = runtime()
+    actuator_command = MastVelocityActuatorCommand(
         sequence_id=1,
         issued_at_s=clock.now_s,
         yaw_velocity_radps=-0.3,
@@ -116,20 +116,20 @@ def test_mast_velocity_uses_the_same_loaded_support_authority_gate() -> None:
     )
 
     assert (
-        controller.execute_mast_velocity(command)
+        controller.execute_mast_velocity(actuator_command)
         is CommandRejectionReason.INVALID_PHYSICAL_MODE
     )
-    assert environment.received_mast_velocity_commands == []
+    assert simulator_backend.received_mast_velocity_commands == []
 
     mast_ready(controller, clock)
-    result = controller.execute_mast_velocity(command)
+    result = controller.execute_mast_velocity(actuator_command)
 
     assert isinstance(result, ActuatorCommandResult)
-    assert result.command_type == "mast_velocity"
-    assert environment.received_mast_velocity_commands == [command]
+    assert result.actuator_command_type == "mast_velocity"
+    assert simulator_backend.received_mast_velocity_commands == [actuator_command]
     assert controller.motion_active
 
-    hold = command.model_copy(
+    hold = actuator_command.model_copy(
         update={
             "sequence_id": 2,
             "issued_at_s": clock.now_s,
@@ -147,13 +147,13 @@ def test_mast_velocity_uses_the_same_loaded_support_authority_gate() -> None:
 
 def test_e_stop_preempts_every_actuator_path_and_explicit_reset_is_required() -> None:
     """E-stop stops the adapter and rejects drive, mast, and water uniformly."""
-    controller, environment, clock = runtime()
+    controller, simulator_backend, clock = runtime()
     controller.activate_e_stop()
 
     assert controller.workflow_state is WorkflowState.E_STOP
     assert (
         controller.execute_drive(
-            DriveVelocityCommand(
+            DriveVelocityActuatorCommand(
                 sequence_id=1,
                 issued_at_s=clock.now_s,
                 linear_velocity_mps=0.2,
@@ -164,7 +164,7 @@ def test_e_stop_preempts_every_actuator_path_and_explicit_reset_is_required() ->
     )
     assert (
         controller.execute_mast(
-            MastPositionCommand(
+            MastPositionActuatorCommand(
                 sequence_id=2,
                 issued_at_s=clock.now_s,
                 yaw_rad=0.0,
@@ -176,24 +176,24 @@ def test_e_stop_preempts_every_actuator_path_and_explicit_reset_is_required() ->
     )
     assert (
         controller.execute_water(
-            WaterSetCommand(sequence_id=3, issued_at_s=clock.now_s, enabled=True)
+            WaterSetActuatorCommand(sequence_id=3, issued_at_s=clock.now_s, enabled=True)
         )
         is CommandRejectionReason.E_STOP_ACTIVE
     )
-    assert environment.motion_halt_count >= 1
+    assert simulator_backend.motion_halt_count >= 1
     controller.reset_e_stop()
     assert controller.workflow_state == WorkflowState.DISABLED
 
 
 @pytest.mark.parametrize(
     "starting_state",
-    [state for state in WorkflowState if state is not WorkflowState.E_STOP],
+    [run_state for run_state in WorkflowState if run_state is not WorkflowState.E_STOP],
 )
 def test_e_stop_preempts_each_workflow_state(starting_state: WorkflowState) -> None:
     """Every non-E-stop workflow state has the same immediate E-stop outcome."""
     clock = FakeSimulationClock()
-    environment = FakeEnvironment(clock=clock)
-    controller = RuntimeController(simulator_backend=environment, clock=clock)
+    simulator_backend = FakeSimulatorBackend(clock=clock)
+    controller = RuntimeController(simulator_backend=simulator_backend, clock=clock)
     if starting_state is not WorkflowState.BOOTING:
         controller.boot_complete()
     if starting_state not in {WorkflowState.BOOTING, WorkflowState.DISABLED}:
@@ -221,14 +221,14 @@ def test_e_stop_preempts_each_workflow_state(starting_state: WorkflowState) -> N
     assert controller.workflow_state is starting_state
     controller.activate_e_stop()
     assert controller.workflow_state is WorkflowState.E_STOP
-    assert environment.motion_halt_count >= 1
+    assert simulator_backend.motion_halt_count >= 1
 
 
 def test_pause_resume_abort_and_watchdog_stop_motion() -> None:
     """Interruptions stop motion; resume is explicit; keepalive loss pauses safely."""
-    controller, environment, clock = runtime()
+    controller, simulator_backend, clock = runtime()
     controller.execute_drive(
-        DriveVelocityCommand(
+        DriveVelocityActuatorCommand(
             sequence_id=1,
             issued_at_s=clock.now_s,
             linear_velocity_mps=0.2,
@@ -237,13 +237,13 @@ def test_pause_resume_abort_and_watchdog_stop_motion() -> None:
     )
     controller.pause()
     assert controller.workflow_state is WorkflowState.PAUSED
-    assert environment.motion_halt_count >= 1
+    assert simulator_backend.motion_halt_count >= 1
     controller.resume(WorkflowState.MANUAL)
     controller.abort()
     assert controller.workflow_state == WorkflowState.MANUAL
 
     controller.execute_drive(
-        DriveVelocityCommand(
+        DriveVelocityActuatorCommand(
             sequence_id=2,
             issued_at_s=clock.now_s,
             linear_velocity_mps=0.2,
@@ -251,7 +251,7 @@ def test_pause_resume_abort_and_watchdog_stop_motion() -> None:
         )
     )
     clock.advance(0.6)
-    assert controller.check_watchdog()
+    assert controller.check_freshness_bound()
     assert controller.workflow_state is WorkflowState.PAUSED
 
 
@@ -270,45 +270,45 @@ def test_resume_and_fault_reset_require_explicit_authorized_transitions() -> Non
 
 def test_authority_and_stale_safety_inputs_fail_closed() -> None:
     """Remote control needs local enablement; stale telemetry blocks drive."""
-    controller, environment, clock = runtime()
-    remote_drive = DriveVelocityCommand(
+    controller, simulator_backend, clock = runtime()
+    remote_drive = DriveVelocityActuatorCommand(
         sequence_id=1,
         issued_at_s=clock.now_s,
         linear_velocity_mps=0.2,
         angular_velocity_radps=0.0,
-        authority=CommandAuthority.REMOTE,
+        authority=ActuatorCommandAuthority.REMOTE,
     )
     assert (
         controller.execute_drive(remote_drive)
         is CommandRejectionReason.UNAUTHORIZED_ACTOR
     )
     controller.enable_remote_control()
-    controller.select_control_source(CommandAuthority.REMOTE)
+    controller.select_control_source(ActuatorCommandAuthority.REMOTE)
     remote_result = controller.execute_drive(remote_drive)
-    assert isinstance(remote_result, CommandResult)
-    assert remote_result.command_sequence_id == 1
+    assert isinstance(remote_result, DriveActuatorCommandResult)
+    assert remote_result.actuator_command_sequence_id == 1
     clock.advance(0.6)
-    stale = DriveVelocityCommand(
+    stale = DriveVelocityActuatorCommand(
         sequence_id=2,
         issued_at_s=clock.now_s,
         linear_velocity_mps=0.2,
         angular_velocity_radps=0.0,
-        authority=CommandAuthority.REMOTE,
+        authority=ActuatorCommandAuthority.REMOTE,
     )
-    assert controller.execute_drive(stale) is CommandRejectionReason.STALE_OBSERVATION
-    assert len(environment.received_commands) == 1
-    assert environment.drive_active is False
+    assert controller.execute_drive(stale) is CommandRejectionReason.STALE_SAFETY_INPUTS
+    assert len(simulator_backend.received_commands) == 1
+    assert simulator_backend.drive_active is False
     assert controller.workflow_state is WorkflowState.PAUSED
 
 
 def test_missing_future_and_stale_safety_inputs_fail_closed() -> None:
     """Mobility and mast modes require an explicit current simulator observation."""
     clock = FakeSimulationClock()
-    environment = FakeEnvironment(clock=clock)
-    controller = RuntimeController(simulator_backend=environment, clock=clock)
+    simulator_backend = FakeSimulatorBackend(clock=clock)
+    controller = RuntimeController(simulator_backend=simulator_backend, clock=clock)
     controller.boot_complete()
     controller.enable_manual()
-    with pytest.raises(ValueError, match="current safety observation is required"):
+    with pytest.raises(ValueError, match="current safety inputs are required"):
         controller.enter_mobility()
 
     controller.update_safety_inputs(SafetyInputs(observed_at_s=1.0))
@@ -325,29 +325,29 @@ def test_missing_future_and_stale_safety_inputs_fail_closed() -> None:
 
 def test_local_override_and_remote_lockout_define_control_source_precedence() -> None:
     """Local commands preempt selected remote control without an auth subsystem."""
-    controller, environment, clock = runtime()
+    controller, simulator_backend, clock = runtime()
     controller.enable_remote_control()
-    controller.select_control_source(CommandAuthority.REMOTE)
-    remote = DriveVelocityCommand(
+    controller.select_control_source(ActuatorCommandAuthority.REMOTE)
+    remote = DriveVelocityActuatorCommand(
         sequence_id=1,
         issued_at_s=clock.now_s,
         linear_velocity_mps=0.2,
         angular_velocity_radps=0.0,
-        authority=CommandAuthority.REMOTE,
+        authority=ActuatorCommandAuthority.REMOTE,
     )
-    assert isinstance(controller.execute_drive(remote), CommandResult)
+    assert isinstance(controller.execute_drive(remote), DriveActuatorCommandResult)
 
-    local = DriveVelocityCommand(
+    local = DriveVelocityActuatorCommand(
         sequence_id=2,
         issued_at_s=clock.now_s,
         linear_velocity_mps=0.0,
         angular_velocity_radps=0.0,
     )
-    assert isinstance(controller.execute_drive(local), CommandResult)
-    assert controller.active_authority is CommandAuthority.LOCAL
-    assert environment.drive_active is False
+    assert isinstance(controller.execute_drive(local), DriveActuatorCommandResult)
+    assert controller.active_authority is ActuatorCommandAuthority.LOCAL
+    assert simulator_backend.drive_active is False
 
-    controller.select_control_source(CommandAuthority.REMOTE)
+    controller.select_control_source(ActuatorCommandAuthority.REMOTE)
     controller.disable_remote_control()
     blocked_remote = remote.model_copy(
         update={"sequence_id": 3, "issued_at_s": clock.now_s}
@@ -360,37 +360,37 @@ def test_local_override_and_remote_lockout_define_control_source_precedence() ->
 
 def test_control_source_handoff_stops_existing_motion() -> None:
     """Changing the selected source cannot inherit another source's velocity."""
-    controller, environment, clock = runtime()
+    controller, simulator_backend, clock = runtime()
     controller.execute_drive(
-        DriveVelocityCommand(
+        DriveVelocityActuatorCommand(
             sequence_id=1,
             issued_at_s=clock.now_s,
             linear_velocity_mps=0.2,
             angular_velocity_radps=0.0,
         )
     )
-    assert environment.drive_active
+    assert simulator_backend.drive_active
     controller.enable_remote_control()
-    controller.select_control_source(CommandAuthority.REMOTE)
-    assert not environment.drive_active
+    controller.select_control_source(ActuatorCommandAuthority.REMOTE)
+    assert not simulator_backend.drive_active
     assert controller.motion_active is False
 
 
 def test_stale_safety_inputs_disable_persistent_water_and_pause() -> None:
     """Freshness loss applies the same halt-and-pause outcome to water flow."""
-    controller, environment, clock = runtime()
+    controller, simulator_backend, clock = runtime()
     mast_ready(controller, clock)
     controller.transition_workflow(WorkflowState.ASSISTED)
     controller.transition_workflow(WorkflowState.READY_TO_CLEAN)
     controller.transition_workflow(WorkflowState.CLEANING)
     water_result = controller.execute_water(
-        WaterSetCommand(sequence_id=1, issued_at_s=clock.now_s, enabled=True)
+        WaterSetActuatorCommand(sequence_id=1, issued_at_s=clock.now_s, enabled=True)
     )
     assert not isinstance(water_result, CommandRejectionReason)
-    assert environment.water_enabled
+    assert simulator_backend.water_enabled
     clock.advance(0.6)
     assert controller.check_safety_freshness()
-    assert not environment.water_enabled
+    assert not simulator_backend.water_enabled
     assert controller.workflow_state is WorkflowState.PAUSED
 
 
@@ -398,7 +398,7 @@ def test_explicit_stop_disarms_watchdog() -> None:
     """A stopped chassis does not later produce a false watchdog pause."""
     controller, _, clock = runtime()
     controller.execute_drive(
-        DriveVelocityCommand(
+        DriveVelocityActuatorCommand(
             sequence_id=1,
             issued_at_s=clock.now_s,
             linear_velocity_mps=0.2,
@@ -406,7 +406,7 @@ def test_explicit_stop_disarms_watchdog() -> None:
         )
     )
     controller.execute_drive(
-        DriveVelocityCommand(
+        DriveVelocityActuatorCommand(
             sequence_id=2,
             issued_at_s=clock.now_s,
             linear_velocity_mps=0.0,
@@ -414,7 +414,7 @@ def test_explicit_stop_disarms_watchdog() -> None:
         )
     )
     clock.advance(1.0)
-    assert controller.check_watchdog() is False
+    assert controller.check_freshness_bound() is False
     assert controller.workflow_state is WorkflowState.MANUAL
 
 
@@ -429,12 +429,12 @@ def test_generated_command_sequences_preserve_safety_invariants(
     actions: list[str],
 ) -> None:
     """Generated sequences never execute forbidden drive/mast/water combinations."""
-    controller, environment, clock = runtime()
+    controller, simulator_backend, clock = runtime()
     sequence = 1
     for action in actions:
         if action == "drive":
             controller.execute_drive(
-                DriveVelocityCommand(
+                DriveVelocityActuatorCommand(
                     sequence_id=sequence,
                     issued_at_s=clock.now_s,
                     linear_velocity_mps=0.1,
@@ -443,7 +443,7 @@ def test_generated_command_sequences_preserve_safety_invariants(
             )
         elif action == "mast":
             controller.execute_mast(
-                MastPositionCommand(
+                MastPositionActuatorCommand(
                     sequence_id=sequence,
                     issued_at_s=clock.now_s,
                     yaw_rad=0.0,
@@ -453,7 +453,7 @@ def test_generated_command_sequences_preserve_safety_invariants(
             )
         elif action == "water":
             controller.execute_water(
-                WaterSetCommand(
+                WaterSetActuatorCommand(
                     sequence_id=sequence, issued_at_s=clock.now_s, enabled=True
                 )
             )
@@ -463,10 +463,10 @@ def test_generated_command_sequences_preserve_safety_invariants(
             controller.activate_e_stop()
         sequence += 1
         if controller.workflow_state is WorkflowState.E_STOP:
-            assert environment.water_enabled is False
+            assert simulator_backend.water_enabled is False
             assert (
                 controller.physical_mode is not PhysicalMode.MAST_OPERATION
-                or not environment.received_commands
+                or not simulator_backend.received_commands
             )
 
 
@@ -481,7 +481,7 @@ class RuntimeSafetyStateMachine(RuleBasedStateMachine):
     @rule()
     def request_drive(self) -> None:
         self.controller.execute_drive(
-            DriveVelocityCommand(
+            DriveVelocityActuatorCommand(
                 sequence_id=self.sequence_id,
                 issued_at_s=self.clock.now_s,
                 linear_velocity_mps=0.1,
@@ -493,7 +493,7 @@ class RuntimeSafetyStateMachine(RuleBasedStateMachine):
     @rule()
     def request_mast(self) -> None:
         self.controller.execute_mast(
-            MastPositionCommand(
+            MastPositionActuatorCommand(
                 sequence_id=self.sequence_id,
                 issued_at_s=self.clock.now_s,
                 yaw_rad=0.0,
@@ -506,7 +506,7 @@ class RuntimeSafetyStateMachine(RuleBasedStateMachine):
     @rule()
     def request_water(self) -> None:
         self.controller.execute_water(
-            WaterSetCommand(
+            WaterSetActuatorCommand(
                 sequence_id=self.sequence_id,
                 issued_at_s=self.clock.now_s,
                 enabled=True,

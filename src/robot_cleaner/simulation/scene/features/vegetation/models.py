@@ -27,7 +27,7 @@ class VegetationForm(StrEnum):
 
 
 class VegetationGeometry(BoxGeometry):
-    """Conservative bounds plus one deterministic recognisable vegetation mesh."""
+    """Conservative bounds plus one repeatable recognisable vegetation mesh."""
 
     geometry_type: Literal["VEGETATION"] = "VEGETATION"  # pyrefly: ignore[bad-override] — a discriminated-union variant narrows the base tag.
     form: VegetationForm

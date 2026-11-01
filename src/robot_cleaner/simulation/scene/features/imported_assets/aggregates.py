@@ -1,4 +1,4 @@
-"""The opaque imported-asset leaf the aggregate compiler consumes."""
+"""The opaque imported-asset catalog entry the aggregate compiler consumes."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from robot_cleaner.simulation.scene.infrastructure.geometry import TriangleMeshR
 from robot_cleaner.simulation.scene.models import InteractionRole
 
 
-class ImportedAssetLeaf(BaseModel):
-    """Opaque catalog leaf; its mesh and local bounds are data, not Python classes."""
+class ImportedAssetTerminal(BaseModel):
+    """Opaque catalog entry; its mesh and local bounds are data, not Python classes."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 

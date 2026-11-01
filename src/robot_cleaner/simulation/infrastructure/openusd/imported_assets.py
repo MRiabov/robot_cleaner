@@ -1,4 +1,4 @@
-"""O8 exact-runtime ordinary assets composed over the O7 residential stage."""
+"""O8 exact-runtime ordinary assets composed over the O7 residential OpenUSD stage."""
 # pyright: reportMissingTypeStubs=false, reportUnknownVariableType=false, reportUnknownMemberType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false, reportAttributeAccessIssue=false
 
 from __future__ import annotations
@@ -10,10 +10,10 @@ from pathlib import Path
 from pxr import Usd, UsdGeom
 
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    StageInventory,
+    ResolvedPrimInventory,
     UsdSidecarEntry,
-    UsdStageSidecar,
-    validate_fixture_stage,
+    UsdSidecar,
+    validate_fixture_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     LOCAL_FIXTURE_PROFILES,
@@ -25,14 +25,14 @@ from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog impo
     prepare_o8_local_fixture_catalog,
 )
 from robot_cleaner.simulation.infrastructure.openusd.vegetation import (
-    export_o7_vegetation_stage,
+    export_o7_vegetation_openusd_stage,
 )
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     ResidentialSceneSpec,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 O8_ASSET_CATALOG_REVISION = "m8-o8-imported-assets-v4"
@@ -58,70 +58,70 @@ _LOOSE_DYNAMIC_FAMILIES = frozenset(
 )
 _O8_KINDS = frozenset(
     {
-        SceneObjectKind.VEHICLE,
-        SceneObjectKind.BICYCLE,
-        SceneObjectKind.BIN,
-        SceneObjectKind.CLUTTER,
+        SceneObjectType.VEHICLE,
+        SceneObjectType.BICYCLE,
+        SceneObjectType.BIN,
+        SceneObjectType.CLUTTER,
     }
 )
 
 
-def export_o8_imported_assets_stage(
+def export_o8_imported_assets_openusd_stage(
     specification: ResidentialSceneSpec,
     output_dir: Path,
     *,
     asset_root: Path | None = None,
     vegetation_asset_root: Path | None = None,
     catalog_profile: O8CatalogProfile,
-) -> UsdStageSidecar:
-    """Compose every selected O8 object from one generic hash-bound catalog path."""
+) -> UsdSidecar:
+    """Compose every selected O8 scene object from one generic hash-bound catalog path."""
     catalog_root = asset_root or output_dir / "catalog"
     catalog = _catalog(catalog_root, catalog_profile)
-    o7 = export_o7_vegetation_stage(
+    o7 = export_o7_vegetation_openusd_stage(
         specification,
         output_dir / "o7-context",
         asset_root=vegetation_asset_root,
     )
     output_dir.mkdir(parents=True, exist_ok=True)
-    stage_path = output_dir / "o8-imported-assets.usda"
-    stage_path.write_bytes(
+    openusd_stage_path = output_dir / "o8-imported-assets.usda"
+    openusd_stage_path.write_bytes(
         (output_dir / "o7-context" / "o7-vegetation.usda").read_bytes()
     )
-    stage = Usd.Stage.Open(str(stage_path))
-    if stage is None:
-        raise RuntimeError("O8_IMPORTED_ASSETS_STAGE_OPEN_FAILED")
+    openusd_stage = Usd.Stage.Open(str(openusd_stage_path))
+    if openusd_stage is None:
+        raise RuntimeError("O8_IMPORTED_ASSETS_OPENUSD_STAGE_OPEN_FAILED")
     entries = list(o7.entries)
     selected = tuple(
-        item for item in specification.objects if item.scene_object_kind in _O8_KINDS
+        item for item in specification.objects if item.scene_object_type in _O8_KINDS
     )
     if not selected:
-        raise ValueError("O8_IMPORTED_ASSETS_STAGE_MISSING_OBJECTS")
+        raise ValueError("O8_IMPORTED_ASSETS_OPENUSD_STAGE_MISSING_SCENE_OBJECTS")
     for item in selected:
         entries.append(
             _add_asset_instance(
-                stage, item, catalog[_asset_family(item)], catalog_profile
+                openusd_stage, item, catalog[_asset_family(item)], catalog_profile
             )
         )
-    stage.GetRootLayer().Save()
+    openusd_stage.GetRootLayer().Save()
     return _write_sidecar(
-        stage, entries, output_dir / "o8-imported-assets.sidecar.json"
+        openusd_stage, entries, output_dir / "o8-imported-assets.sidecar.json"
     )
 
 
-def export_o8_catalog_stage(
+def export_o8_catalog_openusd_stage(
     output_dir: Path,
     *,
     asset_root: Path | None = None,
     catalog_profile: O8CatalogProfile,
-) -> UsdStageSidecar:
+) -> UsdSidecar:
     """Place every prepared family in a spaced isolated-review grid."""
     catalog_root = asset_root or output_dir / "catalog"
     catalog = _catalog(catalog_root, catalog_profile)
     output_dir.mkdir(parents=True, exist_ok=True)
-    stage_path = output_dir / "o8-asset-catalog.usda"
-    stage = Usd.Stage.CreateNew(str(stage_path))
-    root = UsdGeom.Xform.Define(stage, "/M8")
-    stage.SetDefaultPrim(root.GetPrim())
+    openusd_stage_path = output_dir / "o8-asset-catalog.usda"
+    openusd_stage = Usd.Stage.CreateNew(str(openusd_stage_path))
+    root = UsdGeom.Xform.Define(openusd_stage, "/M8")
+    openusd_stage.SetDefaultPrim(root.GetPrim())
     entries: list[UsdSidecarEntry] = []
     for index, (family, asset) in enumerate(catalog.items()):
         column, row = index % 4, index // 4
@@ -132,7 +132,7 @@ def export_o8_catalog_stage(
         )
         entries.append(
             _add_catalog_reference(
-                stage,
+                openusd_stage,
                 f"catalog.{family.value}",
                 role,
                 asset,
@@ -145,8 +145,8 @@ def export_o8_catalog_stage(
                 source_semantic_id=f"catalog.{family.value}",
             )
         )
-    stage.GetRootLayer().Save()
-    return _write_sidecar(stage, entries, output_dir / "o8-asset-catalog.sidecar.json")
+    openusd_stage.GetRootLayer().Save()
+    return _write_sidecar(openusd_stage, entries, output_dir / "o8-asset-catalog.sidecar.json")
 
 
 def load_o8_runtime_meshes(
@@ -190,7 +190,7 @@ def _asset_family(item: SceneObject) -> O8AssetFamily:
 
 
 def _add_asset_instance(
-    stage: Usd.Stage,
+    openusd_stage: Usd.Stage,
     item: SceneObject,
     asset: O8CatalogAsset,
     catalog_profile: O8CatalogProfile,
@@ -213,7 +213,7 @@ def _add_asset_instance(
     ):
         raise ValueError(f"O8_ASSET_PROXY_BOUNDS_MISMATCH:{item.semantic_id}")
     return _add_catalog_reference(
-        stage,
+        openusd_stage,
         f"asset.{item.semantic_id}",
         item.interaction_role,
         asset,
@@ -228,7 +228,7 @@ def _add_asset_instance(
 
 
 def _add_catalog_reference(
-    stage: Usd.Stage,
+    openusd_stage: Usd.Stage,
     identifier: str,
     role: InteractionRole,
     asset: O8CatalogAsset,
@@ -248,7 +248,7 @@ def _add_catalog_reference(
         else 0.0
     )
     path = f"/M8/s_{identifier.encode().hex()}"
-    instance = UsdGeom.Xform.Define(stage, path)
+    instance = UsdGeom.Xform.Define(openusd_stage, path)
     instance.GetPrim().GetReferences().AddReference(str(prepared.usd_layer), "/Asset")
     instance.AddTranslateOp().Set(
         (translate[0], translate[1], translate[2] + dynamic_spawn_clearance_m)
@@ -278,20 +278,20 @@ def _add_catalog_reference(
 
 
 def _write_sidecar(
-    stage: Usd.Stage,
+    openusd_stage: Usd.Stage,
     entries: list[UsdSidecarEntry],
     path: Path,
-    inventory: StageInventory | None = None,
-) -> UsdStageSidecar:
-    inventory = (inventory or StageInventory()).extend_from_stage(stage)
-    sidecar = UsdStageSidecar(
+    inventory: ResolvedPrimInventory | None = None,
+) -> UsdSidecar:
+    inventory = (inventory or ResolvedPrimInventory()).extend_from_openusd_stage(openusd_stage)
+    sidecar = UsdSidecar(
         export_revision=O8_ASSET_CATALOG_REVISION,
         inventory_digest=_entry_digest(entries),
-        stage_inventory_digest=inventory.digest(),
+        openusd_stage_inventory_digest=inventory.digest(),
         entries=tuple(sorted(entries, key=lambda entry: entry.semantic_id)),
     )
     path.write_text(sidecar.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    validate_fixture_stage(Path(stage.GetRootLayer().realPath), sidecar, inventory)
+    validate_fixture_openusd_stage(Path(openusd_stage.GetRootLayer().realPath), sidecar, inventory)
     return sidecar
 
 

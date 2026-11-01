@@ -19,9 +19,9 @@ def test_structlog_writes_jsonl_to_the_configured_persistent_file(
     try:
         configure_logging(path)
         EventLog().emit(
-            EventName.COMMAND_REJECTED,
+            EventName.ACTUATOR_COMMAND_REJECTED,
             simulation_time_s=1.25,
-            fields={"command_sequence_id": 7, "reason": "STALE_COMMAND"},
+            fields={"actuator_command_sequence_id": 7, "reason": "STALE_ACTUATOR_COMMAND"},
         )
     finally:
         structlog.reset_defaults()
@@ -30,11 +30,11 @@ def test_structlog_writes_jsonl_to_the_configured_persistent_file(
         json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
     ] == [
         {
-            "command_sequence_id": 7,
-            "event": "runtime.command_rejected",
+            "actuator_command_sequence_id": 7,
+            "event": "runtime.actuator_command_rejected",
             "event_sequence_id": 0,
             "level": "info",
-            "reason": "STALE_COMMAND",
+            "reason": "STALE_ACTUATOR_COMMAND",
             "simulation_time_s": 1.25,
         }
     ]
@@ -46,18 +46,18 @@ def test_event_log_mirrors_a_durable_runtime_event_to_structlog() -> None:
 
     with capture_logs() as logs:
         event_log.emit(
-            EventName.COMMAND_REJECTED,
+            EventName.ACTUATOR_COMMAND_REJECTED,
             simulation_time_s=1.25,
-            fields={"command_sequence_id": 7, "reason": "STALE_COMMAND"},
+            fields={"actuator_command_sequence_id": 7, "reason": "STALE_ACTUATOR_COMMAND"},
         )
 
     assert logs == [
         {
-            "event": "runtime.command_rejected",
+            "event": "runtime.actuator_command_rejected",
             "event_sequence_id": 0,
             "simulation_time_s": 1.25,
-            "command_sequence_id": 7,
-            "reason": "STALE_COMMAND",
+            "actuator_command_sequence_id": 7,
+            "reason": "STALE_ACTUATOR_COMMAND",
             "log_level": "info",
         }
     ]

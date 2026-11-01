@@ -6,11 +6,11 @@ from robot_cleaner.simulation.scene.features.house_structure.models import BoxGe
 from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 _GRIDDED_ASSEMBLIES = {
@@ -38,7 +38,7 @@ def compile_between_glass_window_grids(
     panes = tuple(
         item
         for item in objects
-        if item.scene_object_kind is SceneObjectKind.PANE
+        if item.scene_object_type is SceneObjectType.PANE
         and any(
             item.semantic_id.startswith(f"{assembly_id}.pane")
             for assembly_id in assembly_ids
@@ -93,14 +93,14 @@ def _grid_member(
     )
     return _scene_object(
         f"{pane.semantic_id}.decorative-grid.{suffix}",
-        SceneObjectKind.WINDOW_FRAME,
+        SceneObjectType.WINDOW_FRAME,
         center_x_m,
         visual_plane_y_m,
         center_z_m,
         size_x_m,
         min(_BAR_DEPTH_M, geometry.size_y_m),
         size_z_m,
-        SurfaceMaterial.UPVC,
+        MountingSurfaceMaterial.UPVC,
         parent_id=pane.semantic_id,
         interaction_role=InteractionRole.KINEMATIC_VISUAL,
         owner=pane.owner,

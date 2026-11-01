@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the mixed-provider O8 development catalog and review source cache."""
+"""Prepare the mixed-source O8 development catalog and review source cache."""
 
 from argparse import ArgumentParser
 from gc import collect
@@ -10,8 +10,8 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from robot_cleaner.simulation.infrastructure.openusd.blenderkit_catalog import (
-    prepare_blenderkit_development_overlay,
-    prepare_blenderkit_retained_overlay,
+    prepare_blenderkit_development_catalog,
+    prepare_blenderkit_retained_catalog,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8AssetOrigin,
@@ -67,18 +67,18 @@ def main() -> None:
                 args.output_dir,
             )
     # Poly Haven preparation may release large Trimesh scenes and source textures
-    # only when cyclic collection runs. Reclaim that provider phase before Blender
-    # starts so the combined command does not retain both working sets.
+    # only when cyclic collection runs. Reclaim that model provider phase before Blender
+    # starts so the combined run does not retain both working sets.
     collect()
     if args.blenderkit_review_source_root is None:
-        catalog = prepare_blenderkit_development_overlay(
+        catalog = prepare_blenderkit_development_catalog(
             args.blenderkit_manifest,
             args.output_dir,
             api_key=settings.blendkit_api_key,
             blender_executable=args.blender,
         )
     else:
-        catalog = prepare_blenderkit_retained_overlay(
+        catalog = prepare_blenderkit_retained_catalog(
             args.blenderkit_manifest,
             args.blenderkit_review_source_root,
             args.output_dir,
@@ -88,7 +88,7 @@ def main() -> None:
         asset.origin is O8AssetOrigin.IMPORTED_CC0 for asset in catalog.values()
     )
     fixture_count = len(catalog) - imported_count
-    print(  # noqa: T201 - preparation command result
+    print(  # noqa: T201 - preparation run output
         f"prepared {imported_count} imported and {fixture_count} local-fixture "
         f"families in {args.output_dir}"
     )

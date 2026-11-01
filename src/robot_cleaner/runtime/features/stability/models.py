@@ -1,4 +1,4 @@
-"""Versioned contracts for deterministic stability evaluation."""
+"""Versioned contracts for repeatable stability evaluation."""
 
 from enum import StrEnum
 from typing import Annotated
@@ -7,15 +7,15 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class MastMassCase(StrEnum):
-    """Evidence-backed mast mass cases used during P0 feasibility work."""
+    """Measurement-backed mast mass cases used during P0 feasibility work."""
 
     LIGHT = "mast_1_5kg"
     NOMINAL = "mast_5kg"
     HEAVY = "mast_8kg"
 
 
-class WindProfileKind(StrEnum):
-    """Deterministic lateral-wind profiles required by the scenario matrix."""
+class WindProfileType(StrEnum):
+    """Repeatable lateral-wind profiles required by the scenario matrix."""
 
     MEAN = "mean"
     RAMP = "ramp"
@@ -25,7 +25,7 @@ class WindProfileKind(StrEnum):
 
 
 class StabilityReason(StrEnum):
-    """Stable, machine-readable reasons that make the gate fail closed."""
+    """Stable, machine-readable reasons that make the gate refuse."""
 
     MISSING_SUPPORT_LOAD = "MISSING_SUPPORT_LOAD"
     INSUFFICIENT_SUPPORT_LOAD = "INSUFFICIENT_SUPPORT_LOAD"
@@ -58,7 +58,7 @@ class SupportPoint(Point2D):
     minimum_load_n: Annotated[float, Field(ge=0.0)] = 0.0
 
 
-class MastMassModel(BaseModel):
+class MastMassApproximation(BaseModel):
     """A deliberately simple extension-dependent mast mass approximation."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -68,7 +68,7 @@ class MastMassModel(BaseModel):
 
 
 class StabilityParameters(BaseModel):
-    """Versioned, explicit feasibility assumptions at the safety boundary."""
+    """Versioned, explicit feasibility assumptions at the safety seam."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -79,7 +79,7 @@ class StabilityParameters(BaseModel):
     tank_com_m: Point3D
     mast_base_m: Point3D
     mast_retracted_length_m: Annotated[float, Field(ge=0.0)]
-    mast_cases: dict[MastMassCase, MastMassModel]
+    mast_cases: dict[MastMassCase, MastMassApproximation]
     cleaning_head_mass_kg: Annotated[float, Field(ge=0.0)]
     support_points: tuple[SupportPoint, ...]
     minimum_margin_nm: Annotated[float, Field(ge=0.0)]
@@ -109,7 +109,7 @@ class WindProfile(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    wind_profile_kind: WindProfileKind
+    wind_profile_type: WindProfileType
     observed_at_s: Annotated[float, Field(ge=0.0)]
     started_at_s: Annotated[float, Field(ge=0.0)]
     mean_force_n: Annotated[float, Field(ge=0.0)]
@@ -121,7 +121,7 @@ class WindProfile(BaseModel):
 
 
 class StabilityInput(BaseModel):
-    """Fresh runtime/simulation state required for one deterministic decision."""
+    """Fresh runtime/simulation snapshot required for one repeatable decision."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -158,7 +158,7 @@ class StabilityAssessment(BaseModel):
 
 
 class StabilityReviewScenario(BaseModel):
-    """A fixed-seed scenario retained as Milestone 4 review evidence."""
+    """A fixed-seed scenario kept for Milestone 4 review."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -168,7 +168,7 @@ class StabilityReviewScenario(BaseModel):
 
 
 class StabilityReviewManifest(BaseModel):
-    """Versioned collection of deterministic stability evidence scenarios."""
+    """Versioned collection of repeatable stability review scenarios."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 

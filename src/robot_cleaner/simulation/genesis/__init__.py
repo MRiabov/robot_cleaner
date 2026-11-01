@@ -1,15 +1,15 @@
-"""Genesis-owned implementation of the simulator-neutral environment contracts."""
+"""Genesis backend implementation of the simulator-neutral contracts."""
 
 from robot_cleaner.simulation.genesis.environment.procedural import (
     GenesisProceduralScene,
     render_procedural_scene,
 )
-from robot_cleaner.simulation.genesis.robot.model.rendering import (
+from robot_cleaner.simulation.genesis.robot.data_model.rendering import (
     render_robot_preview,
     render_robot_review,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import (
-    GenesisEnvironment,
+    GenesisBackend,
     GenesisSimulationClock,
     GenesisStaticUrdfAsset,
     run_fixed_seed_smoke,
@@ -17,7 +17,7 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 )
 
 __all__ = [
-    "GenesisEnvironment",
+    "GenesisBackend",
     "GenesisProceduralScene",
     "render_procedural_scene",
     "GenesisSimulationClock",

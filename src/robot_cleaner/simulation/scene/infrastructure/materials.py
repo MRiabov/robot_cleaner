@@ -1,10 +1,10 @@
-"""Simulator-neutral surface material semantics shared by scene contracts."""
+"""Simulator-neutral pane and ground material semantics shared by scene contracts."""
 
 from enum import StrEnum
 
 
-class SurfaceMaterial(StrEnum):
-    """P0 terrain material semantics, not a calibrated physical soil model."""
+class MountingSurfaceMaterial(StrEnum):
+    """P0 terrain material semantics, not a calibrated physical soil description."""
 
     CONCRETE = "CONCRETE"
     TARMAC = "TARMAC"

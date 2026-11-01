@@ -3,38 +3,38 @@
 from typing import Protocol
 
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    DriveVelocityCommand,
-    MastPositionCommand,
-    MastVelocityCommand,
-    WaterSetCommand,
+    DriveVelocityActuatorCommand,
+    MastPositionActuatorCommand,
+    MastVelocityActuatorCommand,
+    WaterSetActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
     ActuatorCommandResult,
-    CommandResult,
+    DriveActuatorCommandResult,
 )
 
 
-class RuntimeEnvironment(Protocol):
+class RuntimeSimulatorBackend(Protocol):
     """Execute only already-authorized semantic commands."""
 
-    def execute_drive(self, command: DriveVelocityCommand) -> CommandResult:
-        """Apply a drive command and return its typed result."""
+    def execute_drive(self, actuator_command: DriveVelocityActuatorCommand) -> DriveActuatorCommandResult:
+        """Apply a drive actuator command and return its typed result."""
         ...
 
-    def execute_mast(self, command: MastPositionCommand) -> ActuatorCommandResult:
-        """Apply an authorized mast command."""
+    def execute_mast(self, actuator_command: MastPositionActuatorCommand) -> ActuatorCommandResult:
+        """Apply an authorized mast actuator command."""
         ...
 
     def execute_mast_velocity(
-        self, command: MastVelocityCommand
+        self, actuator_command: MastVelocityActuatorCommand
     ) -> ActuatorCommandResult:
-        """Apply an authorized persistent mast velocity or hold command."""
+        """Apply an authorized persistent mast velocity or hold actuator command."""
         ...
 
-    def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult:
-        """Apply an authorized water command."""
+    def execute_water(self, actuator_command: WaterSetActuatorCommand) -> ActuatorCommandResult:
+        """Apply an authorized water actuator command."""
         ...
 
     def halt_motion(self) -> None:
-        """Put actuators into their deterministic safe stopped condition."""
+        """Put actuators into the same safe stopped condition on every call."""
         ...

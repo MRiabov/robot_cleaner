@@ -6,12 +6,12 @@ import pytest
 from pydantic import ValidationError
 
 from robot_cleaner.simulation.infrastructure.rendering.offline import (
-    ArtifactIdentity,
+    ArtifactReferenceIdentity,
     OfflineRenderRequest,
     OfflineRenderResult,
-    RenderArtifact,
+    RenderPassOutput,
     RenderCamera,
-    RenderFrameState,
+    RenderFrameSnapshot,
     RenderLighting,
     RenderMaterial,
     RenderPass,
@@ -51,7 +51,7 @@ def test_render_request_rejects_dangling_sample_references(tmp_path: Path) -> No
             prepared_scene_id="a" * 64,
             package_digest="b" * 64,
             cameras=(camera,),
-            frames=(RenderFrameState(frame_id="zero", frame_index=0, time_s=0.0),),
+            frames=(RenderFrameSnapshot(frame_id="zero", frame_index=0, time_s=0.0),),
             samples=(
                 RenderSampleRequest(
                     sample_id="unknown", camera_id="missing", frame_id="zero"
@@ -66,7 +66,7 @@ def test_render_request_rejects_dangling_sample_references(tmp_path: Path) -> No
 def test_render_result_requires_every_sample_and_pass_exactly_once(
     tmp_path: Path,
 ) -> None:
-    rgb = RenderArtifact(
+    rgb = RenderPassOutput(
         pass_id=RenderPass.RGB,
         path=tmp_path / "rgb.png",
         sha256="c" * 64,
@@ -78,7 +78,7 @@ def test_render_result_requires_every_sample_and_pass_exactly_once(
         sample_id="one",
         camera_id="camera",
         frame_id="zero",
-        camera_matrix_world=_camera().matrix_world,
+        camera_world_frame_matrix=_camera().matrix_world,
         artifacts=(rgb,),
         timings_s={},
         depth_landmarks_m=(),
@@ -104,7 +104,7 @@ def test_render_result_requires_every_sample_and_pass_exactly_once(
 
 def test_indexed_pass_requires_a_canonical_identity_map(tmp_path: Path) -> None:
     with pytest.raises(ValidationError, match="INDEX_MAPPING_INVALID"):
-        RenderArtifact(
+        RenderPassOutput(
             pass_id=RenderPass.SEMANTIC_ID,
             path=tmp_path / "semantic.exr",
             sha256="d" * 64,
@@ -115,7 +115,7 @@ def test_indexed_pass_requires_a_canonical_identity_map(tmp_path: Path) -> None:
 
 
 def test_indexed_pass_requires_visible_mapped_pixels(tmp_path: Path) -> None:
-    semantic = RenderArtifact(
+    semantic = RenderPassOutput(
         pass_id=RenderPass.SEMANTIC_ID,
         path=tmp_path / "semantic.exr",
         sha256="d" * 64,
@@ -130,7 +130,7 @@ def test_indexed_pass_requires_visible_mapped_pixels(tmp_path: Path) -> None:
             sample_id="one",
             camera_id="camera",
             frame_id="zero",
-            camera_matrix_world=_camera().matrix_world,
+            camera_world_frame_matrix=_camera().matrix_world,
             artifacts=(semantic,),
             timings_s={},
             depth_landmarks_m=(),
@@ -156,20 +156,20 @@ def _camera() -> RenderCamera:
 
 
 def _package(root: Path) -> RenderScenePackage:
-    artifact = ArtifactIdentity(
-        artifact_id="stage", path=root / "stage.usda", sha256="a" * 64
+    scene_artifact = ArtifactReferenceIdentity(
+        artifact_reference_id="openusd-stage", path=root / "stage.usda", sha256="a" * 64
     )
-    sidecar = ArtifactIdentity(
-        artifact_id="sidecar", path=root / "sidecar.json", sha256="b" * 64
+    sidecar = ArtifactReferenceIdentity(
+        artifact_reference_id="sidecar", path=root / "sidecar.json", sha256="b" * 64
     )
-    environment = ArtifactIdentity(
-        artifact_id="sky", path=root / "sky.png", sha256="c" * 64
+    simulator_backend = ArtifactReferenceIdentity(
+        artifact_reference_id="sky", path=root / "sky.png", sha256="c" * 64
     )
     lighting = RenderLighting(
         lighting_id="lighting",
-        environment_map=environment,
-        environment_strength=1.0,
-        environment_rotation_deg=0.0,
+        sky_map=simulator_backend,
+        sky_strength=1.0,
+        sky_rotation_deg=0.0,
         sun_rotation_deg=(0.0, 0.0, 0.0),
         sun_energy=1.0,
         sun_angle_deg=1.0,
@@ -179,7 +179,7 @@ def _package(root: Path) -> RenderScenePackage:
     )
     data = {
         "package_revision": "test",
-        "openusd_stage": artifact,
+        "openusd_stage": scene_artifact,
         "sidecar": sidecar,
         "source_artifacts": (),
         "presentation_layers": (),
@@ -190,7 +190,7 @@ def _package(root: Path) -> RenderScenePackage:
         "semantic_materials": {"fixture": "fixture"},
         "render_profile": "ci_fast",
         "lighting": lighting,
-        "claim_boundary": "test only",
+        "claim_limits": "test only",
     }
     draft = RenderScenePackage.model_construct(
         **data, asset_closure=None, include_robot=False, package_digest="0" * 64
@@ -206,7 +206,7 @@ def _package(root: Path) -> RenderScenePackage:
 def _material() -> RenderMaterial:
     return RenderMaterial(
         material_id="fixture",
-        surface_material="FIXTURE",
+        mounting_surface_material="FIXTURE",
         base_colour=(0.5, 0.4, 0.3),
         opacity=1.0,
         roughness=0.5,

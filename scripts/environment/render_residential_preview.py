@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render one exact admitted M9 residential bundle for visual review."""
+"""Render the exact admitted M9 residential scene artifacts for visual review."""
 
 from __future__ import annotations
 

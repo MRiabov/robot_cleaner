@@ -17,8 +17,8 @@ from robot_cleaner.shared.geometry.primitives.primitives import (
 from robot_cleaner.simulation.scene.infrastructure.geometry import (
     ExtrudedPolygon,
     SceneGeometry,
-    world_bounds,
-    world_bounds_array,
+    world_frame_bounds,
+    world_frame_bounds_array,
 )
 
 
@@ -40,14 +40,14 @@ class SpatialEntry(BaseModel):
 
     @property
     def bounds(self) -> Bounds3D:
-        value = world_bounds(self.geometry)
+        value = world_frame_bounds(self.geometry)
         if value is None:
             raise ValueError(f"geometry {self.geometry_id} has no finite world bounds")
         return value
 
 
 class SpatialQueryResult(BaseModel):
-    """Evidence for overlap/clearance queries with involved geometry IDs."""
+    """Result of an overlap or clearance query with the involved geometry IDs."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -60,7 +60,7 @@ class SpatialQueryResult(BaseModel):
 
 
 class PointQueryResult(BaseModel):
-    """Containment evidence for one point against one geometry entry."""
+    """Containment result for one point against one geometry entry."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -83,7 +83,7 @@ class RayQueryResult(BaseModel):
 
 
 class VisibilityQueryResult(BaseModel):
-    """Line-of-sight evidence between an observer and a target point."""
+    """Line-of-sight result between an observer and a target point."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -94,7 +94,7 @@ class VisibilityQueryResult(BaseModel):
 
 
 class SupportContactResult(BaseModel):
-    """Evidence that a declared point is supported by compiled geometry."""
+    """Result showing that a declared point is supported by compiled geometry."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -106,7 +106,7 @@ class SupportContactResult(BaseModel):
 
 
 class SpatialIndex:
-    """Deterministic broad phase derived only from centrally computed bounds."""
+    """Repeatable broad phase derived only from centrally computed bounds."""
 
     def __init__(self, entries: Iterable[SpatialEntry]) -> None:
         self._entries = tuple(sorted(entries, key=lambda entry: entry.geometry_id))
@@ -134,7 +134,7 @@ class SpatialIndex:
     def query(
         self, first_geometry_id: str, second_geometry_id: str
     ) -> SpatialQueryResult:
-        """Return exact intersection evidence or explicitly conservative clearance."""
+        """Return the exact intersection result or an explicitly conservative clearance."""
         first = self._entries_by_id[first_geometry_id]
         second = self._entries_by_id[second_geometry_id]
         first_bounds = self._bounds_for(first_geometry_id)
@@ -179,11 +179,11 @@ class SpatialIndex:
             distance_m=0.0
             if intersects
             else _aabb_distance(first_bounds, second_bounds),
-            reason="WORLD_BOUNDS_CONSERVATIVE",
+            reason="WORLD_FRAME_BOUNDS_CONSERVATIVE",
         )
 
     def contains_point(self, geometry_id: str, point: Vec3) -> PointQueryResult:
-        """Classify point containment without semantic-kind-specific geometry rules."""
+        """Classify point containment without geometry rules that depend on the semantic type."""
         entry = self._entry_by_id(geometry_id)
         if isinstance(entry.geometry, OrientedBox):
             local = entry.geometry.transform.inverse_apply(point)
@@ -227,7 +227,7 @@ class SpatialIndex:
             geometry_id=geometry_id,
             classification=QueryClassification.CONSERVATIVE,
             contained=_point_in_bounds(point, bounds),
-            reason="TRIANGLE_MESH_WORLD_BOUNDS_CONTAINMENT",
+            reason="TRIANGLE_MESH_WORLD_FRAME_BOUNDS_CONTAINMENT",
         )
 
     def raycast(
@@ -286,7 +286,7 @@ class SpatialIndex:
             geometry_id,
             QueryClassification.CONSERVATIVE,
             distance,
-            "TRIANGLE_MESH_WORLD_BOUNDS_RAY",
+            "TRIANGLE_MESH_WORLD_FRAME_BOUNDS_RAY",
         )
 
     def visible_from(
@@ -374,7 +374,7 @@ class SpatialIndex:
 
     def _bounds_for(self, geometry_id: str) -> np.ndarray | None:
         if geometry_id not in self._bounds_by_id:
-            self._bounds_by_id[geometry_id] = world_bounds_array(
+            self._bounds_by_id[geometry_id] = world_frame_bounds_array(
                 self._entries_by_id[geometry_id].geometry
             )
         return self._bounds_by_id[geometry_id]

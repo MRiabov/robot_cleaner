@@ -11,7 +11,7 @@ from robot_cleaner.simulation.scene.features.front_garden.garden_models import (
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 
 
 def test_garden_material_and_content_axes_have_nonconstant_pairwise_evidence() -> None:
@@ -27,27 +27,27 @@ def test_garden_material_and_content_axes_have_nonconstant_pairwise_evidence() -
         "garden.rear-ground": {variant[2] for variant in variants_by_seed.values()},
     }
     assert expected_by_region["garden.bed"] == {
-        SurfaceMaterial.SOIL,
-        SurfaceMaterial.DIRT,
+        MountingSurfaceMaterial.SOIL,
+        MountingSurfaceMaterial.DIRT,
     }
     assert expected_by_region["garden.deck"] == {
-        SurfaceMaterial.PAVING,
-        SurfaceMaterial.CONCRETE,
-        SurfaceMaterial.DECKING,
+        MountingSurfaceMaterial.PAVING,
+        MountingSurfaceMaterial.CONCRETE,
+        MountingSurfaceMaterial.DECKING,
     }
     assert expected_by_region["garden.rear-ground"] == {
-        SurfaceMaterial.GRAVEL_COMPACT,
-        SurfaceMaterial.GRAVEL_LOOSE,
-        SurfaceMaterial.MUD_RISK,
+        MountingSurfaceMaterial.GRAVEL_COMPACT,
+        MountingSurfaceMaterial.GRAVEL_LOOSE,
+        MountingSurfaceMaterial.MUD_RISK,
     }
     material_pairs = {(variant[0], variant[1]) for variant in variants_by_seed.values()}
     assert material_pairs == {
         (bed, deck)
-        for bed in (SurfaceMaterial.SOIL, SurfaceMaterial.DIRT)
+        for bed in (MountingSurfaceMaterial.SOIL, MountingSurfaceMaterial.DIRT)
         for deck in (
-            SurfaceMaterial.PAVING,
-            SurfaceMaterial.CONCRETE,
-            SurfaceMaterial.DECKING,
+            MountingSurfaceMaterial.PAVING,
+            MountingSurfaceMaterial.CONCRETE,
+            MountingSurfaceMaterial.DECKING,
         )
     }
     for seed in witness_seeds:
@@ -87,7 +87,7 @@ def test_missing_owner_wrong_support_and_silent_blockage_fail_closed() -> None:
         update={
             "placements": (
                 garden.placements[0].model_copy(
-                    update={"support_material": SurfaceMaterial.MUD_RISK}
+                    update={"support_material": MountingSurfaceMaterial.MUD_RISK}
                 ),
                 *garden.placements[1:],
             )
@@ -105,8 +105,8 @@ def test_missing_owner_wrong_support_and_silent_blockage_fail_closed() -> None:
     )
 
     with pytest.raises(ValueError, match="missing owning"):
-        missing_owner.validate_placement_evidence()
+        missing_owner.validate_placement_ownership()
     with pytest.raises(ValueError, match="support material"):
-        wrong_support.validate_placement_evidence()
+        wrong_support.validate_placement_ownership()
     with pytest.raises(ValueError, match="silent blocked"):
-        silent_blockage.validate_placement_evidence()
+        silent_blockage.validate_placement_ownership()

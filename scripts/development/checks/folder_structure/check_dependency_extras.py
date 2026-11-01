@@ -1,7 +1,7 @@
-"""The base install stays free of simulator, render, and model dependencies.
+"""The base install stays free of simulator, render, and data model dependencies.
 
 `pyproject.toml` owns the split: the base `dependencies` list must not pull a
-simulator, render, or model stack, and each heavy capability must live in the
+simulator, render, or data model stack, and each heavy capability must live in the
 extra that names it.
 
 Standard library only, like the other checks under `scripts/development/`.
@@ -56,7 +56,7 @@ def _project_dependencies() -> tuple[set[str], dict[str, set[str]]]:
 
 
 def _base_install_problems(base: set[str], extras: dict[str, set[str]]) -> list[str]:
-    """A base install must not pull a simulator, render, or model runtime."""
+    """A base install must not pull a simulator, render, or data model runtime."""
     problems = [
         f"pyproject.toml declares unexpected extra {extra!r}"
         for extra in sorted(set(extras) - EXTRAS)

@@ -19,7 +19,7 @@ from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     _validated_channel_descriptors,
     load_texture_manifest,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 
 _MANIFEST = (
     Path(__file__).parents[6]
@@ -41,7 +41,7 @@ def test_checked_in_texture_catalog_covers_nineteen_professional_surfaces() -> N
 
     assert manifest.catalog_revision == TEXTURE_CATALOG_REVISION
     assert len(manifest.textures) == 19
-    assert {item.surface_material for item in manifest.textures} == set(
+    assert {item.mounting_surface_material for item in manifest.textures} == set(
         POLYHAVEN_TEXTURE_SET_IDS
     )
     assert all(item.license_id == "CC0-1.0" for item in manifest.textures)
@@ -50,12 +50,12 @@ def test_checked_in_texture_catalog_covers_nineteen_professional_surfaces() -> N
         TextureChannel.DISPLACEMENT in item.channels for item in manifest.textures
     )
     assert all(0.0 < item.height_scale_m <= 0.1 for item in manifest.textures)
-    assert SurfaceMaterial.GLASS not in POLYHAVEN_TEXTURE_SET_IDS
-    assert SurfaceMaterial.UPVC not in POLYHAVEN_TEXTURE_SET_IDS
+    assert MountingSurfaceMaterial.GLASS not in POLYHAVEN_TEXTURE_SET_IDS
+    assert MountingSurfaceMaterial.UPVC not in POLYHAVEN_TEXTURE_SET_IDS
     weathered = next(
         item
         for item in manifest.textures
-        if item.surface_material is SurfaceMaterial.WEATHERED_PAINTED_MASONRY
+        if item.mounting_surface_material is MountingSurfaceMaterial.WEATHERED_PAINTED_MASONRY
     )
     assert weathered.physical_size_m == (3.0, 3.0)
     assert weathered.visual_scale_multiplier == 2.0

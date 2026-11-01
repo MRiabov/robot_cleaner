@@ -17,7 +17,7 @@ from robot_cleaner.simulation.hardware_definition.elastic_mast import (
     ElasticMastFault,
     ElasticMastFaultCode,
     ElasticMastLoadCase,
-    ElasticMastObservation,
+    ElasticMastMeasurement,
     ElasticMastParameters,
     analytical_load_case_deflection_m,
     analytical_tip_deflection_m,
@@ -36,9 +36,9 @@ class ElasticMastEvaluation:
     analytical_lateral_deflection_m: float
     undeformed_head_position_m: tuple[float, float, float]
     gravity_deflection_m: float
-    gravity: ElasticMastObservation
-    loaded: ElasticMastObservation
-    recovered: ElasticMastObservation
+    gravity: ElasticMastMeasurement
+    loaded: ElasticMastMeasurement
+    recovered: ElasticMastMeasurement
     faults: tuple[ElasticMastFault, ...]
     elastic_dof_count: int
     collision_geometry_count: int
@@ -59,7 +59,7 @@ class ElasticMastMechanicsError(RuntimeError):
 def validate_load(
     parameters: ElasticMastParameters, lateral_load_n: tuple[float, float]
 ) -> ElasticMastFault | None:
-    """Fail closed before Genesis receives an invalid or out-of-envelope load."""
+    """Refuse with a reason before Genesis receives an invalid or out-of-envelope load."""
     if any(not isfinite(component) for component in lateral_load_n):
         return ElasticMastFault(
             code=ElasticMastFaultCode.INVALID_MECHANICS,
@@ -97,7 +97,7 @@ def _segment_mechanics(
         mass = line_mass * segment_length
         raw_mass += mass
         raw.append((diameter, mass, parameters.bending_rigidity_at(x, extension_m)))
-    mass_scale = parameters.pole_assembly_mass_kg / raw_mass
+    mass_scale = parameters.mast_assembly_mass_kg / raw_mass
     return tuple(
         (diameter, mass * mass_scale, rigidity) for diameter, mass, rigidity in raw
     )
@@ -139,7 +139,7 @@ def elastic_mast_urdf(parameters: ElasticMastParameters, *, extension_m: float) 
             )
         )
         parent = beam
-    head_mass = parameters.head_payload_mass_kg
+    head_mass = parameters.cleaning_head_mass_kg
     parts.extend(
         (
             f"<link name='elastic_cleaning_head'><inertial><origin xyz='0 0 0'/><mass value='{head_mass}'/><inertia ixx='0.008' ixy='0' ixz='0' iyy='0.008' iyz='0' izz='0.008'/></inertial><visual><geometry><box size='0.12 0.42 0.14'/></geometry><material name='head'/></visual><collision><geometry><box size='0.12 0.42 0.14'/></geometry></collision></link>",
@@ -159,16 +159,16 @@ def _distance(left: tuple[float, ...], right: tuple[float, ...]) -> float:
 
 
 class GenesisElasticMastEvaluator:
-    """Run a fixed-seed load/release proof without assigning elastic state."""
+    """Run a fixed-seed load/release proof without assigning elastic coordinates."""
 
     def __init__(
         self,
         parameters: ElasticMastParameters | None = None,
         *,
-        frame_handler: Callable[[str, object], None] | None = None,
+        frame_writer: Callable[[str, object], None] | None = None,
     ) -> None:
         self.parameters = parameters or ElasticMastParameters()
-        self._frame_handler = frame_handler
+        self._frame_writer = frame_writer
 
     def evaluate(
         self,
@@ -219,7 +219,7 @@ class GenesisElasticMastEvaluator:
                 )
             )
             camera = None
-            if self._frame_handler is not None:
+            if self._frame_writer is not None:
                 camera = scene.add_camera(
                     res=(960, 720),
                     pos=(9.5, -11.0, 4.5),
@@ -287,7 +287,7 @@ class GenesisElasticMastEvaluator:
         for index, (_diameter, _mass, rigidity) in enumerate(mechanics):
             spring = rigidity / segment_length
             downstream_inertia = (
-                parameters.head_payload_mass_kg * (length - index * segment_length) ** 2
+                parameters.cleaning_head_mass_kg * (length - index * segment_length) ** 2
             )
             for downstream in range(index, count):
                 arm = (downstream - index + 0.5) * segment_length
@@ -314,7 +314,7 @@ class GenesisElasticMastEvaluator:
             parameters.settle_time_s,
             indices,
         )
-        gravity = self._observation(
+        gravity = self._measurement(
             "gravity",
             parameters.settle_time_s,
             extension_m,
@@ -340,7 +340,7 @@ class GenesisElasticMastEvaluator:
             parameters.load_time_s,
             indices,
         )
-        loaded = self._observation(
+        loaded = self._measurement(
             "loaded",
             parameters.settle_time_s + parameters.load_time_s,
             extension_m,
@@ -359,7 +359,7 @@ class GenesisElasticMastEvaluator:
             parameters.recovery_time_s,
             indices,
         )
-        recovered = self._observation(
+        recovered = self._measurement(
             "recovered",
             parameters.settle_time_s
             + parameters.load_time_s
@@ -424,7 +424,7 @@ class GenesisElasticMastEvaluator:
         )
         return final, speed
 
-    def _observation(
+    def _measurement(
         self,
         phase: str,
         time_s: float,
@@ -434,7 +434,7 @@ class GenesisElasticMastEvaluator:
         speed: float,
         entity: Any,
         segment_length: float,
-    ) -> ElasticMastObservation:
+    ) -> ElasticMastMeasurement:
         delta = tuple(
             value - reference
             for value, reference in zip(position, gravity_position, strict=True)
@@ -442,7 +442,7 @@ class GenesisElasticMastEvaluator:
         q = _float_vector(entity.get_dofs_position())
         curvature = max((abs(value) / segment_length for value in q), default=0.0)
         finite = all(isfinite(value) for value in (*position, *delta, speed, curvature))
-        return ElasticMastObservation(
+        return ElasticMastMeasurement(
             phase=phase,
             simulation_time_s=time_s,
             extension_m=extension_m,
@@ -456,8 +456,8 @@ class GenesisElasticMastEvaluator:
 
     def _faults(
         self,
-        loaded: ElasticMastObservation,
-        recovered: ElasticMastObservation,
+        loaded: ElasticMastMeasurement,
+        recovered: ElasticMastMeasurement,
     ) -> tuple[ElasticMastFault, ...]:
         parameters = self.parameters
         faults: list[ElasticMastFault] = []
@@ -465,7 +465,7 @@ class GenesisElasticMastEvaluator:
             faults.append(
                 ElasticMastFault(
                     code=ElasticMastFaultCode.INVALID_MECHANICS,
-                    detail="Genesis produced non-finite elastic-mast state",
+                    detail="Genesis produced non-finite elastic-mast values",
                 )
             )
         if (
@@ -491,8 +491,8 @@ class GenesisElasticMastEvaluator:
         return tuple(faults)
 
     def _capture(self, phase: str, camera: Any | None) -> None:
-        if camera is None or self._frame_handler is None:
+        if camera is None or self._frame_writer is None:
             return
         rgb, _depth, _segmentation, _normal = camera.render(rgb=True, force_render=True)
         if rgb is not None:
-            self._frame_handler(phase, rgb)
+            self._frame_writer(phase, rgb)

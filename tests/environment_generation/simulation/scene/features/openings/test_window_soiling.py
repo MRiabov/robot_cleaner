@@ -18,7 +18,7 @@ from robot_cleaner.simulation.scene.features.openings.soiling import (
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.models import InteractionRole, SceneObjectKind
+from robot_cleaner.simulation.scene.models import InteractionRole, SceneObjectType
 
 
 def test_scene_contains_clean_windows_and_four_distinct_dirty_window_strata() -> None:
@@ -42,7 +42,7 @@ def test_scene_contains_clean_windows_and_four_distinct_dirty_window_strata() ->
         sorted(
             all_windows,
             key=lambda window_id: min(
-                pane_by_id[surface.pane_id].geometry.world_bounds.minimum.z_m
+                pane_by_id[surface.pane_id].geometry.world_frame_bounds.minimum.z_m
                 for surface in scene.pane_surfaces
                 if surface.window_id == window_id
             ),
@@ -97,12 +97,12 @@ def test_soiling_visuals_are_non_colliding_pane_children_outside_the_glass() -> 
         pane = by_id[assignment.pane_id]
         assert isinstance(pane.geometry, BoxGeometry)
         if assignment.soiling_class is PaneSoilingClass.ADHERED_SPOT:
-            assert len(assignment.visual_object_ids) == len(assignment.regions)
+            assert len(assignment.visual_scene_object_ids) == len(assignment.regions)
         else:
-            assert len(assignment.visual_object_ids) == 1
-        for visual_id in assignment.visual_object_ids:
+            assert len(assignment.visual_scene_object_ids) == 1
+        for visual_id in assignment.visual_scene_object_ids:
             visual = by_id[visual_id]
-            assert visual.scene_object_kind is SceneObjectKind.PANE_SOILING
+            assert visual.scene_object_type is SceneObjectType.PANE_SOILING
             assert visual.interaction_role is InteractionRole.KINEMATIC_VISUAL
             assert visual.parent_id == pane.semantic_id
             assert visual.protected and visual.reachable is False
@@ -113,24 +113,24 @@ def test_soiling_visuals_are_non_colliding_pane_children_outside_the_glass() -> 
                 assert isinstance(visual.geometry, BoxGeometry)
                 assert "pane-soiling-textured-film" in visual.tags
                 assert "texture-ambientcg-fingerprints009" in visual.tags
-            facade = assignment.window_id.split(".")[2]
-            if facade == "front":
-                assert visual.geometry.world_bounds.maximum.y_m < (
-                    pane.geometry.world_bounds.minimum.y_m
+            elevation = assignment.window_id.split(".")[2]
+            if elevation == "front":
+                assert visual.geometry.world_frame_bounds.maximum.y_m < (
+                    pane.geometry.world_frame_bounds.minimum.y_m
                 )
-            elif facade == "rear":
-                assert visual.geometry.world_bounds.minimum.y_m > (
-                    pane.geometry.world_bounds.maximum.y_m
+            elif elevation == "rear":
+                assert visual.geometry.world_frame_bounds.minimum.y_m > (
+                    pane.geometry.world_frame_bounds.maximum.y_m
                 )
-            elif facade == "side":
+            elif elevation == "side":
                 side = assignment.window_id.split(".")[3]
                 if side == "east":
-                    assert visual.geometry.world_bounds.minimum.x_m > (
-                        pane.geometry.world_bounds.maximum.x_m
+                    assert visual.geometry.world_frame_bounds.minimum.x_m > (
+                        pane.geometry.world_frame_bounds.maximum.x_m
                     )
                 else:
-                    assert visual.geometry.world_bounds.maximum.x_m < (
-                        pane.geometry.world_bounds.minimum.x_m
+                    assert visual.geometry.world_frame_bounds.maximum.x_m < (
+                        pane.geometry.world_frame_bounds.minimum.x_m
                     )
 
 
@@ -177,5 +177,5 @@ def test_soiling_contract_rejects_oversized_region_and_invalid_scrub_label() -> 
             regions=(PaneSoilingRegion(u_min=0.1, v_min=0.1, u_max=0.3, v_max=0.3),),
             extra_pass_count=2,
             extra_scrub_required=True,
-            visual_object_ids=("pane.soiling",),
+            visual_scene_object_ids=("pane.soiling",),
         )

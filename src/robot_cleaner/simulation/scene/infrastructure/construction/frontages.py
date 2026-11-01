@@ -1,7 +1,7 @@
-"""Reference-derived frontage families for deterministic residential generation.
+"""Reference-derived frontage families for repeatable residential generation.
 
-The supplied Dublin and Tralee images are qualitative configuration evidence,
-not survey measurements.  This module records their decomposed morphology as
+The supplied Dublin and Tralee images are qualitative configuration references,
+not survey measurements.  This module notes their decomposed morphology as
 seeded, metric, simulator-neutral components.  It intentionally models only
 observable relationships and labels constrained/occluded context explicitly.
 """
@@ -11,17 +11,17 @@ from random import Random
 
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
-    EnvironmentDifficulty,
+    SceneDifficulty,
     ResidentialGenerationProfile,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.infrastructure.topology import (
-    ResidentialSiteTopology,
+    ResidentialJobSiteTopology,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 
@@ -33,10 +33,10 @@ class ReferenceFrontage:
     source_reference: str
     house_form: str
     features: tuple[str, ...]
-    difficulty: EnvironmentDifficulty
+    difficulty: SceneDifficulty
 
     @property
-    def coverage_tags(self) -> tuple[str, ...]:
+    def feature_tags(self) -> tuple[str, ...]:
         return (
             self.source_reference.split("-")[0],
             self.source_reference,
@@ -79,7 +79,7 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "hedge",
             "unknown-region",
         ),
-        EnvironmentDifficulty(access=2, occlusion=2, vehicle_proximity=2),
+        SceneDifficulty(access=2, occlusion=2, vehicle_proximity=2),
     ),
     ReferenceFrontage(
         "dublin-reference-02",
@@ -89,10 +89,10 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "occupied-drive",
             "projecting-porch",
             "street-tree",
-            "masonry-boundary",
+            "masonry-job_site_edge",
             "verge",
         ),
-        EnvironmentDifficulty(access=2, occlusion=3, vehicle_proximity=3),
+        SceneDifficulty(access=2, occlusion=3, vehicle_proximity=3),
     ),
     ReferenceFrontage(
         "dublin-reference-03",
@@ -105,21 +105,21 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "street-vehicle",
             "shared-frontage",
         ),
-        EnvironmentDifficulty(access=2, clutter=2, vehicle_proximity=2),
+        SceneDifficulty(access=2, clutter=2, vehicle_proximity=2),
     ),
     ReferenceFrontage(
         "dublin-reference-04",
         "dublin-04",
         "semi-detached",
         ("side-passage", "small-lawn", "low-wall", "metal-gate", "porch"),
-        EnvironmentDifficulty(access=3, occlusion=1),
+        SceneDifficulty(access=3, occlusion=1),
     ),
     ReferenceFrontage(
         "dublin-reference-05",
         "dublin-05",
         "linked-porch",
-        ("occupied-drive", "dense-shrub", "occluded-lower-facade", "low-wall"),
-        EnvironmentDifficulty(occlusion=3, vehicle_proximity=3),
+        ("occupied-drive", "dense-shrub", "occluded-lower-front-elevation", "low-wall"),
+        SceneDifficulty(occlusion=3, vehicle_proximity=3),
     ),
     ReferenceFrontage(
         "dublin-reference-06",
@@ -132,7 +132,7 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "railing",
             "street-parking",
         ),
-        EnvironmentDifficulty(terrain=2, access=3, occlusion=2, vehicle_proximity=2),
+        SceneDifficulty(terrain=2, access=3, occlusion=2, vehicle_proximity=2),
     ),
     ReferenceFrontage(
         "dublin-reference-07",
@@ -145,7 +145,7 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "railing",
             "bin",
         ),
-        EnvironmentDifficulty(access=3, occlusion=3, clutter=2),
+        SceneDifficulty(access=3, occlusion=3, clutter=2),
     ),
     ReferenceFrontage(
         "dublin-reference-08",
@@ -156,10 +156,10 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "iron-railing",
             "narrow-path",
             "bicycle",
-            "street-pole",
+            "street-lamp-post",
             "hedge",
         ),
-        EnvironmentDifficulty(access=3, occlusion=2, clutter=2),
+        SceneDifficulty(access=3, occlusion=2, clutter=2),
     ),
     ReferenceFrontage(
         "dublin-reference-09",
@@ -172,7 +172,7 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "bicycle",
             "vegetation-occlusion",
         ),
-        EnvironmentDifficulty(access=3, occlusion=3, clutter=2),
+        SceneDifficulty(access=3, occlusion=3, clutter=2),
     ),
     ReferenceFrontage(
         "dublin-reference-10",
@@ -184,7 +184,7 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "retaining-wall",
             "dense-planting",
         ),
-        EnvironmentDifficulty(terrain=3, access=3, occlusion=3),
+        SceneDifficulty(terrain=3, access=3, occlusion=3),
     ),
     ReferenceFrontage(
         "dublin-reference-11",
@@ -197,7 +197,7 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "divider-wall",
             "occupied-drive",
         ),
-        EnvironmentDifficulty(access=2, vehicle_proximity=3),
+        SceneDifficulty(access=2, vehicle_proximity=3),
     ),
     ReferenceFrontage(
         "dublin-reference-12",
@@ -210,7 +210,7 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "narrow-gate",
             "side-street",
         ),
-        EnvironmentDifficulty(occlusion=3, access=2),
+        SceneDifficulty(occlusion=3, access=2),
     ),
     ReferenceFrontage(
         "dublin-reference-13",
@@ -224,14 +224,14 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "tiny-gravel-strip",
             "immediate-footpath",
         ),
-        EnvironmentDifficulty(access=3, occlusion=2),
+        SceneDifficulty(access=3, occlusion=2),
     ),
     ReferenceFrontage(
         "tralee-reference-01",
         "tralee-01",
         "detached-extension",
         ("deep-setback", "full-width-extension", "curved-wall", "hedge", "mature-tree"),
-        EnvironmentDifficulty(occlusion=3, access=1),
+        SceneDifficulty(occlusion=3, access=1),
     ),
     ReferenceFrontage(
         "tralee-reference-02",
@@ -244,21 +244,21 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "overhead-wire",
             "occupied-drive",
         ),
-        EnvironmentDifficulty(access=2, vehicle_proximity=3),
+        SceneDifficulty(access=2, vehicle_proximity=3),
     ),
     ReferenceFrontage(
         "tralee-reference-03",
         "tralee-03",
         "detached",
         ("gravel-forecourt", "mature-tree", "deep-setback", "vehicle"),
-        EnvironmentDifficulty(terrain=2, occlusion=3, vehicle_proximity=3),
+        SceneDifficulty(terrain=2, occlusion=3, vehicle_proximity=3),
     ),
     ReferenceFrontage(
         "tralee-reference-04",
         "tralee-04",
         "compact-semi",
-        ("road-edge", "hardscape-forecourt", "near-facade-vehicle", "paired-entry"),
-        EnvironmentDifficulty(access=2, vehicle_proximity=3),
+        ("road-edge", "hardscape-forecourt", "near-front-elevation-vehicle", "paired-entry"),
+        SceneDifficulty(access=2, vehicle_proximity=3),
     ),
     ReferenceFrontage(
         "tralee-reference-05",
@@ -271,7 +271,7 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "hedge",
             "overhanging-canopy",
         ),
-        EnvironmentDifficulty(occlusion=2, access=1),
+        SceneDifficulty(occlusion=2, access=1),
     ),
     ReferenceFrontage(
         "tralee-reference-06",
@@ -279,11 +279,11 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
         "linked-projection",
         (
             "shallow-hardscape",
-            "near-facade-vehicle",
+            "near-front-elevation-vehicle",
             "projecting-porch",
-            "facade-base-clutter",
+            "front-elevation-base-clutter",
         ),
-        EnvironmentDifficulty(occlusion=3, vehicle_proximity=3, clutter=2),
+        SceneDifficulty(occlusion=3, vehicle_proximity=3, clutter=2),
     ),
     ReferenceFrontage(
         "tralee-reference-07",
@@ -297,7 +297,7 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "drive-slope",
             "mature-tree",
         ),
-        EnvironmentDifficulty(terrain=2, access=1, occlusion=2),
+        SceneDifficulty(terrain=2, access=1, occlusion=2),
     ),
     ReferenceFrontage(
         "tralee-reference-08",
@@ -307,10 +307,10 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "side-drive",
             "subdivided-lawn",
             "overhead-wire",
-            "street-pole",
+            "street-lamp-post",
             "person-exclusion",
         ),
-        EnvironmentDifficulty(access=2, occlusion=2),
+        SceneDifficulty(access=2, occlusion=2),
     ),
     ReferenceFrontage(
         "tralee-reference-09",
@@ -324,7 +324,7 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "overhead-wire",
             "climbing-vegetation",
         ),
-        EnvironmentDifficulty(occlusion=2, access=2),
+        SceneDifficulty(occlusion=2, access=2),
     ),
     ReferenceFrontage(
         "tralee-reference-10",
@@ -335,10 +335,10 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "low-wall",
             "timber-gate",
             "narrow-hedge-strip",
-            "service-clutter",
+            "utility-clutter",
             "corner-lot",
         ),
-        EnvironmentDifficulty(occlusion=2, clutter=2),
+        SceneDifficulty(occlusion=2, clutter=2),
     ),
     ReferenceFrontage(
         "tralee-reference-11",
@@ -349,9 +349,9 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "internal-fence",
             "narrow-gate",
             "garden-objects",
-            "street-pole",
+            "street-lamp-post",
         ),
-        EnvironmentDifficulty(access=3, occlusion=3, clutter=2),
+        SceneDifficulty(access=3, occlusion=3, clutter=2),
     ),
     ReferenceFrontage(
         "tralee-reference-12",
@@ -363,9 +363,9 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
             "low-wall",
             "narrow-gate",
             "internal-hedge",
-            "street-pole",
+            "street-lamp-post",
         ),
-        EnvironmentDifficulty(access=3, occlusion=3, terrain=2),
+        SceneDifficulty(access=3, occlusion=3, terrain=2),
     ),
 )
 
@@ -376,7 +376,7 @@ def reference_grammar_profiles() -> tuple[ResidentialGenerationProfile, ...]:
 
 
 def sample_frontage(profile: ResidentialGenerationProfile, seed: int) -> FrontageRecipe:
-    """Select one deterministic house form and optional feature subset."""
+    """Select one repeatable house form and optional feature subset."""
     random = Random(f"frontage-sample:{profile.profile_id}:{seed}")
     optional_count = random.randint(
         profile.min_optional_features, profile.max_optional_features
@@ -391,7 +391,7 @@ def sample_frontage(profile: ResidentialGenerationProfile, seed: int) -> Frontag
 
 
 def build_frontage_context(
-    recipe: FrontageRecipe, seed: int, topology: ResidentialSiteTopology
+    recipe: FrontageRecipe, seed: int, topology: ResidentialJobSiteTopology
 ) -> tuple[SceneObject, ...]:
     """Compose observable constraints from any sampled morphology recipe."""
     random = Random(f"frontage:{recipe.profile_id}:{seed}")
@@ -413,14 +413,14 @@ def build_frontage_context(
         objects.append(
             _scene_object(
                 "reference.garden.lawn",
-                SceneObjectKind.LAWN,
+                SceneObjectType.LAWN,
                 8.6,
                 4.5,
                 0.04,
                 4.2,
                 3.1,
                 0.08,
-                SurfaceMaterial.GRASS,
+                MountingSurfaceMaterial.GRASS,
                 protected=True,
                 tags=tag_prefix
                 + ("soft-ground", "lawn", "terrain-bound-material-region"),
@@ -430,14 +430,14 @@ def build_frontage_context(
         objects.append(
             _scene_object(
                 "reference.terrain.gravel",
-                SceneObjectKind.GRAVEL,
+                SceneObjectType.GRAVEL,
                 8.7,
                 2.6,
                 0.05,
                 4.8,
                 1.6,
                 0.1,
-                SurfaceMaterial.GRAVEL_COMPACT,
+                MountingSurfaceMaterial.GRAVEL_COMPACT,
                 tags=tag_prefix
                 + ("hardstanding", "gravel", "terrain-bound-material-region"),
             )
@@ -446,14 +446,14 @@ def build_frontage_context(
         objects.append(
             _scene_object(
                 "reference.entry.arched-transom",
-                SceneObjectKind.CANOPY,
+                SceneObjectType.CANOPY,
                 5.75,
                 7.36,
                 2.3,
                 1.35,
                 0.18,
                 0.54,
-                SurfaceMaterial.RENDER,
+                MountingSurfaceMaterial.RENDER,
                 protected=True,
                 tags=tag_prefix + ("arched-opening-approximation",),
             )
@@ -462,14 +462,14 @@ def build_frontage_context(
         objects.append(
             _scene_object(
                 "reference.extension.full-width",
-                SceneObjectKind.EXTENSION,
+                SceneObjectType.EXTENSION,
                 6.0,
                 7.1,
                 1.45,
                 8.4,
                 1.15,
                 2.9,
-                SurfaceMaterial.RENDER,
+                MountingSurfaceMaterial.RENDER,
                 parent_id="house.main",
                 tags=tag_prefix + ("front-extension",),
             )
@@ -478,14 +478,14 @@ def build_frontage_context(
         objects.append(
             _scene_object(
                 "reference.terrain.sloped-drive",
-                SceneObjectKind.DRIVEWAY,
+                SceneObjectType.DRIVEWAY,
                 3.25,
                 4.1,
                 0.16,
                 4.4,
                 6.2,
                 0.14,
-                SurfaceMaterial.PAVING,
+                MountingSurfaceMaterial.PAVING,
                 pitch_deg=-2.2,
                 tags=tag_prefix + ("longitudinal-slope", "traversable"),
             )
@@ -494,92 +494,92 @@ def build_frontage_context(
         objects.append(
             _scene_object(
                 "reference.transient.person-exclusion",
-                SceneObjectKind.WATER_EXCLUSION,
+                SceneObjectType.WATER_EXCLUSION,
                 8.6,
                 6.3,
                 0.9,
                 1.3,
                 1.3,
                 1.8,
-                SurfaceMaterial.RENDER,
+                MountingSurfaceMaterial.RENDER,
                 protected=True,
                 tags=tag_prefix + ("transient-person-exclusion", "requires-stop"),
             )
         )
-    if features & {"service-clutter", "facade-base-clutter", "garden-objects"}:
+    if features & {"utility-clutter", "front-elevation-base-clutter", "garden-objects"}:
         objects.append(
             _scene_object(
-                "reference.clutter.service",
-                SceneObjectKind.CLUTTER,
+                "reference.clutter.utility",
+                SceneObjectType.CLUTTER,
                 10.0,
                 6.8,
                 0.38,
                 1.0,
                 0.7,
                 0.76,
-                SurfaceMaterial.METAL,
+                MountingSurfaceMaterial.METAL,
                 protected=True,
-                tags=tag_prefix + ("facade-base-clutter",),
+                tags=tag_prefix + ("front-elevation-base-clutter",),
             )
         )
 
-    if features & {"low-wall", "masonry-boundary", "divider-wall", "raised-planter"}:
+    if features & {"low-wall", "masonry-job_site_edge", "divider-wall", "raised-planter"}:
         objects.append(
             _scene_object(
-                "reference.boundary.low-wall",
-                SceneObjectKind.WALL,
+                "reference.job_site_edge.low-wall",
+                SceneObjectType.WALL,
                 8.9,
                 1.35,
                 0.48,
                 5.2,
                 0.24,
                 0.96,
-                SurfaceMaterial.RENDER,
-                tags=tag_prefix + ("low-boundary",),
+                MountingSurfaceMaterial.RENDER,
+                tags=tag_prefix + ("low-job_site_edge",),
             )
         )
     if "high-wall" in features:
         objects.append(
             _scene_object(
-                "reference.boundary.high-wall",
-                SceneObjectKind.WALL,
+                "reference.job_site_edge.high-wall",
+                SceneObjectType.WALL,
                 6.0,
                 1.45,
                 1.25,
                 10.6,
                 0.3,
                 2.5,
-                SurfaceMaterial.STONE,
-                tags=tag_prefix + ("opaque-boundary", "visibility-occlusion"),
+                MountingSurfaceMaterial.STONE,
+                tags=tag_prefix + ("opaque-job_site_edge", "visibility-occlusion"),
             )
         )
     if features & {"iron-railing", "railing"}:
-        objects.extend(_railings("reference.boundary.railing", tag_prefix))
+        objects.extend(_railings("reference.job_site_edge.railing", tag_prefix))
     if "picket-fence" in features:
         objects.append(
             _scene_object(
-                "reference.boundary.picket",
-                SceneObjectKind.FENCE,
+                "reference.job_site_edge.picket",
+                SceneObjectType.FENCE,
                 6.0,
                 1.15,
                 0.5,
                 10.2,
                 0.12,
                 1.0,
-                SurfaceMaterial.TIMBER,
-                tags=tag_prefix + ("picket-boundary",),
+                MountingSurfaceMaterial.TIMBER,
+                tags=tag_prefix + ("picket-job_site_edge",),
             )
         )
     if features & {"narrow-gate", "metal-gate", "timber-gate"}:
         material = (
-            SurfaceMaterial.TIMBER
+            MountingSurfaceMaterial.TIMBER
             if "timber-gate" in features
-            else SurfaceMaterial.METAL
+            else MountingSurfaceMaterial.METAL
         )
         objects.append(
             _scene_object(
                 "reference.access.narrow-gate",
-                SceneObjectKind.GATE,
+                SceneObjectType.GATE,
                 6.0,
                 1.18,
                 0.9,
@@ -594,14 +594,14 @@ def build_frontage_context(
         objects.append(
             _scene_object(
                 "reference.access.wide-gate",
-                SceneObjectKind.GATE,
+                SceneObjectType.GATE,
                 4.2,
                 1.18,
                 0.9,
                 3.4,
                 0.12,
                 1.8,
-                SurfaceMaterial.METAL,
+                MountingSurfaceMaterial.METAL,
                 tags=tag_prefix + ("vehicle-gate",),
             )
         )
@@ -627,21 +627,21 @@ def build_frontage_context(
         "vehicle",
         "street-vehicle",
         "street-parking",
-        "near-facade-vehicle",
+        "near-front-elevation-vehicle",
     }:
         objects.extend(_vehicles(recipe, tag_prefix))
     if "bicycle" in features:
         objects.append(
             _scene_object(
                 "reference.clutter.bicycle",
-                SceneObjectKind.BICYCLE,
+                SceneObjectType.BICYCLE,
                 7.1,
                 2.3,
                 0.45,
                 1.45,
                 0.42,
                 0.9,
-                SurfaceMaterial.METAL,
+                MountingSurfaceMaterial.METAL,
                 protected=True,
                 tags=tag_prefix + ("bicycle-clutter",),
             )
@@ -650,46 +650,46 @@ def build_frontage_context(
         objects.append(
             _scene_object(
                 "reference.clutter.bin",
-                SceneObjectKind.BIN,
+                SceneObjectType.BIN,
                 4.7,
                 2.25,
                 0.58,
                 0.62,
                 0.62,
                 1.16,
-                SurfaceMaterial.METAL,
+                MountingSurfaceMaterial.METAL,
                 protected=True,
                 tags=tag_prefix + ("bin",),
             )
         )
-    if features & {"street-pole", "person-exclusion"}:
+    if features & {"street-lamp-post", "person-exclusion"}:
         objects.append(
             _scene_object(
-                "reference.street.pole",
-                SceneObjectKind.UTILITY,
+                "reference.street.lamp-post",
+                SceneObjectType.UTILITY,
                 11.1,
                 3.4,
                 3.4,
                 0.3,
                 0.3,
                 6.8,
-                SurfaceMaterial.METAL,
+                MountingSurfaceMaterial.METAL,
                 protected=True,
-                tags=tag_prefix + ("street-pole", "mast-obstacle"),
+                tags=tag_prefix + ("street-lamp-post", "mast-obstacle"),
             )
         )
     if "overhead-wire" in features:
         objects.append(
             _scene_object(
                 "reference.utility.overhead-wire",
-                SceneObjectKind.OVERHEAD_WIRE,
+                SceneObjectType.OVERHEAD_WIRE,
                 6.0,
                 4.2,
                 6.7,
                 13.0,
                 0.09,
                 0.09,
-                SurfaceMaterial.METAL,
+                MountingSurfaceMaterial.METAL,
                 protected=True,
                 tags=tag_prefix + ("overhead-utility", "mast-exclusion"),
             )
@@ -698,14 +698,14 @@ def build_frontage_context(
         objects.append(
             _scene_object(
                 "reference.access.side-drive",
-                SceneObjectKind.DRIVEWAY,
+                SceneObjectType.DRIVEWAY,
                 1.55,
                 5.0,
                 0.06,
                 1.65,
                 7.4,
                 0.12,
-                SurfaceMaterial.PAVING,
+                MountingSurfaceMaterial.PAVING,
                 tags=tag_prefix
                 + ("side-access", "traversable", "terrain-bound-material-region"),
             )
@@ -713,7 +713,7 @@ def build_frontage_context(
     # Long stairs and their sidewalls are part of the raised-basement house,
     # not loose frontage furniture.  The architectural shell builds that
     # enclosed entrance extension; only genuine garden level changes use the
-    # generic site stair here.
+    # generic job site stair here.
     if features & {"split-level", "central-stair"}:
         objects.extend(_stairs_and_retaining(recipe, tag_prefix))
     if features & {
@@ -728,14 +728,14 @@ def build_frontage_context(
         objects.append(
             _scene_object(
                 "reference.garden.internal-fence",
-                SceneObjectKind.FENCE,
+                SceneObjectType.FENCE,
                 8.25,
                 4.1,
                 0.65,
                 0.12,
                 3.5,
                 1.3,
-                SurfaceMaterial.TIMBER,
+                MountingSurfaceMaterial.TIMBER,
                 tags=tag_prefix + ("garden-connectivity-edge",),
             )
         )
@@ -748,14 +748,14 @@ def build_frontage_context(
         objects.append(
             _scene_object(
                 "reference.garden.raised-bed",
-                SceneObjectKind.PLANTER,
+                SceneObjectType.PLANTER,
                 9.3,
                 4.0,
                 0.34,
                 2.0,
                 1.25,
                 0.68,
-                SurfaceMaterial.BRICK,
+                MountingSurfaceMaterial.BRICK,
                 protected=True,
                 tags=tag_prefix + ("planted-exclusion",),
             )
@@ -764,14 +764,14 @@ def build_frontage_context(
         objects.append(
             _scene_object(
                 "reference.unknown.occluded",
-                SceneObjectKind.CLUTTER,
+                SceneObjectType.CLUTTER,
                 9.4,
                 5.6,
                 0.4,
                 2.4,
                 1.6,
                 0.8,
-                SurfaceMaterial.RENDER,
+                MountingSurfaceMaterial.RENDER,
                 protected=True,
                 tags=tag_prefix + ("unknown-or-occluded-region",),
             )
@@ -783,14 +783,14 @@ def _railings(prefix: str, tags: tuple[str, ...]) -> tuple[SceneObject, ...]:
     return tuple(
         _scene_object(
             f"{prefix}.{index + 1}",
-            SceneObjectKind.RAILING,
+            SceneObjectType.RAILING,
             1.2 + index * 1.35,
             1.1,
             0.78,
             0.08,
             0.08,
             1.56,
-            SurfaceMaterial.METAL,
+            MountingSurfaceMaterial.METAL,
             protected=True,
             tags=tags + ("railing",),
         )
@@ -803,29 +803,29 @@ def _hedges(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject,
     return (
         _scene_object(
             "reference.vegetation.hedge.front",
-            SceneObjectKind.HEDGE,
+            SceneObjectType.HEDGE,
             8.6,
             2.25,
             height / 2.0,
             5.4,
             0.9,
             height,
-            SurfaceMaterial.GRASS,
+            MountingSurfaceMaterial.GRASS,
             protected=True,
             tags=tags + ("hedge", "visibility-occlusion"),
         ),
         _scene_object(
             "reference.vegetation.hedge.side",
-            SceneObjectKind.HEDGE,
+            SceneObjectType.HEDGE,
             10.8,
             5.2,
             height / 2.0,
             0.9,
             5.0,
             height,
-            SurfaceMaterial.GRASS,
+            MountingSurfaceMaterial.GRASS,
             protected=True,
-            tags=tags + ("hedge", "boundary"),
+            tags=tags + ("hedge", "job_site_edge"),
         ),
     )
 
@@ -837,14 +837,14 @@ def _shrubs(
     return tuple(
         _scene_object(
             f"reference.vegetation.shrub.{index + 1}",
-            SceneObjectKind.SHRUB,
+            SceneObjectType.SHRUB,
             7.1 + (index % 3) * 1.05,
             3.3 + (index // 3) * 0.9,
             0.42 + random.random() * 0.26,
             0.65 + random.random() * 0.32,
             0.65 + random.random() * 0.32,
             0.84 + random.random() * 0.52,
-            SurfaceMaterial.GRASS,
+            MountingSurfaceMaterial.GRASS,
             protected=True,
             tags=tags
             + (("topiary",) if "dense-topiary" in recipe.features else ("shrub",)),
@@ -857,27 +857,27 @@ def _tree(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject, .
     return (
         _scene_object(
             "reference.tree.trunk",
-            SceneObjectKind.TREE_TRUNK,
+            SceneObjectType.TREE_TRUNK,
             9.7,
             5.8,
             2.5,
             0.48,
             0.48,
             5.0,
-            SurfaceMaterial.TIMBER,
+            MountingSurfaceMaterial.TIMBER,
             protected=True,
             tags=tags + ("tree", "root-exclusion"),
         ),
         _scene_object(
             "reference.tree.canopy",
-            SceneObjectKind.TREE_CANOPY,
+            SceneObjectType.TREE_CANOPY,
             9.7,
             5.8,
             5.9,
             4.8,
             4.5,
             2.1,
-            SurfaceMaterial.GRASS,
+            MountingSurfaceMaterial.GRASS,
             protected=True,
             tags=tags + ("canopy", "mast-exclusion"),
         ),
@@ -885,20 +885,20 @@ def _tree(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject, .
 
 
 def _vehicles(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject, ...]:
-    near_facade = "near-facade-vehicle" in recipe.features
+    near_front_elevation = "near-front-elevation-vehicle" in recipe.features
     primary = _scene_object(
         "reference.vehicle.primary",
-        SceneObjectKind.VEHICLE,
+        SceneObjectType.VEHICLE,
         3.3,
-        6.45 if near_facade else 3.3,
+        6.45 if near_front_elevation else 3.3,
         0.82,
         1.9,
         4.25,
         1.64,
-        SurfaceMaterial.METAL,
+        MountingSurfaceMaterial.METAL,
         protected=True,
         tags=tags
-        + ("vehicle", "facade-occlusion" if near_facade else "drive-occupation"),
+        + ("vehicle", "front-elevation-occlusion" if near_front_elevation else "drive-occupation"),
     )
     if "dual-drive" not in recipe.features:
         return (primary,)
@@ -906,14 +906,14 @@ def _vehicles(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObjec
         primary,
         _scene_object(
             "reference.vehicle.secondary",
-            SceneObjectKind.VEHICLE,
+            SceneObjectType.VEHICLE,
             8.5,
             3.45,
             0.82,
             1.9,
             4.25,
             1.64,
-            SurfaceMaterial.METAL,
+            MountingSurfaceMaterial.METAL,
             protected=True,
             tags=tags + ("vehicle", "drive-occupation"),
         ),
@@ -926,28 +926,28 @@ def _stairs_and_retaining(
     steps = tuple(
         _scene_object(
             f"reference.access.step.{index + 1}",
-            SceneObjectKind.STEP,
+            SceneObjectType.STEP,
             5.8,
             5.9 - index * 0.38,
             0.18 * (4 - index),
             1.65,
             0.76,
             0.36 * (4 - index),
-            SurfaceMaterial.STONE,
+            MountingSurfaceMaterial.STONE,
             tags=tags + ("grade-discontinuity",),
         )
         for index in range(4)
     )
     retaining = _scene_object(
         "reference.retaining-wall",
-        SceneObjectKind.WALL,
+        SceneObjectType.WALL,
         8.7,
         4.8,
         0.8,
         3.2,
         0.25,
         1.6,
-        SurfaceMaterial.STONE,
+        MountingSurfaceMaterial.STONE,
         tags=tags + ("retaining-edge",),
     )
     return (*steps, retaining)
@@ -958,14 +958,14 @@ def _glazing(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject
     return tuple(
         _scene_object(
             f"reference.extension.glazing.pane.{index + 1}",
-            SceneObjectKind.PANE,
+            SceneObjectType.PANE,
             3.2 + index * 1.15,
             6.92,
             1.35,
             0.9,
             0.05,
             2.3,
-            SurfaceMaterial.GLASS,
+            MountingSurfaceMaterial.GLASS,
             parent_id="house.main",
             reachable=False,
             tags=tags + ("glazed-extension", "non-target"),
@@ -977,21 +977,21 @@ def _glazing(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject
 def _corner_context(
     recipe: FrontageRecipe,
     tags: tuple[str, ...],
-    topology: ResidentialSiteTopology,
+    topology: ResidentialJobSiteTopology,
 ) -> tuple[SceneObject, ...]:
     segments = tuple(
         _scene_object(
-            f"reference.boundary.curved.{index + 1}",
-            SceneObjectKind.WALL,
+            f"reference.job_site_edge.curved.{index + 1}",
+            SceneObjectType.WALL,
             8.8 + index * 0.9,
             1.5 + index * 0.22,
             0.55,
             1.1,
             0.22,
             1.1,
-            SurfaceMaterial.RENDER,
+            MountingSurfaceMaterial.RENDER,
             yaw_deg=12.0 * (index - 1),
-            tags=tags + ("curved-boundary-approximation",),
+            tags=tags + ("curved-job_site_edge-approximation",),
         )
         for index in range(3)
     )
@@ -1011,14 +1011,14 @@ def _corner_context(
     road_max_y_m = topology.lot_origin.y_m + topology.lot_depth_m
     road = _scene_object(
         "reference.street.side-road",
-        SceneObjectKind.ROAD,
+        SceneObjectType.ROAD,
         road_min_x_m + topology.road_width_m / 2.0,
         (road_min_y_m + road_max_y_m) / 2.0,
         0.05,
         topology.road_width_m,
         road_max_y_m - road_min_y_m,
         0.1,
-        SurfaceMaterial.TARMAC,
+        MountingSurfaceMaterial.TARMAC,
         owner="public",
         interaction_role=InteractionRole.KINEMATIC_VISUAL,
         tags=tags + ("public", "side-street", "terrain-bound-material-region"),
@@ -1028,16 +1028,16 @@ def _corner_context(
 
 def _scene_object(
     semantic_id: str,
-    kind: SceneObjectKind,
+    type: SceneObjectType,
     x_m: float,
     y_m: float,
     z_m: float,
     size_x_m: float,
     size_y_m: float,
     size_z_m: float,
-    material: SurfaceMaterial,
+    material: MountingSurfaceMaterial,
     *,
-    owner: str = "customer",
+    owner: str = "property_owner",
     parent_id: str | None = None,
     protected: bool = False,
     reachable: bool | None = None,
@@ -1048,7 +1048,7 @@ def _scene_object(
 ) -> SceneObject:
     return SceneObject(
         semantic_id=semantic_id,
-        scene_object_kind=kind,
+        scene_object_type=type,
         interaction_role=interaction_role,
         geometry=BoxGeometry(
             center_x_m=x_m,

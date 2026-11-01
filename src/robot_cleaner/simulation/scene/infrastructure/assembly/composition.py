@@ -1,4 +1,4 @@
-"""Aggregate compilation and composition-evidence helpers."""
+"""Aggregate compilation and composition contract helpers."""
 
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Vec3
 from robot_cleaner.simulation.scene.features.front_garden.aggregates import (
@@ -16,7 +16,7 @@ from robot_cleaner.simulation.scene.features.openings.aggregates import (
 from robot_cleaner.simulation.scene.features.terrain.models import HeightFieldTerrain
 from robot_cleaner.simulation.scene.infrastructure.anchors import (
     AnchorConnection,
-    AnchorConnectionKind,
+    AnchorConnectionType,
     DoorThresholdAnchor,
     ExtensionAttachmentAnchor,
     FoundationAnchor,
@@ -32,7 +32,7 @@ from robot_cleaner.simulation.scene.infrastructure.assembly.aggregates import (
 from robot_cleaner.simulation.scene.infrastructure.assembly.composition_models import (
     AdjacencyExpectation,
     ClearanceExpectation,
-    SceneCompositionEvidence,
+    SceneCompositionContract,
     SupportExpectation,
 )
 from robot_cleaner.simulation.scene.infrastructure.geometry import SceneGeometry
@@ -40,7 +40,7 @@ from robot_cleaner.simulation.scene.models import SceneObject
 
 
 def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject, ...]:
-    """Compile generated records through restricted house, window, and site aggregates."""
+    """Compile generated scene objects through restricted house, window, and job site aggregates."""
     house_records = [
         item
         for item in objects
@@ -50,11 +50,11 @@ def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject,
     window_records = [
         item for item in objects if item.semantic_id.startswith("house.window.")
     ]
-    site_records = [
+    job_site_scene_objects = [
         item for item in objects if not item.semantic_id.startswith("house.")
     ]
-    if not house_records or not site_records:
-        raise ValueError("generated scene must provide house and site aggregate roots")
+    if not house_records or not job_site_scene_objects:
+        raise ValueError("generated scene must provide house and job site aggregate roots")
     shared_geometry_by_id: dict[str, SceneGeometry] = {
         item.semantic_id: item.geometry.shared_geometry for item in objects
     }
@@ -82,11 +82,11 @@ def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject,
         )
         for window_id, records in sorted(window_groups.items())
     )
-    site_root = next(
-        (item for item in site_records if item.semantic_id == "site.road"),
-        site_records[0],
+    job_site_root = next(
+        (item for item in job_site_scene_objects if item.semantic_id == "job_site.road"),
+        job_site_scene_objects[0],
     )
-    garden = _site_aggregate(site_root, site_records, shared_geometry_by_id)
+    garden = _job_site_aggregate(job_site_root, job_site_scene_objects, shared_geometry_by_id)
     return compile_scene_objects(
         ResidentialAggregateInput(houses=(house,), windows=windows, gardens=(garden,)),
         objects,
@@ -125,7 +125,7 @@ def _house_aggregate(
     )
 
 
-def _site_aggregate(
+def _job_site_aggregate(
     root: SceneObject,
     records: list[SceneObject],
     shared_geometry_by_id: dict[str, SceneGeometry],
@@ -133,7 +133,7 @@ def _site_aggregate(
     identifiers = {item.semantic_id for item in records}
     children = _children_by_parent(records, root.semantic_id, identifiers)
     return GardenAggregateInput(
-        aggregate_id="site.garden.aggregate",
+        aggregate_id="job-job_site.garden.aggregate",
         root_region_id=root.semantic_id,
         regions=tuple(
             GardenRegion(
@@ -160,13 +160,13 @@ def _children_by_parent(
     }
 
 
-def _composition_evidence(
+def _composition_contract(
     objects: tuple[SceneObject, ...],
     translation: Point2D,
     gate_position: Point2D,
     terrain: HeightFieldTerrain,
-) -> SceneCompositionEvidence:
-    """Declare compiled completeness and intentional world-space interface evidence."""
+) -> SceneCompositionContract:
+    """Declare compiled completeness and the intentional world frame interface contract."""
 
     def point(x_m: float, y_m: float, z_m: float) -> Vec3:
         return Vec3(
@@ -204,7 +204,7 @@ def _composition_evidence(
         ),
         TerrainSupportAnchor(
             anchor_id="terrain-support",
-            owner_id="terrain.site.heightfield",
+            owner_id="terrain.job-job_site.heightfield",
             position=point(6.0, 8.0, 0.0),
             outward_normal=up,
         ),
@@ -260,15 +260,15 @@ def _composition_evidence(
     connections = (
         AnchorConnection(
             connection_id="foundation-terrain",
-            anchor_connection_kind=AnchorConnectionKind.FOUNDATION_TERRAIN,
+            anchor_connection_type=AnchorConnectionType.FOUNDATION_TERRAIN,
             source_anchor_id="foundation",
             target_anchor_id="terrain-support",
             source_owner_id="house.main",
-            target_owner_id="terrain.site.heightfield",
+            target_owner_id="terrain.job-job_site.heightfield",
         ),
         AnchorConnection(
             connection_id="door-step",
-            anchor_connection_kind=AnchorConnectionKind.DOOR_STEP,
+            anchor_connection_type=AnchorConnectionType.DOOR_STEP,
             source_anchor_id="door",
             target_anchor_id="step-door",
             source_owner_id="house.door.front",
@@ -276,7 +276,7 @@ def _composition_evidence(
         ),
         AnchorConnection(
             connection_id="step-path",
-            anchor_connection_kind=AnchorConnectionKind.STEP_PATH,
+            anchor_connection_type=AnchorConnectionType.STEP_PATH,
             source_anchor_id="step-path",
             target_anchor_id="path-step",
             source_owner_id="entry.steps",
@@ -284,7 +284,7 @@ def _composition_evidence(
         ),
         AnchorConnection(
             connection_id="gate-path",
-            anchor_connection_kind=AnchorConnectionKind.GATE_PATH,
+            anchor_connection_type=AnchorConnectionType.GATE_PATH,
             source_anchor_id="gate",
             target_anchor_id="path-gate",
             source_owner_id="access.front-gate",
@@ -292,7 +292,7 @@ def _composition_evidence(
         ),
         AnchorConnection(
             connection_id="extension-house",
-            anchor_connection_kind=AnchorConnectionKind.EXTENSION_HOUSE,
+            anchor_connection_type=AnchorConnectionType.EXTENSION_HOUSE,
             source_anchor_id="extension",
             target_anchor_id="house-extension",
             source_owner_id="rear.extension",
@@ -304,8 +304,8 @@ def _composition_evidence(
         *(
             (
                 SupportExpectation(
-                    object_id="terrain.driveway",
-                    support_geometry_id="terrain.site.heightfield",
+                    scene_object_id="terrain.driveway",
+                    support_geometry_id="terrain.job-job_site.heightfield",
                     contact_point=support_point(3.0, 3.75),
                 ),
             )
@@ -313,33 +313,33 @@ def _composition_evidence(
             else ()
         ),
         SupportExpectation(
-            object_id="terrain.entrance-path",
-            support_geometry_id="terrain.site.heightfield",
+            scene_object_id="terrain.entrance-path",
+            support_geometry_id="terrain.job-job_site.heightfield",
             contact_point=support_point(5.45, 7.3),
         ),
     )
-    return SceneCompositionEvidence(
-        compiled_object_ids=tuple(item.semantic_id for item in objects),
+    return SceneCompositionContract(
+        compiled_scene_object_ids=tuple(item.semantic_id for item in objects),
         anchors=anchors,
         connections=connections,
         support_expectations=support_expectations,
-        exclusive_object_ids=("vehicle.customer", "rear.shed"),
+        exclusive_scene_object_ids=("vehicle.property-owner", "rear.shed"),
         clearance_expectations=(
             ClearanceExpectation(
-                first_object_id="vehicle.customer",
-                second_object_id="rear.shed",
+                first_scene_object_id="vehicle.property-owner",
+                second_scene_object_id="rear.shed",
                 minimum_clearance_m=2.0,
             ),
         ),
         adjacency_expectations=tuple(
             AdjacencyExpectation(
-                object_id=item.semantic_id,
-                support_object_id=tag.removeprefix("adjacent-support:"),
+                scene_object_id=item.semantic_id,
+                support_scene_object_id=tag.removeprefix("adjacent-support:"),
                 maximum_standoff_m=0.25,
             )
             for item in objects
             for tag in item.tags
             if tag.startswith("adjacent-support:")
         ),
-        context_object_ids=("rear.extension",),
+        context_scene_object_ids=("rear.extension",),
     )

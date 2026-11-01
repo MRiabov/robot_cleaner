@@ -1,4 +1,4 @@
-"""O6 side, rear, and backyard object assemblies."""
+"""O6 side, rear, and backyard scene object assemblies."""
 
 from __future__ import annotations
 
@@ -7,14 +7,14 @@ from robot_cleaner.simulation.scene.features.house_structure.models import BoxGe
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.infrastructure.topology import (
-    ResidentialSiteTopology,
+    ResidentialJobSiteTopology,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 _MINIMUM_STRUCTURAL_ACCESS_WIDTH_M = 1.05
@@ -22,7 +22,7 @@ _MINIMUM_STRUCTURAL_ACCESS_WIDTH_M = 1.05
 
 def build_backyard_objects(
     objects: list[SceneObject],
-    topology: ResidentialSiteTopology,
+    topology: ResidentialJobSiteTopology,
     *,
     seed: int,
 ) -> tuple[SceneObject, ...]:
@@ -37,7 +37,7 @@ def build_backyard_objects(
     water = _box(by_id, "garden.water-exclusion")
     result: list[SceneObject] = []
     result.extend(_side_passage(topology, house, seed))
-    result.extend(_rear_boundary(topology, seed))
+    result.extend(_rear_fence(topology, seed))
     result.extend(_deck_or_patio(deck, seed))
     result.extend(_shed_assembly(shed))
     result.extend(_greenhouse_assembly(greenhouse))
@@ -50,10 +50,10 @@ def build_backyard_objects(
     return tuple(result)
 
 
-def _rear_boundary(
-    topology: ResidentialSiteTopology, seed: int
+def _rear_fence(
+    topology: ResidentialJobSiteTopology, seed: int
 ) -> tuple[SceneObject, ...]:
-    """Close the customer garden with grounded, variable-height timber panels."""
+    """Close the property owner's garden with grounded, variable-height timber panels."""
     lot_min_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
     lot_max_x_m = lot_min_x_m + topology.lot_width_m
     rear_y_m = (
@@ -71,8 +71,8 @@ def _rear_boundary(
         panel_width_m = max(bay_width_m - post_width_m, 0.40)
         objects.append(
             _scene_object(
-                f"boundary.rear.fence.panel.{index + 1}",
-                SceneObjectKind.FENCE,
+                f"job_site_edge.rear.fence.panel.{index + 1}",
+                SceneObjectType.FENCE,
                 InteractionRole.STATIC_COLLIDABLE,
                 lot_min_x_m + (index + 0.5) * bay_width_m,
                 rear_y_m,
@@ -80,11 +80,11 @@ def _rear_boundary(
                 panel_width_m,
                 0.10,
                 height_m,
-                SurfaceMaterial.TIMBER,
-                "customer",
+                MountingSurfaceMaterial.TIMBER,
+                "property_owner",
                 tags=(
-                    "boundary",
-                    "rear-boundary",
+                    "job_site_edge",
+                    "rear-job_site_edge",
                     "timber-panel",
                     f"height-variant:{seed % 3}",
                 ),
@@ -100,8 +100,8 @@ def _rear_boundary(
         )
         objects.append(
             _scene_object(
-                f"boundary.rear.fence.post.{index + 1}",
-                SceneObjectKind.FENCE,
+                f"job_site_edge.rear.fence.post.{index + 1}",
+                SceneObjectType.FENCE,
                 InteractionRole.STATIC_COLLIDABLE,
                 post_x_m,
                 rear_y_m,
@@ -109,9 +109,9 @@ def _rear_boundary(
                 post_width_m,
                 0.14,
                 height_m + 0.10,
-                SurfaceMaterial.TIMBER,
-                "customer",
-                tags=("boundary", "rear-boundary", "fence-post"),
+                MountingSurfaceMaterial.TIMBER,
+                "property_owner",
+                tags=("job_site_edge", "rear-job_site_edge", "fence-post"),
             )
         )
     return tuple(objects)
@@ -121,7 +121,7 @@ def water_exclusion_no_go(objects: tuple[SceneObject, ...]) -> Polygon2D:
     """Return the protected O6 water envelope with a conservative chassis buffer."""
     bounds = next(
         item for item in objects if item.semantic_id == "garden.water-exclusion"
-    ).geometry.world_bounds
+    ).geometry.world_frame_bounds
     return Polygon2D(
         vertices=(
             Point2D(x_m=bounds.minimum.x_m - 0.2, y_m=bounds.minimum.y_m - 0.2),
@@ -133,12 +133,12 @@ def water_exclusion_no_go(objects: tuple[SceneObject, ...]) -> Polygon2D:
 
 
 def _side_passage(
-    topology: ResidentialSiteTopology, house: BoxGeometry, seed: int
+    topology: ResidentialJobSiteTopology, house: BoxGeometry, seed: int
 ) -> tuple[SceneObject, ...]:
     local_lot_min_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
     local_lot_max_x_m = local_lot_min_x_m + topology.lot_width_m
-    west_width_m = house.world_bounds.minimum.x_m - local_lot_min_x_m
-    east_width_m = local_lot_max_x_m - house.world_bounds.maximum.x_m
+    west_width_m = house.world_frame_bounds.minimum.x_m - local_lot_min_x_m
+    east_width_m = local_lot_max_x_m - house.world_frame_bounds.maximum.x_m
     candidates = sorted(
         (("west", west_width_m), ("east", east_width_m)),
         key=lambda item: (-item[1], item[0]),
@@ -171,7 +171,7 @@ def _usable_passage_width(measured_clearance_m: float) -> float:
 
 
 def _side_passage_on_side(
-    topology: ResidentialSiteTopology,
+    topology: ResidentialJobSiteTopology,
     house: BoxGeometry,
     seed: int,
     *,
@@ -194,8 +194,8 @@ def _side_passage_on_side(
         if use_west
         else local_lot_max_x_m - corridor_width_m / 2.0 - 0.11
     )
-    front_y_m = house.world_bounds.minimum.y_m - 0.3
-    rear_y_m = house.world_bounds.maximum.y_m + 1.0
+    front_y_m = house.world_frame_bounds.minimum.y_m - 0.3
+    rear_y_m = house.world_frame_bounds.maximum.y_m + 1.0
     # Keep the physical passage inside the measured lot/house clearance even
     # when that clearance is too narrow for the robot.  The earlier 0.42 m
     # floor fabricated geometry outside narrow lots instead of recording the
@@ -205,7 +205,7 @@ def _side_passage_on_side(
     result: list[SceneObject] = [
         _scene_object(
             f"access.side-passage{suffix}",
-            SceneObjectKind.PATH,
+            SceneObjectType.PATH,
             InteractionRole.STATIC_COLLIDABLE,
             corridor_x_m,
             (front_y_m + rear_y_m) / 2.0,
@@ -213,14 +213,14 @@ def _side_passage_on_side(
             usable_width_m,
             rear_y_m - front_y_m,
             0.07,
-            SurfaceMaterial.PAVING if seed % 2 == 0 else SurfaceMaterial.GRAVEL_COMPACT,
-            "customer",
+            MountingSurfaceMaterial.PAVING if seed % 2 == 0 else MountingSurfaceMaterial.GRAVEL_COMPACT,
+            "property_owner",
             tags=(
                 "side-access",
                 "west" if use_west else "east",
                 "structural-backyard-access"
                 if structurally_usable
-                else "blocked-strip-evidence",
+                else "blocked-strip-detail",
                 f"access-variant:{seed % 4}",
             ),
         )
@@ -230,14 +230,14 @@ def _side_passage_on_side(
             max(usable_width_m - 0.9, 0.08) if seed % 4 == 2 else usable_width_m * 0.9
         )
         protrusion_x_m = (
-            house.world_bounds.minimum.x_m - protrusion_depth_m / 2.0
+            house.world_frame_bounds.minimum.x_m - protrusion_depth_m / 2.0
             if use_west
-            else house.world_bounds.maximum.x_m + protrusion_depth_m / 2.0
+            else house.world_frame_bounds.maximum.x_m + protrusion_depth_m / 2.0
         )
         result.append(
             _scene_object(
                 f"access.side-passage{suffix}.protrusion",
-                SceneObjectKind.UTILITY,
+                SceneObjectType.UTILITY,
                 InteractionRole.STATIC_COLLIDABLE,
                 protrusion_x_m,
                 house.center_y_m + 0.5,
@@ -245,8 +245,8 @@ def _side_passage_on_side(
                 protrusion_depth_m,
                 0.38,
                 1.1,
-                SurfaceMaterial.METAL,
-                "customer",
+                MountingSurfaceMaterial.METAL,
+                "property_owner",
                 protected=True,
                 tags=(
                     "side-access-protrusion",
@@ -260,7 +260,7 @@ def _side_passage_on_side(
         result.append(
             _scene_object(
                 f"access.side-passage{suffix}.split-level-step",
-                SceneObjectKind.STEP,
+                SceneObjectType.STEP,
                 InteractionRole.STATIC_COLLIDABLE,
                 corridor_x_m,
                 rear_y_m - 0.8,
@@ -268,8 +268,8 @@ def _side_passage_on_side(
                 usable_width_m,
                 0.45,
                 0.24,
-                SurfaceMaterial.STONE,
-                "customer",
+                MountingSurfaceMaterial.STONE,
+                "property_owner",
                 tags=("side-access", "split-level", "non-drivable"),
             )
         )
@@ -284,17 +284,17 @@ def _deck_or_patio(deck: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
             result.append(
                 _scene_object(
                     f"garden.deck.board.{index + 1}",
-                    SceneObjectKind.PATIO,
+                    SceneObjectType.PATIO,
                     InteractionRole.STATIC_COLLIDABLE,
-                    deck.world_bounds.minimum.x_m
+                    deck.world_frame_bounds.minimum.x_m
                     + (index + 0.5) * deck.size_x_m / slat_count,
                     deck.center_y_m,
-                    deck.world_bounds.maximum.z_m + 0.018,
+                    deck.world_frame_bounds.maximum.z_m + 0.018,
                     max(deck.size_x_m / slat_count - 0.018, 0.08),
                     deck.size_y_m,
                     0.036,
-                    SurfaceMaterial.DECKING,
-                    "customer",
+                    MountingSurfaceMaterial.DECKING,
+                    "property_owner",
                     parent_id="garden.deck",
                     tags=("deck-board", "physical-joint"),
                 )
@@ -307,16 +307,16 @@ def _deck_or_patio(deck: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
             result.append(
                 _scene_object(
                     f"garden.deck.paving-slab.{index + 1}",
-                    SceneObjectKind.PATIO,
+                    SceneObjectType.PATIO,
                     InteractionRole.STATIC_COLLIDABLE,
-                    deck.world_bounds.minimum.x_m + (column + 0.5) * deck.size_x_m / 3,
-                    deck.world_bounds.minimum.y_m + (row + 0.5) * deck.size_y_m / 2,
-                    deck.world_bounds.maximum.z_m + 0.015,
+                    deck.world_frame_bounds.minimum.x_m + (column + 0.5) * deck.size_x_m / 3,
+                    deck.world_frame_bounds.minimum.y_m + (row + 0.5) * deck.size_y_m / 2,
+                    deck.world_frame_bounds.maximum.z_m + 0.015,
                     deck.size_x_m / 3 - 0.025,
                     deck.size_y_m / 2 - 0.025,
                     0.03,
-                    SurfaceMaterial.PAVING,
-                    "customer",
+                    MountingSurfaceMaterial.PAVING,
+                    "property_owner",
                     parent_id="garden.deck",
                     tags=("patio-slab", "physical-joint"),
                 )
@@ -324,16 +324,16 @@ def _deck_or_patio(deck: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
     result.append(
         _scene_object(
             "garden.deck.access-step",
-            SceneObjectKind.STEP,
+            SceneObjectType.STEP,
             InteractionRole.STATIC_COLLIDABLE,
             deck.center_x_m,
-            deck.world_bounds.minimum.y_m - 0.22,
-            deck.world_bounds.maximum.z_m / 2.0,
+            deck.world_frame_bounds.minimum.y_m - 0.22,
+            deck.world_frame_bounds.maximum.z_m / 2.0,
             1.25,
             0.44,
-            max(deck.world_bounds.maximum.z_m, 0.08),
-            SurfaceMaterial.STONE,
-            "customer",
+            max(deck.world_frame_bounds.maximum.z_m, 0.08),
+            MountingSurfaceMaterial.STONE,
+            "property_owner",
             parent_id="garden.deck",
             tags=("rear-access", "deck-step"),
         )
@@ -344,18 +344,18 @@ def _deck_or_patio(deck: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
 def _shed_assembly(shed: BoxGeometry) -> tuple[SceneObject, ...]:
     width_m, depth_m = shed.size_x_m, shed.size_y_m
     wall_height_m = 1.9
-    base_z_m = shed.world_bounds.maximum.z_m
+    base_z_m = shed.world_frame_bounds.maximum.z_m
     result: list[SceneObject] = []
     for side, x_m, y_m, size_x_m, size_y_m in (
-        ("front", shed.center_x_m, shed.world_bounds.minimum.y_m, width_m, 0.09),
-        ("rear", shed.center_x_m, shed.world_bounds.maximum.y_m, width_m, 0.09),
-        ("west", shed.world_bounds.minimum.x_m, shed.center_y_m, 0.09, depth_m),
-        ("east", shed.world_bounds.maximum.x_m, shed.center_y_m, 0.09, depth_m),
+        ("front", shed.center_x_m, shed.world_frame_bounds.minimum.y_m, width_m, 0.09),
+        ("rear", shed.center_x_m, shed.world_frame_bounds.maximum.y_m, width_m, 0.09),
+        ("west", shed.world_frame_bounds.minimum.x_m, shed.center_y_m, 0.09, depth_m),
+        ("east", shed.world_frame_bounds.maximum.x_m, shed.center_y_m, 0.09, depth_m),
     ):
         result.append(
             _scene_object(
                 f"rear.shed.wall.{side}",
-                SceneObjectKind.SHED,
+                SceneObjectType.SHED,
                 InteractionRole.STATIC_COLLIDABLE,
                 x_m,
                 y_m,
@@ -363,8 +363,8 @@ def _shed_assembly(shed: BoxGeometry) -> tuple[SceneObject, ...]:
                 size_x_m,
                 size_y_m,
                 wall_height_m,
-                SurfaceMaterial.TIMBER,
-                "customer",
+                MountingSurfaceMaterial.TIMBER,
+                "property_owner",
                 parent_id="rear.shed",
                 tags=("outbuilding", "shed-wall", side),
             )
@@ -372,16 +372,16 @@ def _shed_assembly(shed: BoxGeometry) -> tuple[SceneObject, ...]:
     result.append(
         _scene_object(
             "rear.shed.door",
-            SceneObjectKind.DOOR,
+            SceneObjectType.DOOR,
             InteractionRole.STATIC_COLLIDABLE,
             shed.center_x_m,
-            shed.world_bounds.minimum.y_m - 0.055,
+            shed.world_frame_bounds.minimum.y_m - 0.055,
             base_z_m + 0.85,
             width_m * 0.48,
             0.06,
             1.7,
-            SurfaceMaterial.TIMBER,
-            "customer",
+            MountingSurfaceMaterial.TIMBER,
+            "property_owner",
             parent_id="rear.shed",
             tags=("outbuilding-door", "non-target"),
         )
@@ -390,7 +390,7 @@ def _shed_assembly(shed: BoxGeometry) -> tuple[SceneObject, ...]:
         result.append(
             _scene_object(
                 f"rear.shed.roof.{side}",
-                SceneObjectKind.ROOF,
+                SceneObjectType.ROOF,
                 InteractionRole.STATIC_COLLIDABLE,
                 shed.center_x_m + direction * width_m * 0.245,
                 shed.center_y_m,
@@ -398,8 +398,8 @@ def _shed_assembly(shed: BoxGeometry) -> tuple[SceneObject, ...]:
                 width_m * 0.58,
                 depth_m + 0.28,
                 0.11,
-                SurfaceMaterial.SLATE,
-                "customer",
+                MountingSurfaceMaterial.SLATE,
+                "property_owner",
                 parent_id="rear.shed",
                 protected=True,
                 tags=("outbuilding", "pitched-roof", side),
@@ -410,36 +410,36 @@ def _shed_assembly(shed: BoxGeometry) -> tuple[SceneObject, ...]:
 
 
 def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
-    base_z_m = greenhouse.world_bounds.maximum.z_m
+    base_z_m = greenhouse.world_frame_bounds.maximum.z_m
     frame_height_m = 1.75
     result: list[SceneObject] = []
     corners = (
         (
             "south-west",
-            greenhouse.world_bounds.minimum.x_m,
-            greenhouse.world_bounds.minimum.y_m,
+            greenhouse.world_frame_bounds.minimum.x_m,
+            greenhouse.world_frame_bounds.minimum.y_m,
         ),
         (
             "south-east",
-            greenhouse.world_bounds.maximum.x_m,
-            greenhouse.world_bounds.minimum.y_m,
+            greenhouse.world_frame_bounds.maximum.x_m,
+            greenhouse.world_frame_bounds.minimum.y_m,
         ),
         (
             "north-west",
-            greenhouse.world_bounds.minimum.x_m,
-            greenhouse.world_bounds.maximum.y_m,
+            greenhouse.world_frame_bounds.minimum.x_m,
+            greenhouse.world_frame_bounds.maximum.y_m,
         ),
         (
             "north-east",
-            greenhouse.world_bounds.maximum.x_m,
-            greenhouse.world_bounds.maximum.y_m,
+            greenhouse.world_frame_bounds.maximum.x_m,
+            greenhouse.world_frame_bounds.maximum.y_m,
         ),
     )
     for name, x_m, y_m in corners:
         result.append(
             _scene_object(
                 f"rear.greenhouse.frame.post.{name}",
-                SceneObjectKind.GREENHOUSE,
+                SceneObjectType.GREENHOUSE,
                 InteractionRole.STATIC_COLLIDABLE,
                 x_m,
                 y_m,
@@ -447,8 +447,8 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
                 0.055,
                 0.055,
                 frame_height_m,
-                SurfaceMaterial.METAL,
-                "customer",
+                MountingSurfaceMaterial.METAL,
+                "property_owner",
                 parent_id="rear.greenhouse",
                 protected=True,
                 tags=("greenhouse-frame", name),
@@ -457,14 +457,14 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
     for side, x_m, y_m, size_x_m, size_y_m in (
         (
             "west",
-            greenhouse.world_bounds.minimum.x_m,
+            greenhouse.world_frame_bounds.minimum.x_m,
             greenhouse.center_y_m,
             0.035,
             greenhouse.size_y_m,
         ),
         (
             "east",
-            greenhouse.world_bounds.maximum.x_m,
+            greenhouse.world_frame_bounds.maximum.x_m,
             greenhouse.center_y_m,
             0.035,
             greenhouse.size_y_m,
@@ -472,14 +472,14 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
         (
             "front",
             greenhouse.center_x_m,
-            greenhouse.world_bounds.minimum.y_m,
+            greenhouse.world_frame_bounds.minimum.y_m,
             greenhouse.size_x_m,
             0.035,
         ),
         (
             "rear",
             greenhouse.center_x_m,
-            greenhouse.world_bounds.maximum.y_m,
+            greenhouse.world_frame_bounds.maximum.y_m,
             greenhouse.size_x_m,
             0.035,
         ),
@@ -487,7 +487,7 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
         result.append(
             _scene_object(
                 f"rear.greenhouse.glazing.{side}",
-                SceneObjectKind.GREENHOUSE,
+                SceneObjectType.GREENHOUSE,
                 InteractionRole.STATIC_COLLIDABLE,
                 x_m,
                 y_m,
@@ -496,7 +496,7 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
                 size_y_m,
                 frame_height_m - 0.12,
                 None,
-                "customer",
+                "property_owner",
                 parent_id="rear.greenhouse",
                 protected=True,
                 reachable=False,
@@ -507,7 +507,7 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
         result.append(
             _scene_object(
                 f"rear.greenhouse.roof.{side}",
-                SceneObjectKind.GREENHOUSE,
+                SceneObjectType.GREENHOUSE,
                 InteractionRole.STATIC_COLLIDABLE,
                 greenhouse.center_x_m + direction * greenhouse.size_x_m * 0.245,
                 greenhouse.center_y_m,
@@ -516,7 +516,7 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
                 greenhouse.size_y_m + 0.12,
                 0.035,
                 None,
-                "customer",
+                "property_owner",
                 parent_id="rear.greenhouse",
                 protected=True,
                 tags=("greenhouse-glazing", "pitched-roof", side),
@@ -528,7 +528,7 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
 
 def _pergola(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
     centre_x_m = rear_ground.center_x_m + 0.1
-    centre_y_m = rear_ground.world_bounds.minimum.y_m + 1.15
+    centre_y_m = rear_ground.world_frame_bounds.minimum.y_m + 1.15
     width_m = 2.8 + (seed % 2) * 0.5
     depth_m = 1.8
     height_m = 2.25
@@ -542,7 +542,7 @@ def _pergola(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
         result.append(
             _scene_object(
                 f"rear.pergola.post.{name}",
-                SceneObjectKind.PERGOLA,
+                SceneObjectType.PERGOLA,
                 InteractionRole.STATIC_COLLIDABLE,
                 centre_x_m + x_sign * width_m / 2.0,
                 centre_y_m + y_sign * depth_m / 2.0,
@@ -550,8 +550,8 @@ def _pergola(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
                 0.12,
                 0.12,
                 height_m,
-                SurfaceMaterial.TIMBER,
-                "customer",
+                MountingSurfaceMaterial.TIMBER,
+                "property_owner",
                 protected=True,
                 tags=("pergola", "overhead", name),
             )
@@ -560,7 +560,7 @@ def _pergola(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
         result.append(
             _scene_object(
                 f"rear.pergola.rafter.{index + 1}",
-                SceneObjectKind.PERGOLA,
+                SceneObjectType.PERGOLA,
                 InteractionRole.STATIC_COLLIDABLE,
                 centre_x_m - width_m / 2.0 + index * width_m / 4.0,
                 centre_y_m,
@@ -568,8 +568,8 @@ def _pergola(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
                 0.1,
                 depth_m + 0.25,
                 0.14,
-                SurfaceMaterial.TIMBER,
-                "customer",
+                MountingSurfaceMaterial.TIMBER,
+                "property_owner",
                 protected=True,
                 tags=("pergola", "overhead", "mast-exclusion"),
             )
@@ -580,13 +580,13 @@ def _pergola(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
 def _raised_beds(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
     result: list[SceneObject] = []
     for index in range(2):
-        centre_x_m = rear_ground.world_bounds.minimum.x_m + 3.5 + index * 2.0
-        centre_y_m = rear_ground.world_bounds.maximum.y_m - 0.65
+        centre_x_m = rear_ground.world_frame_bounds.minimum.x_m + 3.5 + index * 2.0
+        centre_y_m = rear_ground.world_frame_bounds.maximum.y_m - 0.65
         width_m = 1.45 + ((seed + index) % 2) * 0.25
         result.append(
             _scene_object(
                 f"garden.raised-bed.{index + 1}",
-                SceneObjectKind.RAISED_BED,
+                SceneObjectType.RAISED_BED,
                 InteractionRole.STATIC_COLLIDABLE,
                 centre_x_m,
                 centre_y_m,
@@ -594,8 +594,8 @@ def _raised_beds(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]
                 width_m,
                 0.9,
                 0.48,
-                SurfaceMaterial.SOIL,
-                "customer",
+                MountingSurfaceMaterial.SOIL,
+                "property_owner",
                 protected=True,
                 tags=("raised-bed", "rear-garden"),
             )
@@ -609,7 +609,7 @@ def _raised_beds(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]
             result.append(
                 _scene_object(
                     f"garden.raised-bed.{index + 1}.wall.{side}",
-                    SceneObjectKind.RAISED_BED,
+                    SceneObjectType.RAISED_BED,
                     InteractionRole.STATIC_COLLIDABLE,
                     x_m,
                     y_m,
@@ -617,8 +617,8 @@ def _raised_beds(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]
                     size_x_m,
                     size_y_m,
                     0.54,
-                    SurfaceMaterial.TIMBER,
-                    "customer",
+                    MountingSurfaceMaterial.TIMBER,
+                    "property_owner",
                     parent_id=f"garden.raised-bed.{index + 1}",
                     protected=True,
                     tags=("raised-bed", "retaining", side),
@@ -636,7 +636,7 @@ def _clothesline(rear_ground: BoxGeometry) -> tuple[SceneObject, ...]:
         result.append(
             _scene_object(
                 f"rear.clothesline.post.{side}",
-                SceneObjectKind.CLOTHESLINE,
+                SceneObjectType.CLOTHESLINE,
                 InteractionRole.STATIC_COLLIDABLE,
                 x_m,
                 y_m,
@@ -644,8 +644,8 @@ def _clothesline(rear_ground: BoxGeometry) -> tuple[SceneObject, ...]:
                 0.07,
                 0.07,
                 2.3,
-                SurfaceMaterial.METAL,
-                "customer",
+                MountingSurfaceMaterial.METAL,
+                "property_owner",
                 protected=True,
                 tags=("clothesline", "overhead", side),
             )
@@ -654,7 +654,7 @@ def _clothesline(rear_ground: BoxGeometry) -> tuple[SceneObject, ...]:
         result.append(
             _scene_object(
                 f"rear.clothesline.line.{index + 1}",
-                SceneObjectKind.CLOTHESLINE,
+                SceneObjectType.CLOTHESLINE,
                 InteractionRole.STATIC_COLLIDABLE,
                 (x_west_m + x_east_m) / 2.0,
                 y_m + (index - 1) * 0.14,
@@ -662,8 +662,8 @@ def _clothesline(rear_ground: BoxGeometry) -> tuple[SceneObject, ...]:
                 x_east_m - x_west_m,
                 0.018,
                 0.018,
-                SurfaceMaterial.METAL,
-                "customer",
+                MountingSurfaceMaterial.METAL,
+                "property_owner",
                 protected=True,
                 tags=("clothesline", "overhead", "mast-exclusion"),
             )
@@ -677,31 +677,31 @@ def _storage_and_compost(
     return (
         _scene_object(
             "rear.storage-box",
-            SceneObjectKind.STORAGE,
+            SceneObjectType.STORAGE,
             InteractionRole.STATIC_COLLIDABLE,
-            rear_ground.world_bounds.minimum.x_m + 0.8,
-            rear_ground.world_bounds.maximum.y_m - 0.55,
+            rear_ground.world_frame_bounds.minimum.x_m + 0.8,
+            rear_ground.world_frame_bounds.maximum.y_m - 0.55,
             0.42,
             1.1,
             0.65,
             0.84,
-            SurfaceMaterial.TIMBER,
-            "customer",
+            MountingSurfaceMaterial.TIMBER,
+            "property_owner",
             protected=True,
             tags=("rear-storage", f"seed-variant:{seed % 3}"),
         ),
         _scene_object(
             "rear.compost-bin",
-            SceneObjectKind.COMPOST,
+            SceneObjectType.COMPOST,
             InteractionRole.STATIC_COLLIDABLE,
-            rear_ground.world_bounds.maximum.x_m - 0.75,
-            rear_ground.world_bounds.maximum.y_m - 0.55,
+            rear_ground.world_frame_bounds.maximum.x_m - 0.75,
+            rear_ground.world_frame_bounds.maximum.y_m - 0.55,
             0.5,
             0.8,
             0.8,
             1.0,
-            SurfaceMaterial.TIMBER,
-            "customer",
+            MountingSurfaceMaterial.TIMBER,
+            "property_owner",
             protected=True,
             tags=("compost", "rear-storage"),
         ),
@@ -712,48 +712,48 @@ def _utility_assembly(utility: BoxGeometry) -> tuple[SceneObject, ...]:
     return (
         _scene_object(
             "rear.utility.meter-face",
-            SceneObjectKind.UTILITY,
+            SceneObjectType.UTILITY,
             InteractionRole.STATIC_COLLIDABLE,
             utility.center_x_m,
-            utility.world_bounds.minimum.y_m - 0.03,
+            utility.world_frame_bounds.minimum.y_m - 0.03,
             utility.center_z_m + 0.16,
             utility.size_x_m * 0.72,
             0.04,
             utility.size_z_m * 0.42,
-            SurfaceMaterial.METAL,
-            "customer",
+            MountingSurfaceMaterial.METAL,
+            "property_owner",
             parent_id="rear.utility",
             protected=True,
             tags=("utility-meter", "fixed-fixture"),
         ),
         _scene_object(
             "rear.utility.tap",
-            SceneObjectKind.WATER_SOURCE,
+            SceneObjectType.WATER_SOURCE,
             InteractionRole.STATIC_COLLIDABLE,
             utility.center_x_m + 0.22,
-            utility.world_bounds.minimum.y_m - 0.12,
+            utility.world_frame_bounds.minimum.y_m - 0.12,
             0.68,
             0.12,
             0.18,
             0.12,
-            SurfaceMaterial.METAL,
-            "customer",
+            MountingSurfaceMaterial.METAL,
+            "property_owner",
             parent_id="rear.utility",
             protected=True,
             tags=("water-source", "tap", "hose-anchor"),
         ),
         _scene_object(
             "rear.utility.hose-source-anchor",
-            SceneObjectKind.WATER_SOURCE,
+            SceneObjectType.WATER_SOURCE,
             InteractionRole.STATIC_COLLIDABLE,
             utility.center_x_m + 0.22,
-            utility.world_bounds.minimum.y_m - 0.15,
+            utility.world_frame_bounds.minimum.y_m - 0.15,
             0.52,
             0.1,
             0.1,
             0.1,
-            SurfaceMaterial.METAL,
-            "customer",
+            MountingSurfaceMaterial.METAL,
+            "property_owner",
             parent_id="rear.utility",
             protected=True,
             tags=("water-source", "hose-anchor", "connectivity-not-proven"),
@@ -766,14 +766,14 @@ def _water_exclusion(water: BoxGeometry) -> tuple[SceneObject, ...]:
     for side, x_m, y_m, size_x_m, size_y_m in (
         (
             "west",
-            water.world_bounds.minimum.x_m,
+            water.world_frame_bounds.minimum.x_m,
             water.center_y_m,
             0.12,
             water.size_y_m,
         ),
         (
             "east",
-            water.world_bounds.maximum.x_m,
+            water.world_frame_bounds.maximum.x_m,
             water.center_y_m,
             0.12,
             water.size_y_m,
@@ -781,14 +781,14 @@ def _water_exclusion(water: BoxGeometry) -> tuple[SceneObject, ...]:
         (
             "front",
             water.center_x_m,
-            water.world_bounds.minimum.y_m,
+            water.world_frame_bounds.minimum.y_m,
             water.size_x_m,
             0.12,
         ),
         (
             "rear",
             water.center_x_m,
-            water.world_bounds.maximum.y_m,
+            water.world_frame_bounds.maximum.y_m,
             water.size_x_m,
             0.12,
         ),
@@ -796,7 +796,7 @@ def _water_exclusion(water: BoxGeometry) -> tuple[SceneObject, ...]:
         result.append(
             _scene_object(
                 f"garden.water-exclusion.edge.{side}",
-                SceneObjectKind.WALL,
+                SceneObjectType.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
                 x_m,
                 y_m,
@@ -804,8 +804,8 @@ def _water_exclusion(water: BoxGeometry) -> tuple[SceneObject, ...]:
                 size_x_m,
                 size_y_m,
                 0.3,
-                SurfaceMaterial.STONE,
-                "customer",
+                MountingSurfaceMaterial.STONE,
+                "property_owner",
                 parent_id="garden.water-exclusion",
                 protected=True,
                 tags=("water-exclusion", "physical-edge", side),

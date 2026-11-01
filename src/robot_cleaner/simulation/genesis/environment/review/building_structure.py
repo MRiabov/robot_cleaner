@@ -13,12 +13,12 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from robot_cleaner.simulation.genesis.environment.residential_textures import (
-    genesis_review_surface_resolver,
+    genesis_review_material_resolver,
     genesis_review_uv_resolver,
-    genesis_terrain_surface,
+    genesis_terrain_material,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_runtime_specification,
+    build_o1_runtime_scene_specification,
     o1_terrain_material_texture,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import (
@@ -33,10 +33,10 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     genesis_ci_terrain_grid_size,
 )
 from robot_cleaner.simulation.infrastructure.openusd.building_structure import (
-    export_o2_house_structural_stage,
+    export_o2_house_structural_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.street_base import (
-    O1_TERRAIN_BOUND_SURFACE_IDS,
+    O1_NATIVE_TERRAIN_REGION_IDS,
 )
 from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     PreparedResidentialTextureCatalog,
@@ -46,7 +46,7 @@ from robot_cleaner.simulation.scene.features.interior_dressing.interior_backgrou
     INTERIOR_BACKGROUND_TAG,
     interior_background_summary,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     ResidentialSceneSpec,
@@ -65,7 +65,7 @@ O2_RUNTIME_VIEW_IDS = (
     "perspective-south-west",
     "street-overview",
     "robot-height-front",
-    "facade-aperture-close-up",
+    "elevation-aperture-close-up",
     "cleaning-head-window-close-up",
     "roof-drainage-close-up",
     "extension-join-close-up",
@@ -144,7 +144,7 @@ def render_o2_house_structural_review(
     view_ids: tuple[str, ...] = O2_RUNTIME_VIEW_IDS,
     texture_catalog: PreparedResidentialTextureCatalog | None = None,
 ) -> Path:
-    """Render O2's compiled USD stage through Genesis in every required pass."""
+    """Render O2's compiled OpenUSD export through Genesis in every required pass."""
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O2_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
     unknown_views = set(view_ids) - set(O2_RUNTIME_VIEW_IDS)
@@ -152,15 +152,15 @@ def render_o2_house_structural_review(
         suffix = ",".join(sorted(unknown_views)) if view_ids else "empty"
         raise ValueError(f"O2_RUNTIME_REVIEW_VIEW_SET_INVALID:{suffix}")
     review_started_s = perf_counter()
-    specification = materialize_o1_runtime_specification(seed, profile_id)
-    stage_dir = output_dir / "stage"
+    specification = build_o1_runtime_scene_specification(seed, profile_id)
+    openusd_stage_dir = output_dir / "openusd-stage"
     export_started_s = perf_counter()
-    sidecar = export_o2_house_structural_stage(specification, stage_dir)
+    sidecar = export_o2_house_structural_openusd_stage(specification, openusd_stage_dir)
     export_elapsed_s = perf_counter() - export_started_s
     output_dir.mkdir(parents=True, exist_ok=True)
     passes = {
         "shaded": {
-            entry.semantic_id: _surface_colour(
+            entry.semantic_id: _material_colour(
                 next(
                     item.material
                     for item in specification.objects
@@ -170,7 +170,7 @@ def render_o2_house_structural_review(
             for entry in sidecar.entries
         }
     }
-    artifact_digests: dict[str, str] = {}
+    artifact_reference_digests: dict[str, str] = {}
     runtime_mapping: dict[str, str] = {}
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
     build_elapsed_s = 0.0
@@ -182,11 +182,11 @@ def render_o2_house_structural_review(
     }
     for pass_id, colours in passes.items():
         scene, mapping = build_usd_fixture_scene(
-            stage_dir / "o2-house-structural.usda",
+            openusd_stage_dir / "o2-house-structural.usda",
             sidecar,
             build=False,
-            surface_colours=colours,
-            surface_resolver=genesis_review_surface_resolver(
+            material_colours=colours,
+            material_resolver=genesis_review_material_resolver(
                 specification, texture_catalog
             ),
             review_uv_resolver=(
@@ -205,16 +205,16 @@ def render_o2_house_structural_review(
                 0.0,
             ),
             terrain_diffuse_texture=o1_terrain_material_texture(specification),
-            terrain_surface_resolver=(
-                (lambda gs: genesis_terrain_surface(gs, specification, texture_catalog))
+            terrain_material_resolver=(
+                (lambda gs: genesis_terrain_material(gs, specification, texture_catalog))
                 if texture_catalog is not None
                 else None
             ),
-            terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+            terrain_bound_semantic_ids=O1_NATIVE_TERRAIN_REGION_IDS.intersection(
                 entry.semantic_id for entry in sidecar.entries
             ),
             # Camera acceptance is deliberately Kinematic-only.  The rigid
-            # collision review is a separate, bounded evidence tier; making
+            # collision review is a separate, bounded measurement tier; making
             # every beauty/normal/semantic view compile SDFs only turns visual
             # iteration into a slow physics build and does not prove collision.
             visual_only=True,
@@ -272,7 +272,7 @@ def render_o2_house_structural_review(
                     specification,
                     mapping,
                 )
-                artifact_digests[image_path.name] = _digest_file(image_path)
+                artifact_reference_digests[image_path.name] = _digest_file(image_path)
                 if pass_id == "shaded":
                     if normal is None:
                         raise RuntimeError("O2_RUNTIME_REVIEW_NO_NORMAL_PASS")
@@ -287,7 +287,7 @@ def render_o2_house_structural_review(
                         specification,
                         mapping,
                     )
-                    artifact_digests[semantic_path.name] = _digest_file(semantic_path)
+                    artifact_reference_digests[semantic_path.name] = _digest_file(semantic_path)
                     normal_path = output_dir / f"{view_id}-normal.png"
                     _save_runtime_pass(
                         _normal_rgb(np.asarray(normal)),
@@ -297,7 +297,7 @@ def render_o2_house_structural_review(
                         specification,
                         mapping,
                     )
-                    artifact_digests[normal_path.name] = _digest_file(normal_path)
+                    artifact_reference_digests[normal_path.name] = _digest_file(normal_path)
                     edge_path = output_dir / f"{view_id}-edge.png"
                     _save_runtime_pass(
                         _edge_rgb(np.asarray(normal)),
@@ -307,16 +307,16 @@ def render_o2_house_structural_review(
                         specification,
                         mapping,
                     )
-                    artifact_digests[edge_path.name] = _digest_file(edge_path)
-                    bounds_path = output_dir / f"{view_id}-world-bounds.png"
-                    _save_world_bounds_pass(
+                    artifact_reference_digests[edge_path.name] = _digest_file(edge_path)
+                    bounds_path = output_dir / f"{view_id}-world-frame-bounds.png"
+                    _save_world_frame_bounds_pass(
                         np.asarray(rgb),
                         bounds_path,
                         view_id,
                         specification,
                         tuple(entry.semantic_id for entry in sidecar.entries),
                     )
-                    artifact_digests[bounds_path.name] = _digest_file(bounds_path)
+                    artifact_reference_digests[bounds_path.name] = _digest_file(bounds_path)
             render_elapsed_s += perf_counter() - render_started_s
         finally:
             typed.destroy()
@@ -328,7 +328,7 @@ def render_o2_house_structural_review(
     canonical = output_dir / f"{canonical_view}-shaded.png"
     overview = output_dir / "o2-house-structural.png"
     overview.write_bytes(canonical.read_bytes())
-    artifact_digests[overview.name] = _digest_file(overview)
+    artifact_reference_digests[overview.name] = _digest_file(overview)
     mapping_path = output_dir / "o2-house-structural-mapping.json"
     mapping_path.write_text(dumps(runtime_mapping, indent=2, sort_keys=True) + "\n")
     manifest = {
@@ -336,23 +336,23 @@ def render_o2_house_structural_review(
         "seed": seed,
         "profile_id": profile_id,
         "scene_spec_digest": _scene_spec_digest(specification),
-        "stage_inventory_digest": sidecar.stage_inventory_digest,
+        "openusd_stage_inventory_digest": sidecar.openusd_stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "views": view_ids,
-        "passes": ("shaded", "semantic-id", "normal", "edge", "world-bounds"),
+        "passes": ("shaded", "semantic-id", "normal", "edge", "world-frame-bounds"),
         "runtime_mapping": runtime_mapping,
         "terrain_bound_material_region_ids": tuple(
-            sorted(O1_TERRAIN_BOUND_SURFACE_IDS.intersection(runtime_mapping))
+            sorted(O1_NATIVE_TERRAIN_REGION_IDS.intersection(runtime_mapping))
         ),
-        "compiled_world_bounds": _compiled_world_bounds(
+        "compiled_world_frame_bounds": _compiled_world_frame_bounds(
             specification, tuple(entry.semantic_id for entry in sidecar.entries)
         ),
         "semantic_colours": "GENESIS_COLORIZED_SEGMENTATION",
-        "artifact_digests": artifact_digests,
-        "render_materialization": {
-            "entity_kind": "KINEMATIC_VISUAL",
+        "artifact_reference_digests": artifact_reference_digests,
+        "render_build": {
+            "entity_type": "KINEMATIC_VISUAL",
             "collision_enabled": False,
-            "reason": "camera review does not create physics evidence",
+            "reason": "camera review does not measure physics",
         },
         "interior_background": {
             **interior_background_summary(specification.objects),
@@ -365,7 +365,7 @@ def render_o2_house_structural_review(
             },
         },
         "performance": {
-            "stage_export_ms": round(export_elapsed_s * 1000.0, 3),
+            "openusd_stage_export_ms": round(export_elapsed_s * 1000.0, 3),
             "scene_build_and_first_step_ms": round(build_elapsed_s * 1000.0, 3),
             "all_camera_render_ms": round(render_elapsed_s * 1000.0, 3),
             "review_total_ms": round((perf_counter() - review_started_s) * 1000.0, 3),
@@ -403,7 +403,7 @@ def render_o2_rigid_collision_review(
     *,
     resolution: tuple[int, int] = (960, 720),
 ) -> Path:
-    """Render the one deliberately-rigid O2 collision-evidence tier.
+    """Render the one deliberately-rigid O2 collision-measurement tier.
 
     This is kept separate from camera review so the costly SDF/rigid build has
     one clear purpose: prove that the exported structural members bind to real
@@ -411,9 +411,9 @@ def render_o2_rigid_collision_review(
     """
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O2_RIGID_COLLISION_REVIEW_RESOLUTION_TOO_SMALL")
-    specification = materialize_o1_runtime_specification(seed, profile_id)
-    stage_dir = output_dir / "stage"
-    sidecar = export_o2_house_structural_stage(specification, stage_dir)
+    specification = build_o1_runtime_scene_specification(seed, profile_id)
+    openusd_stage_dir = output_dir / "openusd-stage"
+    sidecar = export_o2_house_structural_openusd_stage(specification, openusd_stage_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
     ci_terrain_grid_size = genesis_ci_terrain_grid_size()
@@ -421,10 +421,10 @@ def render_o2_rigid_collision_review(
         O2_CI_COLLISION_SEMANTIC_IDS if ci_terrain_grid_size is not None else None
     )
     scene, mapping = build_usd_fixture_scene(
-        stage_dir / "o2-house-structural.usda",
+        openusd_stage_dir / "o2-house-structural.usda",
         sidecar,
         build=False,
-        surface_colours={
+        material_colours={
             entry.semantic_id: _collision_colour(entry.interaction_role)
             for entry in sidecar.entries
         },
@@ -437,7 +437,7 @@ def render_o2_rigid_collision_review(
             0.0,
         ),
         terrain_colour=(0.95, 0.82, 0.10),
-        terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+        terrain_bound_semantic_ids=O1_NATIVE_TERRAIN_REGION_IDS.intersection(
             entry.semantic_id for entry in sidecar.entries
         ),
         terrain_sdf_resolution=16,
@@ -480,7 +480,7 @@ def render_o2_rigid_collision_review(
         }
         if observed_rigid_ids != expected_rigid_ids:
             raise RuntimeError("O2_RIGID_COLLISION_ENTITY_BINDING_INCOMPLETE")
-        artifact_digests: dict[str, str] = {}
+        artifact_reference_digests: dict[str, str] = {}
         for view_id, camera in cameras.items():
             rgb, _, _, _ = camera.render(
                 rgb=True,
@@ -500,7 +500,7 @@ def render_o2_rigid_collision_review(
                 specification,
                 mapping,
             )
-            artifact_digests[image_path.name] = _digest_file(image_path)
+            artifact_reference_digests[image_path.name] = _digest_file(image_path)
     finally:
         typed.destroy()
     manifest_path = output_dir / "o2-rigid-collision-review-manifest.json"
@@ -508,7 +508,7 @@ def render_o2_rigid_collision_review(
         dumps(
             {
                 "scene_spec_digest": _scene_spec_digest(specification),
-                "stage_inventory_digest": sidecar.stage_inventory_digest,
+                "openusd_stage_inventory_digest": sidecar.openusd_stage_inventory_digest,
                 "sidecar_inventory_digest": sidecar.inventory_digest,
                 "views": O2_RUNTIME_VIEW_IDS,
                 "collision_representation": "GENESIS_RIGID_ENTITY",
@@ -519,7 +519,7 @@ def render_o2_rigid_collision_review(
                     for semantic_id, entity in sorted(runtime_entities.items())
                 },
                 "rigid_collision_ids": sorted(observed_rigid_ids),
-                "artifact_digests": artifact_digests,
+                "artifact_reference_digests": artifact_reference_digests,
                 "review_status": "PENDING_VISUAL_INSPECTION",
                 **(
                     {
@@ -527,7 +527,7 @@ def render_o2_rigid_collision_review(
                             CI_TERRAIN_COLLISION_REPRESENTATION
                         ),
                         "ci_collision_proxy": {
-                            "kind": "REPRESENTATIVE_SEMANTIC_SUBSET",
+                            "type": "REPRESENTATIVE_SEMANTIC_SUBSET",
                             "semantic_ids": sorted(O2_CI_COLLISION_SEMANTIC_IDS),
                         },
                     }
@@ -560,18 +560,18 @@ def write_o2_structural_form_portfolio(output_dir: Path) -> Path:
             or manifest.get("review_status") != "PENDING_VISUAL_INSPECTION"
             or tuple(manifest.get("views", ())) != O2_RUNTIME_VIEW_IDS
             or set(manifest.get("passes", ()))
-            != {"shaded", "semantic-id", "normal", "edge", "world-bounds"}
+            != {"shaded", "semantic-id", "normal", "edge", "world-frame-bounds"}
         ):
             raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_INVALID_MANIFEST")
-        artifact_digests = manifest.get("artifact_digests")
-        if not isinstance(artifact_digests, dict):
-            raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_STALE_ARTIFACT")
-        digests = cast(dict[str, str], artifact_digests)
+        artifact_reference_digests = manifest.get("artifact_reference_digests")
+        if not isinstance(artifact_reference_digests, dict):
+            raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_STALE_SCENE_ARTIFACTS")
+        digests = cast(dict[str, str], artifact_reference_digests)
         if len(digests) != len(O2_RUNTIME_VIEW_IDS) * 5 + 1 or any(
             not (case_dir / name).is_file() or _digest_file(case_dir / name) != digest
             for name, digest in digests.items()
         ):
-            raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_STALE_ARTIFACT")
+            raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_STALE_SCENE_ARTIFACTS")
         cases.append(
             {
                 "seed": seed,
@@ -610,10 +610,10 @@ def _camera_poses(
     ],
 ]:
     house_bounds = [
-        item.geometry.world_bounds
+        item.geometry.world_frame_bounds
         for item in specification.objects
-        if item.owner == "customer"
-        and item.scene_object_kind.name
+        if item.owner == "property_owner"
+        and item.scene_object_type.name
         in {
             "HOUSE",
             "ELEVATION_WALL",
@@ -644,7 +644,7 @@ def _camera_poses(
     camera_height = max(house_height * 0.9, 7.0)
     height = minimum_z + camera_height
     front_aperture_bounds = [
-        item.geometry.world_bounds
+        item.geometry.world_frame_bounds
         for item in specification.objects
         if item.semantic_id == "house.door.front"
         or item.semantic_id.startswith("house.window.front.")
@@ -659,7 +659,7 @@ def _camera_poses(
         else minimum_z + house_height * 0.38
     )
     extension_door_bounds = [
-        item.geometry.world_bounds
+        item.geometry.world_frame_bounds
         for item in specification.objects
         if item.semantic_id.startswith("rear.extension.")
         and ".door." in item.semantic_id
@@ -747,7 +747,7 @@ def _camera_poses(
             (center_x, minimum_y, minimum_z + 1.6),
             (0.0, 0.0, 1.0),
         ),
-        "facade-aperture-close-up": (
+        "elevation-aperture-close-up": (
             (center_x, minimum_y - max(span * 0.32, 4.2), aperture_center_z),
             (center_x, minimum_y, aperture_center_z),
             (0.0, 0.0, 1.0),
@@ -788,9 +788,9 @@ def _review_reference_position(
     specification: ResidentialSceneSpec,
 ) -> tuple[float, float, float]:
     road = next(
-        item for item in specification.objects if item.semantic_id == "site.road"
+        item for item in specification.objects if item.semantic_id == "job_site.road"
     )
-    bounds = road.geometry.world_bounds
+    bounds = road.geometry.world_frame_bounds
     return (bounds.minimum.x_m + 1.2, bounds.minimum.y_m + 0.8, 0.15)
 
 
@@ -813,13 +813,13 @@ def _cleaning_head_window_camera(
     def visibility_rank(item: SceneObject) -> tuple[int, str]:
         opening_tag = f"opening:{item.semantic_id.removesuffix('.pane')}"
         states = {
-            tag.removeprefix("curtain-state:")
+            tag.removeprefix("curtain-position:")
             for curtain in specification.objects
             if opening_tag in curtain.tags
             for tag in curtain.tags
-            if tag.startswith("curtain-state:")
+            if tag.startswith("curtain-position:")
         }
-        rank = min((curtain_rank[state] for state in states), default=0)
+        rank = min((curtain_rank[run_state] for run_state in states), default=0)
         return (rank, item.semantic_id)
 
     front_panes = tuple(
@@ -832,7 +832,7 @@ def _cleaning_head_window_camera(
         raise ValueError("M8_CLEANING_HEAD_CAMERA_FRONT_PANE_MISSING")
     reachable_panes = tuple(item for item in front_panes if item.reachable is True)
     pane = min(reachable_panes or front_panes, key=visibility_rank)
-    bounds = pane.geometry.world_bounds
+    bounds = pane.geometry.world_frame_bounds
     center_x_m = (bounds.minimum.x_m + bounds.maximum.x_m) / 2.0
     center_y_m = (bounds.minimum.y_m + bounds.maximum.y_m) / 2.0
     center_z_m = (bounds.minimum.z_m + bounds.maximum.z_m) / 2.0
@@ -887,14 +887,14 @@ def _save_runtime_pass(
     rendered.save(path)
 
 
-def _save_world_bounds_pass(
+def _save_world_frame_bounds_pass(
     image: np.ndarray,
     path: Path,
     view_id: str,
     specification: ResidentialSceneSpec,
     semantic_ids: tuple[str, ...],
 ) -> None:
-    """Overlay the exact compiled AABBs on the corresponding Genesis frame."""
+    """Draw the exact compiled AABBs on the corresponding Genesis frame."""
     rendered = Image.fromarray(image.astype(np.uint8)).convert("RGB")
     draw = ImageDraw.Draw(rendered)
     draw.text(
@@ -937,7 +937,7 @@ def _save_world_bounds_pass(
     rows = ordered_ids[: min(len(ordered_ids), 26)]
     draw.rectangle((14, 48, 690, 64 + 18 * len(rows)), fill=(0, 0, 0))
     for index, semantic_id in enumerate(rows):
-        bounds = objects[semantic_id].geometry.world_bounds
+        bounds = objects[semantic_id].geometry.world_frame_bounds
         draw.text(
             (20, 54 + 18 * index),
             f"{semantic_id}: ({bounds.minimum.x_m:.2f}, {bounds.minimum.y_m:.2f}, {bounds.minimum.z_m:.2f}) -> "
@@ -954,7 +954,7 @@ def _save_world_bounds_pass(
     rendered.save(path)
 
 
-def _compiled_world_bounds(
+def _compiled_world_frame_bounds(
     specification: ResidentialSceneSpec, semantic_ids: tuple[str, ...]
 ) -> dict[str, dict[str, tuple[float, float, float]]]:
     """Serialize every exported entity's exact compiled AABB for machine review."""
@@ -973,41 +973,41 @@ def _compiled_world_bounds(
             ),
         }
         for semantic_id in semantic_ids
-        for bounds in (objects[semantic_id].geometry.world_bounds,)
+        for bounds in (objects[semantic_id].geometry.world_frame_bounds,)
     }
 
 
-def _surface_colour(material: SurfaceMaterial | None) -> tuple[float, float, float]:
+def _material_colour(material: MountingSurfaceMaterial | None) -> tuple[float, float, float]:
     """Keep structural-glass and frame geometry legible in the Genesis review."""
-    if material is SurfaceMaterial.GLASS:
+    if material is MountingSurfaceMaterial.GLASS:
         # Deliberately opaque blue in P2 review: it identifies real pane mesh
         # without falsely claiming a P4 transmissive material/UV asset.
         return (0.16, 0.42, 0.58)
-    if material is SurfaceMaterial.UPVC:
+    if material is MountingSurfaceMaterial.UPVC:
         return (0.82, 0.84, 0.83)
-    if material is SurfaceMaterial.TIMBER:
+    if material is MountingSurfaceMaterial.TIMBER:
         return (0.32, 0.16, 0.08)
-    if material is SurfaceMaterial.STONE:
+    if material is MountingSurfaceMaterial.STONE:
         return (0.58, 0.55, 0.49)
-    if material is SurfaceMaterial.RENDER:
+    if material is MountingSurfaceMaterial.RENDER:
         return (0.72, 0.60, 0.50)
-    if material is SurfaceMaterial.SLATE:
+    if material is MountingSurfaceMaterial.SLATE:
         return (0.14, 0.17, 0.20)
-    if material is SurfaceMaterial.BRICK:
+    if material is MountingSurfaceMaterial.BRICK:
         return (0.48, 0.22, 0.14)
-    if material is SurfaceMaterial.METAL:
+    if material is MountingSurfaceMaterial.METAL:
         return (0.22, 0.25, 0.28)
-    if material is SurfaceMaterial.INTERIOR_PAINT:
+    if material is MountingSurfaceMaterial.INTERIOR_PAINT:
         return (0.73, 0.69, 0.62)
-    if material is SurfaceMaterial.TEXTILE:
+    if material is MountingSurfaceMaterial.TEXTILE:
         return (0.44, 0.16, 0.24)
-    if material is SurfaceMaterial.CERAMIC:
+    if material is MountingSurfaceMaterial.CERAMIC:
         return (0.38, 0.57, 0.58)
-    if material is SurfaceMaterial.WARM_LIGHT:
+    if material is MountingSurfaceMaterial.WARM_LIGHT:
         return (1.0, 0.72, 0.28)
-    if material is SurfaceMaterial.TARMAC:
+    if material is MountingSurfaceMaterial.TARMAC:
         return (0.14, 0.15, 0.16)
-    if material in {SurfaceMaterial.CONCRETE, SurfaceMaterial.PAVING}:
+    if material in {MountingSurfaceMaterial.CONCRETE, MountingSurfaceMaterial.PAVING}:
         return (0.43, 0.40, 0.36)
     return (0.64, 0.61, 0.55)
 
@@ -1078,4 +1078,4 @@ house_edge_rgb = _edge_rgb
 house_normal_rgb = _normal_rgb
 house_review_reference_position = _review_reference_position
 house_semantic_colours = _semantic_colours
-house_surface_colour = _surface_colour
+house_material_colour = _material_colour

@@ -1,4 +1,4 @@
-"""Digest-bound visual review contracts for Milestone 8 model evidence."""
+"""Digest-bound visual review contracts for Milestone 8 model-provider measurement."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ ISOLATED_VIEW_IDS = (
 SCENE_VIEW_IDS = (
     "overview",
     "street",
-    "facade-normal",
+    "front-elevation-normal",
     "oblique",
     "robot-height",
     "cleaning-head",
@@ -34,14 +34,14 @@ SCENE_VIEW_IDS = (
 M8_FINAL_VIEW_IDS = (
     "lot-entry",
     "front-garden-traverse",
-    "front-facade-normal",
-    "front-facade-oblique",
-    "cleaning-head-facade",
+    "front-elevation-normal",
+    "front-elevation-oblique",
+    "cleaning-head-front-elevation",
     "side-access-west",
     "side-access-east",
     "rear-garden-approach",
     "backyard-traverse",
-    "rear-facade",
+    "rear-elevation",
     "frontage-grade",
 )
 
@@ -57,14 +57,14 @@ def m8_final_camera_poses(
 ) -> dict[str, CameraPose]:
     """Derive the canonical lot-local review cameras from neutral geometry."""
     objects = {item.semantic_id: item for item in specification.objects}
-    house = objects["house.main"].geometry.world_bounds
-    rear = objects["garden.rear-ground"].geometry.world_bounds
-    entrance = objects["terrain.entrance-path"].geometry.world_bounds
+    house = objects["house.main"].geometry.world_frame_bounds
+    rear = objects["garden.rear-ground"].geometry.world_frame_bounds
+    entrance = objects["terrain.entrance-path"].geometry.world_frame_bounds
     cx = (house.minimum.x_m + house.maximum.x_m) / 2.0
     house_front_y = house.minimum.y_m
     frontage_z = specification.terrain.height_at_m(cx, house_front_y)
     windows = tuple(
-        item.geometry.world_bounds
+        item.geometry.world_frame_bounds
         for item in specification.objects
         if item.semantic_id.startswith("house.window.front.")
         and item.semantic_id.endswith(".pane")
@@ -72,13 +72,13 @@ def m8_final_camera_poses(
     left_windows = tuple(
         item for item in windows if (item.minimum.x_m + item.maximum.x_m) / 2.0 < cx
     )
-    facade_x = (
+    front_elevation_x = (
         sum((item.minimum.x_m + item.maximum.x_m) / 2.0 for item in left_windows)
         / len(left_windows)
         if left_windows
         else cx
     )
-    facade_target = (facade_x, house_front_y, frontage_z + 2.8)
+    front_elevation_target = (front_elevation_x, house_front_y, frontage_z + 2.8)
     entrance_x = (entrance.minimum.x_m + entrance.maximum.x_m) / 2.0
     rear_target = (
         (rear.minimum.x_m + rear.maximum.x_m) / 2.0,
@@ -90,9 +90,9 @@ def m8_final_camera_poses(
         return specification.terrain.height_at_m(x_m, y_m) + offset_m
 
     def passage_entry(semantic_id: str, fallback_side: float) -> CameraPose:
-        passage_object = objects.get(semantic_id)
+        passage_scene_object = objects.get(semantic_id)
         passage = (
-            passage_object.geometry.world_bounds if passage_object is not None else None
+            passage_scene_object.geometry.world_frame_bounds if passage_scene_object is not None else None
         )
         x_m = (
             (passage.minimum.x_m + passage.maximum.x_m) / 2.0
@@ -131,27 +131,27 @@ def m8_final_camera_poses(
             (entrance_x, house_front_y, frontage_z + 1.3),
             (0.0, 0.0, 1.0),
         ),
-        "front-facade-normal": (
+        "front-elevation-normal": (
             (
-                facade_x,
+                front_elevation_x,
                 house_front_y - 5.2,
-                terrain_z(facade_x, house_front_y - 5.2, 1.8),
+                terrain_z(front_elevation_x, house_front_y - 5.2, 1.8),
             ),
-            facade_target,
+            front_elevation_target,
             (0.0, 0.0, 1.0),
         ),
-        "front-facade-oblique": (
+        "front-elevation-oblique": (
             (
                 house.minimum.x_m - 1.5,
                 house_front_y - 4.2,
                 terrain_z(house.minimum.x_m - 1.5, house_front_y - 4.2, 1.65),
             ),
-            facade_target,
+            front_elevation_target,
             (0.0, 0.0, 1.0),
         ),
-        "cleaning-head-facade": (
-            (facade_x, house_front_y - 1.4, frontage_z + 2.15),
-            (facade_x, house_front_y, frontage_z + 2.15),
+        "cleaning-head-front-elevation": (
+            (front_elevation_x, house_front_y - 1.4, frontage_z + 2.15),
+            (front_elevation_x, house_front_y, frontage_z + 2.15),
             (0.0, 0.0, 1.0),
         ),
         "side-access-west": passage_entry("access.side-passage.secondary", -1.0),
@@ -174,7 +174,7 @@ def m8_final_camera_poses(
             (rear_target[0], rear.minimum.y_m, rear.minimum.z_m + 1.4),
             (0.0, 0.0, 1.0),
         ),
-        "rear-facade": (
+        "rear-elevation": (
             (
                 rear_target[0],
                 rear.minimum.y_m + 3.2,
@@ -199,7 +199,7 @@ def m8_final_camera_fov(view_id: str) -> float:
     """Return the canonical vertical field of view for an M8 review camera."""
     if view_id in {"lot-entry", "front-garden-traverse", "rear-garden-approach"}:
         return 58.0
-    if view_id == "cleaning-head-facade":
+    if view_id == "cleaning-head-front-elevation":
         return 62.0
     return 46.0
 
@@ -214,7 +214,7 @@ class ReviewVerdict(StrEnum):
 
 
 class ReviewCriterion(StrEnum):
-    """Every required visual-inspection concern owned by a review record."""
+    """Every required visual-inspection concern owned by one visual review."""
 
     GEOMETRY_COHERENCE = "GEOMETRY_COHERENCE"
     PROPORTIONS_SCALE = "PROPORTIONS_SCALE"
@@ -262,7 +262,7 @@ class ReviewCheck(BaseModel):
 
 
 class CameraManifest(BaseModel):
-    """Stable camera and overlay manifest rendered for one review unit."""
+    """Stable camera and named inspection source manifest rendered for one review unit."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -276,12 +276,12 @@ class CameraManifest(BaseModel):
 
 
 class ReviewUnit(BaseModel):
-    """A visible compiled family that must retain one current review record."""
+    """A visible compiled family that must retain one current visual review."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     review_unit_id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_.-]*$")]
-    model_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    data_model_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     generator_revision: Annotated[str, Field(min_length=1)]
     asset_catalog_revision: Annotated[str, Field(min_length=1)]
     renderer_revision: Annotated[str, Field(min_length=1)]
@@ -306,16 +306,16 @@ class ReviewUnit(BaseModel):
 
 
 class VisualReview(BaseModel):
-    """One inspectable, digest-bound visual approval or failure record."""
+    """One inspectable, digest-bound visual review that approves or fails one unit."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     review_unit_id: Annotated[str, Field(min_length=1)]
-    model_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    data_model_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     reviewer_run_id: Annotated[str, Field(min_length=1)]
     checks: tuple[ReviewCheck, ...]
     defects: tuple[ReviewDefect, ...] = ()
-    artifact_digests: dict[
+    artifact_reference_digests: dict[
         Annotated[str, Field(min_length=1)],
         Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")],
     ]
@@ -342,18 +342,18 @@ class VisualReview(BaseModel):
             if item.disposition is not ReviewDisposition.RESOLVED
         ]
         if failed:
-            raise ValueError("failing review checks cannot receive a complete record")
+            raise ValueError("failing review checks cannot receive a complete visual review")
         if not_implemented or unresolved:
             raise ValueError(
-                "deferred review checks or defects cannot receive a complete record"
+                "deferred review checks or defects cannot receive a complete visual review"
             )
-        if not self.artifact_digests:
-            raise ValueError("review records require inspected artifact digests")
+        if not self.artifact_reference_digests:
+            raise ValueError("visual reviews require inspected artifact-reference digests")
         return self
 
 
 class ReviewRegistry(BaseModel):
-    """The qualification gate for current visual review evidence."""
+    """The policy qualification gate for current visual reviews."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -372,25 +372,25 @@ class ReviewRegistry(BaseModel):
 
     def policy_qualification_failures(self) -> tuple[str, ...]:
         """Identify every visible unit without a matching current complete review."""
-        by_id = {record.review_unit_id: record for record in self.records}
+        by_id = {entry.review_unit_id: entry for entry in self.records}
         failures: list[str] = []
         for unit in self.units:
-            record = by_id.get(unit.review_unit_id)
+            entry = by_id.get(unit.review_unit_id)
             if any(
                 debug_revision in unit.renderer_revision
                 for debug_revision in ("bounds-diagram", "reconstructed-bounds")
             ):
                 failures.append(f"DEBUG_ONLY_EVIDENCE:{unit.review_unit_id}")
-            elif record is None:
+            elif entry is None:
                 failures.append(f"UNREVIEWED:{unit.review_unit_id}")
-            elif record.model_digest != unit.model_digest:
+            elif entry.data_model_digest != unit.data_model_digest:
                 failures.append(f"STALE:{unit.review_unit_id}")
         return tuple(failures)
 
     def visible_semantic_failures(
         self, visible_semantic_ids: tuple[str, ...]
     ) -> tuple[str, ...]:
-        """Fail closed when a compiled visible semantic object lacks a current unit."""
+        """Refuse with a reason when a compiled visible scene object lacks a current unit."""
         current_units = {
             unit.review_unit_id: unit
             for unit in self.units

@@ -1,4 +1,4 @@
-"""Measured neutral-to-OpenUSD-to-Genesis acceptance evidence for M8 P2."""
+"""Measured neutral-to-OpenUSD-to-Genesis acceptance measurement for M8 P2."""
 # pyright: reportMissingTypeStubs=false, reportUnknownVariableType=false, reportUnknownMemberType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false, reportAttributeAccessIssue=false
 
 from __future__ import annotations
@@ -29,9 +29,9 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
 )
 from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    UsdStageSidecar,
-    export_fixture_stage,
-    stage_geometry_bounds,
+    UsdSidecar,
+    export_fixture_openusd_stage,
+    openusd_stage_geometry_bounds,
 )
 from robot_cleaner.simulation.scene.infrastructure.fixture_geometry import (
     p1_fixture_geometry,
@@ -40,7 +40,7 @@ from robot_cleaner.simulation.scene.infrastructure.fixture_geometry import (
 )
 from robot_cleaner.simulation.scene.infrastructure.geometry import (
     SceneGeometry,
-    world_bounds,
+    world_frame_bounds,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole
 
@@ -73,7 +73,7 @@ class _Entity(RuntimeEntityProtocol, Protocol):
 
 
 class P2Bounds(BaseModel):
-    """A serialisable AABB from one named delivery boundary."""
+    """A serializable AABB measured at one named delivery step."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -104,7 +104,7 @@ class P2RuntimeBinding(BaseModel):
 
 
 class P2PhaseMeasurement(BaseModel):
-    """One cold or warm fixture execution measured at every P2 boundary."""
+    """One cold or warm fixture execution measured at every P2 step."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -117,7 +117,7 @@ class P2PhaseMeasurement(BaseModel):
     genesis_step_ns: int = Field(ge=0)
     genesis_render_ns: int = Field(ge=0)
     runtime_pass_peak_rss_growth_bytes: int = Field(ge=0)
-    stage_bytes: int = Field(ge=0)
+    openusd_stage_bytes: int = Field(ge=0)
     sidecar_bytes: int = Field(ge=0)
     prim_count: int = Field(ge=0)
     entity_count: int = Field(ge=0)
@@ -133,24 +133,24 @@ class P2NativeBoxComparison(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     semantic_id: str
-    stage_box_bounds: P2Bounds
+    openusd_stage_box_bounds: P2Bounds
     native_box_bounds: P2Bounds
     aabb_max_error_m: float = Field(ge=0.0)
-    stage_contact_count_after_step: int = Field(ge=0)
+    openusd_stage_contact_count_after_step: int = Field(ge=0)
     native_contact_count_after_step: int = Field(ge=0)
-    stage_reset_aabb_max_error_m: float = Field(ge=0.0)
+    openusd_stage_reset_aabb_max_error_m: float = Field(ge=0.0)
     native_reset_aabb_max_error_m: float = Field(ge=0.0)
-    stage_build_ns: int = Field(ge=0)
+    openusd_stage_build_ns: int = Field(ge=0)
     native_build_ns: int = Field(ge=0)
-    stage_step_ns: int = Field(ge=0)
+    openusd_stage_step_ns: int = Field(ge=0)
     native_step_ns: int = Field(ge=0)
     native_render_ns: int = Field(ge=0)
-    stage_render_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    openusd_stage_render_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     native_render_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
-class P2NativeSiteIntegration(BaseModel):
-    """Proof that the USD fixture, native terrain, and URDF share one site frame."""
+class P2NativeJobSiteIntegration(BaseModel):
+    """Proof that the USD fixture, native terrain, and URDF share one job site frame."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -159,12 +159,12 @@ class P2NativeSiteIntegration(BaseModel):
     terrain_bounds: P2Bounds
     robot_bounds: P2Bounds
     robot_within_terrain_xy: bool
-    stage_geometry_entity_count: int = Field(ge=0)
-    site_render_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    openusd_stage_geometry_entity_count: int = Field(ge=0)
+    job_site_render_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
 class P2PerformanceBudget(BaseModel):
-    """Checked-in upper bounds for the small deterministic P2 fixture."""
+    """Checked-in upper bounds for the small fixed-seed P2 fixture."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -177,7 +177,7 @@ class P2PerformanceBudget(BaseModel):
     max_genesis_step_ns: int = Field(gt=0)
     max_genesis_render_ns: int = Field(gt=0)
     max_runtime_pass_peak_rss_growth_bytes: int = Field(gt=0)
-    max_stage_bytes: int = Field(gt=0)
+    max_openusd_stage_bytes: int = Field(gt=0)
     max_sidecar_bytes: int = Field(gt=0)
     expected_prim_count: int = Field(gt=0)
     expected_entity_count: int = Field(gt=0)
@@ -195,7 +195,7 @@ P2_FIXTURE_BUDGET = P2PerformanceBudget(
     max_genesis_step_ns=10_000_000_000,
     max_genesis_render_ns=30_000_000_000,
     max_runtime_pass_peak_rss_growth_bytes=3 * 1024 * 1024 * 1024,
-    max_stage_bytes=64 * 1024,
+    max_openusd_stage_bytes=64 * 1024,
     max_sidecar_bytes=64 * 1024,
     expected_prim_count=5,
     expected_entity_count=6,
@@ -205,33 +205,33 @@ P2_FIXTURE_BUDGET = P2PerformanceBudget(
 
 
 class P2ParityReport(BaseModel):
-    """Machine-readable P2 evidence covering deterministic and runtime parity."""
+    """Machine-readable P2 measurement covering fixed-seed and runtime parity."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     revision: str
     fixture_geometry_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
-    stage_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    openusd_stage_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     sidecar_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     budget: P2PerformanceBudget
     cold: P2PhaseMeasurement
     warm: P2PhaseMeasurement
     runtime_bindings: tuple[P2RuntimeBinding, ...]
     native_box_comparison: P2NativeBoxComparison
-    native_site_integration: P2NativeSiteIntegration
+    native_job_site_integration: P2NativeJobSiteIntegration
 
 
 @dataclass(frozen=True)
 class _RuntimePass:
     measurement: P2PhaseMeasurement
     bindings: tuple[P2RuntimeBinding, ...]
-    sidecar: UsdStageSidecar
-    stage_path: Path
+    sidecar: UsdSidecar
+    openusd_stage_path: Path
     native_box_comparison: P2NativeBoxComparison
 
 
 def verify_p2_fixture_parity(output_dir: Path) -> P2ParityReport:
-    """Exercise the same neutral fixture twice and reject boundary drift."""
+    """Exercise the same neutral fixture twice and reject drift between the runs."""
     output_dir.mkdir(parents=True, exist_ok=True)
     cold = _measure_runtime_pass(output_dir / "cold", "cold")
     warm = _measure_runtime_pass(output_dir / "warm", "warm")
@@ -243,20 +243,20 @@ def verify_p2_fixture_parity(output_dir: Path) -> P2ParityReport:
     validate_p2_fixture_budget(warm.measurement)
     _validate_native_box_budget(cold.native_box_comparison)
     _validate_native_box_budget(warm.native_box_comparison)
-    native_site = _verify_native_site_integration(
-        output_dir / "native-site", cold.stage_path, cold.sidecar
+    native_job_site = _verify_native_job_site_integration(
+        output_dir / "native-job-site", cold.openusd_stage_path, cold.sidecar
     )
     report = P2ParityReport(
         revision=P2_PARITY_REVISION,
         fixture_geometry_digest=p1_fixture_geometry_digest(),
-        stage_inventory_digest=cold.sidecar.stage_inventory_digest,
+        openusd_stage_inventory_digest=cold.sidecar.openusd_stage_inventory_digest,
         sidecar_inventory_digest=cold.sidecar.inventory_digest,
         budget=P2_FIXTURE_BUDGET,
         cold=cold.measurement,
         warm=warm.measurement,
         runtime_bindings=cold.bindings,
         native_box_comparison=cold.native_box_comparison,
-        native_site_integration=native_site,
+        native_job_site_integration=native_job_site,
     )
     (output_dir / "p2-fixture-parity.json").write_text(
         report.model_dump_json(indent=2) + "\n", encoding="utf-8"
@@ -274,21 +274,21 @@ def _measure_runtime_pass(output_dir: Path, label: str) -> _RuntimePass:
     rss_samples.append(_current_rss_bytes())
 
     started = perf_counter_ns()
-    sidecar = export_fixture_stage(output_dir)
+    sidecar = export_fixture_openusd_stage(output_dir)
     usd_export_ns = perf_counter_ns() - started
     rss_samples.append(_current_rss_bytes())
-    stage_path = output_dir / "p1-fixture.usda"
+    openusd_stage_path = output_dir / "p1-fixture.usda"
     sidecar_path = output_dir / "p1-fixture.sidecar.json"
 
     started = perf_counter_ns()
-    usd_bounds_by_id = stage_geometry_bounds(stage_path, sidecar)
+    usd_bounds_by_id = openusd_stage_geometry_bounds(openusd_stage_path, sidecar)
     usd_open_ns = perf_counter_ns() - started
     rss_samples.append(_current_rss_bytes())
 
     entities: dict[str, RuntimeEntityProtocol] = {}
     started = perf_counter_ns()
     scene, _ = build_usd_fixture_scene(
-        stage_path,
+        openusd_stage_path,
         sidecar,
         build=False,
         runtime_entities=entities,
@@ -318,7 +318,7 @@ def _measure_runtime_pass(output_dir: Path, label: str) -> _RuntimePass:
         scene.reset()
         genesis_reset_ns = perf_counter_ns() - started
         rss_samples.append(_current_rss_bytes())
-        stage_reset_aabb_max_error_m = _bounds_error(
+        openusd_stage_reset_aabb_max_error_m = _bounds_error(
             reference_values, _entity_aabb(entities["fixture.nested-parent"])
         )
         started = perf_counter_ns()
@@ -342,7 +342,7 @@ def _measure_runtime_pass(output_dir: Path, label: str) -> _RuntimePass:
             fixture,
             reference_bounds,
             _contact_count(entities["fixture.nested-parent"]),
-            stage_reset_aabb_max_error_m,
+            openusd_stage_reset_aabb_max_error_m,
             genesis_build_ns,
             genesis_step_ns,
             image_path,
@@ -358,7 +358,7 @@ def _measure_runtime_pass(output_dir: Path, label: str) -> _RuntimePass:
             genesis_step_ns=genesis_step_ns,
             genesis_render_ns=genesis_render_ns,
             runtime_pass_peak_rss_growth_bytes=max(rss_samples) - rss_samples[0],
-            stage_bytes=stage_path.stat().st_size,
+            openusd_stage_bytes=openusd_stage_path.stat().st_size,
             sidecar_bytes=sidecar_path.stat().st_size,
             prim_count=len(sidecar.entries),
             entity_count=len(entities),
@@ -367,7 +367,7 @@ def _measure_runtime_pass(output_dir: Path, label: str) -> _RuntimePass:
             render_image_sha256=_digest_file(image_path),
             rendered_entity_count=rendered_entity_count,
         )
-        return _RuntimePass(measurement, bindings, sidecar, stage_path, comparison)
+        return _RuntimePass(measurement, bindings, sidecar, openusd_stage_path, comparison)
     finally:
         scene.destroy()
 
@@ -376,7 +376,7 @@ def _runtime_bindings(
     usd_bounds_by_id: Mapping[
         str, tuple[tuple[float, float, float], tuple[float, float, float]]
     ],
-    sidecar: UsdStageSidecar,
+    sidecar: UsdSidecar,
     fixture: Mapping[str, SceneGeometry],
     entities: dict[str, RuntimeEntityProtocol],
 ) -> tuple[P2RuntimeBinding, ...]:
@@ -385,7 +385,7 @@ def _runtime_bindings(
         neutral = fixture[entry.semantic_id]
         if not hasattr(neutral, "transform"):
             raise RuntimeError("P2_NEUTRAL_GEOMETRY_WITHOUT_TRANSFORM")
-        neutral_bounds = world_bounds(cast(Any, neutral))
+        neutral_bounds = world_frame_bounds(cast(Any, neutral))
         if neutral_bounds is None:
             raise RuntimeError("P2_NEUTRAL_GEOMETRY_WITHOUT_BOUNDS")
         raw_usd_bounds = usd_bounds_by_id.get(entry.semantic_id)
@@ -431,7 +431,7 @@ def _runtime_bindings(
 
 def _with_contact_counts(
     bindings: tuple[P2RuntimeBinding, ...],
-    sidecar: UsdStageSidecar,
+    sidecar: UsdSidecar,
     entities: Mapping[str, RuntimeEntityProtocol],
 ) -> tuple[P2RuntimeBinding, ...]:
     entries = {entry.semantic_id: entry for entry in sidecar.entries}
@@ -443,7 +443,7 @@ def _with_contact_counts(
             missing_is_zero=entry.interaction_role is InteractionRole.KINEMATIC_VISUAL,
         )
         if entry.interaction_role is InteractionRole.KINEMATIC_VISUAL and count != 0:
-            raise RuntimeError("P2_VISUAL_ONLY_CONTACT_STATE_PRESENT")
+            raise RuntimeError("P2_VISUAL_ONLY_CONTACT_PRESENT")
         observed.append(binding.model_copy(update={"contact_count_after_step": count}))
     return tuple(observed)
 
@@ -451,12 +451,12 @@ def _with_contact_counts(
 def _compare_native_box(
     output_dir: Path,
     fixture: Mapping[str, SceneGeometry],
-    stage_bounds: P2Bounds,
-    stage_contact_count: int,
-    stage_reset_aabb_max_error_m: float,
-    stage_build_ns: int,
-    stage_step_ns: int,
-    stage_render: Path,
+    openusd_stage_bounds: P2Bounds,
+    openusd_stage_contact_count: int,
+    openusd_stage_reset_aabb_max_error_m: float,
+    openusd_stage_build_ns: int,
+    openusd_stage_step_ns: int,
+    openusd_stage_render: Path,
 ) -> P2NativeBoxComparison:
     geometry = fixture["fixture.nested-parent"]
     nested_child = fixture["fixture.nested-child"]
@@ -544,7 +544,7 @@ def _compare_native_box(
         build_genesis_scene(scene)
         native_build_ns = perf_counter_ns() - started
         native_values = _entity_aabb(entity)
-        aabb_error = _bounds_error(_bounds_values(stage_bounds), native_values)
+        aabb_error = _bounds_error(_bounds_values(openusd_stage_bounds), native_values)
         if aabb_error > P2_AABB_TOLERANCE_M:
             raise RuntimeError("P2_NATIVE_BOX_AABB_MISMATCH")
         pre_reset_values = native_values
@@ -554,7 +554,7 @@ def _compare_native_box(
         scene.step()
         native_step_ns = perf_counter_ns() - started
         native_contact_count = _contact_count(entity)
-        if native_contact_count != stage_contact_count:
+        if native_contact_count != openusd_stage_contact_count:
             raise RuntimeError("P2_NATIVE_BOX_CONTACT_MISMATCH")
         started = perf_counter_ns()
         rgb, _, _, _ = camera.render(rgb=True, segmentation=False, force_render=True)
@@ -565,33 +565,33 @@ def _compare_native_box(
         Image.fromarray(np.asarray(rgb).astype(np.uint8)).save(native_render)
         return P2NativeBoxComparison(
             semantic_id="fixture.nested-parent",
-            stage_box_bounds=stage_bounds,
+            openusd_stage_box_bounds=openusd_stage_bounds,
             native_box_bounds=_serializable_bounds(native_values),
             aabb_max_error_m=aabb_error,
-            stage_contact_count_after_step=stage_contact_count,
+            openusd_stage_contact_count_after_step=openusd_stage_contact_count,
             native_contact_count_after_step=native_contact_count,
-            stage_reset_aabb_max_error_m=stage_reset_aabb_max_error_m,
+            openusd_stage_reset_aabb_max_error_m=openusd_stage_reset_aabb_max_error_m,
             native_reset_aabb_max_error_m=reset_error,
-            stage_build_ns=stage_build_ns,
+            openusd_stage_build_ns=openusd_stage_build_ns,
             native_build_ns=native_build_ns,
-            stage_step_ns=stage_step_ns,
+            openusd_stage_step_ns=openusd_stage_step_ns,
             native_step_ns=native_step_ns,
             native_render_ns=native_render_ns,
-            stage_render_sha256=_digest_file(stage_render),
+            openusd_stage_render_sha256=_digest_file(openusd_stage_render),
             native_render_sha256=_digest_file(native_render),
         )
     finally:
         scene.destroy()
 
 
-def _verify_native_site_integration(
-    output_dir: Path, stage_path: Path, sidecar: UsdStageSidecar
-) -> P2NativeSiteIntegration:
+def _verify_native_job_site_integration(
+    output_dir: Path, openusd_stage_path: Path, sidecar: UsdSidecar
+) -> P2NativeJobSiteIntegration:
     """Build the mixed USD/native P2 scene with the actual robot description."""
     terrain = p1_native_terrain_spec()
     entities: dict[str, RuntimeEntityProtocol] = {}
     scene, mapping = build_usd_fixture_scene(
-        stage_path,
+        openusd_stage_path,
         sidecar,
         build=False,
         terrain_height_field=np.asarray(terrain.height_field, dtype=np.int16),
@@ -637,7 +637,7 @@ def _verify_native_site_integration(
         if robot.name != "m8.p2.robot":
             raise RuntimeError("P2_NATIVE_ROBOT_ENTITY_NAME_MISMATCH")
         if len(mapping) != len(sidecar.entries):
-            raise RuntimeError("P2_STAGE_ENTITY_MAPPING_INCOMPLETE")
+            raise RuntimeError("P2_OPENUSD_STAGE_ENTITY_MAPPING_INCOMPLETE")
         terrain_values = _entity_aabb(terrain_entity)
         robot_values = _entity_aabb(robot)
         within = bool(
@@ -648,18 +648,18 @@ def _verify_native_site_integration(
             raise RuntimeError("P2_NATIVE_ROBOT_OUTSIDE_TERRAIN_FRAME")
         rgb, _, _, _ = camera.render(rgb=True, segmentation=False, force_render=True)
         if rgb is None:
-            raise RuntimeError("P2_NATIVE_SITE_RENDER_MISSING")
+            raise RuntimeError("P2_NATIVE_JOB_SITE_RENDER_MISSING")
         output_dir.mkdir(parents=True, exist_ok=True)
         image_path = output_dir / "p2-native-terrain-robot.png"
         Image.fromarray(np.asarray(rgb).astype(np.uint8)).save(image_path)
-        return P2NativeSiteIntegration(
+        return P2NativeJobSiteIntegration(
             terrain_entity_name=terrain_entity.name,
             robot_entity_name=robot.name,
             terrain_bounds=_serializable_bounds(terrain_values),
             robot_bounds=_serializable_bounds(robot_values),
             robot_within_terrain_xy=within,
-            stage_geometry_entity_count=len(mapping),
-            site_render_sha256=_digest_file(image_path),
+            openusd_stage_geometry_entity_count=len(mapping),
+            job_site_render_sha256=_digest_file(image_path),
         )
     finally:
         scene.destroy()
@@ -778,7 +778,7 @@ def validate_p2_fixture_budget(measurement: P2PhaseMeasurement) -> None:
             measurement.runtime_pass_peak_rss_growth_bytes,
             P2_FIXTURE_BUDGET.max_runtime_pass_peak_rss_growth_bytes,
         ),
-        ("stage_bytes", measurement.stage_bytes, P2_FIXTURE_BUDGET.max_stage_bytes),
+        ("openusd_stage_bytes", measurement.openusd_stage_bytes, P2_FIXTURE_BUDGET.max_openusd_stage_bytes),
         (
             "sidecar_bytes",
             measurement.sidecar_bytes,

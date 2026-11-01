@@ -1,4 +1,4 @@
-"""Simulator-neutral identifiers, faults, observations, and replay results."""
+"""Simulator-neutral identifiers, faults, policy observations, and episode replay results."""
 
 from enum import StrEnum
 from typing import Annotated
@@ -48,7 +48,7 @@ class SimulationFaultCode(StrEnum):
 
     JOINT_LIMIT = "JOINT_LIMIT"
     ACTUATOR_LIMIT = "ACTUATOR_LIMIT"
-    MODEL_CONTRACT = "MODEL_CONTRACT"
+    MECHANISM_CONTRACT = "MECHANISM_CONTRACT"
     ELASTIC_MAST_EXCESSIVE_DEFLECTION = "ELASTIC_MAST_EXCESSIVE_DEFLECTION"
     ELASTIC_MAST_INVALID_MECHANICS = "ELASTIC_MAST_INVALID_MECHANICS"
     ELASTIC_MAST_NON_RECOVERY = "ELASTIC_MAST_NON_RECOVERY"
@@ -65,8 +65,8 @@ class SimulationFault(BaseModel):
     detail: str
 
 
-class SimulationObservation(BaseModel):
-    """A deterministic simulator-neutral snapshot of the primitive robot."""
+class SimulationRuntimeStateSnapshot(BaseModel):
+    """A repeatable simulator-neutral snapshot of the primitive robot."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -87,16 +87,16 @@ class SimulationObservation(BaseModel):
     elastic_mast_deflection_magnitude_m: float | None = None
     elastic_mast_maximum_curvature_rad_m: float | None = None
     elastic_mast_head_speed_m_s: float | None = None
-    elastic_mast_state_valid: bool = False
+    elastic_mast_measurement_valid: bool = False
     elastic_mast_faults: tuple[ElasticMastFaultCode, ...] = ()
 
 
-class ReplayResult(BaseModel):
-    """Compact deterministic result from the fixed-seed smoke scenario."""
+class EpisodeReplayResult(BaseModel):
+    """Compact repeatable result from the fixed-seed smoke scenario."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     seed: Annotated[int, Field(ge=0)]
     steps: Annotated[int, Field(gt=0)]
-    final_observation: SimulationObservation
+    final_runtime_snapshot: SimulationRuntimeStateSnapshot
     faults: tuple[SimulationFault, ...]

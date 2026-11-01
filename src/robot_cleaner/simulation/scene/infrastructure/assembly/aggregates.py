@@ -1,4 +1,4 @@
-"""Validated aggregate inputs and immutable compilation for residential scenes."""
+"""Validated aggregate inputs and kept compilation for residential scenes."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from robot_cleaner.simulation.scene.features.house_structure.aggregates import (
     HouseStructuralMember,
 )
 from robot_cleaner.simulation.scene.features.imported_assets.aggregates import (
-    ImportedAssetLeaf,
+    ImportedAssetTerminal,
 )
 from robot_cleaner.simulation.scene.features.openings.aggregates import (
     WindowAssemblyInput,
@@ -62,11 +62,11 @@ class ResidentialAggregateInput(BaseModel):
     houses: tuple[HouseAggregateInput, ...] = ()
     windows: tuple[WindowAssemblyInput, ...] = ()
     gardens: tuple[GardenAggregateInput, ...] = ()
-    imported_assets: tuple[ImportedAssetLeaf, ...] = ()
+    imported_assets: tuple[ImportedAssetTerminal, ...] = ()
 
 
-class ProvenanceKind(StrEnum):
-    """The aggregate input category that supplied a compiled object."""
+class CompiledSceneObjectOriginType(StrEnum):
+    """The aggregate input category that supplied a compiled scene object."""
 
     HOUSE_MEMBER = "HOUSE_MEMBER"
     WINDOW_MEMBER = "WINDOW_MEMBER"
@@ -74,29 +74,29 @@ class ProvenanceKind(StrEnum):
     IMPORTED_ASSET = "IMPORTED_ASSET"
 
 
-class CompiledObjectProvenance(BaseModel):
-    """Stable reverse mapping from a flat object to its aggregate input."""
+class CompiledSceneObjectOrigin(BaseModel):
+    """Stable reverse mapping from a flat scene object to its aggregate input."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     aggregate_id: str
     source_id: str
-    origin_kind: ProvenanceKind
+    origin_type: CompiledSceneObjectOriginType
 
 
 class CompiledSceneObject(BaseModel):
-    """One immutable flat-scene object with its authoritative shared geometry."""
+    """One kept flat scene object with its authoritative shared geometry."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     semantic_id: str
     geometry: SceneGeometry
     interaction_role: InteractionRole
-    origin: CompiledObjectProvenance
+    origin: CompiledSceneObjectOrigin
 
 
 class CompiledAggregateScene(BaseModel):
-    """Deterministically ordered immutable scene used by later validators."""
+    """Repeatably ordered kept scene used by later validators."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -109,16 +109,16 @@ def compile_scene_objects(
     *,
     shared_geometry_by_id: Mapping[str, SceneGeometry] | None = None,
 ) -> tuple[SceneObject, ...]:
-    """Return existing semantic records only after aggregate compilation validates them.
+    """Return existing semantic objects only after aggregate compilation validates them.
 
-    The aggregate compiler owns topology, deterministic ordering, geometry and
-    provenance.  The neutral scene record remains the sole owner of task and
-    rendering metadata until its next contract revision; this bridge never
-    dispatches geometry or materialization behavior by semantic kind.
+    The aggregate compiler owns topology, repeatable ordering, geometry and
+    where each part came from.  The neutral scene object remains the sole owner
+    of job and rendering metadata until its next contract revision; this bridge
+    never dispatches geometry or creation behavior by semantic type.
     """
     records_tuple = tuple(records)
     compiled = compile_aggregate_scene(inputs)
-    source = {record.semantic_id: record for record in records_tuple}
+    source = {entry.semantic_id: entry for entry in records_tuple}
     if len(source) != len(records_tuple):
         raise AggregateCompilationError(
             AggregateCompilationReason.DUPLICATE_IDENTIFIER, source
@@ -174,7 +174,7 @@ def compile_aggregate_scene(
         house_members[house.aggregate_id] = set(members)
         compiled.extend(
             _compiled_objects(
-                house.aggregate_id, members.values(), ProvenanceKind.HOUSE_MEMBER
+                house.aggregate_id, members.values(), CompiledSceneObjectOriginType.HOUSE_MEMBER
             )
         )
 
@@ -186,7 +186,7 @@ def compile_aggregate_scene(
         garden_regions[garden.aggregate_id] = set(regions)
         compiled.extend(
             _compiled_objects(
-                garden.aggregate_id, regions.values(), ProvenanceKind.GARDEN_REGION
+                garden.aggregate_id, regions.values(), CompiledSceneObjectOriginType.GARDEN_REGION
             )
         )
 
@@ -220,7 +220,7 @@ def compile_aggregate_scene(
                 )
         compiled.extend(
             _compiled_objects(
-                window.aggregate_id, members.values(), ProvenanceKind.WINDOW_MEMBER
+                window.aggregate_id, members.values(), CompiledSceneObjectOriginType.WINDOW_MEMBER
             )
         )
 
@@ -244,10 +244,10 @@ def compile_aggregate_scene(
                 semantic_id=asset.semantic_id,
                 geometry=asset.geometry,
                 interaction_role=asset.interaction_role,
-                origin=CompiledObjectProvenance(
+                origin=CompiledSceneObjectOrigin(
                     aggregate_id=asset.garden_aggregate_id,
                     source_id=asset.region_id,
-                    origin_kind=ProvenanceKind.IMPORTED_ASSET,
+                    origin_type=CompiledSceneObjectOriginType.IMPORTED_ASSET,
                 ),
             )
         )
@@ -348,15 +348,15 @@ def _require_acyclic(
 def _compiled_objects(
     aggregate_id: str,
     nodes: Iterable[HouseStructuralMember | GardenRegion | WindowMember],
-    kind: ProvenanceKind,
+    type: CompiledSceneObjectOriginType,
 ) -> tuple[CompiledSceneObject, ...]:
     return tuple(
         CompiledSceneObject(
             semantic_id=node.semantic_id,
             geometry=node.geometry,
             interaction_role=node.interaction_role,
-            origin=CompiledObjectProvenance(
-                aggregate_id=aggregate_id, source_id=node.semantic_id, origin_kind=kind
+            origin=CompiledSceneObjectOrigin(
+                aggregate_id=aggregate_id, source_id=node.semantic_id, origin_type=type
             ),
         )
         for node in nodes

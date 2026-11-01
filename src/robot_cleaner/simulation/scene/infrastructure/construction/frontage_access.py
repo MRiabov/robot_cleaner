@@ -10,11 +10,11 @@ from robot_cleaner.simulation.scene.features.terrain.models import (
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 
@@ -25,7 +25,7 @@ def _moderate_grade_access_geometry(
 ) -> list[SceneObject]:
     """Add discrete steps before the final level entrance-path landing."""
     result: list[SceneObject] = []
-    # Match the top-surface endpoint used by O1 join evidence. A rolled drive's
+    # Match the top face endpoint used by O1 joint checks. A rolled drive's
     # AABB includes its thickness and therefore is not its physical route end.
     if not isinstance(drive.geometry, BoxGeometry):
         raise ValueError("O1_MODERATE_GRADE_DRIVE_NOT_BOX")
@@ -33,7 +33,7 @@ def _moderate_grade_access_geometry(
     drive_end_y_m = drive_geometry.center_y_m + drive_geometry.size_y_m / 2.0 * cos(
         radians(drive_geometry.roll_deg)
     )
-    landing_start_y_m = entrance_path.geometry.world_bounds.minimum.y_m
+    landing_start_y_m = entrance_path.geometry.world_frame_bounds.minimum.y_m
     available_step_run_m = landing_start_y_m - drive_end_y_m
     if available_step_run_m <= 0.0:
         raise ValueError("O1_MODERATE_GRADE_NON_POSITIVE_STEP_RUN")
@@ -51,10 +51,10 @@ def _moderate_grade_access_geometry(
     # implementation used the complete house-pad elevation here, which put
     # every thin step *inside* the last section of that slope.  Interpolate
     # from the actual end face of the compiled drive to the landing's walking
-    # surface instead: each tread remains visible above its immediate approach
+    # ground instead: each tread remains visible above its immediate approach
     # and the final riser lands exactly on the landing.
-    drive_end_top_z_m = _box_walking_surface_z_m(drive_geometry, drive_end_y_m)
-    landing_top_z_m = entrance_path.geometry.world_bounds.maximum.z_m
+    drive_end_top_z_m = _box_walking_ground_z_m(drive_geometry, drive_end_y_m)
+    landing_top_z_m = entrance_path.geometry.world_frame_bounds.maximum.z_m
     first_y_m = drive_end_y_m + step_run_m / 2.0
     step_top_z_ms = tuple(
         drive_end_top_z_m
@@ -62,7 +62,7 @@ def _moderate_grade_access_geometry(
         for index in range(step_count)
     )
     support_floor_z_m = min(
-        entrance_path.geometry.world_bounds.minimum.z_m,
+        entrance_path.geometry.world_frame_bounds.minimum.z_m,
         *(step_top_z_m - 0.12 for step_top_z_m in step_top_z_ms),
     )
     for index, step_top_z_m in enumerate(step_top_z_ms):
@@ -70,8 +70,8 @@ def _moderate_grade_access_geometry(
         step_y_m = first_y_m + index * step_run_m
         result.append(
             _scene_object(
-                f"site.grade.entrance-step.{index + 1}",
-                SceneObjectKind.PATH,
+                f"job_site.grade.entrance-step.{index + 1}",
+                SceneObjectType.PATH,
                 InteractionRole.STATIC_COLLIDABLE,
                 entrance_path.geometry.center_x_m,
                 step_y_m,
@@ -79,8 +79,8 @@ def _moderate_grade_access_geometry(
                 entrance_path.geometry.size_x_m,
                 step_run_m,
                 0.12,
-                SurfaceMaterial.STONE,
-                "customer",
+                MountingSurfaceMaterial.STONE,
+                "property_owner",
                 tags=("frontage-grade", "step", "12-degree"),
             )
         )
@@ -88,8 +88,8 @@ def _moderate_grade_access_geometry(
         if support_height_m > 0.005:
             result.append(
                 _scene_object(
-                    f"site.grade.entrance-step-support.{index + 1}",
-                    SceneObjectKind.WALL,
+                    f"job_site.grade.entrance-step-support.{index + 1}",
+                    SceneObjectType.WALL,
                     InteractionRole.STATIC_COLLIDABLE,
                     entrance_path.geometry.center_x_m,
                     step_y_m,
@@ -97,16 +97,16 @@ def _moderate_grade_access_geometry(
                     entrance_path.geometry.size_x_m,
                     step_run_m,
                     support_height_m,
-                    SurfaceMaterial.STONE,
-                    "customer",
+                    MountingSurfaceMaterial.STONE,
+                    "property_owner",
                     tags=("frontage-grade", "step-support", "12-degree"),
                 )
             )
     return result
 
 
-def _box_walking_surface_z_m(geometry: BoxGeometry, y_m: float) -> float:
-    """Return a rolled hardscape slab's physical top surface at world Y.
+def _box_walking_ground_z_m(geometry: BoxGeometry, y_m: float) -> float:
+    """Return a rolled hardscape slab's physical top face at world frame Y.
 
     An axis-aligned bound's maximum Z is only the approach endpoint for a
     positive roll.  Downhill grades reverse that relationship, so using it for
@@ -119,7 +119,7 @@ def _box_walking_surface_z_m(geometry: BoxGeometry, y_m: float) -> float:
         <= y_m
         <= geometry.center_y_m + projected_half_run_m + 1e-9
     ):
-        raise ValueError("O1_HARDSCAPE_WALKING_SURFACE_OUTSIDE_SLAB")
+        raise ValueError("O1_HARDSCAPE_WALKING_GROUND_OUTSIDE_SLAB")
     return (
         geometry.center_z_m
         + (y_m - geometry.center_y_m) * tan(roll_rad)
@@ -136,8 +136,8 @@ def _steep_grade_access_geometry(
     pad_rise_m: float,
 ) -> list[SceneObject]:
     """Create explicit 30° treads, terraces, and retaining faces."""
-    start_y_m = drive.geometry.world_bounds.maximum.y_m
-    end_y_m = entrance_path.geometry.world_bounds.minimum.y_m
+    start_y_m = drive.geometry.world_frame_bounds.maximum.y_m
+    end_y_m = entrance_path.geometry.world_frame_bounds.minimum.y_m
     run_m = end_y_m - start_y_m
     if run_m <= 0.0:
         raise ValueError("O1_STEEP_GRADE_NO_TRANSITION_RUN")
@@ -158,8 +158,8 @@ def _steep_grade_access_geometry(
         height_m = max(top_elevation_m - lower_datum_z_m, 0.04)
         result.append(
             _scene_object(
-                f"site.grade.stair.{index + 1}",
-                SceneObjectKind.PATH,
+                f"job_site.grade.stair.{index + 1}",
+                SceneObjectType.PATH,
                 InteractionRole.STATIC_COLLIDABLE,
                 centre_x_m,
                 start_y_m + (index + 0.5) * step_run_m,
@@ -167,8 +167,8 @@ def _steep_grade_access_geometry(
                 entrance_path.geometry.size_x_m,
                 step_run_m,
                 height_m,
-                SurfaceMaterial.STONE,
-                "customer",
+                MountingSurfaceMaterial.STONE,
+                "property_owner",
                 tags=("frontage-grade", "stair", "30-degree", "non-drivable"),
             )
         )
@@ -182,8 +182,8 @@ def _steep_grade_access_geometry(
         for side, x_offset_m in (("west", -2.9), ("east", 2.9)):
             result.append(
                 _scene_object(
-                    f"site.grade.terrace.{index}.{side}",
-                    SceneObjectKind.PATIO,
+                    f"job_site.grade.terrace.{index}.{side}",
+                    SceneObjectType.PATIO,
                     InteractionRole.STATIC_COLLIDABLE,
                     centre_x_m + x_offset_m,
                     terrace_y_m,
@@ -191,15 +191,15 @@ def _steep_grade_access_geometry(
                     terrace_width_m,
                     1.1,
                     terrace_height_m,
-                    SurfaceMaterial.PAVING,
-                    "customer",
+                    MountingSurfaceMaterial.PAVING,
+                    "property_owner",
                     tags=("frontage-grade", "terrace", "30-degree"),
                 )
             )
             result.append(
                 _scene_object(
-                    f"site.grade.retaining-wall.{index}.{side}",
-                    SceneObjectKind.WALL,
+                    f"job_site.grade.retaining-wall.{index}.{side}",
+                    SceneObjectType.WALL,
                     InteractionRole.STATIC_COLLIDABLE,
                     centre_x_m + x_offset_m,
                     terrace_y_m - 0.46,
@@ -208,8 +208,8 @@ def _steep_grade_access_geometry(
                     terrace_width_m,
                     0.18,
                     max(retaining_height_m, 0.28),
-                    SurfaceMaterial.STONE,
-                    "customer",
+                    MountingSurfaceMaterial.STONE,
+                    "property_owner",
                     tags=("frontage-grade", "retaining", "30-degree"),
                 )
             )
@@ -226,15 +226,15 @@ def _steep_grade_access_geometry(
     # floating above the last stair and lower terrain.  Keep the path itself
     # readable as paving, but give it an explicit named plinth that is grounded
     # at the same datum as the stair and terrace supports.
-    path_bounds = entrance_path.geometry.world_bounds
+    path_bounds = entrance_path.geometry.world_frame_bounds
     support_top_z_m = path_bounds.minimum.z_m
     support_height_m = support_top_z_m - ground_base_z_m
     if support_height_m <= 0.0:
         raise ValueError("O1_STEEP_GRADE_INVALID_ENTRANCE_PATH_SUPPORT")
     result.append(
         _scene_object(
-            "site.grade.entrance-path-support",
-            SceneObjectKind.WALL,
+            "job_site.grade.entrance-path-support",
+            SceneObjectType.WALL,
             InteractionRole.STATIC_COLLIDABLE,
             entrance_path.geometry.center_x_m,
             entrance_path.geometry.center_y_m,
@@ -242,14 +242,14 @@ def _steep_grade_access_geometry(
             entrance_path.geometry.size_x_m,
             entrance_path.geometry.size_y_m,
             support_height_m,
-            SurfaceMaterial.STONE,
-            "customer",
+            MountingSurfaceMaterial.STONE,
+            "property_owner",
             tags=("frontage-grade", "support-plinth", "30-degree"),
         )
     )
     # The stair and path cannot terminate against an empty volume below the
     # raised house.  The house plinth is intentionally a thin visible finish,
-    # not the 6--7 m structural element that carries a 30-degree site.  Build
+    # not the 6--7 m structural element that carries a 30-degree job job_site.  Build
     # a retained upper platform from the same lower datum as the stairs:
     #
     # - the centre is the named entrance-path support above;
@@ -264,7 +264,7 @@ def _steep_grade_access_geometry(
     # readable, gives the support a real continuous load path, and prevents
     # dark background voids from reading as a detached house or a gap behind
     # the upper stair riser.
-    foundation_bounds = foundation.geometry.world_bounds
+    foundation_bounds = foundation.geometry.world_frame_bounds
     upper_platform_depth_m = entrance_path.geometry.size_y_m
     upper_platform_y_m = entrance_path.geometry.center_y_m
     flank_ranges = (
@@ -277,8 +277,8 @@ def _steep_grade_access_geometry(
             raise ValueError("O1_STEEP_GRADE_INVALID_UPPER_PLATFORM_FLANK")
         result.append(
             _scene_object(
-                f"site.grade.upper-platform-fill.{side}",
-                SceneObjectKind.WALL,
+                f"job_site.grade.upper-platform-fill.{side}",
+                SceneObjectType.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
                 (minimum_x_m + maximum_x_m) / 2.0,
                 upper_platform_y_m,
@@ -286,8 +286,8 @@ def _steep_grade_access_geometry(
                 width_m,
                 upper_platform_depth_m,
                 support_height_m,
-                SurfaceMaterial.STONE,
-                "customer",
+                MountingSurfaceMaterial.STONE,
+                "property_owner",
                 tags=(
                     "frontage-grade",
                     "retained-platform",
@@ -383,7 +383,7 @@ def _frontage_drive_support_decision(
 
 
 def _frontage_access_outcomes(profile: ResidentialTerrainProfile) -> tuple[str, ...]:
-    """Record grade-derived task truth without pretending steep stairs are driveable."""
+    """Note grade-derived job specification without pretending steep stairs are driveable."""
     if profile.frontage_grade_deg == 0.0:
         return ()
     if abs(profile.frontage_grade_deg) <= 3.0:
@@ -414,7 +414,7 @@ def _frontage_access_outcomes(profile: ResidentialTerrainProfile) -> tuple[str, 
 def _is_flat_supported_region(
     x_m: float, y_m: float, house_translation: Point2D
 ) -> bool:
-    """Keep building and hardscape footprints at a deterministic zero grade."""
+    """Keep building and hardscape footprints at a repeatable zero grade."""
     x_m -= house_translation.x_m
     y_m -= house_translation.y_m
     return (

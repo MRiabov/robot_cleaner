@@ -17,39 +17,39 @@ from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     PreparedTextureSet,
     TextureChannel,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.models import (
     ResidentialSceneSpec,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 _HALF_TURN_ONLY_MATERIALS = frozenset(
     {
-        SurfaceMaterial.BRICK,
-        SurfaceMaterial.PAVING,
-        SurfaceMaterial.DECKING,
-        SurfaceMaterial.SLATE,
-        SurfaceMaterial.TIMBER,
+        MountingSurfaceMaterial.BRICK,
+        MountingSurfaceMaterial.PAVING,
+        MountingSurfaceMaterial.DECKING,
+        MountingSurfaceMaterial.SLATE,
+        MountingSurfaceMaterial.TIMBER,
     }
 )
-_JOINED_FACADE_MATERIALS = frozenset(
+_JOINED_WALL_MATERIALS = frozenset(
     {
-        SurfaceMaterial.BRICK,
-        SurfaceMaterial.RENDER,
-        SurfaceMaterial.ROUGHCAST,
-        SurfaceMaterial.PAINTED_MASONRY,
-        SurfaceMaterial.WEATHERED_PAINTED_MASONRY,
+        MountingSurfaceMaterial.BRICK,
+        MountingSurfaceMaterial.RENDER,
+        MountingSurfaceMaterial.ROUGHCAST,
+        MountingSurfaceMaterial.PAINTED_MASONRY,
+        MountingSurfaceMaterial.WEATHERED_PAINTED_MASONRY,
     }
 )
 _REVIEW_GLASS_OPACITY = 0.28
 _REVIEW_PRIVACY_GLASS_OPACITY = 0.58
 _PARAMETER_ONLY_MATERIALS = frozenset(
     {
-        SurfaceMaterial.INTERIOR_PAINT,
-        SurfaceMaterial.TEXTILE,
-        SurfaceMaterial.CERAMIC,
-        SurfaceMaterial.WARM_LIGHT,
+        MountingSurfaceMaterial.INTERIOR_PAINT,
+        MountingSurfaceMaterial.TEXTILE,
+        MountingSurfaceMaterial.CERAMIC,
+        MountingSurfaceMaterial.WARM_LIGHT,
     }
 )
 _TEXTILE_COLOURS = (
@@ -62,16 +62,16 @@ _TEXTILE_COLOURS = (
 )
 
 
-def genesis_surface_for_material(
+def resolve_genesis_material(
     gs: Any,
-    material: SurfaceMaterial | None,
+    material: MountingSurfaceMaterial | None,
     catalog: PreparedResidentialTextureCatalog | None,
     *,
     opacity: float | None = None,
     privacy_glazing: bool = False,
 ) -> Any:
     """Resolve appearance without granting collision or physical authority."""
-    if material is SurfaceMaterial.GLASS:
+    if material is MountingSurfaceMaterial.GLASS:
         # Genesis 1.2.2's raster path forces Glass to alpha 1.0, including when
         # its opacity field is set. Smooth retains the explicit alpha needed by
         # shaded review renders; the scene object remains semantically GLASS.
@@ -88,7 +88,7 @@ def genesis_surface_for_material(
             ior=1.5,
             double_sided=True,
         )
-    if material is SurfaceMaterial.UPVC:
+    if material is MountingSurfaceMaterial.UPVC:
         return gs.surfaces.Smooth(
             color=(0.88, 0.89, 0.86), roughness=0.22, opacity=opacity
         )
@@ -98,14 +98,14 @@ def genesis_surface_for_material(
         raise ValueError("a prepared texture catalog is required for PBR materials")
     texture_set = catalog.for_material(material)
     arguments = _texture_arguments(gs, texture_set)
-    if material is SurfaceMaterial.METAL:
+    if material is MountingSurfaceMaterial.METAL:
         return gs.surfaces.Metal(
             metal_type="iron", roughness=None, opacity=opacity, **arguments
         )
     return gs.surfaces.Rough(roughness=None, opacity=opacity, **arguments)
 
 
-def genesis_review_surface_resolver(
+def genesis_review_material_resolver(
     specification: ResidentialSceneSpec,
     catalog: PreparedResidentialTextureCatalog | None,
 ) -> Any:
@@ -120,8 +120,8 @@ def genesis_review_surface_resolver(
         if item is None:
             return None
         material = item.material
-        if material in (SurfaceMaterial.GLASS, SurfaceMaterial.UPVC):
-            return genesis_surface_for_material(
+        if material in (MountingSurfaceMaterial.GLASS, MountingSurfaceMaterial.UPVC):
+            return resolve_genesis_material(
                 gs,
                 material,
                 catalog,
@@ -133,12 +133,12 @@ def genesis_review_surface_resolver(
             or material in _PARAMETER_ONLY_MATERIALS
             or not supports_uv
         ):
-            return _parameter_surface(
+            return _parameter_material(
                 gs,
                 material,
                 colour=_seeded_parameter_colour(specification.seed, item),
             )
-        return genesis_surface_for_material(gs, material, catalog)
+        return resolve_genesis_material(gs, material, catalog)
 
     return resolve
 
@@ -147,7 +147,7 @@ def genesis_review_visual_batch_key_resolver(
     specification: ResidentialSceneSpec,
     catalog: PreparedResidentialTextureCatalog | None,
 ) -> Callable[[str], str | None]:
-    """Group immutable visual geometry only when appearance is identical."""
+    """Group fixed visual geometry only when appearance is identical."""
     objects = {item.semantic_id: item for item in specification.objects}
 
     def resolve(semantic_id: str) -> str | None:
@@ -155,9 +155,9 @@ def genesis_review_visual_batch_key_resolver(
         if item is None:
             return "unresolved"
         material = item.material
-        if material is SurfaceMaterial.GLASS:
+        if material is MountingSurfaceMaterial.GLASS:
             return f"glass:privacy={'privacy-glazing' in item.tags}"
-        if material is SurfaceMaterial.UPVC:
+        if material is MountingSurfaceMaterial.UPVC:
             return "upvc"
         if catalog is None or material is None or material in _PARAMETER_ONLY_MATERIALS:
             colour = _seeded_parameter_colour(specification.seed, item)
@@ -183,19 +183,19 @@ def genesis_review_uv_resolver(
             material is None
             or material
             in (
-                SurfaceMaterial.GLASS,
-                SurfaceMaterial.UPVC,
+                MountingSurfaceMaterial.GLASS,
+                MountingSurfaceMaterial.UPVC,
             )
             or material in _PARAMETER_ONLY_MATERIALS
         ):
             return None
         texture_set = catalog.for_material(material)
         if (
-            item.scene_object_kind
-            in {SceneObjectKind.ELEVATION_WALL, SceneObjectKind.GABLE}
-            and material in _JOINED_FACADE_MATERIALS
+            item.scene_object_type
+            in {SceneObjectType.ELEVATION_WALL, SceneObjectType.GABLE}
+            and material in _JOINED_WALL_MATERIALS
         ):
-            return _joined_facade_uv_mapping(specification.seed, item, texture_set)
+            return _joined_wall_uv_mapping(specification.seed, item, texture_set)
         transform = _seeded_uv_transform(
             specification.seed,
             semantic_id,
@@ -211,27 +211,27 @@ def genesis_review_uv_resolver(
     return resolve
 
 
-def _joined_facade_uv_mapping(
+def _joined_wall_uv_mapping(
     seed: int, item: SceneObject, texture_set: PreparedTextureSet
 ) -> ReviewUvMapping:
-    """Anchor joined wall members to one world-metric facade texture phase."""
-    bounds = item.geometry.world_bounds
+    """Anchor joined wall members to one world-frame metric wall texture phase."""
+    bounds = item.geometry.world_frame_bounds
     width_x_m = bounds.maximum.x_m - bounds.minimum.x_m
     width_y_m = bounds.maximum.y_m - bounds.minimum.y_m
     # Aperture walls are assembled from bands and piers.  A narrow front pier
     # can be thinner in X than the wall is deep in Y, so dimensions alone
-    # cannot identify the facade's horizontal texture axis.
+    # cannot identify the wall's horizontal texture axis.
     horizontal_origin_m = (
         bounds.minimum.x_m
-        if "front-facade" in item.tags or "rear-facade" in item.tags
+        if "front-elevation" in item.tags or "rear-elevation" in item.tags
         else bounds.minimum.y_m
-        if "east-facade" in item.tags or "west-facade" in item.tags
+        if "east-elevation" in item.tags or "west-elevation" in item.tags
         else bounds.minimum.x_m
         if width_x_m >= width_y_m
         else bounds.minimum.y_m
     )
     phase = _seeded_uv_transform(
-        seed, f"joined-facade:{item.material}", half_turn_only=True
+        seed, f"joined-elevation:{item.material}", half_turn_only=True
     )
     return ReviewUvMapping(
         physical_size_m=texture_set.visual_size_m,
@@ -241,12 +241,12 @@ def _joined_facade_uv_mapping(
     )
 
 
-def genesis_terrain_surface(
+def genesis_terrain_material(
     gs: Any,
     specification: ResidentialSceneSpec,
     catalog: PreparedResidentialTextureCatalog,
 ) -> Any:
-    """Composite mixed material regions onto the one canonical terrain surface."""
+    """Composite mixed material regions onto the one canonical terrain."""
     diffuse, roughness, normal = terrain_pbr_textures(specification, catalog)
     return gs.surfaces.Rough(
         roughness=None,
@@ -289,7 +289,7 @@ def terrain_pbr_textures(
     for material, native_mask in o1_terrain_material_masks(specification).items():
         mask = _resize_native_mask(native_mask, output_x_count, output_y_count)
         texture_set = catalog.for_material(material)
-        u, v = _world_uv(grid_x_m, grid_y_m, texture_set, transform)
+        u, v = _world_frame_uv(grid_x_m, grid_y_m, texture_set, transform)
         for output, channel in zip(outputs, channels, strict=True):
             source = _rgb(texture_set, channel)
             rows = np.floor((1.0 - v) * (source.shape[0] - 1)).astype(np.intp)
@@ -317,22 +317,22 @@ def _texture_arguments(gs: Any, texture_set: PreparedTextureSet) -> dict[str, An
     }
 
 
-def _parameter_surface(
+def _parameter_material(
     gs: Any,
-    material: SurfaceMaterial | None,
+    material: MountingSurfaceMaterial | None,
     *,
     colour: tuple[float, float, float] | None = None,
 ) -> Any:
     colours = {
-        SurfaceMaterial.BRICK: (0.46, 0.22, 0.13),
-        SurfaceMaterial.RENDER: (0.78, 0.72, 0.61),
-        SurfaceMaterial.SLATE: (0.18, 0.20, 0.22),
-        SurfaceMaterial.TIMBER: (0.32, 0.22, 0.14),
-        SurfaceMaterial.METAL: (0.35, 0.37, 0.39),
-        SurfaceMaterial.INTERIOR_PAINT: (0.73, 0.69, 0.62),
-        SurfaceMaterial.TEXTILE: (0.44, 0.16, 0.24),
-        SurfaceMaterial.CERAMIC: (0.38, 0.57, 0.58),
-        SurfaceMaterial.WARM_LIGHT: (1.0, 0.72, 0.28),
+        MountingSurfaceMaterial.BRICK: (0.46, 0.22, 0.13),
+        MountingSurfaceMaterial.RENDER: (0.78, 0.72, 0.61),
+        MountingSurfaceMaterial.SLATE: (0.18, 0.20, 0.22),
+        MountingSurfaceMaterial.TIMBER: (0.32, 0.22, 0.14),
+        MountingSurfaceMaterial.METAL: (0.35, 0.37, 0.39),
+        MountingSurfaceMaterial.INTERIOR_PAINT: (0.73, 0.69, 0.62),
+        MountingSurfaceMaterial.TEXTILE: (0.44, 0.16, 0.24),
+        MountingSurfaceMaterial.CERAMIC: (0.38, 0.57, 0.58),
+        MountingSurfaceMaterial.WARM_LIGHT: (1.0, 0.72, 0.28),
     }
     return gs.surfaces.Rough(color=colour or colours.get(material, (0.48, 0.48, 0.46)))
 
@@ -341,7 +341,7 @@ def _seeded_parameter_colour(
     seed: int, item: SceneObject
 ) -> tuple[float, float, float] | None:
     """Select stable interior colourways without changing semantic material truth."""
-    if item.material is not SurfaceMaterial.TEXTILE:
+    if item.material is not MountingSurfaceMaterial.TEXTILE:
         return None
     opening = next(
         (tag for tag in item.tags if tag.startswith("opening:")),
@@ -371,7 +371,7 @@ def _rgb(texture_set: PreparedTextureSet, channel: TextureChannel) -> np.ndarray
         return np.asarray(image.convert("RGB"))
 
 
-def _world_uv(
+def _world_frame_uv(
     x_m: np.ndarray,
     y_m: np.ndarray,
     texture_set: PreparedTextureSet,

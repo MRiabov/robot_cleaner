@@ -33,7 +33,7 @@ def _write_shard(root: Path, shard_index: int) -> Path:
         shard_count=4,
         camera_ids=("camera-0",),
     )[0]
-    group = shard_root / "groups" / sample.reconstruction_group_id
+    group = shard_root / "groups" / sample.estimated_map_group_id
     relative_paths = {
         "rgb": "dataset/camera-0/policy/rgb.png",
         "depth": "dataset/camera-0/policy/depth.npy",
@@ -54,9 +54,9 @@ def _write_shard(root: Path, shard_index: int) -> Path:
                     {
                         "camera_id": sample.camera_id,
                         "resolution_px": [1280, 720],
-                        "site_position_m": [0.0, 0.0, 1.0],
-                        "site_lookat_m": [0.0, 1.0, 1.0],
-                        "site_up": [0.0, 0.0, 1.0],
+                        "job_site_position_m": [0.0, 0.0, 1.0],
+                        "job_site_lookat_m": [0.0, 1.0, 1.0],
+                        "job_site_up": [0.0, 0.0, 1.0],
                         "vertical_fov_deg": 45.0,
                         "focal_length_px": [800.0, 800.0],
                         "principal_point_px": [639.5, 359.5],
@@ -83,7 +83,7 @@ def _write_shard(root: Path, shard_index: int) -> Path:
                 sample_id=sample.sample_id,
                 seed=sample.seed,
                 camera_id=sample.camera_id,
-                reconstruction_group_id=sample.reconstruction_group_id,
+                estimated_map_group_id=sample.estimated_map_group_id,
                 scene_manifest_digest="0" * 64,
                 render_manifest_relative_path=manifest.relative_to(
                     shard_root
@@ -94,7 +94,7 @@ def _write_shard(root: Path, shard_index: int) -> Path:
             ),
         ),
         failures=(),
-        claim_boundary="Static source frames only.",
+        claim_limits="Static source frames only.",
     )
     report_path = shard_root / (
         f"dqa-render-batch-shard-{shard_index:04d}-of-0004.json"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare one O1--O6 development bundle for M9 ENVF-1/LOAD-1 work."""
+"""Prepare the O1--O6 development scene artifacts for M9 ENVF-1/LOAD-1 work."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import argparse
 from pathlib import Path
 
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_runtime_specification,
+    build_o1_runtime_scene_specification,
 )
 from robot_cleaner.simulation.genesis.environment.terrain.residential import (
     O1_TERRAIN_ADAPTER_REVISION,
@@ -28,12 +28,12 @@ def main() -> None:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("artifacts/milestone-9/environment-source"),
+        default=Path("artifacts/milestone-9/scene-source"),
     )
     arguments = parser.parse_args()
     if arguments.seed < 0:
         parser.error("--seed must be non-negative")
-    scene = materialize_o1_runtime_specification(
+    scene = build_o1_runtime_scene_specification(
         arguments.seed,
         arguments.profile,
         require_executable_front_route=True,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch the immutable development PBR pack from R2 and render the M8 house."""
+"""Fetch the kept development PBR pack from R2 and render the M8 house."""
 
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ from robot_cleaner.simulation.infrastructure.assets.store import (
     R2Credentials,
     fetch_manifest,
     load_manifest,
-    load_store_config,
+    load_store_configuration,
     make_r2_client,
-    materialized_pack_root,
+    created_pack_root,
 )
 from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     load_prepared_texture_catalog,
@@ -29,7 +29,7 @@ from scripts.assets.asset_store import (
 
 
 def main() -> int:
-    """Materialize exact cached textures before Genesis starts."""
+    """Create the exact cached textures before Genesis starts."""
     parser = ArgumentParser()
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -41,14 +41,14 @@ def main() -> int:
     root = repository_root()
     primary = primary_checkout(root)
     configure_logging(primary / "artifacts/development/asset-store/application.jsonl")
-    store = load_store_config(root / "config/assets/r2-development-v1.json")
+    store = load_store_configuration(root / "config/assets/r2-development-v1.json")
     manifest = load_manifest(arguments.manifest)
     if manifest.store != store:
-        raise ValueError("ASSET_STORE_CONFIG_MANIFEST_MISMATCH")
+        raise ValueError("ASSET_STORE_CONFIGURATION_MANIFEST_MISMATCH")
     cache_root = arguments.cache_root or primary / "data/distributed-assets"
     client = make_r2_client(R2Credentials(_env_file=credential_files(root)))
     fetch_manifest(client=client, manifest=manifest, output_root=cache_root)
-    pack_root = materialized_pack_root(
+    pack_root = created_pack_root(
         output_root=cache_root,
         manifest=manifest,
     )
@@ -59,7 +59,7 @@ def main() -> int:
         arguments.output_dir,
         texture_catalog=catalog,
     )
-    print(result)  # noqa: T201 - command result
+    print(result)  # noqa: T201 - run output
     return 0
 
 

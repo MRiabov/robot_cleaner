@@ -9,15 +9,15 @@ from robot_cleaner.simulation.scene.features.house_structure.models import (
 )
 from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
     HouseShellProfile,
-    _chimney_roof_surface_z_m,
-    _eaves_world_z_m,
+    _chimney_roof_contact_z_m,
+    _eaves_world_frame_z_m,
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 
@@ -31,18 +31,18 @@ def _add_roof(
     if profile.roof_form == "flat":
         roof_overhang_m = 0.225
         roof_thickness_m = 0.2
-        roof_z_m = _eaves_world_z_m(profile) + roof_thickness_m / 2.0
+        roof_z_m = _eaves_world_frame_z_m(profile) + roof_thickness_m / 2.0
         objects.append(
             _scene_object(
                 "house.roof.west",
-                SceneObjectKind.ROOF,
+                SceneObjectType.ROOF,
                 centre_x_m,
                 profile.front_y_m + profile.depth_m / 2.0,
                 roof_z_m,
                 profile.width_m + 2.0 * roof_overhang_m,
                 profile.depth_m + 2.0 * roof_overhang_m,
                 roof_thickness_m,
-                SurfaceMaterial.SLATE,
+                MountingSurfaceMaterial.SLATE,
                 parent_id="house.main",
                 tags=("flat-roof", "bounded-roof"),
             )
@@ -100,14 +100,14 @@ def _add_flat_roof_fascia(
         objects.append(
             _scene_object(
                 f"house.roof.fascia.{side}",
-                SceneObjectKind.ROOF_FASCIA,
+                SceneObjectType.ROOF_FASCIA,
                 x_m,
                 y_m,
                 roof_z_m,
                 size_x_m,
                 size_y_m,
                 fascia_height_m,
-                SurfaceMaterial.METAL,
+                MountingSurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
                 tags=("roof-fascia", "flat-roof-edge", side),
@@ -123,19 +123,19 @@ def _add_gable_glazing(
     objects.append(
         SceneObject(
             semantic_id="house.window.gable.front.pane.triangle",
-            scene_object_kind=SceneObjectKind.PANE,
+            scene_object_type=SceneObjectType.PANE,
             interaction_role=InteractionRole.STATIC_COLLIDABLE,
             geometry=GablePrismGeometry(
                 center_x_m=centre_x_m,
                 center_y_m=profile.front_y_m - 0.03,
-                center_z_m=_eaves_world_z_m(profile) + rise_m * 0.28,
+                center_z_m=_eaves_world_frame_z_m(profile) + rise_m * 0.28,
                 size_x_m=min(1.6, profile.width_m * 0.24),
                 size_y_m=0.04,
                 size_z_m=rise_m * 0.55,
                 pitch_deg=profile.roof_pitch_deg,
             ),
-            material=SurfaceMaterial.GLASS,
-            owner="customer",
+            material=MountingSurfaceMaterial.GLASS,
+            owner="property_owner",
             parent_id="house.main",
             reachable=False,
             tags=("gable-glazing", "triangular-pane", "complex-glazing", "non-target"),
@@ -148,9 +148,9 @@ def _add_supported_glazing_forms(
 ) -> None:
     """Add bounded exact-outline panes and their physical picture surrounds.
 
-    These are mounted just proud of the front facade so their silhouette is
+    These are mounted just proud of the front elevation so their silhouette is
     visible to both USD and Genesis.  Every outline stays non-target until the
-    cleaning policy has an exact supported local boundary implementation.
+    cleaning policy has an exact supported local outline implementation.
     """
     plane_y_m = profile.front_y_m - 0.05
     base_z_m = profile.entrance_floor_z_m + 1.45
@@ -170,13 +170,13 @@ def _add_supported_glazing_forms(
         (
             "ellipse",
             centre_x_m - profile.width_m * 0.43,
-            min(base_z_m + 2.05, _eaves_world_z_m(profile) - 0.5),
+            min(base_z_m + 2.05, _eaves_world_frame_z_m(profile) - 0.5),
             _ellipse_outline(0.48, 0.30),
         ),
         (
             "trapezoid",
             centre_x_m + profile.width_m * 0.09,
-            min(base_z_m + 2.05, _eaves_world_z_m(profile) - 0.5),
+            min(base_z_m + 2.05, _eaves_world_frame_z_m(profile) - 0.5),
             ((-0.52, -0.34), (0.52, -0.34), (0.34, 0.34), (-0.34, 0.34)),
         ),
     )
@@ -185,7 +185,7 @@ def _add_supported_glazing_forms(
         objects.append(
             SceneObject(
                 semantic_id=f"{prefix}.pane",
-                scene_object_kind=SceneObjectKind.PANE,
+                scene_object_type=SceneObjectType.PANE,
                 interaction_role=InteractionRole.STATIC_COLLIDABLE,
                 geometry=PolygonPaneGeometry(
                     center_x_m=x_m,
@@ -194,14 +194,14 @@ def _add_supported_glazing_forms(
                     vertices_xz_m=outline,
                     thickness_m=0.035,
                 ),
-                material=SurfaceMaterial.GLASS,
-                owner="customer",
+                material=MountingSurfaceMaterial.GLASS,
+                owner="property_owner",
                 parent_id="house.main",
                 reachable=False,
                 tags=(
                     "complex-glazing",
                     f"{form}-pane",
-                    "exact-boundary",
+                    "exact-outline",
                     "non-target",
                 ),
             )
@@ -228,7 +228,7 @@ def _arch_outline(
 def _ellipse_outline(
     radius_x_m: float, radius_z_m: float
 ) -> tuple[tuple[float, float], ...]:
-    """Return a deterministic 12-sided counter-clockwise ellipse approximation."""
+    """Return a repeatable 12-sided counter-clockwise ellipse approximation."""
     return tuple(
         (
             radius_x_m * cos(2.0 * pi * index / 12.0),
@@ -262,14 +262,14 @@ def _add_picture_surround(
         objects.append(
             _scene_object(
                 f"{prefix}.frame.surround.{side}",
-                SceneObjectKind.WINDOW_FRAME,
+                SceneObjectType.WINDOW_FRAME,
                 member_x_m,
                 y_m - 0.035,
                 member_z_m,
                 size_x_m,
                 0.10,
                 size_z_m,
-                SurfaceMaterial.UPVC,
+                MountingSurfaceMaterial.UPVC,
                 parent_id="house.main",
                 protected=True,
                 tags=("picture-surround", "exterior-member", "complex-glazing"),
@@ -286,22 +286,22 @@ def _add_hip_roof(
         * tan(radians(profile.roof_pitch_deg))
         / 2.0
     )
-    ridge_z_m = _eaves_world_z_m(profile) + rise_m
+    ridge_z_m = _eaves_world_frame_z_m(profile) + rise_m
     objects.append(
         SceneObject(
             semantic_id="house.roof.west",
-            scene_object_kind=SceneObjectKind.ROOF,
+            scene_object_type=SceneObjectType.ROOF,
             interaction_role=InteractionRole.STATIC_COLLIDABLE,
             geometry=HipRoofGeometry(
                 center_x_m=centre_x_m,
                 center_y_m=profile.front_y_m + profile.depth_m / 2.0,
-                center_z_m=(_eaves_world_z_m(profile) + ridge_z_m) / 2.0,
+                center_z_m=(_eaves_world_frame_z_m(profile) + ridge_z_m) / 2.0,
                 size_x_m=profile.width_m + 0.4,
                 size_y_m=profile.depth_m + 0.4,
                 size_z_m=rise_m,
             ),
-            material=SurfaceMaterial.SLATE,
-            owner="customer",
+            material=MountingSurfaceMaterial.SLATE,
+            owner="property_owner",
             parent_id="house.main",
             protected=True,
             tags=("hipped-roof", "watertight-hip-mesh"),
@@ -310,14 +310,14 @@ def _add_hip_roof(
     objects.append(
         _scene_object(
             "house.roof.ridge",
-            SceneObjectKind.ROOF_RIDGE,
+            SceneObjectType.ROOF_RIDGE,
             centre_x_m,
             profile.front_y_m + profile.depth_m / 2.0,
             ridge_z_m,
             0.22,
             min(profile.width_m, profile.depth_m) * 0.28,
             0.18,
-            SurfaceMaterial.METAL,
+            MountingSurfaceMaterial.METAL,
             parent_id="house.main",
             protected=True,
             tags=("hip-ridge",),
@@ -330,7 +330,7 @@ def _add_gable_roof(
 ) -> None:
     """Create a closed gable roof with planes, ridge, fascia and soffit.
 
-    The roof planes provide the weather surface and collision envelope. Ridge,
+    The roof planes shed the weather and provide the collision envelope. Ridge,
     fascia and soffit members close the exposed visual silhouette so the roof is
     an architectural assembly rather than two isolated rotated slabs.
     """
@@ -341,7 +341,7 @@ def _add_gable_roof(
     pitch_rad = radians(profile.roof_pitch_deg)
     wall_rise_m = half_width_m * tan(pitch_rad)
     outer_run_m = half_width_m + overhang_x_m
-    eaves_z_m = _eaves_world_z_m(profile)
+    eaves_z_m = _eaves_world_frame_z_m(profile)
     outer_eave_z_m = eaves_z_m - overhang_x_m * tan(pitch_rad)
     slope_length_m = outer_run_m / cos(pitch_rad)
     roof_z_m = (
@@ -351,14 +351,14 @@ def _add_gable_roof(
         objects.append(
             _scene_object(
                 f"house.roof.{side}",
-                SceneObjectKind.ROOF,
+                SceneObjectType.ROOF,
                 centre_x_m + direction * outer_run_m / 2.0,
                 profile.front_y_m + profile.depth_m / 2.0,
                 roof_z_m,
                 slope_length_m,
                 profile.depth_m + 2.0 * overhang_y_m,
                 roof_thickness_m,
-                SurfaceMaterial.SLATE,
+                MountingSurfaceMaterial.SLATE,
                 parent_id="house.main",
                 pitch_deg=direction * profile.roof_pitch_deg,
                 tags=("pitched-roof", side),
@@ -371,7 +371,7 @@ def _add_gable_roof(
         objects.append(
             SceneObject(
                 semantic_id=f"house.gable.{end}",
-                scene_object_kind=SceneObjectKind.GABLE,
+                scene_object_type=SceneObjectType.GABLE,
                 interaction_role=InteractionRole.STATIC_COLLIDABLE,
                 geometry=GablePrismGeometry(
                     center_x_m=centre_x_m,
@@ -382,8 +382,8 @@ def _add_gable_roof(
                     size_z_m=wall_rise_m,
                     pitch_deg=profile.roof_pitch_deg,
                 ),
-                material=profile.facade_material,
-                owner="customer",
+                material=profile.elevation_material,
+                owner="property_owner",
                 parent_id="house.main",
                 protected=True,
                 tags=("gable", "watertight-gable-prism", end),
@@ -392,14 +392,14 @@ def _add_gable_roof(
     objects.append(
         _scene_object(
             "house.roof.ridge",
-            SceneObjectKind.ROOF_RIDGE,
+            SceneObjectType.ROOF_RIDGE,
             centre_x_m,
             profile.front_y_m + profile.depth_m / 2.0,
             eaves_z_m + wall_rise_m + roof_thickness_m * cos(pitch_rad),
             0.18,
             profile.depth_m + 2.0 * overhang_y_m + 0.08,
             0.18,
-            SurfaceMaterial.METAL,
+            MountingSurfaceMaterial.METAL,
             parent_id="house.main",
             protected=True,
             tags=("roof-ridge", "weatherproofing"),
@@ -413,14 +413,14 @@ def _add_gable_roof(
             objects.append(
                 _scene_object(
                     f"house.roof.fascia.{end}.{side}",
-                    SceneObjectKind.ROOF_FASCIA,
+                    SceneObjectType.ROOF_FASCIA,
                     centre_x_m + direction * outer_run_m / 2.0,
                     y_m,
                     roof_z_m,
                     slope_length_m + 0.04,
                     0.12,
                     0.22,
-                    SurfaceMaterial.TIMBER,
+                    MountingSurfaceMaterial.TIMBER,
                     parent_id="house.main",
                     protected=True,
                     pitch_deg=direction * profile.roof_pitch_deg,
@@ -430,14 +430,14 @@ def _add_gable_roof(
         objects.append(
             _scene_object(
                 f"house.roof.soffit.{end}",
-                SceneObjectKind.ROOF_SOFFIT,
+                SceneObjectType.ROOF_SOFFIT,
                 centre_x_m,
                 y_m,
                 eaves_z_m - 0.06,
                 profile.width_m + 2.0 * overhang_x_m,
                 0.28,
                 0.12,
-                SurfaceMaterial.RENDER,
+                MountingSurfaceMaterial.RENDER,
                 parent_id="house.main",
                 protected=True,
                 tags=("roof-soffit", end),
@@ -457,102 +457,102 @@ def _add_eaves_and_chimney(
         (
             _scene_object(
                 "house.gutter.front",
-                SceneObjectKind.GUTTER,
+                SceneObjectType.GUTTER,
                 centre_x_m,
                 profile.front_y_m - 0.15,
-                _eaves_world_z_m(profile) - 0.08,
+                _eaves_world_frame_z_m(profile) - 0.08,
                 profile.width_m + 0.45,
                 0.12,
                 0.12,
-                SurfaceMaterial.METAL,
+                MountingSurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
                 tags=("drainage", "front-eaves"),
             ),
             _scene_object(
                 "house.gutter.rear",
-                SceneObjectKind.GUTTER,
+                SceneObjectType.GUTTER,
                 centre_x_m,
                 rear_y_m + 0.15,
-                _eaves_world_z_m(profile) - 0.08,
+                _eaves_world_frame_z_m(profile) - 0.08,
                 profile.width_m + 0.45,
                 0.12,
                 0.12,
-                SurfaceMaterial.METAL,
+                MountingSurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
                 tags=("drainage", "rear-eaves"),
             ),
             _scene_object(
                 "house.downpipe.front.west",
-                SceneObjectKind.DOWNPIPE,
+                SceneObjectType.DOWNPIPE,
                 left_x_m + 0.18,
                 profile.front_y_m - 0.17,
                 profile.base_floor_z_m + profile.wall_height_m / 2.0,
                 0.12,
                 0.12,
                 profile.wall_height_m,
-                SurfaceMaterial.METAL,
+                MountingSurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
-                tags=("drainage", "projecting-facade-fixture"),
+                tags=("drainage", "projecting-front-elevation-fixture"),
             ),
             _scene_object(
                 "house.downpipe.front.east",
-                SceneObjectKind.DOWNPIPE,
+                SceneObjectType.DOWNPIPE,
                 centre_x_m + (centre_x_m - left_x_m) - 0.18,
                 profile.front_y_m - 0.17,
                 profile.base_floor_z_m + profile.wall_height_m / 2.0,
                 0.12,
                 0.12,
                 profile.wall_height_m,
-                SurfaceMaterial.METAL,
+                MountingSurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
-                tags=("drainage", "projecting-facade-fixture"),
+                tags=("drainage", "projecting-front-elevation-fixture"),
             ),
             _scene_object(
                 "house.downpipe.rear.west",
-                SceneObjectKind.DOWNPIPE,
+                SceneObjectType.DOWNPIPE,
                 left_x_m + 0.18,
                 rear_y_m + 0.17,
                 profile.base_floor_z_m + profile.wall_height_m / 2.0,
                 0.12,
                 0.12,
                 profile.wall_height_m,
-                SurfaceMaterial.METAL,
+                MountingSurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
-                tags=("drainage", "rear-facade-fixture"),
+                tags=("drainage", "rear-elevation-fixture"),
             ),
             _scene_object(
                 "house.downpipe.rear.east",
-                SceneObjectKind.DOWNPIPE,
+                SceneObjectType.DOWNPIPE,
                 centre_x_m + (centre_x_m - left_x_m) - 0.18,
                 rear_y_m + 0.17,
                 profile.base_floor_z_m + profile.wall_height_m / 2.0,
                 0.12,
                 0.12,
                 profile.wall_height_m,
-                SurfaceMaterial.METAL,
+                MountingSurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
-                tags=("drainage", "rear-facade-fixture"),
+                tags=("drainage", "rear-elevation-fixture"),
             ),
         )
     )
-    chimney_base_z_m = _chimney_roof_surface_z_m(profile) - 0.18
+    chimney_base_z_m = _chimney_roof_contact_z_m(profile) - 0.18
     objects.append(
         _scene_object(
             "house.chimney.main",
-            SceneObjectKind.CHIMNEY,
+            SceneObjectType.CHIMNEY,
             centre_x_m - profile.width_m * 0.17,
             profile.front_y_m + profile.depth_m * 0.58,
             chimney_base_z_m + 1.55 / 2.0,
             0.72,
             0.72,
             1.55,
-            SurfaceMaterial.BRICK,
+            MountingSurfaceMaterial.BRICK,
             parent_id="house.main",
             protected=True,
             tags=("chimney", "roof-penetration"),
@@ -561,14 +561,14 @@ def _add_eaves_and_chimney(
     objects.append(
         _scene_object(
             "house.chimney.main.pot",
-            SceneObjectKind.CHIMNEY,
+            SceneObjectType.CHIMNEY,
             centre_x_m - profile.width_m * 0.17,
             profile.front_y_m + profile.depth_m * 0.58,
             chimney_base_z_m + 1.55 + 0.5 / 2.0,
             0.46,
             0.46,
             0.5,
-            SurfaceMaterial.METAL,
+            MountingSurfaceMaterial.METAL,
             parent_id="house.chimney.main",
             protected=True,
             tags=("chimney", "chimney-pot"),

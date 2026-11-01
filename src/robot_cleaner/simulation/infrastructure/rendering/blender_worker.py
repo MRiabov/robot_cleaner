@@ -32,17 +32,17 @@ from blender_worker_digests import (  # noqa: E402
 OFFLINE_RENDER_SCHEMA_REVISION = "offline-render-v2"
 BACKEND_ID = "blender-eevee"
 # Maximum deviation from an integer for an indexed AOV pixel to count as a crisp
-# label. Antialiased boundary pixels land far from an integer and are dropped.
+# label. Antialiased edge pixels land far from an integer and are dropped.
 _INDEX_LABEL_EPSILON = 1e-3
 
 
 def main() -> int:
-    config = _load_config()
-    if config["mode"] == "prepare":
-        result = _prepare(config)
+    configuration = _load_worker_configuration()
+    if configuration["mode"] == "prepare":
+        result = _prepare(configuration)
     else:
-        result = _render(config)
-    result_path = Path(config["result_path"])
+        result = _render(configuration)
+    result_path = Path(configuration["result_path"])
     result_path.parent.mkdir(parents=True, exist_ok=True)
     result_path.write_text(
         json.dumps(result, allow_nan=False, indent=2, sort_keys=True) + "\n",
@@ -52,16 +52,16 @@ def main() -> int:
     return 0
 
 
-def _load_config() -> dict[str, Any]:
+def _load_worker_configuration() -> dict[str, Any]:
     arguments = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
-    if len(arguments) != 2 or arguments[0] != "--config":
-        raise ValueError("BLENDER_WORKER_CONFIG_ARGUMENT_REQUIRED")
-    config = json.loads(Path(arguments[1]).read_text(encoding="utf-8"))
-    if not isinstance(config, dict) or config.get("mode") not in {"prepare", "render"}:
-        raise ValueError("BLENDER_WORKER_CONFIG_INVALID")
+    if len(arguments) != 2 or arguments[0] != "--configuration":
+        raise ValueError("BLENDER_WORKER_CONFIGURATION_ARGUMENT_REQUIRED")
+    configuration = json.loads(Path(arguments[1]).read_text(encoding="utf-8"))
+    if not isinstance(configuration, dict) or configuration.get("mode") not in {"prepare", "render"}:
+        raise ValueError("BLENDER_WORKER_CONFIGURATION_INVALID")
     expected = (
         {"mode", "package", "prepared", "result_path", "host_invoked_at_s"}
-        if config["mode"] == "prepare"
+        if configuration["mode"] == "prepare"
         else {
             "mode",
             "prepared",
@@ -70,21 +70,21 @@ def _load_config() -> dict[str, Any]:
             "host_invoked_at_s",
         }
     )
-    if set(config) != expected:
-        raise ValueError("BLENDER_WORKER_CONFIG_SHAPE_INVALID")
-    return config
+    if set(configuration) != expected:
+        raise ValueError("BLENDER_WORKER_CONFIGURATION_SHAPE_INVALID")
+    return configuration
 
 
-def _prepare(config: dict[str, Any]) -> dict[str, Any]:
-    package = config["package"]
-    prepared = config["prepared"]
-    stage_path = str(package["openusd_stage"]["path"])
+def _prepare(configuration: dict[str, Any]) -> dict[str, Any]:
+    package = configuration["package"]
+    prepared = configuration["prepared"]
+    openusd_stage_path = str(package["openusd_stage"]["path"])
     started = time.perf_counter()
-    process_startup_s = max(0.0, started - float(config["host_invoked_at_s"]))
+    process_startup_s = max(0.0, started - float(configuration["host_invoked_at_s"]))
     _clear_scene()
     import_started = time.perf_counter()
     bpy.ops.wm.usd_import(
-        filepath=stage_path,
+        filepath=openusd_stage_path,
         import_cameras=False,
         import_lights=False,
         import_materials=True,
@@ -128,7 +128,7 @@ def _prepare(config: dict[str, Any]) -> dict[str, Any]:
     indexing_s = time.perf_counter() - indexing_started
     scene_started = time.perf_counter()
     _configure_scene(package["lighting"])
-    scene_config_s = time.perf_counter() - scene_started
+    scene_configuration_s = time.perf_counter() - scene_started
     scene = bpy.context.scene
     scene["offline_render_package_digest"] = package["package_digest"]
     scene["offline_render_semantic_roots"] = json.dumps(
@@ -157,7 +157,7 @@ def _prepare(config: dict[str, Any]) -> dict[str, Any]:
             "material_bind_s": material_bind_s,
             "datablock_sharing_s": sharing_s,
             "index_and_bounds_s": indexing_s,
-            "scene_configuration_s": scene_config_s,
+            "scene_configuration_s": scene_configuration_s,
             "cache_write_s": cache_write_s,
             "worker_total_s": time.perf_counter() - started,
         },
@@ -168,11 +168,11 @@ def _prepare(config: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _render(config: dict[str, Any]) -> dict[str, Any]:
-    prepared = config["prepared"]
-    request = config["request"]
+def _render(configuration: dict[str, Any]) -> dict[str, Any]:
+    prepared = configuration["prepared"]
+    request = configuration["request"]
     started = time.perf_counter()
-    process_startup_s = max(0.0, started - float(config["host_invoked_at_s"]))
+    process_startup_s = max(0.0, started - float(configuration["host_invoked_at_s"]))
     # Verify the cached .blend content before opening it so a partially written
     # or corrupted cache that still carries the correct embedded digest property
     # cannot serve a stale or incomplete scene as valid.
@@ -209,7 +209,7 @@ def _render(config: dict[str, Any]) -> dict[str, Any]:
     render_started = time.perf_counter()
     for sample in request["samples"]:
         try:
-            _restore_frame_state(semantic_roots, baseline, dirty_semantics)
+            _restore_frame_overrides(semantic_roots, baseline, dirty_semantics)
             dirty_semantics = set()
             frame = frames[sample["frame_id"]]
             dirty_semantics = set(frame["semantic_transforms"]) | set(
@@ -236,7 +236,7 @@ def _render(config: dict[str, Any]) -> dict[str, Any]:
                     )[-8000:],
                 }
             )
-    _restore_frame_state(semantic_roots, baseline, dirty_semantics)
+    _restore_frame_overrides(semantic_roots, baseline, dirty_semantics)
     timings = {
         "process_startup_s": process_startup_s,
         "cached_blend_load_s": cache_load_s,
@@ -359,8 +359,8 @@ def _bind_package_materials(
     package: dict[str, Any], roots: dict[str, bpy.types.Object]
 ) -> None:
     materials = {
-        record["material_id"]: _create_package_material(record)
-        for record in package["materials"]
+        entry["material_id"]: _create_package_material(entry)
+        for entry in package["materials"]
     }
     for semantic_id, material_id in package["semantic_materials"].items():
         material = materials[material_id]
@@ -371,45 +371,45 @@ def _bind_package_materials(
             obj.data.materials.append(material)
 
 
-def _create_package_material(record: dict[str, Any]) -> bpy.types.Material:
-    name = f"offline:{record['material_id']}"
+def _create_package_material(entry: dict[str, Any]) -> bpy.types.Material:
+    name = f"offline:{entry['material_id']}"
     existing = bpy.data.materials.get(name)
     if existing is not None:
         return existing
     material = bpy.data.materials.new(name)
-    material["offline_render_material_id"] = record["material_id"]
+    material["offline_render_material_id"] = entry["material_id"]
     material.use_nodes = True
     tree = material.node_tree
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputMaterial")
     shader = tree.nodes.new("ShaderNodeBsdfPrincipled")
-    _set_node_input(shader, "Base Color", (*record["base_colour"], 1.0))
-    _set_node_input(shader, "Roughness", float(record["roughness"]))
-    _set_node_input(shader, "Metallic", float(record["metallic"]))
-    is_glass = record["surface_material"] == "GLASS"
-    _set_node_input(shader, "Alpha", float(record["opacity"]))
+    _set_node_input(shader, "Base Color", (*entry["base_colour"], 1.0))
+    _set_node_input(shader, "Roughness", float(entry["roughness"]))
+    _set_node_input(shader, "Metallic", float(entry["metallic"]))
+    is_glass = entry["mounting_surface_material"] == "GLASS"
+    _set_node_input(shader, "Alpha", float(entry["opacity"]))
     if is_glass:
-        _configure_glass_shader(shader, opacity=float(record["opacity"]))
-    if float(record["emission_strength"]) > 0.0:
-        _set_node_input(shader, "Emission Color", (*record["base_colour"], 1.0))
-        _set_node_input(shader, "Emission Strength", float(record["emission_strength"]))
+        _configure_glass_shader(shader, opacity=float(entry["opacity"]))
+    if float(entry["emission_strength"]) > 0.0:
+        _set_node_input(shader, "Emission Color", (*entry["base_colour"], 1.0))
+        _set_node_input(shader, "Emission Strength", float(entry["emission_strength"]))
     tree.links.new(shader.outputs["BSDF"], output.inputs["Surface"])
-    textures = record["textures"]
+    textures = entry["textures"]
     if textures:
         uv = tree.nodes.new("ShaderNodeUVMap")
         uv.uv_map = "st"
         mapping = tree.nodes.new("ShaderNodeMapping")
-        size = record["visual_size_m"]
+        size = entry["visual_size_m"]
         mapping.inputs["Scale"].default_value = (
             1.0 / float(size[0]),
             1.0 / float(size[1]),
             1.0,
         )
         tree.links.new(uv.outputs["UV"], mapping.inputs["Vector"])
-        for channel, artifact in textures.items():
+        for channel, scene_artifact in textures.items():
             texture = tree.nodes.new("ShaderNodeTexImage")
             texture.label = channel
-            texture.image = bpy.data.images.load(artifact["path"], check_existing=True)
+            texture.image = bpy.data.images.load(scene_artifact["path"], check_existing=True)
             texture.image.colorspace_settings.name = (
                 "sRGB" if channel == "diffuse" else "Non-Color"
             )
@@ -423,15 +423,15 @@ def _create_package_material(record: dict[str, Any]) -> bpy.types.Material:
                 normal.uv_map = "st"
                 tree.links.new(texture.outputs["Color"], normal.inputs["Color"])
                 tree.links.new(normal.outputs["Normal"], shader.inputs["Normal"])
-    if float(record["opacity"]) < 1.0:
-        material.diffuse_color[3] = float(record["opacity"])
+    if float(entry["opacity"]) < 1.0:
+        material.diffuse_color[3] = float(entry["opacity"])
         # Remember the authored translucency so the render loop can restore it
         # after temporarily forcing this material opaque for the integer label
         # passes (see _render_sample / _set_translucent_materials_opaque). A
-        # transparent surface cannot own a crisp integer semantic_id/material_id
+        # transparent pane surface cannot own a crisp integer semantic_id/material_id
         # pixel -- the AOV blends with whatever is behind it -- so the label
         # passes render this material opaque while RGB keeps the translucency.
-        material["offline_render_translucent_alpha"] = float(record["opacity"])
+        material["offline_render_translucent_alpha"] = float(entry["opacity"])
         if hasattr(material, "surface_render_method"):
             material.surface_render_method = "BLENDED"
             material.use_transparency_overlap = False
@@ -453,7 +453,7 @@ def _set_translucent_materials_opaque(
     """Force translucent materials opaque for label passes, or restore RGB alpha.
 
     Integer semantic_id/material_id AOVs cannot be owned by a see-through
-    surface: the AOV blends with whatever is behind, so a translucent soiling
+    pane surface: the AOV blends with whatever is behind, so a translucent soiling
     film would leave its region mislabelled. The label passes therefore render
     these materials opaque (each fragment writes its crisp index) while the RGB
     pass restores the authored translucency so the film reads as grimy glass.
@@ -596,9 +596,9 @@ def _configure_scene(lighting: dict[str, Any]) -> None:
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.image_settings.color_depth = "16"
     scene.render.image_settings.exr_codec = "ZIP"
-    # Collapse the reconstruction filter to a single pixel so the integer-indexed
+    # Collapse the resampling filter to a single pixel so the integer-indexed
     # semantic/material AOVs and the metric depth pass are written crisp instead
-    # of blended across object boundaries. RGB is inspected, never compared
+    # of blended across scene object edges. RGB is inspected, never compared
     # numerically across renderers, so the small loss of RGB antialiasing is an
     # accepted trade for per-pixel-usable training labels.
     scene.render.filter_size = 0.01
@@ -615,7 +615,7 @@ def _configure_scene(lighting: dict[str, Any]) -> None:
         aov.name = name
         aov.type = "VALUE"
     _configure_material_aovs()
-    _configure_world(lighting)
+    _configure_sky_lighting(lighting)
     _configure_glass_reflections(lighting)
     _ensure_light(
         "OfflineRenderSun",
@@ -666,28 +666,28 @@ def _configure_material_aovs() -> None:
         tree.links.new(material_value.outputs["Value"], material_aov.inputs["Value"])
 
 
-def _configure_world(lighting: dict[str, Any]) -> None:
-    world = bpy.data.worlds.get("OfflineRenderWorld")
+def _configure_sky_lighting(lighting: dict[str, Any]) -> None:
+    world = bpy.data.worlds.get("OfflineRenderBackground")
     if world is None:
-        world = bpy.data.worlds.new("OfflineRenderWorld")
+        world = bpy.data.worlds.new("OfflineRenderBackground")
     bpy.context.scene.world = world
     world.use_nodes = True
     tree = world.node_tree
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputWorld")
     background = tree.nodes.new("ShaderNodeBackground")
-    environment = tree.nodes.new("ShaderNodeTexEnvironment")
+    simulator_backend = tree.nodes.new("ShaderNodeTexEnvironment")
     image = bpy.data.images.load(
-        lighting["environment_map"]["path"], check_existing=True
+        lighting["sky_map"]["path"], check_existing=True
     )
     image.colorspace_settings.name = "sRGB"
-    environment.image = image
+    simulator_backend.image = image
     background.inputs["Strength"].default_value = float(
-        lighting["environment_strength"]
+        lighting["sky_strength"]
     )
-    tree.links.new(environment.outputs["Color"], background.inputs["Color"])
+    tree.links.new(simulator_backend.outputs["Color"], background.inputs["Color"])
     tree.links.new(background.outputs["Background"], output.inputs["Surface"])
-    rotation_deg = float(lighting["environment_rotation_deg"])
+    rotation_deg = float(lighting["sky_rotation_deg"])
     if rotation_deg:
         coordinates = tree.nodes.new("ShaderNodeTexCoord")
         rotate = tree.nodes.new("ShaderNodeVectorRotate")
@@ -695,13 +695,13 @@ def _configure_world(lighting: dict[str, Any]) -> None:
         rotate.inputs["Axis"].default_value = (0.0, 0.0, 1.0)
         rotate.inputs["Angle"].default_value = math.radians(rotation_deg)
         tree.links.new(coordinates.outputs["Generated"], rotate.inputs["Vector"])
-        tree.links.new(rotate.outputs["Vector"], environment.inputs["Vector"])
+        tree.links.new(rotate.outputs["Vector"], simulator_backend.inputs["Vector"])
 
 
 def _configure_glass_reflections(lighting: dict[str, Any]) -> None:
-    sky = bpy.data.images.load(lighting["environment_map"]["path"], check_existing=True)
+    sky = bpy.data.images.load(lighting["sky_map"]["path"], check_existing=True)
     sky.colorspace_settings.name = "sRGB"
-    rotation_deg = float(lighting["environment_rotation_deg"])
+    rotation_deg = float(lighting["sky_rotation_deg"])
     for material in bpy.data.materials:
         material_id = str(material.get("offline_render_material_id", material.name))
         if material_id != "glass" and "glass" not in material.name.lower():
@@ -720,8 +720,8 @@ def _configure_glass_reflections(lighting: dict[str, Any]) -> None:
         if shader is None:
             continue
         coordinates = tree.nodes.new("ShaderNodeTexCoord")
-        environment = tree.nodes.new("ShaderNodeTexEnvironment")
-        environment.image = sky
+        simulator_backend = tree.nodes.new("ShaderNodeTexEnvironment")
+        simulator_backend.image = sky
         reflection_output = coordinates.outputs["Reflection"]
         if rotation_deg:
             rotate = tree.nodes.new("ShaderNodeVectorRotate")
@@ -734,8 +734,8 @@ def _configure_glass_reflections(lighting: dict[str, Any]) -> None:
         tint.blend_type = "MULTIPLY"
         tint.inputs["Fac"].default_value = 1.0
         tint.inputs["Color2"].default_value = (0.32, 0.42, 0.5, 1.0)
-        tree.links.new(reflection_output, environment.inputs["Vector"])
-        tree.links.new(environment.outputs["Color"], tint.inputs["Color1"])
+        tree.links.new(reflection_output, simulator_backend.inputs["Vector"])
+        tree.links.new(simulator_backend.outputs["Color"], tint.inputs["Color1"])
         base_colour = shader.inputs["Base Color"]
         for link in tuple(base_colour.links):
             tree.links.remove(link)
@@ -768,8 +768,8 @@ def _ensure_light(
 
 def _render_sample(
     sample: dict[str, Any],
-    camera_record: dict[str, Any],
-    frame_record: dict[str, Any],
+    camera_entry: dict[str, Any],
+    frame_entry: dict[str, Any],
     request: dict[str, Any],
     semantic_roots: dict[str, bpy.types.Object],
     semantic_index: dict[int, str],
@@ -782,14 +782,14 @@ def _render_sample(
             path.unlink()
     scene = bpy.context.scene
     camera = scene.camera
-    camera.matrix_world = _matrix(camera_record["matrix_world"])
-    camera.data.angle_y = math.radians(float(camera_record["vertical_fov_deg"]))
-    camera.data.clip_start = float(camera_record["near_plane_m"])
-    camera.data.clip_end = float(camera_record["far_plane_m"])
-    scene.render.resolution_x = int(camera_record["resolution_px"][0])
-    scene.render.resolution_y = int(camera_record["resolution_px"][1])
+    camera.matrix_world = _matrix(camera_entry["matrix_world"])
+    camera.data.angle_y = math.radians(float(camera_entry["vertical_fov_deg"]))
+    camera.data.clip_start = float(camera_entry["near_plane_m"])
+    camera.data.clip_end = float(camera_entry["far_plane_m"])
+    scene.render.resolution_x = int(camera_entry["resolution_px"][0])
+    scene.render.resolution_y = int(camera_entry["resolution_px"][1])
     scene.eevee.taa_render_samples = int(request["samples_per_pixel"])
-    _apply_frame_state(frame_record, semantic_roots)
+    _apply_frame_overrides(frame_entry, semantic_roots)
     bpy.context.view_layer.update()
     _configure_pass_outputs(target, set(request["passes"]))
 
@@ -803,7 +803,7 @@ def _render_sample(
 
     passes = set(request["passes"])
     translucent = _translucent_materials()
-    # A translucent surface cannot own a crisp integer label pixel: its
+    # A translucent pane surface cannot own a crisp integer label pixel: its
     # semantic_id/material_id/depth/normal AOV blends with whatever is behind it.
     # So the pass-through EXRs must be rendered with translucent materials forced
     # opaque, while RGB keeps the authored translucency. When both are requested
@@ -815,8 +815,8 @@ def _render_sample(
 
     render_call_started = time.perf_counter()
     write_s = 0.0
-    width = int(camera_record["resolution_px"][0])
-    height = int(camera_record["resolution_px"][1])
+    width = int(camera_entry["resolution_px"][0])
+    height = int(camera_entry["resolution_px"][1])
 
     def _render_once() -> float:
         bpy.app.handlers.render_pre.append(before)
@@ -861,7 +861,7 @@ def _render_sample(
     for pass_id in request["passes"]:
         if pass_id == "rgb":
             artifacts.append(
-                _artifact_identity(
+                _artifact_reference_identity(
                     pass_id,
                     target / "rgb.png",
                     "image/png",
@@ -881,7 +881,7 @@ def _render_sample(
         )
         shape = (height, width, 3) if pass_id == "normal" else (height, width)
         artifacts.append(
-            _artifact_identity(
+            _artifact_reference_identity(
                 pass_id,
                 path,
                 "image/x-exr",
@@ -891,20 +891,20 @@ def _render_sample(
             )
         )
     extraction_s = time.perf_counter() - extraction_started
-    depth_artifact = next(
+    depth_pass_output = next(
         (item for item in artifacts if item["pass_id"] == "depth"), None
     )
     landmarks = (
         _depth_landmarks(
-            Path(depth_artifact["path"]), float(camera_record["far_plane_m"])
+            Path(depth_pass_output["path"]), float(camera_entry["far_plane_m"])
         )
-        if depth_artifact is not None
+        if depth_pass_output is not None
         else []
     )
     # A requested depth pass that yields no finite in-range landmark is a blank or
     # degenerate result, not a valid render; fail the sample closed so it is
     # accounted as a structured failure instead of a success with empty depth.
-    if depth_artifact is not None and not any(value is not None for value in landmarks):
+    if depth_pass_output is not None and not any(value is not None for value in landmarks):
         raise ValueError("BLENDER_WORKER_DEPTH_PASS_BLANK")
     semantic_counts = _indexed_pixel_counts(artifacts, "semantic_id", semantic_index)
     material_counts = _indexed_pixel_counts(artifacts, "material_id", material_index)
@@ -913,7 +913,7 @@ def _render_sample(
         "sample_id": sample["sample_id"],
         "camera_id": sample["camera_id"],
         "frame_id": sample["frame_id"],
-        "camera_matrix_world": _flatten_matrix(camera.matrix_world),
+        "camera_world_frame_matrix": _flatten_matrix(camera.matrix_world),
         "artifacts": artifacts,
         "timings_s": {
             "render_s": max(0.0, render_post - stamps.get("pre", render_call_started)),
@@ -955,7 +955,7 @@ def _configure_pass_outputs(target: Path, passes: set[str]) -> None:
         tree.links.new(render_layers.outputs[socket_name], output.inputs[pass_id])
 
 
-def _apply_frame_state(
+def _apply_frame_overrides(
     frame: dict[str, Any], roots: dict[str, bpy.types.Object]
 ) -> None:
     unknown = (
@@ -971,7 +971,7 @@ def _apply_frame_state(
         roots[semantic_id].hide_render = not bool(visible)
 
 
-def _restore_frame_state(
+def _restore_frame_overrides(
     roots: dict[str, bpy.types.Object],
     baseline: dict[str, tuple[Matrix, bool]],
     semantic_ids: set[str],
@@ -1033,7 +1033,7 @@ def _subtree(root: bpy.types.Object) -> tuple[bpy.types.Object, ...]:
     return tuple(result)
 
 
-def _artifact_identity(
+def _artifact_reference_identity(
     pass_id: str,
     path: Path,
     media_type: str,
@@ -1095,19 +1095,19 @@ def _indexed_pixel_counts(
     pass_id: str,
     index: dict[int, str],
 ) -> dict[str, int]:
-    artifact = next((item for item in artifacts if item["pass_id"] == pass_id), None)
-    if artifact is None:
+    scene_artifact = next((item for item in artifacts if item["pass_id"] == pass_id), None)
+    if scene_artifact is None:
         return {}
-    path = Path(str(artifact["path"]))
+    path = Path(str(scene_artifact["path"]))
     image = oiio.ImageInput.open(str(path))
     if image is None:
         raise ValueError(f"BLENDER_WORKER_INDEX_OUTPUT_OPEN_FAILED:{pass_id}")
     try:
         raw = image.read_image(0, 0, 0, 1, "float")[..., 0]
         # Semantic/material IDs are integer labels carried by an Eevee VALUE AOV.
-        # Antialiasing filters boundary pixels to fractional averages of the two
+        # Antialiasing filters edge pixels to fractional averages of the two
         # neighbouring indices; rounding those onto the nearest integer would
-        # mislabel every object edge. Keep only pixels within a tight epsilon of
+        # mislabel every scene object edge. Keep only pixels within a tight epsilon of
         # an integer and drop the ambiguous blended ones rather than misassign.
         rounded = np.rint(raw)
         crisp = np.isfinite(raw) & (np.abs(raw - rounded) <= _INDEX_LABEL_EPSILON)

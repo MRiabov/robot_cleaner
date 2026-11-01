@@ -2,16 +2,16 @@
 
 from pathlib import Path
 
-from robot_cleaner.evaluation.features.policy_qualification.procedural_qualification import (
+from robot_cleaner.evaluation.features.policy_qualification.procedural_policy_qualification import (
     CapabilityManifest,
-    CoveragePredicate,
+    PaneCoveragePredicate,
     qualify_scene,
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
-from robot_cleaner.simulation.scene.models import SceneObjectKind
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.models import SceneObjectType
 
 _REPOSITORY_ROOT = Path(__file__).parents[5]
 
@@ -27,11 +27,11 @@ def test_checked_in_qualification_result_matches_current_inputs() -> None:
         ).read_text(encoding="utf-8")
     )
     scene = ResidentialSceneGenerator().generate(0, "dublin-mixed-lawn-drive-row")
-    predicate = CoveragePredicate(
+    predicate = PaneCoveragePredicate(
         predicate_id="terrain.paving_drive",
         capability_id="terrain.paving_drive",
-        required_kinds=(SceneObjectKind.DRIVEWAY,),
-        required_materials=(SurfaceMaterial.PAVING,),
+        required_kinds=(SceneObjectType.DRIVEWAY,),
+        required_materials=(MountingSurfaceMaterial.PAVING,),
         required_semantic_ids=("terrain.driveway",),
     )
     checked_in = (

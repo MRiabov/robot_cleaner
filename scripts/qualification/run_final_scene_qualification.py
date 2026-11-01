@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run every machine-owned M8-FINAL stage, then evaluate available evidence."""
+"""Run every machine-owned M8-FINAL phase, then evaluate the available results."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ class M8PreparationReport(BaseModel):
 
     neutral_exit_code: int
     corpus_exit_code: int | None
-    population_exit_code: int
+    reservation_exit_code: int
     review_closure_exit_code: int | None
     evaluation_exit_code: int
     evaluation_status: str
@@ -34,7 +34,7 @@ class M8PreparationReport(BaseModel):
 def main(arguments: list[str] | None = None) -> int:
     parser = ArgumentParser()
     parser.add_argument("--count", type=int, default=1_000)
-    parser.add_argument("--evidence-dir", type=Path, required=True)
+    parser.add_argument("--audit-dir", type=Path, required=True)
     parser.add_argument("--evaluation-dir", type=Path, required=True)
     parser.add_argument(
         "--synthesis-plan",
@@ -48,7 +48,7 @@ def main(arguments: list[str] | None = None) -> int:
     )
     parser.add_argument("--review-submission", type=Path)
     options = parser.parse_args(arguments)
-    options.evidence_dir.mkdir(parents=True, exist_ok=True)
+    options.scene_artifacts_dir.mkdir(parents=True, exist_ok=True)
     neutral_code = generate_neutral(
         [
             "--plan",
@@ -56,10 +56,10 @@ def main(arguments: list[str] | None = None) -> int:
             "--count",
             str(options.count),
             "--output-dir",
-            str(options.evidence_dir),
+            str(options.scene_artifacts_dir),
         ]
     )
-    neutral_report = options.evidence_dir / "neutral-corpus-report.json"
+    neutral_report = options.scene_artifacts_dir / "neutral-corpus-report.json"
     corpus_code = (
         execute_corpus(
             [
@@ -68,7 +68,7 @@ def main(arguments: list[str] | None = None) -> int:
                 "--count",
                 str(options.count),
                 "--output-dir",
-                str(options.evidence_dir),
+                str(options.scene_artifacts_dir),
                 "--o8-manifest",
                 str(options.o8_manifest),
                 "--o8-profile",
@@ -78,28 +78,28 @@ def main(arguments: list[str] | None = None) -> int:
         if neutral_report.is_file()
         else None
     )
-    population_code = reserve_populations(["--output-dir", str(options.evidence_dir)])
+    reservation_exit_code = reserve_populations(["--output-dir", str(options.scene_artifacts_dir)])
     closure_code = None
     if options.review_submission is not None:
         closure_code = close_review(
             [
                 "--selection",
-                str(options.evidence_dir / "m8-review-selection.json"),
+                str(options.scene_artifacts_dir / "m8-review-selection.json"),
                 "--execution",
-                str(options.evidence_dir / "m8-corpus-execution-report.json"),
+                str(options.scene_artifacts_dir / "m8-corpus-execution-report.json"),
                 "--submission",
                 str(options.review_submission),
                 "--output",
-                str(options.evidence_dir / "m8-visual-review-closure.json"),
+                str(options.scene_artifacts_dir / "m8-visual-review-closure.json"),
             ]
         )
     evaluation, evaluation_code = evaluate_procedural_environments(
-        options.evaluation_dir, evidence_dir=options.evidence_dir
+        options.evaluation_dir, scene_artifacts_dir=options.scene_artifacts_dir
     )
     report = M8PreparationReport(
         neutral_exit_code=neutral_code,
         corpus_exit_code=corpus_code,
-        population_exit_code=population_code,
+        reservation_exit_code=reservation_exit_code,
         review_closure_exit_code=closure_code,
         evaluation_exit_code=int(evaluation_code),
         evaluation_status=evaluation.status,
@@ -107,10 +107,10 @@ def main(arguments: list[str] | None = None) -> int:
     report_path = options.evaluation_dir / "m8-final-preparation-report.json"
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    print(report_path)  # noqa: T201 - command result
+    print(report_path)  # noqa: T201 - run output
     machine_failed = any(
         code not in (None, 0)
-        for code in (neutral_code, corpus_code, population_code, closure_code)
+        for code in (neutral_code, corpus_code, reservation_exit_code, closure_code)
     )
     if machine_failed and evaluation_code is M8EvaluationExitCode.SUCCESS:
         return int(M8EvaluationExitCode.POLICY_QUALIFICATION_FAILED)

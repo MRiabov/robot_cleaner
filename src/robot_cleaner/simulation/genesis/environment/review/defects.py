@@ -17,7 +17,7 @@ from robot_cleaner.evaluation.features.policy_qualification.visual_review import
     ReviewVerdict,
 )
 from robot_cleaner.simulation.genesis.environment.review.contracts import (
-    RuntimeReviewEvidenceKind,
+    ReviewImageSource,
 )
 from robot_cleaner.simulation.genesis.environment.review.runtime import (
     save_rgb_with_scale,
@@ -48,21 +48,21 @@ class RuntimeReviewDefectResult(BaseModel):
     defect_id: RuntimeReviewDefectId
     criterion: ReviewCriterion
     verdict: ReviewVerdict
-    evidence_kind: RuntimeReviewEvidenceKind
+    image_source: ReviewImageSource
     pass_id: str
     image_name: str
     image_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     runtime_entity_names: tuple[str, ...]
-    observation: str
+    runtime_snapshot: str
 
 
 class RuntimeReviewDefectPortfolio(BaseModel):
-    """Machine-readable P3 adversarial evidence, never a review approval."""
+    """Machine-readable P3 adversarial findings, never a review approval."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     revision: str
-    evidence_kind: RuntimeReviewEvidenceKind
+    image_source: ReviewImageSource
     results: tuple[RuntimeReviewDefectResult, ...]
 
 
@@ -106,7 +106,7 @@ def render_runtime_review_defect_portfolio(
     results = tuple(renderer(output_dir, resolution) for renderer in renderers)
     portfolio = RuntimeReviewDefectPortfolio(
         revision=RUNTIME_REVIEW_DEFECT_REVISION,
-        evidence_kind=RuntimeReviewEvidenceKind.GENESIS_CAMERA,
+        image_source=ReviewImageSource.GENESIS_CAMERA,
         results=results,
     )
     path = output_dir / "runtime-review-defects.json"
@@ -386,18 +386,18 @@ def _failed_result(
     pass_id: str,
     path: Path,
     runtime_entity_names: tuple[str, ...],
-    observation: str,
+    runtime_snapshot: str,
 ) -> RuntimeReviewDefectResult:
     return RuntimeReviewDefectResult(
         defect_id=defect_id,
         criterion=criterion,
         verdict=ReviewVerdict.FAIL,
-        evidence_kind=RuntimeReviewEvidenceKind.GENESIS_CAMERA,
+        image_source=ReviewImageSource.GENESIS_CAMERA,
         pass_id=pass_id,
         image_name=path.name,
         image_sha256=sha256(path.read_bytes()).hexdigest(),
         runtime_entity_names=runtime_entity_names,
-        observation=observation,
+        runtime_snapshot=runtime_snapshot,
     )
 
 

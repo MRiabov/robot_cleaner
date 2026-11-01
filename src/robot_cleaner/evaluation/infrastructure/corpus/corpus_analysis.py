@@ -1,4 +1,4 @@
-"""Simulator-neutral qualification-corpus analysis."""
+"""Simulator-neutral policy qualification corpus analysis."""
 
 from __future__ import annotations
 
@@ -8,18 +8,18 @@ from pathlib import Path
 from statistics import quantiles
 
 from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation import (
-    PopulationCatalog,
-    PopulationSplit,
+    SeedCatalog,
+    SeedSplit,
 )
-from robot_cleaner.evaluation.features.policy_qualification.scene_qualification import (
+from robot_cleaner.evaluation.features.policy_qualification.scene_policy_qualification import (
     M8CorpusExecutionReport,
-    M8CoverageReport,
-    M8CoverageSpecification,
-    M8PopulationAudit,
+    M8PaneCoverageReport,
+    M8PaneCoverageSpecification,
+    M8SeedAudit,
     M8ReviewSelection,
     M8ReviewVerdict,
     M8SceneAnalysis,
-    M8TaskOracleAudit,
+    M8OracleTruthAudit,
     M8VisualReviewClosure,
     M8VisualReviewSubmission,
     canonical_digest,
@@ -29,32 +29,32 @@ from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
 )
 from robot_cleaner.simulation.scene.features.openings.models import PaneCleanability
 from robot_cleaner.simulation.scene.infrastructure.corpus.synthesis import (
-    derive_synthesis_strata,
+    derive_synthesis_job_condition_quotas,
 )
-from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectKind
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectType
 
 
-def audit_task_oracle(unit_id: str, scene: ResidentialSceneSpec) -> M8TaskOracleAudit:
-    """Reject missing cross-object truth that individual Pydantic models cannot see."""
+def audit_oracle_truth(unit_id: str, scene: ResidentialSceneSpec) -> M8OracleTruthAudit:
+    """Reject missing truth across scene objects that individual Pydantic data models cannot see."""
     failures: list[str] = []
     access = scene.access_plan
     candidates = {item.candidate_id: item for item in access.spawn_candidates}
     default = candidates.get(access.default_spawn_candidate_id)
     if default is None or not default.qualified:
-        failures.append("TASK_ORACLE_DEFAULT_SPAWN_UNQUALIFIED")
-    elif default.initial_state.robot_revision != access.robot_revision:
-        failures.append("TASK_ORACLE_ROBOT_REVISION_MISMATCH")
-    elif not all(item.passed for item in default.spawn_qualification_results):
-        failures.append("TASK_ORACLE_DEFAULT_SPAWN_PHYSICAL_EVIDENCE_FAILED")
+        failures.append("ORACLE_TRUTH_DEFAULT_SPAWN_UNQUALIFIED")
+    elif default.initial_pose.robot_revision != access.robot_revision:
+        failures.append("ORACLE_TRUTH_ROBOT_REVISION_MISMATCH")
+    elif not all(item.passed for item in default.spawn_admission_check_results):
+        failures.append("ORACLE_TRUTH_DEFAULT_SPAWN_PHYSICAL_CHECK_FAILED")
     routes = tuple(
         route
         for route in access.routes
         if route.start_spawn_candidate_id == access.default_spawn_candidate_id
     )
     if not routes:
-        failures.append("TASK_ORACLE_DEFAULT_SPAWN_ROUTE_MISSING")
-    if not any(route.safe_completion_pose_included for route in routes):
-        failures.append("TASK_ORACLE_SAFE_COMPLETION_ROUTE_MISSING")
+        failures.append("ORACLE_TRUTH_DEFAULT_SPAWN_ROUTE_MISSING")
+    if not any(route.safe_job_completion_pose_included for route in routes):
+        failures.append("ORACLE_TRUTH_SAFE_JOB_COMPLETION_ROUTE_MISSING")
     target_panes = set(scene.job_specification.target_pane_ids)
     pane_surfaces = {item.pane_id: item for item in scene.pane_surfaces}
     target_windows = {pane_surfaces[pane_id].window_id for pane_id in target_panes}
@@ -63,29 +63,29 @@ def audit_task_oracle(unit_id: str, scene: ResidentialSceneSpec) -> M8TaskOracle
         window_id for route in routes for window_id in route.approach_window_ids
     }
     if not target_windows & approached_windows:
-        failures.append("TASK_ORACLE_TARGET_APPROACH_MISSING")
+        failures.append("ORACLE_TRUTH_TARGET_APPROACH_MISSING")
     if not target_windows & routed_windows:
-        failures.append("TASK_ORACLE_TARGET_ROUTE_MISSING")
+        failures.append("ORACLE_TRUTH_TARGET_ROUTE_MISSING")
     cleanable = {
         item.pane_id
         for item in scene.pane_surfaces
         if item.cleanability is PaneCleanability.CLEANABLE
     }
     manual_count = sum(
-        item.scene_object_kind is SceneObjectKind.PANE and item.reachable is False
+        item.scene_object_type is SceneObjectType.PANE and item.reachable is False
         for item in scene.objects
     )
     if target_panes - cleanable:
-        failures.append("TASK_ORACLE_TARGET_NOT_CLEANABLE")
+        failures.append("ORACLE_TRUTH_TARGET_NOT_CLEANABLE")
     if manual_count != scene.job_specification.expected_manual_pane_count:
-        failures.append("TASK_ORACLE_MANUAL_DENOMINATOR_MISMATCH")
+        failures.append("ORACLE_TRUTH_MANUAL_COUNTED_ATTEMPTS_MISMATCH")
     if not any(item.protected for item in scene.objects):
-        failures.append("TASK_ORACLE_PROTECTED_OBJECTS_MISSING")
+        failures.append("ORACLE_TRUTH_PROTECTED_SCENE_OBJECTS_MISSING")
     if any(
         not event.expected_response.value
-        for event in scene.job_specification.dynamic_site_changes
+        for event in scene.job_specification.dynamic_job_site_changes
     ):
-        failures.append("TASK_ORACLE_DYNAMIC_OUTCOME_MISSING")
+        failures.append("ORACLE_TRUTH_DYNAMIC_OUTCOME_MISSING")
     frontage_outcomes = tuple(
         item
         for item in scene.generation_decisions
@@ -111,25 +111,25 @@ def audit_task_oracle(unit_id: str, scene: ResidentialSceneSpec) -> M8TaskOracle
             not any(item.startswith(prefix) for item in frontage_outcomes)
             for prefix in required_outcomes
         ):
-            failures.append("TASK_ORACLE_FRONTAGE_OUTCOME_INCOMPLETE")
+            failures.append("ORACLE_TRUTH_FRONTAGE_OUTCOME_INCOMPLETE")
     if (
         scene.topology is not None
         and scene.topology.settlement_family.value != "BUNGALOW"
     ):
         if len(target_windows) < 2 or len(target_panes) < 4:
-            failures.append("TASK_ORACLE_NOMINAL_TARGET_DENOMINATOR_TOO_SMALL")
+            failures.append("ORACLE_TRUTH_NOMINAL_TARGET_COUNTED_ATTEMPTS_TOO_SMALL")
         if len(target_windows & approached_windows) < 2:
-            failures.append("TASK_ORACLE_NOMINAL_BASE_APPROACHES_TOO_FEW")
+            failures.append("ORACLE_TRUTH_NOMINAL_BASE_APPROACHES_TOO_FEW")
         objects_by_id = {item.semantic_id: item for item in scene.objects}
         target_heights = tuple(
-            objects_by_id[pane_id].geometry.world_bounds.maximum.z_m
+            objects_by_id[pane_id].geometry.world_frame_bounds.maximum.z_m
             for pane_id in target_panes
         )
         if max(target_heights) - min(target_heights) < 1.0:
-            failures.append("TASK_ORACLE_NOMINAL_TARGET_HEIGHT_BANDS_MISSING")
-    truth_payload = {
+            failures.append("ORACLE_TRUTH_NOMINAL_TARGET_HEIGHT_BANDS_MISSING")
+    oracle_truth_fields = {
         "access_plan": access.model_dump(mode="json"),
-        "safe_completion_pose": scene.safe_completion_pose.model_dump(mode="json"),
+        "safe_job_completion_pose": scene.safe_job_completion_pose.model_dump(mode="json"),
         "approach_poses": [
             item.model_dump(mode="json") for item in scene.approach_poses
         ],
@@ -137,14 +137,14 @@ def audit_task_oracle(unit_id: str, scene: ResidentialSceneSpec) -> M8TaskOracle
         "pane_surfaces": [item.model_dump(mode="json") for item in scene.pane_surfaces],
         "pane_soiling": [item.model_dump(mode="json") for item in scene.pane_soiling],
         "expected_frontage_outcomes": frontage_outcomes,
-        "protected_object_ids": sorted(
+        "protected_scene_object_ids": sorted(
             item.semantic_id for item in scene.objects if item.protected
         ),
     }
-    return M8TaskOracleAudit(
+    return M8OracleTruthAudit(
         unit_id=unit_id,
         scene_digest=scene_manifest_digest(scene),
-        task_oracle_digest=canonical_digest(truth_payload),
+        oracle_truth_digest=canonical_digest(oracle_truth_fields),
         failures=tuple(sorted(set(failures))),
     )
 
@@ -154,9 +154,9 @@ def analyze_scene(
     scene: ResidentialSceneSpec,
     performance_values: dict[str, float] | None = None,
 ) -> M8SceneAnalysis:
-    """Derive coverage only from compiled geometry, relations, and task truth."""
-    audit = audit_task_oracle(unit_id, scene)
-    buckets = {f"stratum:{item}" for item in derive_synthesis_strata(scene)}
+    """Derive pane coverage only from compiled geometry, relations, and the job specification."""
+    audit = audit_oracle_truth(unit_id, scene)
+    buckets = {f"stratum:{item}" for item in derive_synthesis_job_condition_quotas(scene)}
     buckets.add(f"profile:{scene.profile_id}")
     buckets.add(f"water:{scene.job_specification.water_supply_mode.value}")
     topology = scene.topology
@@ -167,13 +167,13 @@ def analyze_scene(
                 f"house-form:{topology.house_form}",
                 f"gate:{topology.gate_variant}",
                 f"drive:{topology.drive_variant}",
-                f"boundary:{topology.boundary_variant}",
+                f"boundary:{topology.job_site_edge_variant}",
             }
         )
     buckets.add(f"terrain-case:{scene.terrain_profile.terrain_case}")
     buckets.add(f"frontage-transition:{scene.terrain_profile.frontage_transition}")
     buckets.update(
-        f"object-kind:{item.scene_object_kind.value}" for item in scene.objects
+        f"object-kind:{item.scene_object_type.value}" for item in scene.objects
     )
     buckets.update(
         f"material:{item.material.value}"
@@ -199,9 +199,9 @@ def analyze_scene(
     else:
         buckets.add("soiling:CLEAN_CONTROL")
     pane_heights = tuple(
-        item.geometry.world_bounds.maximum.z_m
+        item.geometry.world_frame_bounds.maximum.z_m
         for item in scene.objects
-        if item.scene_object_kind is SceneObjectKind.PANE
+        if item.scene_object_type is SceneObjectType.PANE
     )
     route_clearances = tuple(
         item.minimum_clearance_m for item in scene.access_plan.routes
@@ -224,7 +224,7 @@ def analyze_scene(
     return M8SceneAnalysis(
         unit_id=unit_id,
         scene_digest=scene_manifest_digest(scene),
-        task_oracle_digest=audit.task_oracle_digest,
+        oracle_truth_digest=audit.oracle_truth_digest,
         profile_id=scene.profile_id,
         bucket_ids=tuple(sorted(buckets)),
         continuous_values=continuous_values,
@@ -232,10 +232,10 @@ def analyze_scene(
     )
 
 
-def build_coverage_report(
-    specification: M8CoverageSpecification,
+def build_pane_coverage_report(
+    specification: M8PaneCoverageSpecification,
     scenes: tuple[M8SceneAnalysis, ...],
-) -> M8CoverageReport:
+) -> M8PaneCoverageReport:
     """Evaluate all preregistered minima without inferring requirements post-run."""
     bucket_counts = {
         minimum.bucket_id: sum(
@@ -306,7 +306,7 @@ def build_coverage_report(
                 failures.append(
                     f"continuous-bin:{key}:{bin_counts[key]}<{interval.minimum_count}"
                 )
-    return M8CoverageReport(
+    return M8PaneCoverageReport(
         specification_revision=specification.revision,
         specification_digest=specification.digest,
         scene_count=len(scenes),
@@ -319,8 +319,8 @@ def build_coverage_report(
 
 
 def select_visual_review_sample(
-    specification: M8CoverageSpecification,
-    report: M8CoverageReport,
+    specification: M8PaneCoverageSpecification,
+    report: M8PaneCoverageReport,
 ) -> M8ReviewSelection:
     """Select bucket representatives, fixed units, extrema, outliers, and fill."""
     scenes_by_id = {item.unit_id: item for item in report.scenes}
@@ -396,10 +396,10 @@ def select_visual_review_sample(
     for scene in ranked:
         if len(reasons) >= specification.minimum_review_count:
             break
-        reasons[scene.unit_id].add("deterministic-fill")
+        reasons[scene.unit_id].add("repeatable-fill")
     selected = tuple(item.unit_id for item in report.scenes if item.unit_id in reasons)
     return M8ReviewSelection(
-        coverage_report_digest=report.digest,
+        pane_coverage_report_digest=report.digest,
         selected_unit_ids=selected,
         reasons_by_unit_id={
             unit_id: tuple(sorted(reasons[unit_id])) for unit_id in selected
@@ -474,20 +474,20 @@ def close_visual_review(
     )
 
 
-def audit_population_catalog(
-    catalog: PopulationCatalog,
-    mandatory_strata: tuple[str, ...],
+def audit_seed_catalog(
+    catalog: SeedCatalog,
+    mandatory_job_condition_quotas: tuple[str, ...],
     *,
-    artifact_root: Path | None = None,
-) -> M8PopulationAudit:
-    """Apply ENV-011 size, sealing, truth, and per-stratum reservation gates."""
+    scene_artifacts_root: Path | None = None,
+) -> M8SeedAudit:
+    """Apply ENV-011 size, sealing, truth, and per-job-condition-quota reservation gates."""
     by_split = {reservation.split: reservation for reservation in catalog.reservations}
     failures: list[str] = []
     for split in (
-        PopulationSplit.DEVELOPMENT,
-        PopulationSplit.VALIDATION,
-        PopulationSplit.FUTURE_POLICY_QUALIFICATION,
-        PopulationSplit.CHALLENGE,
+        SeedSplit.DEVELOPMENT,
+        SeedSplit.VALIDATION,
+        SeedSplit.FUTURE_POLICY_QUALIFICATION,
+        SeedSplit.CHALLENGE,
     ):
         if split not in by_split:
             failures.append(f"population:{split.value}:reservation-missing")
@@ -497,11 +497,11 @@ def audit_population_catalog(
     for split, reservation in sorted(by_split.items(), key=lambda item: item[0].value):
         if not reservation.outcomes_sealed:
             failures.append(f"population:{split.value}:outcomes-unsealed")
-        if not reservation.selected_without_model_or_policy_outcomes:
+        if not reservation.selected_without_prediction_or_policy_outcomes:
             failures.append(f"population:{split.value}:outcome-selected")
-        if any(entry.task_truth_digest is None for entry in reservation.entries):
+        if any(entry.job_specification_digest is None for entry in reservation.entries):
             failures.append(f"population:{split.value}:task-truth-digest-missing")
-        if artifact_root is not None:
+        if scene_artifacts_root is not None:
             for entry in reservation.entries:
                 if (
                     entry.manifest_relative_path is None
@@ -511,13 +511,13 @@ def audit_population_catalog(
                         f"population:{split.value}:{entry.entry_id}:artifact-reference-missing"
                     )
                     continue
-                path = artifact_root / entry.manifest_relative_path
+                path = scene_artifacts_root / entry.manifest_relative_path
                 if not path.is_file():
                     failures.append(
                         f"population:{split.value}:{entry.entry_id}:artifact-missing"
                     )
                     continue
-                if sha256(path.read_bytes()).hexdigest() != entry.artifact_digest:
+                if sha256(path.read_bytes()).hexdigest() != entry.artifact_reference_digest:
                     failures.append(
                         f"population:{split.value}:{entry.entry_id}:artifact-digest-stale"
                     )
@@ -536,46 +536,46 @@ def audit_population_catalog(
                         f"population:{split.value}:{entry.entry_id}:scene-digest-stale"
                     )
         eligible = tuple(
-            entry for entry in reservation.entries if entry.completion_eligible is True
+            entry for entry in reservation.entries if entry.job_completion_eligible is True
         )
         eligible_counts[split.value] = len(eligible)
         if split in {
-            PopulationSplit.VALIDATION,
-            PopulationSplit.FUTURE_POLICY_QUALIFICATION,
+            SeedSplit.VALIDATION,
+            SeedSplit.FUTURE_POLICY_QUALIFICATION,
         }:
             if len(eligible) < 100:
                 failures.append(
                     f"population:{split.value}:eligible:{len(eligible)}<100"
                 )
-            for stratum in mandatory_strata:
-                count = sum(stratum in entry.mandatory_strata for entry in eligible)
-                key = f"{split.value}:{stratum}"
+            for job_condition_quota in mandatory_job_condition_quotas:
+                count = sum(job_condition_quota in entry.mandatory_job_condition_quotas for entry in eligible)
+                key = f"{split.value}:{job_condition_quota}"
                 mandatory_counts[key] = count
                 if count < 20:
                     failures.append(f"population:{key}:{count}<20")
         abnormal = sum(
-            bool(entry.abnormal_soiling_strata) for entry in reservation.entries
+            bool(entry.abnormal_soiling_job_condition_quotas) for entry in reservation.entries
         )
         clean = sum(
-            "soiling:CLEAN_CONTROL" in entry.mandatory_strata
+            "soiling:CLEAN_CONTROL" in entry.mandatory_job_condition_quotas
             for entry in reservation.entries
         )
         soiling_counts[f"{split.value}:abnormal"] = abnormal
         soiling_counts[f"{split.value}:clean-control"] = clean
         if split in {
-            PopulationSplit.VALIDATION,
-            PopulationSplit.FUTURE_POLICY_QUALIFICATION,
-            PopulationSplit.CHALLENGE,
+            SeedSplit.VALIDATION,
+            SeedSplit.FUTURE_POLICY_QUALIFICATION,
+            SeedSplit.CHALLENGE,
         }:
             if abnormal == 0:
                 failures.append(f"population:{split.value}:abnormal-soiling-missing")
             if clean == 0:
                 failures.append(f"population:{split.value}:clean-control-missing")
-    return M8PopulationAudit(
+    return M8SeedAudit(
         catalog_digest=catalog.digest,
         eligible_counts=eligible_counts,
-        mandatory_stratum_counts=mandatory_counts,
-        abnormal_soiling_stratum_counts=soiling_counts,
+        mandatory_job_condition_quota_counts=mandatory_counts,
+        abnormal_soiling_job_condition_quota_counts=soiling_counts,
         failures=tuple(sorted(set(failures))),
     )
 

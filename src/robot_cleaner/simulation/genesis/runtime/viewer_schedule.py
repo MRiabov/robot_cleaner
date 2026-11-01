@@ -1,4 +1,4 @@
-"""Constant-cost scheduling for the interactive Genesis viewer boundary."""
+"""Constant-cost scheduling for the interactive Genesis viewer edge."""
 
 from dataclasses import dataclass, field
 from math import isclose

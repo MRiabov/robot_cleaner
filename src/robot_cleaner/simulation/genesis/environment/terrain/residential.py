@@ -1,5 +1,5 @@
 # pyright: reportMissingTypeStubs=false, reportUnknownVariableType=false, reportUnknownArgumentType=false
-"""Pinned Genesis terrain-family materialization for O1 ground evidence."""
+"""Pinned Genesis terrain-family build for the O1 ground measurement."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from robot_cleaner.simulation.scene.models import SceneObject
 
 # v11 removes the hidden central flat-patch override. Non-flat terrain cases
 # now retain their selected Genesis family across the active residential lot;
-# spawn qualification must find support on that actual field.
+# spawn admission must find support on that actual field.
 # Genesis uses the morph name in its terrain cache path, so this revision bump
 # prevents old raw samples from being reused for this changed terrain field.
 O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v11"
@@ -26,31 +26,31 @@ _SUBTERRAIN_SIZE_M = (8.0, 8.0)
 _SUBTERRAIN_COUNT = (6, 6)
 # 0.25 m is the current verified O1 support-query resolution. It aligns every
 # sampled road half-width (the topology uses 0.5 m increments). Genesis expands
-# this 193² top surface into a 148,992-face watertight SDF source mesh, so the
+# this 193² top face into a 148,992-face watertight SDF source mesh, so the
 # collision review explicitly bounds the auxiliary SDF lattice rather than
 # downsampling the authoritative heightfield. A denser terrain is not accepted
 # until wheel/foot hazard requirements name and validate the sampling budget.
 _HORIZONTAL_SCALE_M = 0.25
 _VERTICAL_SCALE_M = 0.005
-_GRADE_WORLD_MIN_X_M = -16.0
-_GRADE_WORLD_WIDTH_M = 48.0
+_GRADE_WORLD_FRAME_MIN_X_M = -16.0
+_GRADE_WORLD_FRAME_WIDTH_M = 48.0
 _GRADE_LOWER_PAD_DEPTH_M = 16.0
 _GRADE_UPPER_PAD_DEPTH_M = 16.0
 
 
-def materialize_o1_terrain(
+def build_o1_terrain(
     profile: ResidentialTerrainProfile,
     controlled_objects: Sequence[SceneObject] = (),
 ) -> HeightFieldTerrain:
     """Export the exact samples produced by the configured Genesis family."""
     gs = get_genesis_module(seed=profile.generation_seed)
     if profile.frontage_grade_deg != 0.0:
-        # One Genesis-generated, site-wide field is the natural layer.  The
+        # One Genesis-generated, job-site-wide field is the natural layer.  The
         # previous patch-by-patch parser composition retained multiple large
         # intermediate meshes and also made the lawn visibly rectangular.
         # Built heights are now compiled directly into this same field.
-        native_relief = _materialize_site_wide_native_relief(
-            gs, profile, _GRADE_WORLD_WIDTH_M
+        native_relief = _build_job_site_native_relief(
+            gs, profile, _GRADE_WORLD_FRAME_WIDTH_M
         )
         rounded = _compile_frontage_height_map(
             profile, native_relief, controlled_objects
@@ -63,9 +63,9 @@ def materialize_o1_terrain(
         ).astype(np.int64)
         rounded = _compile_level_support_height_map(rounded, controlled_objects)
     return HeightFieldTerrain(
-        semantic_id="terrain.site.heightfield",
+        semantic_id="terrain.job-job_site.heightfield",
         origin_x_m=(
-            _GRADE_WORLD_MIN_X_M if profile.frontage_grade_deg != 0.0 else _ORIGIN_M[0]
+            _GRADE_WORLD_FRAME_MIN_X_M if profile.frontage_grade_deg != 0.0 else _ORIGIN_M[0]
         ),
         origin_y_m=(
             _frontage_datums(profile)[3] - _GRADE_LOWER_PAD_DEPTH_M
@@ -78,15 +78,15 @@ def materialize_o1_terrain(
     )
 
 
-def _materialize_site_wide_native_relief(
-    gs: Any, profile: ResidentialTerrainProfile, site_depth_m: float
+def _build_job_site_native_relief(
+    gs: Any, profile: ResidentialTerrainProfile, job_site_depth_m: float
 ) -> np.ndarray:
-    """Materialize the smooth, profile-seeded Genesis natural-ground field."""
+    """Build the smooth, profile-seeded Genesis natural-ground field."""
     origin_y_m = _frontage_datums(profile)[3] - _GRADE_LOWER_PAD_DEPTH_M
     native_morph = gs.morphs.Terrain(
-        pos=(_GRADE_WORLD_MIN_X_M, origin_y_m, 0.0),
+        pos=(_GRADE_WORLD_FRAME_MIN_X_M, origin_y_m, 0.0),
         n_subterrains=(1, 1),
-        subterrain_size=(_GRADE_WORLD_WIDTH_M, site_depth_m),
+        subterrain_size=(_GRADE_WORLD_FRAME_WIDTH_M, job_site_depth_m),
         horizontal_scale=_HORIZONTAL_SCALE_M,
         vertical_scale=_VERTICAL_SCALE_M,
         subterrain_types="random_uniform_terrain",
@@ -112,7 +112,7 @@ def _materialize_site_wide_native_relief(
 def _compile_level_support_height_map(
     samples: np.ndarray, controlled_objects: Sequence[SceneObject]
 ) -> np.ndarray:
-    """Bind level-site structural and hardscape footprints to exact samples."""
+    """Bind level job site structural and hardscape footprints to exact samples."""
 
     def nearest(value_m: float, origin_m: float) -> int:
         return int(np.floor((value_m - origin_m) / _HORIZONTAL_SCALE_M + 0.5))
@@ -130,7 +130,7 @@ def _compile_level_support_height_map(
             continue
         if item.semantic_id == "house.main" and has_plinth:
             continue
-        bounds = item.geometry.world_bounds
+        bounds = item.geometry.world_frame_bounds
         support_z_m = (
             bounds.maximum.z_m
             if item.semantic_id == "terrain.driveway"
@@ -164,7 +164,7 @@ def _generate_native_height_field(morph: Any, seed: int) -> np.ndarray:
         fill_value=float("-inf"),
         dtype=float,
     )
-    random_state = np.random.get_state()
+    random_generator_snapshot = np.random.get_state()
     try:
         if morph.randomize:
             np.random.seed(seed)
@@ -195,7 +195,7 @@ def _generate_native_height_field(morph: Any, seed: int) -> np.ndarray:
                 ]
                 np.maximum(target, values, out=target)
     finally:
-        np.random.set_state(random_state)
+        np.random.set_state(random_generator_snapshot)
     return height_field
 
 
@@ -237,12 +237,12 @@ def _compile_frontage_height_map(
     """Compile one authoritative height map from native and custom-height zones.
 
     Genesis supplies the seeded random-uniform samples for unpaved terrain.
-    The site compiler, rather than random noise, owns every height that must
+    The job site compiler, rather than random noise, owns every height that must
     join to a road, hardscape, foundation, stair, or retaining assembly. The
-    returned array is the sole terrain source for visual and rigid evidence.
+    returned array is the sole terrain source for visual passes and rigid measurement.
     """
     origin_y_m = _frontage_datums(profile)[3] - _GRADE_LOWER_PAD_DEPTH_M
-    x_m = _GRADE_WORLD_MIN_X_M + np.arange(native_relief.shape[0]) * _HORIZONTAL_SCALE_M
+    x_m = _GRADE_WORLD_FRAME_MIN_X_M + np.arange(native_relief.shape[0]) * _HORIZONTAL_SCALE_M
     y_m = origin_y_m + np.arange(native_relief.shape[1]) * _HORIZONTAL_SCALE_M
     grid_x_m, grid_y_m = np.meshgrid(x_m, y_m, indexing="ij")
     (
@@ -270,21 +270,21 @@ def _compile_frontage_height_map(
     custom_height_samples = natural_macro_samples.copy()
     nearest_custom_height_m = np.full(native_relief.shape, np.inf)
 
-    # The driveway crossing and the customer driveway share a zero-width
-    # logical boundary. On the sampled lattice that boundary can occupy one
-    # common cell, so materialize the public crossing first and let the
-    # customer walking surface own the shared cell. Explicit grade components
+    # The driveway crossing and the property-owner driveway share a zero-width
+    # logical edge. On the sampled lattice that edge can occupy one
+    # common cell, so build the public crossing first and let the
+    # property-owner walking ground own the shared cell. Explicit grade components
     # must then own their overlap with the driveway/path: a 0.25 m terrain
     # sample can straddle a 0.10 m stair tread. Within the stair assembly, its
     # named support owns the terrain datum beneath the thin visible tread.
     def height_owner_priority(candidate: SceneObject) -> int:
-        if candidate.semantic_id == "site.driveway.crossing":
+        if candidate.semantic_id == "job_site.driveway.crossing":
             return 0
-        if candidate.semantic_id.startswith("site.grade.entrance-step."):
+        if candidate.semantic_id.startswith("job_site.grade.entrance-step."):
             return 2
-        if candidate.semantic_id.startswith("site.grade.entrance-step-support."):
+        if candidate.semantic_id.startswith("job-job_site.grade.entrance-step-support."):
             return 3
-        if candidate.semantic_id.startswith("site.grade."):
+        if candidate.semantic_id.startswith("job_site.grade."):
             return 3
         if candidate.semantic_id == "house.foundation.plinth":
             return 4
@@ -297,19 +297,19 @@ def _compile_frontage_height_map(
         if not (
             item.semantic_id
             in {
-                "site.road",
-                "site.footpath",
-                "site.kerb",
-                "site.driveway.crossing",
+                "job_site.road",
+                "job_site.footpath",
+                "job_site.kerb",
+                "job_site.driveway.crossing",
                 "terrain.driveway",
                 "terrain.entrance-path",
                 "house.foundation.plinth",
                 "house.main",
             }
-            or item.semantic_id.startswith("site.grade.")
+            or item.semantic_id.startswith("job_site.grade.")
         ):
             continue
-        bounds = item.geometry.world_bounds
+        bounds = item.geometry.world_frame_bounds
         # Broad road and driveway finishes are material regions on this terrain,
         # so their top walking plane (rather than a box underside) owns the
         # samples. A foundation and the remaining explicit hardscape still use
@@ -327,8 +327,8 @@ def _compile_frontage_height_map(
                 - (0.015 if item.semantic_id == "terrain.entrance-path" else 0.0)
             )
         elif item.semantic_id in {
-            "site.road",
-            "site.driveway.crossing",
+            "job_site.road",
+            "job_site.driveway.crossing",
             "terrain.driveway",
         }:
             support_height_m = np.full(native_relief.shape, bounds.maximum.z_m)
@@ -359,7 +359,7 @@ def _compile_frontage_height_map(
             nearest_custom_height_m,
             np.hypot(outside_x_m, outside_y_m),
         )
-    # A 1.5 m smoothstep blend band joins the custom-height surface to the
+    # A 1.5 m smoothstep blend band joins the custom-height ground to the
     # map-wide natural field. It blends the whole height, not only noise, so a
     # drive or path cannot acquire a sudden terrain bump at its edge.
     transition = np.clip(nearest_custom_height_m / 1.5, 0.0, 1.0)
@@ -378,7 +378,7 @@ def _compile_frontage_height_map(
     # lower-amplitude expression of those exact samples.  The half-metre
     # smooth blend avoids a visible terrain seam; road and hardscape masks
     # still replace the field wherever engineered support is required.
-    east_start_x_m = foundation.geometry.world_bounds.maximum.x_m
+    east_start_x_m = foundation.geometry.world_frame_bounds.maximum.x_m
     east_fraction = np.clip((grid_x_m - east_start_x_m) / 0.5, 0.0, 1.0)
     east_blend = east_fraction * east_fraction * (3.0 - 2.0 * east_fraction)
     relief_scale = 1.0 - 0.5 * east_blend
@@ -417,7 +417,7 @@ def o1_terrain_morph(gs: Any, profile: ResidentialTerrainProfile) -> Any:
 def o1_terrain_morphs(gs: Any, profile: ResidentialTerrainProfile) -> tuple[Any, ...]:
     """Return the actual Genesis terrain patches for one O1 scene.
 
-    A graded site joins exact built-in lower-ground, road-underlay, exposed
+    A graded job site joins exact built-in lower-ground, road-underlay, exposed
     road-to-pad slope, and level upper-pad outputs. The road slab alone owns
     its visible footprint: the underlay stops at its underside and the slope
     begins beyond its upper edge. This keeps the house plumb without burying
@@ -428,7 +428,7 @@ def o1_terrain_morphs(gs: Any, profile: ResidentialTerrainProfile) -> tuple[Any,
         return (o1_terrain_morph(gs, profile),)
     front = _frontage_slope_morph(gs, profile)
     _, _, road_height_m, _, _, _ = _frontage_datums(profile)
-    # The slope morph is rotated into the world frontage frame.  Its raw
+    # The slope morph is rotated into the world frame at the frontage.  Its raw
     # height-field array therefore cannot be indexed as though the final row
     # were the house pad: doing so detached the native upper pad from the
     # compiler-owned foundation datum.  Bind that pad to the exact declared
@@ -459,13 +459,13 @@ def _frontage_lower_pad_morph(gs: Any, profile: ResidentialTerrainProfile) -> An
     _, _, _, road_lower_edge_y_m, _, road_base_height_m = _frontage_datums(profile)
     return gs.morphs.Terrain(
         pos=(
-            _GRADE_WORLD_MIN_X_M + _GRADE_WORLD_WIDTH_M,
+            _GRADE_WORLD_FRAME_MIN_X_M + _GRADE_WORLD_FRAME_WIDTH_M,
             road_lower_edge_y_m - _GRADE_LOWER_PAD_DEPTH_M,
             road_base_height_m,
         ),
         euler=(0.0, 0.0, 90.0),
         n_subterrains=(1, 1),
-        subterrain_size=(_GRADE_LOWER_PAD_DEPTH_M, _GRADE_WORLD_WIDTH_M),
+        subterrain_size=(_GRADE_LOWER_PAD_DEPTH_M, _GRADE_WORLD_FRAME_WIDTH_M),
         horizontal_scale=_HORIZONTAL_SCALE_M,
         vertical_scale=_VERTICAL_SCALE_M,
         subterrain_types="flat_terrain",
@@ -489,7 +489,7 @@ def _frontage_road_underlay_morph(gs: Any, profile: ResidentialTerrainProfile) -
     ) = _frontage_datums(profile)
     return gs.morphs.Terrain(
         pos=(
-            _GRADE_WORLD_MIN_X_M + _GRADE_WORLD_WIDTH_M,
+            _GRADE_WORLD_FRAME_MIN_X_M + _GRADE_WORLD_FRAME_WIDTH_M,
             road_lower_edge_y_m,
             road_base_height_m,
         ),
@@ -497,7 +497,7 @@ def _frontage_road_underlay_morph(gs: Any, profile: ResidentialTerrainProfile) -
         n_subterrains=(1, 1),
         subterrain_size=(
             road_upper_edge_y_m - road_lower_edge_y_m,
-            _GRADE_WORLD_WIDTH_M,
+            _GRADE_WORLD_FRAME_WIDTH_M,
         ),
         horizontal_scale=_HORIZONTAL_SCALE_M,
         vertical_scale=_VERTICAL_SCALE_M,
@@ -518,7 +518,7 @@ def _frontage_lower_apron_morph(gs: Any, profile: ResidentialTerrainProfile) -> 
         raise ValueError("O1_FRONTAGE_GRADE_INVALID_APRON_RUN")
     return gs.morphs.Terrain(
         pos=(
-            _GRADE_WORLD_MIN_X_M + _GRADE_WORLD_WIDTH_M,
+            _GRADE_WORLD_FRAME_MIN_X_M + _GRADE_WORLD_FRAME_WIDTH_M,
             road_upper_edge_y_m,
             road_surface_height_m - _VERTICAL_SCALE_M,
         ),
@@ -526,7 +526,7 @@ def _frontage_lower_apron_morph(gs: Any, profile: ResidentialTerrainProfile) -> 
         n_subterrains=(1, 1),
         subterrain_size=(
             access_start_y_m - road_upper_edge_y_m,
-            _GRADE_WORLD_WIDTH_M,
+            _GRADE_WORLD_FRAME_WIDTH_M,
         ),
         horizontal_scale=_HORIZONTAL_SCALE_M,
         vertical_scale=_VERTICAL_SCALE_M,
@@ -560,7 +560,7 @@ def _frontage_slope_morph(gs: Any, profile: ResidentialTerrainProfile) -> Any:
     # The macro grade is measured road-centre to house-pad. The road itself is
     # level, so the exposed lawn/drive slope begins at its far edge and uses the
     # exact local rise needed to reach that independently compiled pad. A 30°
-    # transition uses Genesis's stepped terrain family across the site width;
+    # transition uses Genesis's stepped terrain family across the job site width;
     # it never hides a continuous ramp below the explicit stair assembly.
     if profile.frontage_target_rise_m is None:
         raise ValueError("O1_FRONTAGE_GRADE_UNBOUND_TARGET_RISE")
@@ -568,7 +568,7 @@ def _frontage_slope_morph(gs: Any, profile: ResidentialTerrainProfile) -> Any:
     is_stepped_transition = profile.frontage_transition == "terraces-retaining-stairs"
     # Genesis applies `stairs_terrain` across the raw width before the pinned
     # 90-degree terrain orientation. The transverse source dimension is thus
-    # the deterministic count axis for this world-Y climb.
+    # the fixed-seed count axis for this world-frame Y climb.
     step_count = 19
     if is_stepped_transition and step_count <= 0:
         raise ValueError("O1_FRONTAGE_GRADE_INVALID_STEP_COUNT")
@@ -580,13 +580,13 @@ def _frontage_slope_morph(gs: Any, profile: ResidentialTerrainProfile) -> Any:
         # assembly level; do not hide a second procedural stair/ramp inside it.
         return gs.morphs.Terrain(
             pos=(
-                _GRADE_WORLD_MIN_X_M + _GRADE_WORLD_WIDTH_M,
+                _GRADE_WORLD_FRAME_MIN_X_M + _GRADE_WORLD_FRAME_WIDTH_M,
                 slope_start_y_m,
                 road_surface_height_m,
             ),
             euler=(0.0, 0.0, 90.0),
             n_subterrains=(1, 1),
-            subterrain_size=(local_run_m, _GRADE_WORLD_WIDTH_M),
+            subterrain_size=(local_run_m, _GRADE_WORLD_FRAME_WIDTH_M),
             horizontal_scale=_HORIZONTAL_SCALE_M,
             vertical_scale=_VERTICAL_SCALE_M,
             subterrain_types="flat_terrain",
@@ -605,13 +605,13 @@ def _frontage_slope_morph(gs: Any, profile: ResidentialTerrainProfile) -> Any:
         }
         return gs.morphs.Terrain(
             pos=(
-                _GRADE_WORLD_MIN_X_M + _GRADE_WORLD_WIDTH_M,
+                _GRADE_WORLD_FRAME_MIN_X_M + _GRADE_WORLD_FRAME_WIDTH_M,
                 slope_start_y_m,
                 road_surface_height_m,
             ),
             euler=(0.0, 0.0, 90.0),
             n_subterrains=(1, 1),
-            subterrain_size=(local_run_m, _GRADE_WORLD_WIDTH_M),
+            subterrain_size=(local_run_m, _GRADE_WORLD_FRAME_WIDTH_M),
             horizontal_scale=_HORIZONTAL_SCALE_M,
             vertical_scale=_VERTICAL_SCALE_M,
             subterrain_types=terrain_type,
@@ -632,10 +632,10 @@ def _frontage_slope_morph(gs: Any, profile: ResidentialTerrainProfile) -> Any:
             gs.surfaces.Default(color=(0.70, 0.70, 0.70), double_sided=False),
         )[2]
     )
-    materialized_rise_m = float(samples[-1, 0] - samples[0, 0]) * _VERTICAL_SCALE_M
-    if np.isclose(materialized_rise_m, 0.0):
+    compiled_rise_m = float(samples[-1, 0] - samples[0, 0]) * _VERTICAL_SCALE_M
+    if np.isclose(compiled_rise_m, 0.0):
         raise ValueError("O1_FRONTAGE_GRADE_GENERATOR_ZERO_RISE")
-    return build_slope(requested_parameter * target_rise_m / materialized_rise_m)
+    return build_slope(requested_parameter * target_rise_m / compiled_rise_m)
 
 
 def _frontage_pad_morph(
@@ -644,7 +644,7 @@ def _frontage_pad_morph(
     _, house_pad_y_m, _, _, _, _ = _frontage_datums(profile)
     return gs.morphs.Terrain(
         pos=(
-            _GRADE_WORLD_MIN_X_M + _GRADE_WORLD_WIDTH_M,
+            _GRADE_WORLD_FRAME_MIN_X_M + _GRADE_WORLD_FRAME_WIDTH_M,
             house_pad_y_m,
             height_m,
         ),
@@ -652,7 +652,7 @@ def _frontage_pad_morph(
         n_subterrains=(1, 1),
         subterrain_size=(
             _GRADE_UPPER_PAD_DEPTH_M,
-            _GRADE_WORLD_WIDTH_M,
+            _GRADE_WORLD_FRAME_WIDTH_M,
         ),
         horizontal_scale=_HORIZONTAL_SCALE_M,
         vertical_scale=_VERTICAL_SCALE_M,
@@ -735,7 +735,7 @@ def _frontage_access_start_y_m(profile: ResidentialTerrainProfile) -> float:
 def _genesis_family_selection(
     profile: ResidentialTerrainProfile,
 ) -> tuple[list[list[str]], dict[str, dict[str, float]]]:
-    """Materialize the selected terrain family across the complete site."""
+    """Build the selected terrain family across the complete job job_site."""
     case_family = {
         "flat": "flat_terrain",
         "longitudinal-slope": "sloped_terrain",

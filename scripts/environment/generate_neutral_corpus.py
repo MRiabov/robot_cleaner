@@ -1,4 +1,4 @@
-"""Generate the preregistered neutral stage of the ENV-012 corpus."""
+"""Generate the preregistered neutral phase of the ENV-012 corpus."""
 
 from argparse import ArgumentParser
 from pathlib import Path
@@ -54,14 +54,14 @@ def main(arguments: list[str] | None = None) -> int:
                 "generated_count",
                 "unique_manifest_count",
                 "unique_structural_signature_count",
-                "stratum_counts",
-                "required_stratum_minima",
-                "coverage_failures",
+                "job_condition_quota_counts",
+                "required_job_condition_quota_minima",
+                "pane_coverage_failures",
             },
             indent=2,
         )
     )
-    return 0 if report.neutral_stage_complete else 1
+    return 0 if report.neutral_phase_complete else 1
 
 
 if __name__ == "__main__":

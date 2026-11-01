@@ -1,4 +1,4 @@
-"""Front boundary, gate, access-path and parked-vehicle layout."""
+"""Front job site edge, gate, access-path and parked-vehicle arrangement."""
 
 from dataclasses import dataclass
 from enum import StrEnum
@@ -7,20 +7,20 @@ from random import Random
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.infrastructure.topology import (
-    ResidentialSiteTopology,
+    ResidentialJobSiteTopology,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 
 @dataclass(frozen=True)
-class FrontBoundaryLayout:
-    """Objects plus the pedestrian-gate datum needed by composition evidence."""
+class FrontageArrangement:
+    """Scene objects plus the pedestrian-gate datum the composition step needs."""
 
     objects: tuple[SceneObject, ...]
     front_gate_x_m: float
@@ -28,7 +28,7 @@ class FrontBoundaryLayout:
 
 
 class FrontageStyle(StrEnum):
-    """Reference-derived frontage construction families, not whole-site templates."""
+    """Reference-derived frontage construction families, not whole-job-site templates."""
 
     DUBLIN_IRON_TERRACE = "dublin-iron-terrace"
     DUBLIN_HIGH_WALL = "dublin-high-wall"
@@ -37,8 +37,8 @@ class FrontageStyle(StrEnum):
     IRISH_LOW_WALL = "irish-low-wall"
 
 
-class GateLeafPattern(StrEnum):
-    """Visible leaf families observed across the Irish frontage references."""
+class GateOpeningPanelPattern(StrEnum):
+    """Visible opening panel families observed across the Irish frontage references."""
 
     PLAIN_VERTICAL = "plain-vertical"
     DIAMOND_BRACED = "diamond-braced"
@@ -50,13 +50,13 @@ class GateLeafPattern(StrEnum):
 class FrontagePalette:
     """Compatible frontage axes and bounded dimensions for one family."""
 
-    boundary_family: str
+    job_site_edge_family: str
     pier_family: str
-    leaf_patterns: tuple[GateLeafPattern, ...]
-    boundary_material: SurfaceMaterial
-    boundary_height_range_m: tuple[float, float]
+    opening_panel_patterns: tuple[GateOpeningPanelPattern, ...]
+    job_site_edge_material: MountingSurfaceMaterial
+    job_site_edge_height_range_m: tuple[float, float]
     gate_height_range_m: tuple[float, float]
-    gate_material: SurfaceMaterial = SurfaceMaterial.METAL
+    gate_material: MountingSurfaceMaterial = MountingSurfaceMaterial.METAL
     gate_post_width_m: float = 0.22
     iron_railing_plinth: bool = False
 
@@ -65,8 +65,8 @@ _FRONTAGE_PALETTES = {
     FrontageStyle.DUBLIN_IRON_TERRACE: FrontagePalette(
         "low-masonry-iron",
         "slim-metal-post",
-        (GateLeafPattern.PLAIN_VERTICAL, GateLeafPattern.DIAMOND_BRACED),
-        SurfaceMaterial.STONE,
+        (GateOpeningPanelPattern.PLAIN_VERTICAL, GateOpeningPanelPattern.DIAMOND_BRACED),
+        MountingSurfaceMaterial.STONE,
         (0.36, 0.52),
         (1.12, 1.34),
         gate_post_width_m=0.10,
@@ -75,33 +75,33 @@ _FRONTAGE_PALETTES = {
     FrontageStyle.DUBLIN_HIGH_WALL: FrontagePalette(
         "high-opaque-masonry",
         "masonry-return",
-        (GateLeafPattern.PLAIN_VERTICAL,),
-        SurfaceMaterial.STONE,
+        (GateOpeningPanelPattern.PLAIN_VERTICAL,),
+        MountingSurfaceMaterial.STONE,
         (1.45, 1.80),
         (1.32, 1.58),
     ),
     FrontageStyle.TRALEE_RENDERED_DRIVE: FrontagePalette(
         "low-rendered-pier",
         "rendered-capped-pier",
-        (GateLeafPattern.DIAMOND_BRACED, GateLeafPattern.GRADUATED_VERTICAL),
-        SurfaceMaterial.RENDER,
+        (GateOpeningPanelPattern.DIAMOND_BRACED, GateOpeningPanelPattern.GRADUATED_VERTICAL),
+        MountingSurfaceMaterial.RENDER,
         (0.62, 0.84),
         (1.12, 1.38),
     ),
     FrontageStyle.TRALEE_TIMBER_GARDEN: FrontagePalette(
         "low-rendered-timber",
         "rendered-capped-pier",
-        (GateLeafPattern.TIMBER_BOARDED,),
-        SurfaceMaterial.RENDER,
+        (GateOpeningPanelPattern.TIMBER_BOARDED,),
+        MountingSurfaceMaterial.RENDER,
         (0.55, 0.76),
         (1.02, 1.24),
-        gate_material=SurfaceMaterial.TIMBER,
+        gate_material=MountingSurfaceMaterial.TIMBER,
     ),
     FrontageStyle.IRISH_LOW_WALL: FrontagePalette(
         "low-masonry-iron",
         "brick-or-stone-pier",
-        (GateLeafPattern.PLAIN_VERTICAL, GateLeafPattern.GRADUATED_VERTICAL),
-        SurfaceMaterial.STONE,
+        (GateOpeningPanelPattern.PLAIN_VERTICAL, GateOpeningPanelPattern.GRADUATED_VERTICAL),
+        MountingSurfaceMaterial.STONE,
         (0.55, 0.90),
         (1.05, 1.30),
     ),
@@ -112,7 +112,7 @@ _GATE_SPAN_TOLERANCE_M = 1.0e-9
 
 
 def frontage_style_for(profile_id: str, features: tuple[str, ...]) -> FrontageStyle:
-    """Select one coherent construction family from the profile evidence."""
+    """Select one coherent construction family from the sampled profile."""
     feature_set = set(features)
     if (
         profile_id == "dublin-raised-basement-terrace"
@@ -133,12 +133,12 @@ def frontage_style_for(profile_id: str, features: tuple[str, ...]) -> FrontageSt
     return FrontageStyle.IRISH_LOW_WALL
 
 
-def build_front_boundary_layout(
+def build_front_job_site_edge_assembly(
     *,
     seed: int,
     profile_id: str,
     features: tuple[str, ...],
-    topology: ResidentialSiteTopology,
+    topology: ResidentialJobSiteTopology,
     foundation: SceneObject,
     front_door: SceneObject | None,
     driveway_center_x_m: float,
@@ -147,7 +147,7 @@ def build_front_boundary_layout(
     drive_end_y_m: float,
     vehicle_family: str,
     vehicle_size: tuple[float, float, float],
-) -> FrontBoundaryLayout:
+) -> FrontageArrangement:
     """Build one continuous, terrain-mountable frontage assembly."""
     topology_has_driveway = topology.drive_variant != "NONE"
     if has_driveway is not topology_has_driveway:
@@ -162,10 +162,10 @@ def build_front_boundary_layout(
     random = Random(f"m8-o5-boundary-height:{seed}:{profile_id}")
     style = frontage_style_for(profile_id, features)
     palette = _FRONTAGE_PALETTES[style]
-    gate_pattern = random.choice(palette.leaf_patterns)
+    gate_pattern = random.choice(palette.opening_panel_patterns)
     gate_post_width_m = palette.gate_post_width_m
-    boundary_height_m = round(random.uniform(*palette.boundary_height_range_m), 2)
-    side_boundary_height_m = round(random.uniform(1.45, 1.90), 2)
+    job_site_edge_height_m = round(random.uniform(*palette.job_site_edge_height_range_m), 2)
+    side_job_site_edge_height_m = round(random.uniform(1.45, 1.90), 2)
     lot_right_local_x_m = (
         topology.lot_origin.x_m + topology.lot_width_m - topology.house_translation.x_m
     )
@@ -195,21 +195,21 @@ def build_front_boundary_layout(
     front_gate_left_x_m = front_gate_x_m - front_gate_width_m / 2.0
     front_gate_right_x_m = front_gate_left_x_m + front_gate_width_m
     frontage_y_m = lot_front_local_y_m + 0.12
-    east_boundary_start_x_m = front_gate_right_x_m + gate_post_width_m
-    west_boundary_end_x_m = (
+    east_job_site_edge_start_x_m = front_gate_right_x_m + gate_post_width_m
+    west_job_site_edge_end_x_m = (
         driveway_center_x_m - driveway_width_m / 2.0
         if has_driveway
         else front_gate_left_x_m - gate_post_width_m
     )
     for semantic_id, start_x_m, end_x_m in (
         (
-            "boundary.front-wall.west",
+            "job_site_edge.front-wall.west",
             lot_left_local_x_m + 0.12,
-            west_boundary_end_x_m,
+            west_job_site_edge_end_x_m,
         ),
         (
-            "boundary.front-wall",
-            east_boundary_start_x_m,
+            "job_site_edge.front-wall",
+            east_job_site_edge_start_x_m,
             lot_right_local_x_m - 0.12,
         ),
     ):
@@ -218,26 +218,26 @@ def build_front_boundary_layout(
         add(
             _scene_object(
                 semantic_id,
-                SceneObjectKind.WALL,
+                SceneObjectType.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
                 (start_x_m + end_x_m) / 2.0,
                 frontage_y_m,
-                boundary_height_m / 2.0,
+                job_site_edge_height_m / 2.0,
                 end_x_m - start_x_m,
                 0.25,
-                boundary_height_m,
-                palette.boundary_material,
-                "customer",
+                job_site_edge_height_m,
+                palette.job_site_edge_material,
+                "property_owner",
                 tags=(
-                    "boundary",
-                    f"boundary-form:{topology.boundary_variant}",
+                    "job_site_edge",
+                    f"boundary-form:{topology.job_site_edge_variant}",
                     f"frontage-style:{style.value}",
-                    f"boundary-family:{palette.boundary_family}",
+                    f"boundary-family:{palette.job_site_edge_family}",
                     *(("iron-railing-plinth",) if palette.iron_railing_plinth else ()),
                 ),
             )
         )
-    foundation_bounds = foundation.geometry.world_bounds
+    foundation_bounds = foundation.geometry.world_frame_bounds
     west_start_y_m = lot_front_local_y_m + 0.12
     west_end_y_m = lot_front_local_y_m + topology.lot_depth_m
     west_wall_half_width_m = 0.09
@@ -253,20 +253,20 @@ def build_front_boundary_layout(
     west_segments = (
         (
             (
-                "boundary.west.front-wall",
+                "job_site_edge.west.front-wall",
                 west_start_y_m,
                 min(west_end_y_m, foundation_bounds.minimum.y_m - 0.12),
             ),
             (
-                "boundary.west.rear-wall",
+                "job_site_edge.west.rear-wall",
                 max(west_start_y_m, foundation_bounds.maximum.y_m + 0.12),
                 west_end_y_m,
             ),
         )
         if west_wall_crosses_house_x
         else (
-            ("boundary.west.front-wall", west_start_y_m, west_split_y_m),
-            ("boundary.west.rear-wall", west_split_y_m, west_end_y_m),
+            ("job_site_edge.west.front-wall", west_start_y_m, west_split_y_m),
+            ("job_site_edge.west.rear-wall", west_split_y_m, west_end_y_m),
         )
     )
     for semantic_id, start_y_m, end_y_m in west_segments:
@@ -275,17 +275,17 @@ def build_front_boundary_layout(
         add(
             _scene_object(
                 semantic_id,
-                SceneObjectKind.WALL,
+                SceneObjectType.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
                 west_x_m,
                 (start_y_m + end_y_m) / 2.0,
-                side_boundary_height_m / 2.0,
+                side_job_site_edge_height_m / 2.0,
                 0.18,
                 end_y_m - start_y_m,
-                side_boundary_height_m,
-                SurfaceMaterial.STONE,
-                "customer",
-                tags=("boundary", "west", "side-wall"),
+                side_job_site_edge_height_m,
+                MountingSurfaceMaterial.STONE,
+                "property_owner",
+                tags=("job_site_edge", "west", "side-wall"),
             )
         )
     east_length_m = topology.lot_depth_m * (0.65 if topology.corner_condition else 1.0)
@@ -300,18 +300,18 @@ def build_front_boundary_layout(
     east_segments = (
         (
             (
-                "boundary.east.front-wall",
+                "job_site_edge.east.front-wall",
                 east_start_y_m,
                 min(east_end_y_m, foundation_bounds.minimum.y_m - 0.12),
             ),
             (
-                "boundary.east.wall",
+                "job_site_edge.east.wall",
                 max(east_start_y_m, foundation_bounds.maximum.y_m + 0.12),
                 east_end_y_m,
             ),
         )
         if wall_crosses_house_x
-        else (("boundary.east.wall", east_start_y_m, east_end_y_m),)
+        else (("job_site_edge.east.wall", east_start_y_m, east_end_y_m),)
     )
     gate_height_m = round(random.uniform(*palette.gate_height_range_m), 2)
     gate_material = palette.gate_material
@@ -325,7 +325,7 @@ def build_front_boundary_layout(
         - vehicle_size[1] / 2.0
     )
     gate_root_height_m = (
-        0.10 if gate_material is SurfaceMaterial.METAL else gate_height_m
+        0.10 if gate_material is MountingSurfaceMaterial.METAL else gate_height_m
     )
     for semantic_id, start_y_m, end_y_m in east_segments:
         if end_y_m - start_y_m <= 0.18:
@@ -333,18 +333,18 @@ def build_front_boundary_layout(
         add(
             _scene_object(
                 semantic_id,
-                SceneObjectKind.WALL,
+                SceneObjectType.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
                 east_x_m,
                 (start_y_m + end_y_m) / 2.0,
-                side_boundary_height_m / 2.0,
+                side_job_site_edge_height_m / 2.0,
                 0.18,
                 end_y_m - start_y_m,
-                side_boundary_height_m,
-                SurfaceMaterial.STONE,
-                "customer",
+                side_job_site_edge_height_m,
+                MountingSurfaceMaterial.STONE,
+                "property_owner",
                 tags=(
-                    "boundary",
+                    "job_site_edge",
                     "east",
                     "side-wall",
                     "house-clear-segment" if wall_crosses_house_x else "continuous",
@@ -355,7 +355,7 @@ def build_front_boundary_layout(
     add(
         _scene_object(
             "access.front-gate",
-            SceneObjectKind.GATE,
+            SceneObjectType.GATE,
             InteractionRole.STATIC_COLLIDABLE,
             front_gate_x_m,
             lot_front_local_y_m + 0.12,
@@ -364,24 +364,24 @@ def build_front_boundary_layout(
             0.12,
             gate_root_height_m,
             gate_material,
-            "customer",
+            "property_owner",
             tags=(
-                "customer-access",
+                "property-owner-access",
                 "front-pedestrian-gate",
                 "operable-hinged",
-                "gate-state:closed",
+                "gate-position:closed",
                 "hinge:west",
                 f"gate-form:{topology.gate_variant}",
                 f"frontage-style:{style.value}",
-                f"gate-leaf-pattern:{gate_pattern.value}",
+                f"opening-panel-pattern:{gate_pattern.value}",
                 f"pier-family:{palette.pier_family}",
                 "opening-arrangement:separate-pedestrian-and-drive"
                 if has_driveway
                 else "opening-arrangement:pedestrian-only",
-                "open-bar-leaf"
-                if gate_material is SurfaceMaterial.METAL
-                else "solid-leaf",
-                f"gate-leaf-height-m:{gate_height_m:.2f}",
+                "open-bar-opening-panel"
+                if gate_material is MountingSurfaceMaterial.METAL
+                else "solid-opening-panel",
+                f"gate-opening-panel-height-m:{gate_height_m:.2f}",
             ),
         )
     )
@@ -395,7 +395,7 @@ def build_front_boundary_layout(
             style=style,
             shared_post_width_m=gate_post_width_m,
             gate_pattern=gate_pattern,
-            leaf_height_m=gate_height_m,
+            opening_panel_height_m=gate_height_m,
         )
         _validate_vehicle_gate_span(
             result,
@@ -406,7 +406,7 @@ def build_front_boundary_layout(
     add(
         _scene_object(
             "terrain.front-gate-path",
-            SceneObjectKind.PATH,
+            SceneObjectType.PATH,
             InteractionRole.STATIC_COLLIDABLE,
             front_gate_x_m,
             (front_gate_path_start_y_m + drive_end_y_m) / 2.0,
@@ -414,22 +414,22 @@ def build_front_boundary_layout(
             front_gate_width_m,
             drive_end_y_m - front_gate_path_start_y_m,
             0.10,
-            SurfaceMaterial.PAVING,
-            "customer",
+            MountingSurfaceMaterial.PAVING,
+            "property_owner",
             tags=("traversable", "front-pedestrian-access"),
         )
     )
     add(
         _scene_object(
-            "vehicle.customer",
-            SceneObjectKind.VEHICLE,
+            "vehicle.property-owner",
+            SceneObjectType.VEHICLE,
             InteractionRole.STATIC_COLLIDABLE,
             1.65,
             vehicle_y_m,
             vehicle_size[2] / 2.0,
             *vehicle_size,
             None,
-            "customer" if has_driveway else "public",
+            "property_owner" if has_driveway else "public",
             protected=True,
             tags=(
                 "vehicle",
@@ -438,7 +438,7 @@ def build_front_boundary_layout(
             ),
         )
     )
-    return FrontBoundaryLayout(
+    return FrontageArrangement(
         objects=tuple(result),
         front_gate_x_m=front_gate_x_m,
         lot_front_local_y_m=lot_front_local_y_m,
@@ -454,45 +454,45 @@ def _append_driveway_gate(
     frontage_y_m: float,
     style: FrontageStyle,
     shared_post_width_m: float,
-    gate_pattern: GateLeafPattern,
-    leaf_height_m: float,
+    gate_pattern: GateOpeningPanelPattern,
+    opening_panel_height_m: float,
 ) -> None:
-    leaf_min_x_m = driveway_center_x_m - driveway_width_m / 2.0
-    leaf_max_x_m = front_gate_left_x_m - shared_post_width_m
-    leaf_gap_m = 0.04
-    leaf_width_m = (leaf_max_x_m - leaf_min_x_m - leaf_gap_m) / 2.0
-    if leaf_width_m <= 0.0:
+    opening_panel_min_x_m = driveway_center_x_m - driveway_width_m / 2.0
+    opening_panel_max_x_m = front_gate_left_x_m - shared_post_width_m
+    opening_panel_gap_m = 0.04
+    opening_panel_width_m = (opening_panel_max_x_m - opening_panel_min_x_m - opening_panel_gap_m) / 2.0
+    if opening_panel_width_m <= 0.0:
         raise ValueError("O5_DRIVEWAY_GATE_NO_CLEAR_OPENING")
     for side, center_x_m, hinge_tag in (
-        ("west", leaf_min_x_m + leaf_width_m / 2.0, "hinge:west"),
-        ("east", leaf_max_x_m - leaf_width_m / 2.0, "hinge:east"),
+        ("west", opening_panel_min_x_m + opening_panel_width_m / 2.0, "hinge:west"),
+        ("east", opening_panel_max_x_m - opening_panel_width_m / 2.0, "hinge:east"),
     ):
         objects.append(
             _scene_object(
-                f"access.driveway-gate.leaf.{side}",
-                SceneObjectKind.GATE,
+                f"access.driveway-gate.opening-panel.{side}",
+                SceneObjectType.GATE,
                 InteractionRole.STATIC_COLLIDABLE,
                 center_x_m,
                 frontage_y_m,
                 0.05,
-                leaf_width_m,
+                opening_panel_width_m,
                 0.10,
                 0.10,
-                SurfaceMaterial.METAL,
-                "customer",
+                MountingSurfaceMaterial.METAL,
+                "property_owner",
                 tags=(
-                    "customer-access",
+                    "property-owner-access",
                     "driveway-vehicle-gate",
                     "operable-hinged",
-                    "gate-state:closed",
+                    "gate-position:closed",
                     hinge_tag,
-                    "paired-leaf",
+                    "paired-opening-panel",
                     f"frontage-style:{style.value}",
-                    f"gate-leaf-pattern:{gate_pattern.value}",
+                    f"opening-panel-pattern:{gate_pattern.value}",
                     "pier-family:rendered-capped-pier",
                     "opening-arrangement:separate-pedestrian-and-drive",
-                    "open-bar-leaf",
-                    f"gate-leaf-height-m:{leaf_height_m:.2f}",
+                    "open-bar-opening-panel",
+                    f"gate-opening-panel-height-m:{opening_panel_height_m:.2f}",
                 ),
             )
         )
@@ -504,20 +504,20 @@ def _validate_vehicle_gate_span(
     driveway_center_x_m: float,
     driveway_width_m: float,
 ) -> None:
-    """Fail closed unless paired vehicle leaves cover the complete drive opening."""
+    """Refuse unless paired vehicle opening panels cover the complete drive opening."""
     leaves = {
         item.semantic_id: item
         for item in objects
-        if item.semantic_id.startswith("access.driveway-gate.leaf.")
+        if item.semantic_id.startswith("access.driveway-gate.opening-panel.")
     }
     required_ids = {
-        "access.driveway-gate.leaf.west",
-        "access.driveway-gate.leaf.east",
+        "access.driveway-gate.opening-panel.west",
+        "access.driveway-gate.opening-panel.east",
     }
     if leaves.keys() != required_ids:
         raise ValueError("O5_VEHICLE_DRIVEWAY_REQUIRES_PAIRED_GATE")
-    west = leaves["access.driveway-gate.leaf.west"].geometry.world_bounds
-    east = leaves["access.driveway-gate.leaf.east"].geometry.world_bounds
+    west = leaves["access.driveway-gate.opening-panel.west"].geometry.world_frame_bounds
+    east = leaves["access.driveway-gate.opening-panel.east"].geometry.world_frame_bounds
     driveway_min_x_m = driveway_center_x_m - driveway_width_m / 2.0
     driveway_max_x_m = driveway_center_x_m + driveway_width_m / 2.0
     if (

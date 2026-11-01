@@ -33,9 +33,9 @@ MOBILITY_HOLD_TARGETS = (
     ("mast_yaw", 0.0),
     ("mast_elevation", 0.26),
     ("mast_extension", 0.0),
-    ("mast_extension_stage_2", 0.0),
-    ("mast_extension_stage_3", 0.0),
-    ("mast_extension_stage_4", 0.0),
+    ("mast_extension_tube_2", 0.0),
+    ("mast_extension_tube_3", 0.0),
+    ("mast_extension_tube_4", 0.0),
     ("stabilizer_left", 0.0),
     ("stabilizer_right", 0.0),
     ("elevated_camera_extension", 0.0),
@@ -155,7 +155,7 @@ class WheelDriveParameters:
     hold_position_gain: float = 500.0
     hold_velocity_gain: float = 50.0
     settle_time_s: float = 1.0
-    command_time_s: float = 2.0
+    actuator_command_time_s: float = 2.0
     stop_time_s: float = 1.0
     initial_height_m: float = 0.155
 
@@ -175,7 +175,7 @@ class WheelDriveParameters:
             self.hold_position_gain,
             self.hold_velocity_gain,
             self.settle_time_s,
-            self.command_time_s,
+            self.actuator_command_time_s,
             self.stop_time_s,
             self.initial_height_m,
         )
@@ -219,7 +219,7 @@ class WheelMotionResult:
     target_linear_velocity_mps: float
     target_angular_velocity_rad_s: float
     start: WheelMotionSample
-    command_release: WheelMotionSample
+    actuator_command_release: WheelMotionSample
     settled: WheelMotionSample
     minimum_wheels_in_contact: int
     wheels_observed_in_contact: tuple[bool, bool, bool, bool]
@@ -263,8 +263,8 @@ class WheelMotionResult:
 
     @property
     def post_release_travel_m(self) -> float:
-        dx = self.settled.position_m[0] - self.command_release.position_m[0]
-        dy = self.settled.position_m[1] - self.command_release.position_m[1]
+        dx = self.settled.position_m[0] - self.actuator_command_release.position_m[0]
+        dy = self.settled.position_m[1] - self.actuator_command_release.position_m[1]
         return sqrt(dx**2 + dy**2)
 
     @property
@@ -368,15 +368,15 @@ class GenesisWheelMotionEvaluator:
         *,
         linear_velocity_mps: float,
         angular_velocity_rad_s: float,
-        frame_handler: Callable[[str, object], None] | None = None,
+        frame_writer: Callable[[str, object], None] | None = None,
     ) -> WheelMotionResult:
-        """Settle, drive through wheel contact, command rest, and measure outcome."""
+        """Settle, drive through wheel contact, send rest, and measure the outcome."""
         self._scene.reset()
         self._initialize_mobility_pose()
-        self._command_wheels((0.0, 0.0, 0.0, 0.0))
+        self._write_wheel_targets((0.0, 0.0, 0.0, 0.0))
         self._step_count(self.parameters.settle_time_s)
         start = self._sample(self.parameters.settle_time_s)
-        self._capture_frame("start", frame_handler)
+        self._capture_frame("start", frame_writer)
 
         targets = self.wheel_targets(
             linear_velocity_mps=linear_velocity_mps,
@@ -384,8 +384,8 @@ class GenesisWheelMotionEvaluator:
         )
         samples: list[WheelMotionSample] = [start]
         current_targets = (0.0, 0.0, 0.0, 0.0)
-        command_steps = self._steps(self.parameters.command_time_s)
-        for step_index in range(command_steps):
+        actuator_command_steps = self._steps(self.parameters.actuator_command_time_s)
+        for step_index in range(actuator_command_steps):
             current_targets = tuple(
                 _move_towards(
                     current,
@@ -395,7 +395,7 @@ class GenesisWheelMotionEvaluator:
                 )
                 for current, target in zip(current_targets, targets, strict=True)
             )
-            self._command_wheels(current_targets)
+            self._write_wheel_targets(current_targets)
             self._step_once()
             samples.append(
                 self._sample(
@@ -403,18 +403,18 @@ class GenesisWheelMotionEvaluator:
                     + (step_index + 1) * self.parameters.timestep_s
                 )
             )
-            if step_index + 1 == command_steps // 2:
-                self._capture_frame("intermediate", frame_handler)
-        command_release = samples[-1]
-        self._capture_frame("command_release", frame_handler)
+            if step_index + 1 == actuator_command_steps // 2:
+                self._capture_frame("intermediate", frame_writer)
+        actuator_command_release = samples[-1]
+        self._capture_frame("actuator_command_release", frame_writer)
         ramp_steps = ceil(
             max(abs(target) for target in targets)
             / self.parameters.maximum_wheel_acceleration_rad_s2
             / self.parameters.timestep_s
         )
-        steady_samples = samples[1 + ramp_steps : command_steps + 1]
+        steady_samples = samples[1 + ramp_steps : actuator_command_steps + 1]
         if not steady_samples:
-            raise ValueError("command duration must include steady wheel travel")
+            raise ValueError("actuator command duration must include steady wheel travel")
 
         stop_steps = self._steps(self.parameters.stop_time_s)
         for step_index in range(stop_steps):
@@ -427,16 +427,16 @@ class GenesisWheelMotionEvaluator:
                 )
                 for current in current_targets
             )
-            self._command_wheels(current_targets)
+            self._write_wheel_targets(current_targets)
             self._step_once()
             samples.append(
                 self._sample(
                     self.parameters.settle_time_s
-                    + self.parameters.command_time_s
+                    + self.parameters.actuator_command_time_s
                     + (step_index + 1) * self.parameters.timestep_s
                 )
             )
-        self._capture_frame("settled", frame_handler)
+        self._capture_frame("settled", frame_writer)
 
         rolls_pitches = [
             _roll_pitch_yaw(sample.quaternion_wxyz)[:2] for sample in samples
@@ -448,7 +448,7 @@ class GenesisWheelMotionEvaluator:
             target_linear_velocity_mps=linear_velocity_mps,
             target_angular_velocity_rad_s=angular_velocity_rad_s,
             start=start,
-            command_release=command_release,
+            actuator_command_release=actuator_command_release,
             settled=samples[-1],
             minimum_wheels_in_contact=min(
                 sum(sample.wheel_supports) for sample in steady_samples
@@ -506,7 +506,7 @@ class GenesisWheelMotionEvaluator:
             self._hold_positions, dofs_idx_local=self._hold_indices
         )
 
-    def _command_wheels(self, targets: tuple[float, float, float, float]) -> None:
+    def _write_wheel_targets(self, targets: tuple[float, float, float, float]) -> None:
         self._robot.control_dofs_velocity(
             list(targets), dofs_idx_local=self._wheel_indices
         )
@@ -581,16 +581,16 @@ class GenesisWheelMotionEvaluator:
     def _capture_frame(
         self,
         phase: str,
-        frame_handler: Callable[[str, object], None] | None,
+        frame_writer: Callable[[str, object], None] | None,
     ) -> None:
-        if frame_handler is None:
+        if frame_writer is None:
             return
         if self._camera is None:
             raise ValueError("frame capture requires render_frames=True")
         rgb, _, _, _ = self._camera.render(rgb=True, force_render=True)
         if rgb is None:
             raise RuntimeError("Genesis camera did not return an RGB frame")
-        frame_handler(phase, rgb)
+        frame_writer(phase, rgb)
 
 
 def run_r2_wheel_cases(

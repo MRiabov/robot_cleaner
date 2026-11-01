@@ -7,7 +7,7 @@ from typing import Protocol
 from robot_cleaner.simulation.hardware_definition.elastic_mast import (
     ElasticMastFaultCode,
     ElasticMastLoadCase,
-    RuntimeElasticMastObservation,
+    RuntimeElasticMastMeasurement,
     RuntimeElasticMastParameters,
     runtime_condensed_damping_nms_rad,
     runtime_condensed_stiffnesses_nm_rad,
@@ -129,25 +129,25 @@ class GenesisRuntimeElasticMast:
 
     def observe(
         self, *, simulation_time_s: float, extension_m: float
-    ) -> RuntimeElasticMastObservation:
-        """Return aggregate local deflection and bounded mechanics state."""
+    ) -> RuntimeElasticMastMeasurement:
+        """Return aggregate local deflection and bounded mechanics values."""
         positions = _float_list(self._robot.get_dofs_position())
         velocities = _float_list(self._robot.get_dofs_velocity())
-        return self.observe_from_state(
+        return self.observe_from_snapshot(
             simulation_time_s=simulation_time_s,
             extension_m=extension_m,
             positions=positions,
             velocities=velocities,
         )
 
-    def observe_from_state(
+    def observe_from_snapshot(
         self,
         *,
         simulation_time_s: float,
         extension_m: float,
         positions: Sequence[float],
         velocities: Sequence[float],
-    ) -> RuntimeElasticMastObservation:
+    ) -> RuntimeElasticMastMeasurement:
         """Reduce a caller-owned coherent DOF sample without another tensor read."""
         y_angles = [positions[index] for index in self._y_indices]
         x_angles = [positions[index] for index in self._x_indices]
@@ -192,7 +192,7 @@ class GenesisRuntimeElasticMast:
             or curvature > self.parameters.beam.maximum_curvature_rad_m
         ):
             faults.append(ElasticMastFaultCode.EXCESSIVE_DEFLECTION)
-        return RuntimeElasticMastObservation(
+        return RuntimeElasticMastMeasurement(
             revision=self.revision,
             simulation_time_s=simulation_time_s,
             extension_m=extension,
@@ -200,7 +200,7 @@ class GenesisRuntimeElasticMast:
             deflection_magnitude_m=magnitude,
             maximum_reduced_curvature_rad_m=curvature,
             estimated_head_speed_m_s=speed,
-            state_valid=finite and not faults,
+            measurement_valid=finite and not faults,
             faults=tuple(faults),
         )
 
@@ -234,10 +234,10 @@ class GenesisRuntimeElasticMast:
             tuple(
                 left + (right - left) * fraction
                 for left, right in zip(
-                    self._table[lower][kind], self._table[upper][kind], strict=True
+                    self._table[lower][type], self._table[upper][type], strict=True
                 )
             )
-            for kind in range(2)
+            for type in range(2)
         )
         return interpolated[0], interpolated[1]
 

@@ -172,26 +172,26 @@ def violations(
     ]
 
 
-def record_problems(
+def entry_problems(
     entries: Mapping[str, frozenset[str]],
     records: Sequence[GrandfatheredDirectory] = GRANDFATHERED,
 ) -> list[str]:
-    """Return every grandfathered record that is stale, missing, or redundant."""
+    """Return every grandfathered entry that is stale, missing, or redundant."""
     problems = [
-        f"{record.path} holds {fanout_count(entries[record.path])} entries; "
+        f"{entry.path} holds {fanout_count(entries[entry.path])} entries; "
         "delete these from GRANDFATHERED"
-        for record in records
-        if record.path in entries and fanout_count(entries[record.path]) <= FANOUT_LIMIT
+        for entry in records
+        if entry.path in entries and fanout_count(entries[entry.path]) <= FANOUT_LIMIT
     ]
     problems.extend(
-        f"{record.path} is gone; delete these from GRANDFATHERED"
-        for record in records
-        if record.path not in entries
+        f"{entry.path} is gone; delete these from GRANDFATHERED"
+        for entry in records
+        if entry.path not in entries
     )
     problems.extend(
-        f"{record.path} is already allowed a larger limit; delete the record"
-        for record in records
-        if is_exempt(record.path) or record.path in FEATURE_CONTAINERS
+        f"{entry.path} is already allowed a larger limit; delete the record"
+        for entry in records
+        if is_exempt(entry.path) or entry.path in FEATURE_CONTAINERS
     )
     return problems
 
@@ -199,7 +199,7 @@ def record_problems(
 def main() -> int:
     """Check the tracked tree and report every violation."""
     entries = tracked_directory_entries(REPOSITORY_ROOT)
-    problems = violations(entries) + record_problems(entries)
+    problems = violations(entries) + entry_problems(entries)
     if not problems:
         return 0
     print("nest the entries into child directories:", file=sys.stderr)

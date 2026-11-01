@@ -9,15 +9,15 @@ from math import hypot
 from pathlib import Path
 
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    DriveVelocityCommand,
-    MastPositionCommand,
+    DriveVelocityActuatorCommand,
+    MastPositionActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
-    CommandResultStatus,
+    ActuatorCommandResultStatus,
 )
 from robot_cleaner.simulation.genesis.environment.loading import (
     bind_loaded_residential_runtime,
-    load_registered_residential_bundle,
+    load_registered_residential_scene_artifacts,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
 from robot_cleaner.simulation.models import ActuatorId
@@ -39,20 +39,20 @@ def main() -> None:
     parser.add_argument("--report", type=Path, required=True)
     arguments = parser.parse_args()
     source = load_residential_registration_manifest(arguments.registration)
-    loaded = load_registered_residential_bundle(
+    loaded = load_registered_residential_scene_artifacts(
         arguments.registration,
         source.registration.default_spawn_candidate_id,
     )
-    environment = bind_loaded_residential_runtime(loaded)
+    simulator_backend = bind_loaded_residential_runtime(loaded)
     try:
-        initial = environment.reset(loaded.seed)
+        initial = simulator_backend.reset(loaded.seed)
         initial_planar_speed_mps = hypot(*initial.chassis_velocity[:2])
         initial_angular_speed_rad_s = hypot(*initial.chassis_velocity[3:])
         if initial_planar_speed_mps > 0.02:
             failure = f"LOAD_RESET_PLANAR_SPEED_EXCEEDED:{initial_planar_speed_mps:.9f}"
             _write_reset_failure_report(
                 arguments.report,
-                artifact_bundle_digest=source.registration.artifacts.digest,
+                scene_artifacts_digest=source.registration.artifacts.digest,
                 runtime_mapping_digest=loaded.runtime_mapping_digest,
                 initial=initial.model_dump(mode="json"),
                 initial_planar_speed_mps=initial_planar_speed_mps,
@@ -66,7 +66,7 @@ def main() -> None:
             )
             _write_reset_failure_report(
                 arguments.report,
-                artifact_bundle_digest=source.registration.artifacts.digest,
+                scene_artifacts_digest=source.registration.artifacts.digest,
                 runtime_mapping_digest=loaded.runtime_mapping_digest,
                 initial=initial.model_dump(mode="json"),
                 initial_planar_speed_mps=initial_planar_speed_mps,
@@ -74,55 +74,55 @@ def main() -> None:
                 failure=failure,
             )
             raise RuntimeError(failure)
-        drive = environment.execute_drive(
-            DriveVelocityCommand(
+        drive = simulator_backend.execute_drive(
+            DriveVelocityActuatorCommand(
                 sequence_id=1,
-                issued_at_s=environment.clock.now_s,
+                issued_at_s=simulator_backend.clock.now_s,
                 linear_velocity_mps=_DRIVE_LINEAR_VELOCITY_MPS,
                 angular_velocity_radps=0.0,
             )
         )
-        environment.step(_DRIVE_STEPS - 1)
-        driven = environment.observe()
-        stop = environment.execute_drive(
-            DriveVelocityCommand(
+        simulator_backend.step(_DRIVE_STEPS - 1)
+        driven = simulator_backend.observe()
+        stop = simulator_backend.execute_drive(
+            DriveVelocityActuatorCommand(
                 sequence_id=2,
-                issued_at_s=environment.clock.now_s,
+                issued_at_s=simulator_backend.clock.now_s,
                 linear_velocity_mps=0.0,
                 angular_velocity_radps=0.0,
             )
         )
-        environment.step(_STOP_SETTLE_STEPS)
-        stopped = environment.observe()
-        mast = environment.execute_mast(
-            MastPositionCommand(
+        simulator_backend.step(_STOP_SETTLE_STEPS)
+        stopped = simulator_backend.observe()
+        mast = simulator_backend.execute_mast(
+            MastPositionActuatorCommand(
                 sequence_id=3,
-                issued_at_s=environment.clock.now_s,
+                issued_at_s=simulator_backend.clock.now_s,
                 yaw_rad=_MAST_YAW_RAD,
                 elevation_rad=_MAST_ELEVATION_RAD,
                 extension_m=_MAST_EXTENSION_M,
             )
         )
-        final = environment.observe()
+        final = simulator_backend.observe()
         displacement_m = hypot(
             driven.chassis_position_m[0] - initial.chassis_position_m[0],
             driven.chassis_position_m[1] - initial.chassis_position_m[1],
         )
-        if drive.status is not CommandResultStatus.SUCCEEDED or displacement_m <= 0.005:
+        if drive.status is not ActuatorCommandResultStatus.SUCCEEDED or displacement_m <= 0.005:
             raise RuntimeError(
                 "LOAD_DRIVE_MEASURED_MOTION_MISSING:"
                 f"{drive.status}:{drive.failure_reason}:{displacement_m:.9f}"
             )
-        if stop.status is not CommandResultStatus.SUCCEEDED:
+        if stop.status is not ActuatorCommandResultStatus.SUCCEEDED:
             raise RuntimeError("LOAD_DRIVE_STOP_FAILED")
         stopped_planar_speed_mps = hypot(*stopped.chassis_velocity[:2])
         if stopped_planar_speed_mps >= 0.02:
             raise RuntimeError(
                 f"LOAD_DRIVE_MEASURED_STOP_MISSING:{stopped_planar_speed_mps:.9f}"
             )
-        if environment.desired_wheel_targets_rad_s != (0.0, 0.0, 0.0, 0.0):
+        if simulator_backend.desired_wheel_targets_rad_s != (0.0, 0.0, 0.0, 0.0):
             raise RuntimeError("LOAD_DRIVE_TARGETS_NOT_HALTED")
-        if mast.status is not CommandResultStatus.SUCCEEDED:
+        if mast.status is not ActuatorCommandResultStatus.SUCCEEDED:
             raise RuntimeError(f"LOAD_MAST_SMOKE_FAILED:{mast.failure_reason}")
         measured_targets: dict[ActuatorId, float] = {
             ActuatorId.MAST_YAW: _MAST_YAW_RAD,
@@ -135,15 +135,15 @@ def main() -> None:
         report = {
             "report_revision": "m9-load1b-controller-smoke-v1",
             "outcome": "PASSED",
-            "claim_boundary": "BOUNDED_CONTROLLER_MOTION_ONLY",
-            "artifact_bundle_digest": source.registration.artifacts.digest,
+            "claim_limits": "BOUNDED_CONTROLLER_MOTION_ONLY",
+            "scene_artifacts_digest": source.registration.artifacts.digest,
             "runtime_mapping_digest": loaded.runtime_mapping_digest,
-            "drive_controller_revision": environment.drive_controller_revision,
+            "drive_controller_revision": simulator_backend.drive_controller_revision,
             "articulation_controller_revision": (
-                environment.articulation_controller_revision
+                simulator_backend.articulation_controller_revision
             ),
-            "elastic_mast_revision": environment.elastic_mast_revision,
-            "drive_command": {
+            "elastic_mast_revision": simulator_backend.elastic_mast_revision,
+            "drive_actuator_command": {
                 "linear_velocity_mps": _DRIVE_LINEAR_VELOCITY_MPS,
                 "steps": _DRIVE_STEPS,
             },
@@ -152,11 +152,11 @@ def main() -> None:
             "drive_displacement_m": displacement_m,
             "stopped_planar_speed_mps": stopped_planar_speed_mps,
             "mast_targets": measured_targets,
-            "initial_observation": initial.model_dump(mode="json"),
-            "driven_observation": driven.model_dump(mode="json"),
-            "stopped_observation": stopped.model_dump(mode="json"),
-            "final_observation": final.model_dump(mode="json"),
-            "faults": [fault.model_dump(mode="json") for fault in environment.faults],
+            "initial_runtime_snapshot": initial.model_dump(mode="json"),
+            "driven_runtime_snapshot": driven.model_dump(mode="json"),
+            "stopped_runtime_snapshot": stopped.model_dump(mode="json"),
+            "final_runtime_snapshot": final.model_dump(mode="json"),
+            "faults": [fault.model_dump(mode="json") for fault in simulator_backend.faults],
             "not_evaluated": [
                 "route execution",
                 "cleaning contact",
@@ -172,14 +172,14 @@ def main() -> None:
         )
         print(arguments.report)
     finally:
-        environment.close()
+        simulator_backend.close()
         release_genesis_runtime()
 
 
 def _write_reset_failure_report(
     path: Path,
     *,
-    artifact_bundle_digest: str,
+    scene_artifacts_digest: str,
     runtime_mapping_digest: str,
     initial: dict[str, object],
     initial_planar_speed_mps: float,
@@ -189,8 +189,8 @@ def _write_reset_failure_report(
     report = {
         "report_revision": "m9-load1b-controller-smoke-v1",
         "outcome": "FAILED",
-        "claim_boundary": "BOUNDED_CONTROLLER_MOTION_ONLY",
-        "artifact_bundle_digest": artifact_bundle_digest,
+        "claim_limits": "BOUNDED_CONTROLLER_MOTION_ONLY",
+        "scene_artifacts_digest": scene_artifacts_digest,
         "runtime_mapping_digest": runtime_mapping_digest,
         "failure_reason": failure,
         "initial_planar_speed_mps": initial_planar_speed_mps,
@@ -200,7 +200,7 @@ def _write_reset_failure_report(
             "maximum_angular_speed_rad_s": 0.05,
             "settle_time_s": 1.5,
         },
-        "initial_observation": initial,
+        "initial_runtime_snapshot": initial,
         "not_evaluated": [
             "drive controller motion",
             "mast controller motion",

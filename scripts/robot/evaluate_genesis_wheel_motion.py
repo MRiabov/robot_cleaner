@@ -16,7 +16,7 @@ def main(
         help="Directory for the manifest and sixteen ordered PNG frames.",
     ),
 ) -> None:
-    """Write scalar and visual evidence from the full articulated robot."""
+    """Write scalar and visual measurements from the full articulated robot."""
     typer.echo(render_wheel_motion_review(output_dir))
 
 

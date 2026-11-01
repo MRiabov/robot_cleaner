@@ -6,8 +6,8 @@ from robot_cleaner.simulation.scene.infrastructure.construction.shell_common imp
     HouseShellProfile,
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
-from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectType
 
 _CANTED_BAY_CONTAINMENT_MARGIN_M = 0.68
 
@@ -41,19 +41,19 @@ def _add_raised_entry_extension(
     # Start from a grounded lower-room volume.  The upper treads and landing
     # are its roof; the flight then extends down toward the street.  Keeping a
     # named foundation and front closure makes the door-bearing side wall part
-    # of a real extension instead of a facade fragment suspended from stairs.
+    # of a real extension instead of an elevation fragment suspended from stairs.
     objects.extend(
         (
             _scene_object(
                 "house.entry.extension.lower-room.floor",
-                SceneObjectKind.EXTENSION,
+                SceneObjectType.EXTENSION,
                 door_centre_x_m,
                 extension_front_y_m + extension_depth_m / 2.0,
                 0.08,
                 extension_width_m,
                 extension_depth_m,
                 0.16,
-                SurfaceMaterial.CONCRETE,
+                MountingSurfaceMaterial.CONCRETE,
                 parent_id="house.main",
                 tags=(
                     "raised-entry-extension",
@@ -63,14 +63,14 @@ def _add_raised_entry_extension(
             ),
             _scene_object(
                 "house.entry.extension.lower-room.front-wall",
-                SceneObjectKind.WALL,
+                SceneObjectType.WALL,
                 door_centre_x_m,
                 extension_front_y_m,
                 (10.0 * rise_m - tread_thickness_m) / 2.0,
                 extension_width_m,
                 0.18,
                 10.0 * rise_m - tread_thickness_m,
-                SurfaceMaterial.BRICK,
+                MountingSurfaceMaterial.BRICK,
                 parent_id="house.main",
                 tags=(
                     "raised-entry-extension",
@@ -89,27 +89,27 @@ def _add_raised_entry_extension(
             (
                 _scene_object(
                     f"house.entry.extension.tread.{number:02d}",
-                    SceneObjectKind.STEP,
+                    SceneObjectType.STEP,
                     door_centre_x_m,
                     tread_y_m,
                     top_z_m - tread_thickness_m / 2.0,
                     stair_width_m,
                     run_m,
                     tread_thickness_m,
-                    SurfaceMaterial.STONE,
+                    MountingSurfaceMaterial.STONE,
                     parent_id="house.main",
                     tags=("raised-entry-extension", "entrance-stair", "tread"),
                 ),
                 _scene_object(
                     f"house.entry.extension.riser.{number:02d}",
-                    SceneObjectKind.STEP,
+                    SceneObjectType.STEP,
                     door_centre_x_m,
                     tread_y_m - run_m / 2.0,
                     top_z_m - rise_m / 2.0,
                     stair_width_m,
                     0.10,
                     rise_m,
-                    SurfaceMaterial.STONE,
+                    MountingSurfaceMaterial.STONE,
                     parent_id="house.main",
                     tags=(
                         "raised-entry-extension",
@@ -130,7 +130,7 @@ def _add_raised_entry_extension(
             objects.append(
                 _scene_object(
                     f"house.entry.extension.sidewall.{side}.{number:02d}",
-                    SceneObjectKind.WALL,
+                    SceneObjectType.WALL,
                     door_centre_x_m
                     + direction * (stair_width_m + sidewall_thickness_m) / 2.0,
                     tread_y_m,
@@ -138,7 +138,7 @@ def _add_raised_entry_extension(
                     sidewall_thickness_m,
                     run_m,
                     wall_height_m,
-                    SurfaceMaterial.BRICK,
+                    MountingSurfaceMaterial.BRICK,
                     parent_id="house.main",
                     tags=(
                         "raised-entry-extension",
@@ -154,14 +154,14 @@ def _add_raised_entry_extension(
     objects.append(
         _scene_object(
             "house.entry.extension.landing",
-            SceneObjectKind.STEP,
+            SceneObjectType.STEP,
             door_centre_x_m,
             landing_y_m,
             entrance_z_m - tread_thickness_m / 2.0,
             stair_width_m,
             landing_depth_m,
             tread_thickness_m,
-            SurfaceMaterial.STONE,
+            MountingSurfaceMaterial.STONE,
             parent_id="house.main",
             tags=("raised-entry-extension", "entrance-landing"),
         )
@@ -186,14 +186,14 @@ def _add_raised_entry_extension(
         objects.append(
             _scene_object(
                 f"house.entry.extension.handrail.{side}.rail",
-                SceneObjectKind.RAILING,
+                SceneObjectType.RAILING,
                 rail_x_m,
                 rail_center_y_m,
                 rail_center_z_m,
                 0.08,
                 rail_length_m,
                 0.08,
-                SurfaceMaterial.METAL,
+                MountingSurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
                 roll_deg=rail_roll_deg,
@@ -210,14 +210,14 @@ def _add_raised_entry_extension(
             objects.append(
                 _scene_object(
                     f"house.entry.extension.handrail.{side}.post.{post_number:02d}",
-                    SceneObjectKind.RAILING,
+                    SceneObjectType.RAILING,
                     rail_x_m,
                     stair_front_y_m + (tread_number - 0.5) * run_m,
                     tread_top_z_m + parapet_height_m + 0.125,
                     0.07,
                     0.07,
                     0.25,
-                    SurfaceMaterial.METAL,
+                    MountingSurfaceMaterial.METAL,
                     parent_id="house.main",
                     protected=True,
                     tags=(
@@ -242,14 +242,14 @@ def _add_raised_entry_extension(
         (
             _scene_object(
                 "house.entry.extension.lower-room.sidewall.east.front-pier",
-                SceneObjectKind.WALL,
+                SceneObjectType.WALL,
                 east_wall_x_m,
                 (sidewall_front_y_m + door_front_y_m) / 2.0,
                 entrance_z_m / 2.0,
                 sidewall_thickness_m,
                 door_front_y_m - sidewall_front_y_m,
                 entrance_z_m,
-                SurfaceMaterial.BRICK,
+                MountingSurfaceMaterial.BRICK,
                 parent_id="house.main",
                 tags=(
                     "raised-entry-extension",
@@ -259,14 +259,14 @@ def _add_raised_entry_extension(
             ),
             _scene_object(
                 "house.entry.extension.lower-room.sidewall.east.rear-pier",
-                SceneObjectKind.WALL,
+                SceneObjectType.WALL,
                 east_wall_x_m,
                 (door_rear_y_m + profile.front_y_m) / 2.0,
                 entrance_z_m / 2.0,
                 sidewall_thickness_m,
                 profile.front_y_m - door_rear_y_m,
                 entrance_z_m,
-                SurfaceMaterial.BRICK,
+                MountingSurfaceMaterial.BRICK,
                 parent_id="house.main",
                 tags=(
                     "raised-entry-extension",
@@ -276,14 +276,14 @@ def _add_raised_entry_extension(
             ),
             _scene_object(
                 "house.entry.extension.lower-room.sidewall.east.door-header",
-                SceneObjectKind.WALL,
+                SceneObjectType.WALL,
                 east_wall_x_m,
                 door_y_m,
                 (header_bottom_z_m + header_top_z_m) / 2.0,
                 sidewall_thickness_m,
                 door_width_m,
                 header_top_z_m - header_bottom_z_m,
-                SurfaceMaterial.BRICK,
+                MountingSurfaceMaterial.BRICK,
                 parent_id="house.main",
                 tags=(
                     "raised-entry-extension",
@@ -293,14 +293,14 @@ def _add_raised_entry_extension(
             ),
             _scene_object(
                 "house.entry.extension.parapet.east",
-                SceneObjectKind.WALL,
+                SceneObjectType.WALL,
                 east_wall_x_m,
                 extension_front_y_m + extension_depth_m / 2.0,
                 entrance_z_m + parapet_height_m / 2.0,
                 sidewall_thickness_m,
                 extension_depth_m,
                 parapet_height_m,
-                SurfaceMaterial.BRICK,
+                MountingSurfaceMaterial.BRICK,
                 parent_id="house.main",
                 tags=(
                     "raised-entry-extension",
@@ -311,14 +311,14 @@ def _add_raised_entry_extension(
             ),
             _scene_object(
                 "house.entry.extension.door.lower-side",
-                SceneObjectKind.DOOR,
+                SceneObjectType.DOOR,
                 east_wall_x_m + sidewall_thickness_m / 2.0 + 0.02,
                 door_y_m,
                 door_height_m / 2.0,
                 0.06,
                 door_width_m,
                 door_height_m,
-                SurfaceMaterial.TIMBER,
+                MountingSurfaceMaterial.TIMBER,
                 parent_id="house.main",
                 protected=True,
                 tags=(
@@ -339,40 +339,40 @@ def _add_porch(
         (
             _scene_object(
                 "house.porch.canopy",
-                SceneObjectKind.PORCH,
+                SceneObjectType.PORCH,
                 door_centre_x_m,
                 profile.front_y_m - 0.55,
                 profile.entrance_floor_z_m + 2.35,
                 1.25,
                 1.1,
                 0.14,
-                SurfaceMaterial.SLATE,
+                MountingSurfaceMaterial.SLATE,
                 parent_id="house.main",
                 tags=("porch-canopy",),
             ),
             _scene_object(
                 "house.porch.column.west",
-                SceneObjectKind.PORCH,
+                SceneObjectType.PORCH,
                 door_centre_x_m - 0.47,
                 profile.front_y_m - 0.92,
                 profile.entrance_floor_z_m + 1.1,
                 0.16,
                 0.16,
                 2.2,
-                SurfaceMaterial.RENDER,
+                MountingSurfaceMaterial.RENDER,
                 parent_id="house.main",
                 tags=("porch-column",),
             ),
             _scene_object(
                 "house.porch.column.east",
-                SceneObjectKind.PORCH,
+                SceneObjectType.PORCH,
                 door_centre_x_m + 0.47,
                 profile.front_y_m - 0.92,
                 profile.entrance_floor_z_m + 1.1,
                 0.16,
                 0.16,
                 2.2,
-                SurfaceMaterial.RENDER,
+                MountingSurfaceMaterial.RENDER,
                 parent_id="house.main",
                 tags=("porch-column",),
             ),

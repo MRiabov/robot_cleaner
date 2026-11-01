@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate outcome-independent ENV-011 population reservations."""
+"""Generate outcome-independent ENV-011 seed reservations."""
 
 from __future__ import annotations
 
@@ -9,18 +9,18 @@ from json import dumps
 from pathlib import Path
 
 from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation import (
-    PopulationCatalog,
-    PopulationEntry,
-    PopulationPlan,
-    PopulationReservation,
+    SeedCatalog,
+    SeedEntry,
+    SeedPlan,
+    SeedReservation,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.corpus_analysis import (
     analyze_scene,
-    audit_population_catalog,
-    audit_task_oracle,
+    audit_seed_catalog,
+    audit_oracle_truth,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
-    ENV_012_STRATUM_MINIMA,
+    ENV_012_JOB_CONDITION_QUOTA_MINIMA,
     scene_manifest_digest,
     structural_diversity_signature,
 )
@@ -37,11 +37,11 @@ def main(arguments: list[str] | None = None) -> int:
     parser.add_argument(
         "--plan",
         type=Path,
-        default=Path("config/procedural-environments/m8-population-plan-v1.json"),
+        default=Path("config/procedural-environments/m8-seed-plan-v1.json"),
     )
     parser.add_argument("--output-dir", type=Path, required=True)
     options = parser.parse_args(arguments)
-    plan = PopulationPlan.model_validate_json(options.plan.read_text(encoding="utf-8"))
+    plan = SeedPlan.model_validate_json(options.plan.read_text(encoding="utf-8"))
     generator = ResidentialSceneGenerator()
     reservations = []
     failures: list[dict[str, object]] = []
@@ -54,10 +54,10 @@ def main(arguments: list[str] | None = None) -> int:
             try:
                 scene = generator.generate(seed, profile_id)
                 validation = SceneValidator().validate(scene)
-                audit = audit_task_oracle(entry_id, scene)
+                audit = audit_oracle_truth(entry_id, scene)
                 if not validation.valid or not audit.complete:
                     raise ValueError(
-                        "POPULATION_SCENE_INELIGIBLE:"
+                        "SEED_SCENE_INELIGIBLE:"
                         + ",".join(
                             (
                                 *[item.value for item in validation.reasons],
@@ -76,12 +76,12 @@ def main(arguments: list[str] | None = None) -> int:
                     scene.model_dump_json(indent=2) + "\n", encoding="utf-8"
                 )
                 analysis = analyze_scene(entry_id, scene)
-                strata = tuple(
+                job_condition_quotas = tuple(
                     sorted(
                         {
-                            bucket.removeprefix("stratum:")
+                            bucket.removeprefix("job_condition_quota:")
                             for bucket in analysis.bucket_ids
-                            if bucket.startswith("stratum:")
+                            if bucket.startswith("job_condition_quota:")
                         }
                         | (
                             {"soiling:CLEAN_CONTROL"}
@@ -99,10 +99,10 @@ def main(arguments: list[str] | None = None) -> int:
                     )
                 )
                 entries.append(
-                    PopulationEntry(
+                    SeedEntry(
                         entry_id=entry_id,
                         source_revision=scene.generator_revision,
-                        artifact_digest=sha256(target.read_bytes()).hexdigest(),
+                        artifact_reference_digest=sha256(target.read_bytes()).hexdigest(),
                         manifest_relative_path=relative_path.as_posix(),
                         scene_manifest_digest=scene_manifest_digest(scene),
                         structural_fingerprint_revision=(
@@ -111,10 +111,10 @@ def main(arguments: list[str] | None = None) -> int:
                         structural_fingerprint=(
                             structural_diversity_signature(scene).digest
                         ),
-                        task_truth_digest=audit.task_oracle_digest,
-                        completion_eligible=True,
-                        mandatory_strata=strata,
-                        abnormal_soiling_strata=soiling,
+                        job_specification_digest=audit.oracle_truth_digest,
+                        job_completion_eligible=True,
+                        mandatory_job_condition_quotas=job_condition_quotas,
+                        abnormal_soiling_job_condition_quotas=soiling,
                     )
                 )
             except Exception as error:  # noqa: BLE001 - retain planned failures
@@ -129,28 +129,28 @@ def main(arguments: list[str] | None = None) -> int:
                 )
         if entries:
             reservations.append(
-                PopulationReservation(
+                SeedReservation(
                     reservation_id=f"{plan.plan_revision}:{block.split.value}",
                     split=block.split,
                     entries=tuple(entries),
                 )
             )
     options.output_dir.mkdir(parents=True, exist_ok=True)
-    (options.output_dir / "m8-population-failures.json").write_text(
+    (options.output_dir / "m8-seed-failures.json").write_text(
         dumps(failures, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     if failures or len(reservations) != len(plan.blocks):
         return 1
-    catalog = PopulationCatalog(
+    catalog = SeedCatalog(
         catalog_revision=plan.plan_revision, reservations=tuple(reservations)
     )
-    audit = audit_population_catalog(
-        catalog, tuple(ENV_012_STRATUM_MINIMA), artifact_root=options.output_dir
+    audit = audit_seed_catalog(
+        catalog, tuple(ENV_012_JOB_CONDITION_QUOTA_MINIMA), scene_artifacts_root=options.output_dir
     )
-    (options.output_dir / "m8-population-catalog.json").write_text(
+    (options.output_dir / "m8-seed-catalog.json").write_text(
         catalog.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
-    (options.output_dir / "m8-population-audit.json").write_text(
+    (options.output_dir / "m8-seed-audit.json").write_text(
         audit.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
     return 0 if audit.complete else 1

@@ -18,19 +18,19 @@ from robot_cleaner.simulation.scene.features.front_garden.regions import (
     compile_region_tree,
 )
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.infrastructure.topology import (
-    ResidentialSiteTopology,
+    ResidentialJobSiteTopology,
 )
 from robot_cleaner.simulation.scene.models import SceneObject
 
 
 def _garden_composition(
-    topology: ResidentialSiteTopology,
+    topology: ResidentialJobSiteTopology,
     objects: tuple[SceneObject, ...],
-    materials: tuple[SurfaceMaterial, ...],
+    materials: tuple[MountingSurfaceMaterial, ...],
 ) -> ResidentialGardenComposition:
-    """Compile SITE-3 region ownership and support evidence for one site."""
+    """Compile garden composition region ownership and support data for one job job_site."""
     grass, bed_material, deck_material, rear_material = materials
 
     def rectangle(left: float, bottom: float, right: float, top: float) -> Polygon2D:
@@ -58,7 +58,7 @@ def _garden_composition(
     def item_rectangle(semantic_id: str, *, margin_m: float = 0.0) -> Polygon2D:
         """Return a region that follows one compiled, topology-shifted item."""
         item = by_id[semantic_id]
-        bounds = item.geometry.world_bounds
+        bounds = item.geometry.world_frame_bounds
         minimum_y_m = (
             item.geometry.center_y_m
             - item.geometry.size_y_m * cos(radians(item.geometry.roll_deg)) / 2.0
@@ -81,7 +81,7 @@ def _garden_composition(
     def group_rectangle(
         prefixes: tuple[str, ...], *, margin_m: float = 0.02
     ) -> Polygon2D:
-        """Bound a physical assembly while clipping it to its customer lot owner."""
+        """Bound a physical assembly while clipping it to its property-owner lot."""
         members = tuple(
             item
             for identifier, item in by_id.items()
@@ -94,22 +94,22 @@ def _garden_composition(
         parent_inset_m = 1.0e-4
         return rectangle(
             max(
-                min(item.geometry.world_bounds.minimum.x_m for item in members)
+                min(item.geometry.world_frame_bounds.minimum.x_m for item in members)
                 - margin_m,
                 min(lot_x) + parent_inset_m,
             ),
             max(
-                min(item.geometry.world_bounds.minimum.y_m for item in members)
+                min(item.geometry.world_frame_bounds.minimum.y_m for item in members)
                 - margin_m,
                 min(lot_y) + parent_inset_m,
             ),
             min(
-                max(item.geometry.world_bounds.maximum.x_m for item in members)
+                max(item.geometry.world_frame_bounds.maximum.x_m for item in members)
                 + margin_m,
                 max(lot_x) - parent_inset_m,
             ),
             min(
-                max(item.geometry.world_bounds.maximum.y_m for item in members)
+                max(item.geometry.world_frame_bounds.maximum.y_m for item in members)
                 + margin_m,
                 max(lot_y) - parent_inset_m,
             ),
@@ -118,7 +118,7 @@ def _garden_composition(
     regions = (
         ResidentialRegion(
             region_id="garden.bed",
-            parent_region_id="site",
+            parent_region_id="job-site",
             polygon=group_rectangle(("garden.bed",)),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=bed_material,
@@ -127,19 +127,19 @@ def _garden_composition(
         ),
         ResidentialRegion(
             region_id="garden.deck",
-            parent_region_id="site",
+            parent_region_id="job-site",
             polygon=group_rectangle(("garden.deck", "access.rear-door-landing")),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=deck_material,
             use=RegionUse.DECK
-            if deck_material is SurfaceMaterial.DECKING
+            if deck_material is MountingSurfaceMaterial.DECKING
             else RegionUse.PATIO,
             traversable=True,
             anchor_ids=("deck.rear",),
         ),
         ResidentialRegion(
             region_id="garden.drive",
-            parent_region_id="site",
+            parent_region_id="job-site",
             polygon=rectangle(0.8, 0.0, 5.8, 7.2),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=drive_material,
@@ -149,7 +149,7 @@ def _garden_composition(
         ),
         ResidentialRegion(
             region_id="garden.front-access",
-            parent_region_id="site",
+            parent_region_id="job-site",
             polygon=group_rectangle(
                 (
                     "terrain.entrance-path",
@@ -159,13 +159,13 @@ def _garden_composition(
                 )
             ),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
-            material=SurfaceMaterial.PAVING,
+            material=MountingSurfaceMaterial.PAVING,
             use=RegionUse.PATH,
             traversable=True,
         ),
         ResidentialRegion(
             region_id="garden.front-gate",
-            parent_region_id="site",
+            parent_region_id="job-site",
             polygon=group_rectangle(("access.front-gate",)),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=grass,
@@ -174,7 +174,7 @@ def _garden_composition(
         ),
         ResidentialRegion(
             region_id="garden.lawn",
-            parent_region_id="site",
+            parent_region_id="job-site",
             polygon=group_rectangle(("garden.lawn.front",)),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=grass,
@@ -183,24 +183,24 @@ def _garden_composition(
         ),
         ResidentialRegion(
             region_id="garden.path",
-            parent_region_id="site",
+            parent_region_id="job-site",
             # The entry path follows the physical house frontage, whose
             # topology placement can move by a terrain-grid adjustment.  Its
             # ownership region must follow the compiled path rather than a
-            # nominal world-space rectangle.
+            # nominal world-frame rectangle.
             polygon=group_rectangle(
                 ("terrain.entrance-path", "terrain.front-gate-path"),
                 margin_m=0.1 if driveway is not None else 0.0,
             ),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
-            material=SurfaceMaterial.PAVING,
+            material=MountingSurfaceMaterial.PAVING,
             use=RegionUse.PATH,
             traversable=True,
             anchor_ids=("path.door",),
         ),
         ResidentialRegion(
             region_id="garden.rear-ground",
-            parent_region_id="site",
+            parent_region_id="job-site",
             polygon=group_rectangle(
                 (
                     "garden.rear-ground",
@@ -217,20 +217,20 @@ def _garden_composition(
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=rear_material,
             use=RegionUse.GRAVEL,
-            traversable=rear_material is not SurfaceMaterial.MUD_RISK,
+            traversable=rear_material is not MountingSurfaceMaterial.MUD_RISK,
         ),
         ResidentialRegion(
             region_id="garden.retaining-zone",
-            parent_region_id="site",
+            parent_region_id="job-site",
             polygon=rectangle(0.8, 12.5, 11.2, 14.5),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
-            material=SurfaceMaterial.STONE,
+            material=MountingSurfaceMaterial.STONE,
             use=RegionUse.RETAINING,
             traversable=False,
         ),
         ResidentialRegion(
             region_id="garden.side-access",
-            parent_region_id="site",
+            parent_region_id="job-site",
             polygon=group_rectangle(("access.side-passage",)),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=side_passage.material,
@@ -242,7 +242,7 @@ def _garden_composition(
             (
                 ResidentialRegion(
                     region_id="garden.side-gate",
-                    parent_region_id="site",
+                    parent_region_id="job-site",
                     polygon=group_rectangle(("access.side-gate",)),
                     elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
                     material=grass,
@@ -255,16 +255,16 @@ def _garden_composition(
         ),
         ResidentialRegion(
             region_id="garden.structure",
-            parent_region_id="site",
+            parent_region_id="job-site",
             polygon=rectangle(0.8, 7.0, 11.2, 13.6),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
-            material=SurfaceMaterial.STONE,
+            material=MountingSurfaceMaterial.STONE,
             use=RegionUse.STRUCTURE,
             traversable=False,
         ),
         ResidentialRegion(
             region_id="garden.water-exclusion",
-            parent_region_id="site",
+            parent_region_id="job-site",
             polygon=group_rectangle(("garden.water-exclusion",)),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=grass,
@@ -272,7 +272,7 @@ def _garden_composition(
             traversable=False,
         ),
         ResidentialRegion(
-            region_id="site",
+            region_id="job-site",
             polygon=topology.active_lot,
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=grass,
@@ -282,7 +282,7 @@ def _garden_composition(
     )
     tree = compile_region_tree(
         ResidentialRegionTree(
-            root_region_id="site",
+            root_region_id="job-site",
             regions=regions,
             connections=(
                 DeliberateRegionConnection(
@@ -314,7 +314,7 @@ def _garden_composition(
             semantic_id=semantic_id,
             region_id=region_id,
             category=category,
-            placement_kind=item.scene_object_kind.value,
+            placement_type=item.scene_object_type.value,
             support_material=region.material,
             connection_type=connection_type,
             deliberately_blocks_access=deliberately_blocks_access,
@@ -414,8 +414,8 @@ def _garden_composition(
                 GardenContentCategory.STRUCTURE,
             ),
             *placements_for_prefixes(
-                ("boundary.",),
-                "site",
+                ("job_site_edge.",),
+                "job-site",
                 GardenContentCategory.STRUCTURE,
             ),
             placement(
@@ -476,5 +476,5 @@ def _garden_composition(
             placement("clutter.1", "garden.rear-ground", GardenContentCategory.CLUTTER),
         ),
     )
-    composition.validate_placement_evidence()
+    composition.validate_placement_ownership()
     return composition

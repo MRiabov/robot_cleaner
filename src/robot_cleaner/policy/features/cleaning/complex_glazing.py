@@ -1,4 +1,4 @@
-"""Deterministic local cleaning policy for physically divided glazing."""
+"""Repeatable local cleaning policy for physically divided glazing."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from robot_cleaner.simulation.scene.features.house_structure.models import (
     GablePrismGeometry,
 )
 from robot_cleaner.simulation.scene.features.openings.surfaces import (
-    PaneSurfaceBoundary,
+    PaneSurfaceOutline,
 )
 from robot_cleaner.simulation.scene.models import SceneObject
 
@@ -39,7 +39,7 @@ class PanePartitionOutcome(StrEnum):
 
 
 class ComplexPaneDisposition(StrEnum):
-    MANUAL_EXACT_BOUNDARY_REQUIRED = "MANUAL_EXACT_BOUNDARY_REQUIRED"
+    MANUAL_EXACT_PANE_OUTLINE_REQUIRED = "MANUAL_EXACT_PANE_OUTLINE_REQUIRED"
 
 
 @dataclass(frozen=True)
@@ -62,7 +62,7 @@ def plan_exterior_member_safe_paths(
 
     Callers supply only physical exterior members.  A printed or between-glass
     grid has no collision interval and therefore leaves the exterior pane as
-    one continuous cleaning surface.  Every residual narrower than the head's
+    one continuous pane surface.  Every residual narrower than the head's
     safe sweep width is explicitly marked for stable manual follow-up.
     """
     if member_clearance_m < 0.0:
@@ -115,11 +115,11 @@ def plan_exterior_member_safe_paths(
     )
 
 
-def exact_complex_pane_boundary(pane: SceneObject) -> PaneSurfaceBoundary:
-    """Extract one exact O4 boundary without silently making it rectangular."""
+def exact_complex_pane_outline(pane: SceneObject) -> PaneSurfaceOutline:
+    """Extract the exact outline of one complex pane without silently making it rectangular."""
     if isinstance(pane.geometry, PolygonPaneGeometry):
         geometry = pane.geometry
-        return PaneSurfaceBoundary(
+        return PaneSurfaceOutline(
             pane_id=pane.semantic_id,
             vertices=tuple(
                 PanePoint(x_m=x_m, y_m=z_m) for x_m, z_m in geometry.vertices_xz_m
@@ -129,7 +129,7 @@ def exact_complex_pane_boundary(pane: SceneObject) -> PaneSurfaceBoundary:
         )
     if isinstance(pane.geometry, GablePrismGeometry):
         geometry = pane.geometry
-        return PaneSurfaceBoundary(
+        return PaneSurfaceOutline(
             pane_id=pane.semantic_id,
             vertices=(
                 PanePoint(x_m=-geometry.size_x_m / 2.0, y_m=-geometry.size_z_m / 2.0),
@@ -150,8 +150,8 @@ def exact_complex_pane_boundary(pane: SceneObject) -> PaneSurfaceBoundary:
 
 def complex_pane_disposition(pane: SceneObject) -> ComplexPaneDisposition:
     """Make non-rectangular panes manual until a bounded shape planner is selected."""
-    exact_complex_pane_boundary(pane)
-    return ComplexPaneDisposition.MANUAL_EXACT_BOUNDARY_REQUIRED
+    exact_complex_pane_outline(pane)
+    return ComplexPaneDisposition.MANUAL_EXACT_PANE_OUTLINE_REQUIRED
 
 
 def _front_normal(yaw_deg: float) -> Vec3:

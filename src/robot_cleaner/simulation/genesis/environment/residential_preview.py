@@ -1,4 +1,4 @@
-"""Fast visual-only review of one exact admitted M9 residential bundle."""
+"""Fast visual-only review of the exact admitted M9 residential scene artifacts."""
 
 from __future__ import annotations
 
@@ -19,8 +19,8 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     build_usd_fixture_scene,
 )
 from robot_cleaner.simulation.genesis.robot.reset import (
-    InitialStateRobot,
-    apply_robot_initial_state,
+    InitialPoseRobot,
+    apply_robot_initial_pose,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     get_genesis_module,
@@ -29,29 +29,29 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
-    O6_TERRAIN_BOUND_SURFACE_IDS,
+    O6_NATIVE_TERRAIN_REGION_IDS,
 )
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     RobotSpawnCandidate,
 )
-from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
-    UsdStageSidecar,
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
+    UsdSidecar,
     canonical_json_sha256,
 )
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     load_residential_registration_manifest,
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
-    canonical_model_digest,
+    canonical_data_model_digest,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 M9_RESIDENTIAL_PREVIEW_REVISION = "m9-residential-admitted-preview-v6"
 M9_RESIDENTIAL_CAMERA_REVISION = "m9-residential-canonical-cameras-v4"
 M9_RESIDENTIAL_PREVIEW_VIEWS = (
-    "site-overview",
+    "job-site-overview",
     "street-approach",
-    "front-facade",
+    "front-elevation",
     "resolved-spawn",
     "backyard",
 )
@@ -77,7 +77,7 @@ def render_registered_residential_preview(
     *,
     resolution: tuple[int, int] = (960, 720),
 ) -> Path:
-    """Render exact admitted geometry as kinematic visual-review evidence."""
+    """Render exact admitted geometry as a kinematic visual-review pass."""
     if resolution[0] < 320 or resolution[1] < 240:
         raise ValueError("M9_PREVIEW_RESOLUTION_TOO_SMALL")
     started = perf_counter()
@@ -89,12 +89,12 @@ def render_registered_residential_preview(
     candidate = _default_candidate(
         specification, source.registration.default_spawn_candidate_id
     )
-    sidecar = UsdStageSidecar.model_validate_json(
+    sidecar = UsdSidecar.model_validate_json(
         Path(artifacts.sidecar.location).read_text(encoding="utf-8")
     )
     materials = {item.semantic_id: item.material for item in specification.objects}
     colours = {
-        entry.semantic_id: _surface_colour(materials[entry.semantic_id])
+        entry.semantic_id: _material_colour(materials[entry.semantic_id])
         for entry in sidecar.entries
     }
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
@@ -106,7 +106,7 @@ def render_registered_residential_preview(
         sidecar,
         seed=specification.seed,
         build=False,
-        surface_colours=colours,
+        material_colours=colours,
         terrain_height_field=np.asarray(
             specification.terrain.height_samples, dtype=np.int16
         ),
@@ -121,7 +121,7 @@ def render_registered_residential_preview(
         terrain_diffuse_texture=o1_terrain_material_texture(specification),
         native_terrain_semantic_id=specification.terrain.semantic_id,
         runtime_entities=runtime_entities,
-        terrain_bound_semantic_ids=O6_TERRAIN_BOUND_SURFACE_IDS.intersection(
+        terrain_bound_semantic_ids=O6_NATIVE_TERRAIN_REGION_IDS.intersection(
             entry.semantic_id for entry in sidecar.entries
         ),
         visual_only=True,
@@ -147,8 +147,8 @@ def render_registered_residential_preview(
         build_genesis_scene(typed)
         build_duration_s = perf_counter() - build_started
         _require_kinematic((robot, *runtime_entities.values()))
-        apply_robot_initial_state(
-            cast(InitialStateRobot, robot), candidate.initial_state
+        apply_robot_initial_pose(
+            cast(InitialPoseRobot, robot), candidate.initial_pose
         )
         typed.step()
         render_started = perf_counter()
@@ -173,21 +173,21 @@ def render_registered_residential_preview(
         "preview_mode": "FAST_VISUAL_ONLY",
         "camera_revision": M9_RESIDENTIAL_CAMERA_REVISION,
         "registration_sha256": sha256(registration_path.read_bytes()).hexdigest(),
-        "artifact_bundle_digest": artifacts.digest,
-        "scene_specification_digest": canonical_model_digest(specification),
-        "stage_inventory_digest": sidecar.stage_inventory_digest,
+        "scene_artifacts_digest": artifacts.digest,
+        "scene_specification_digest": canonical_data_model_digest(specification),
+        "openusd_stage_inventory_digest": sidecar.openusd_stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "preview_mapping_digest": canonical_json_sha256(mapping),
         "spawn_candidate_id": candidate.candidate_id,
-        "spawn_initial_state_digest": canonical_model_digest(candidate.initial_state),
+        "spawn_initial_pose_digest": canonical_data_model_digest(candidate.initial_pose),
         "views": list(poses),
         "resolution_px": list(resolution),
         "camera_poses": poses,
-        "artifact_digests": digests,
-        "materialization": {
-            "entity_kind": "KinematicEntity",
-            "environment_semantic_binding_count": len(mapping),
-            "unique_environment_entity_count": len(
+        "artifact_reference_digests": digests,
+        "scene_build": {
+            "entity_type": "KinematicEntity",
+            "scene_semantic_binding_count": len(mapping),
+            "unique_scene_entity_count": len(
                 {id(entity) for entity in runtime_entities.values()}
             ),
             "robot_entity_count": 1,
@@ -199,7 +199,7 @@ def render_registered_residential_preview(
             "render_all_views": render_duration_s,
             "total": perf_counter() - started,
         },
-        "claim_boundary": (
+        "claim_limits": (
             "Visual geometry, transforms, scale, materials, visibility, composition, "
             "spawn placement, and camera framing only. Collision, contact, support, "
             "reset stability, dynamics, navigation, sensor observations, and policy "
@@ -228,15 +228,15 @@ def _default_candidate(
 
 
 def _add_robot(gs: Any, scene: _Scene, candidate: RobotSpawnCandidate) -> object:
-    state = candidate.initial_state
-    xyzw = state.quaternion_xyzw
+    run_state = candidate.initial_pose
+    xyzw = run_state.quaternion_xyzw
     return scene.add_entity(
         gs.morphs.URDF(
             file=str(robot_description_path()),
             pos=(
-                state.position_site_m.x_m,
-                state.position_site_m.y_m,
-                state.position_site_m.z_m,
+                run_state.position_job_site_m.x_m,
+                run_state.position_job_site_m.y_m,
+                run_state.position_job_site_m.z_m,
             ),
             quat=(xyzw[3], xyzw[0], xyzw[1], xyzw[2]),
             fixed=True,
@@ -266,14 +266,14 @@ def _camera_poses(
     ],
 ]:
     objects = {item.semantic_id: item for item in specification.objects}
-    house = objects["house.main"].geometry.world_bounds
-    rear = objects["garden.rear-ground"].geometry.world_bounds
+    house = objects["house.main"].geometry.world_frame_bounds
+    rear = objects["garden.rear-ground"].geometry.world_frame_bounds
     house_center = (
         (house.minimum.x_m + house.maximum.x_m) / 2.0,
         (house.minimum.y_m + house.maximum.y_m) / 2.0,
         (house.minimum.z_m + house.maximum.z_m) / 2.0,
     )
-    spawn = candidate.initial_state.position_site_m
+    spawn = candidate.initial_pose.position_job_site_m
     spawn_target = (spawn.x_m, spawn.y_m, spawn.z_m + 0.7)
     rear_target = (
         (rear.minimum.x_m + rear.maximum.x_m) / 2.0,
@@ -281,7 +281,7 @@ def _camera_poses(
         rear.minimum.z_m + 1.2,
     )
     return {
-        "site-overview": (
+        "job-site-overview": (
             (house_center[0] + 15.0, house_center[1] - 18.0, 15.0),
             (house_center[0], house_center[1], 2.0),
             (0.0, 0.0, 1.0),
@@ -295,14 +295,14 @@ def _camera_poses(
             ),
             (0.0, 0.0, 1.0),
         ),
-        "front-facade": (
+        "front-elevation": (
             (house_center[0], house.minimum.y_m - 16.5, 6.5),
             (house_center[0], house.minimum.y_m, 3.2),
             (0.0, 0.0, 1.0),
         ),
         "resolved-spawn": (
             # Stay on the frontage side of the sampled pose and look over the
-            # boundary at an oblique angle. A fixed houseward offset can enter
+            # job-site edge at an oblique angle. A fixed houseward offset can enter
             # façade geometry when a valid spawn lies deeper in the garden.
             (spawn.x_m + 2.8, spawn.y_m - 1.5, spawn.z_m + 3.0),
             spawn_target,
@@ -319,12 +319,12 @@ def _camera_poses(
 def _camera_fov(view_id: str) -> float:
     if view_id == "resolved-spawn":
         return 44.0
-    if view_id in {"front-facade", "street-approach"}:
+    if view_id in {"front-elevation", "street-approach"}:
         return 48.0
     return 48.0
 
 
-def _surface_colour(material: object) -> tuple[float, float, float]:
+def _material_colour(material: object) -> tuple[float, float, float]:
     text = str(material)
     palette = {
         "BRICK": (0.58, 0.27, 0.16),

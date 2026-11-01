@@ -1,1 +1,1 @@
-"""Deterministic policy components that depend only on simulator-neutral contracts."""
+"""Repeatable policy components that depend only on simulator-neutral contracts."""

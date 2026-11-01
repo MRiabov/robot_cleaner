@@ -17,7 +17,7 @@ from robot_cleaner.simulation.scene.features.front_garden.regions import (
     ResidentialRegionTree,
     compile_region_tree,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 
 
 def _rectangle(left: float, bottom: float, right: float, top: float) -> Polygon2D:
@@ -46,7 +46,7 @@ def _region(
         parent_region_id=parent_region_id,
         polygon=polygon,
         elevation_band=elevation,
-        material=SurfaceMaterial.GRASS,
+        material=MountingSurfaceMaterial.GRASS,
         use=use,
         traversable=traversable,
         anchor_ids=anchors,
@@ -55,9 +55,10 @@ def _region(
 
 def _tree() -> ResidentialRegionTree:
     return ResidentialRegionTree(
-        root_region_id="site",
+        root_region_id="job-site",
         regions=(
-            _region("lawn", "site", _rectangle(0.0, 0.0, 5.0, 5.0), RegionUse.LAWN),
+            _region("job-site", None, _rectangle(0.0, 0.0, 12.0, 8.0), RegionUse.FRONT),
+            _region("lawn", "job-site", _rectangle(0.0, 0.0, 5.0, 5.0), RegionUse.LAWN),
             _region(
                 "nested-bed",
                 "lawn",
@@ -67,14 +68,14 @@ def _tree() -> ResidentialRegionTree:
             ),
             _region(
                 "path",
-                "site",
+                "job-site",
                 _rectangle(5.0, 0.0, 7.0, 5.0),
                 RegionUse.PATH,
                 anchors=("path.gate",),
             ),
             _region(
                 "raised-patio",
-                "site",
+                "job-site",
                 _rectangle(7.0, 0.0, 9.0, 5.0),
                 RegionUse.PATIO,
                 elevation=ElevationBand(minimum_z_m=0.2, maximum_z_m=0.2),
@@ -82,12 +83,11 @@ def _tree() -> ResidentialRegionTree:
             ),
             _region(
                 "separated-bed",
-                "site",
+                "job-site",
                 _rectangle(10.0, 0.0, 11.0, 1.0),
                 RegionUse.BED,
                 traversable=False,
             ),
-            _region("site", None, _rectangle(0.0, 0.0, 12.0, 8.0), RegionUse.FRONT),
         ),
         connections=(
             DeliberateRegionConnection(
@@ -124,7 +124,7 @@ def test_relationships_are_derived_for_nested_touching_separated_multilevel_and_
     nested = _relationship(tree, "lawn", "nested-bed")
 
     assert (
-        touching.adjacent and touching.connected and touching.shared_boundary_m == 5.0
+        touching.adjacent and touching.connected and touching.shared_job_site_edge_m == 5.0
     )
     assert not separated.adjacent and not separated.connected
     assert multilevel.adjacent and multilevel.connected and not multilevel.visible
@@ -140,7 +140,7 @@ def test_relationships_are_derived_for_nested_touching_separated_multilevel_and_
                 update={
                     "regions": tuple(
                         region.model_copy(update={"parent_region_id": "lawn"})
-                        if region.region_id == "site"
+                        if region.region_id == "job-site"
                         else region
                         for region in _tree().regions
                     )
@@ -188,16 +188,16 @@ def test_relationships_are_derived_for_nested_touching_separated_multilevel_and_
         ),
         (
             ResidentialRegionTree(
-                root_region_id="site",
+                root_region_id="job-site",
                 regions=(
                     _region(
-                        "first", "site", _rectangle(0.0, 0.0, 6.0, 5.0), RegionUse.LAWN
+                        "first", "job-site", _rectangle(0.0, 0.0, 6.0, 5.0), RegionUse.LAWN
                     ),
                     _region(
-                        "second", "site", _rectangle(5.0, 0.0, 8.0, 5.0), RegionUse.BED
+                        "job-site", None, _rectangle(0.0, 0.0, 10.0, 8.0), RegionUse.FRONT
                     ),
                     _region(
-                        "site", None, _rectangle(0.0, 0.0, 10.0, 8.0), RegionUse.FRONT
+                        "second", "job-site", _rectangle(5.0, 0.0, 8.0, 5.0), RegionUse.BED
                     ),
                 ),
                 capability_manifest=RegionCapabilityManifest(
@@ -235,10 +235,10 @@ def test_child_edge_escaping_a_concave_parent_fails_before_compilation() -> None
         )
     )
     tree = ResidentialRegionTree(
-        root_region_id="site",
+        root_region_id="job-site",
         regions=(
-            _region("child", "site", escaping_child, RegionUse.LAWN),
-            _region("site", None, concave_parent, RegionUse.FRONT),
+            _region("child", "job-site", escaping_child, RegionUse.LAWN),
+            _region("job-site", None, concave_parent, RegionUse.FRONT),
         ),
     )
 
@@ -252,16 +252,16 @@ def test_ten_thousand_bounded_valid_and_invalid_trees_have_stable_results() -> N
     for seed in range(10_000):
         offset = (seed % 19) * 0.1
         valid = ResidentialRegionTree(
-            root_region_id="site",
+            root_region_id="job-site",
             regions=(
                 _region(
                     "child",
-                    "site",
+                    "job-site",
                     _rectangle(offset, 0.0, offset + 2.0, 2.0),
                     RegionUse.LAWN,
                 ),
                 _region(
-                    "site", None, _rectangle(0.0, 0.0, 10.0, 10.0), RegionUse.FRONT
+                    "job-site", None, _rectangle(0.0, 0.0, 10.0, 10.0), RegionUse.FRONT
                 ),
             ),
         )

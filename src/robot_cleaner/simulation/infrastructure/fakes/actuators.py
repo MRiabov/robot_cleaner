@@ -1,83 +1,83 @@
-"""Deterministic fake environment for runtime command lifecycle tests."""
+"""Repeatable fake scene for runtime actuator command lifecycle tests."""
 
 from dataclasses import dataclass, field
 
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    DriveVelocityCommand,
-    MastPositionCommand,
-    MastVelocityCommand,
-    WaterSetCommand,
+    DriveVelocityActuatorCommand,
+    MastPositionActuatorCommand,
+    MastVelocityActuatorCommand,
+    WaterSetActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
     ActuatorCommandResult,
-    CommandResult,
+    DriveActuatorCommandResult,
 )
 from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
 
 
 @dataclass
-class FakeEnvironment:
+class FakeSimulatorBackend:
     """Records applied commands and advances only the supplied simulation clock."""
 
     clock: FakeSimulationClock
     seed: int = 0
-    command_duration_s: float = 0.1
-    received_commands: list[DriveVelocityCommand] = field(default_factory=list)
-    received_mast_commands: list[MastPositionCommand] = field(default_factory=list)
-    received_mast_velocity_commands: list[MastVelocityCommand] = field(
+    actuator_command_duration_s: float = 0.1
+    received_commands: list[DriveVelocityActuatorCommand] = field(default_factory=list)
+    received_mast_commands: list[MastPositionActuatorCommand] = field(default_factory=list)
+    received_mast_velocity_commands: list[MastVelocityActuatorCommand] = field(
         default_factory=list
     )
-    received_water_commands: list[WaterSetCommand] = field(default_factory=list)
+    received_water_commands: list[WaterSetActuatorCommand] = field(default_factory=list)
     water_enabled: bool = False
     motion_halt_count: int = 0
     drive_active: bool = False
 
-    def execute_drive(self, command: DriveVelocityCommand) -> CommandResult:
-        """Record an authorized drive command and return an acknowledgement."""
-        self.received_commands.append(command)
+    def execute_drive(self, actuator_command: DriveVelocityActuatorCommand) -> DriveActuatorCommandResult:
+        """Capture an authorized actuator command for drive and return an acknowledgement."""
+        self.received_commands.append(actuator_command)
         self.drive_active = (
-            command.linear_velocity_mps != 0.0 or command.angular_velocity_radps != 0.0
+            actuator_command.linear_velocity_mps != 0.0 or actuator_command.angular_velocity_radps != 0.0
         )
-        completed_at_s = self.clock.advance(self.command_duration_s)
-        return CommandResult(
-            command_sequence_id=command.sequence_id,
+        completed_at_s = self.clock.advance(self.actuator_command_duration_s)
+        return DriveActuatorCommandResult(
+            actuator_command_sequence_id=actuator_command.sequence_id,
             completed_at_s=completed_at_s,
-            applied_linear_velocity_mps=command.linear_velocity_mps,
-            applied_angular_velocity_radps=command.angular_velocity_radps,
+            applied_linear_velocity_mps=actuator_command.linear_velocity_mps,
+            applied_angular_velocity_radps=actuator_command.angular_velocity_radps,
         )
 
-    def execute_mast(self, command: MastPositionCommand) -> ActuatorCommandResult:
-        """Record an authorized mast command."""
-        self.received_mast_commands.append(command)
+    def execute_mast(self, actuator_command: MastPositionActuatorCommand) -> ActuatorCommandResult:
+        """Capture an authorized actuator command for the mast."""
+        self.received_mast_commands.append(actuator_command)
         return ActuatorCommandResult(
-            command_sequence_id=command.sequence_id,
-            completed_at_s=self.clock.advance(self.command_duration_s),
-            command_type="mast_position",
+            actuator_command_sequence_id=actuator_command.sequence_id,
+            completed_at_s=self.clock.advance(self.actuator_command_duration_s),
+            actuator_command_type="mast_position",
         )
 
     def execute_mast_velocity(
-        self, command: MastVelocityCommand
+        self, actuator_command: MastVelocityActuatorCommand
     ) -> ActuatorCommandResult:
-        """Record an authorized persistent mast velocity command."""
-        self.received_mast_velocity_commands.append(command)
+        """Capture an authorized persistent actuator command for mast velocity."""
+        self.received_mast_velocity_commands.append(actuator_command)
         return ActuatorCommandResult(
-            command_sequence_id=command.sequence_id,
-            completed_at_s=self.clock.advance(self.command_duration_s),
-            command_type="mast_velocity",
+            actuator_command_sequence_id=actuator_command.sequence_id,
+            completed_at_s=self.clock.advance(self.actuator_command_duration_s),
+            actuator_command_type="mast_velocity",
         )
 
-    def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult:
-        """Record an authorized water command."""
-        self.received_water_commands.append(command)
-        self.water_enabled = command.enabled
+    def execute_water(self, actuator_command: WaterSetActuatorCommand) -> ActuatorCommandResult:
+        """Capture an authorized actuator command for water."""
+        self.received_water_commands.append(actuator_command)
+        self.water_enabled = actuator_command.enabled
         return ActuatorCommandResult(
-            command_sequence_id=command.sequence_id,
-            completed_at_s=self.clock.advance(self.command_duration_s),
-            command_type="water_set",
+            actuator_command_sequence_id=actuator_command.sequence_id,
+            completed_at_s=self.clock.advance(self.actuator_command_duration_s),
+            actuator_command_type="water_set",
         )
 
     def halt_motion(self) -> None:
-        """Record the deterministic safe outcome used by pause, watchdog, and E-stop."""
+        """Return the repeatable safe outcome used by pause, the freshness bound, and E-stop."""
         self.motion_halt_count += 1
         self.drive_active = False
         self.water_enabled = False

@@ -1,4 +1,4 @@
-"""Deterministic review renders and coverage reports for residential scene specs."""
+"""Repeatable review renders and feature reports for residential scene specs."""
 
 from pathlib import Path
 
@@ -11,30 +11,30 @@ from robot_cleaner.simulation.scene.infrastructure.construction.profiles import 
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     ResidentialSceneSpec,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 _COLORS = {
-    SceneObjectKind.HOUSE: "#d9a679",
-    SceneObjectKind.ELEVATION_WALL: "#b9784a",
-    SceneObjectKind.PANE: "#63c7ee",
-    SceneObjectKind.DRIVEWAY: "#a7a7a7",
-    SceneObjectKind.LAWN: "#7cbf63",
-    SceneObjectKind.ROAD: "#4e5660",
-    SceneObjectKind.FOOTPATH: "#d7d0c4",
-    SceneObjectKind.VEHICLE: "#b54343",
-    SceneObjectKind.TREE_TRUNK: "#714b2d",
-    SceneObjectKind.TREE_CANOPY: "#337a42",
-    SceneObjectKind.HEDGE: "#245f31",
-    SceneObjectKind.SHRUB: "#4e8d45",
-    SceneObjectKind.RAILING: "#323a46",
-    SceneObjectKind.OVERHEAD_WIRE: "#1f2937",
-    SceneObjectKind.PLANTER: "#8a5b35",
-    SceneObjectKind.BICYCLE: "#27364a",
-    SceneObjectKind.BIN: "#3b4b47",
-    SceneObjectKind.WALL: "#8a7464",
-    SceneObjectKind.CLUTTER: "#d78b32",
-    SceneObjectKind.NEIGHBOUR_HOUSE: "#91a6bc",
+    SceneObjectType.HOUSE: "#d9a679",
+    SceneObjectType.ELEVATION_WALL: "#b9784a",
+    SceneObjectType.PANE: "#63c7ee",
+    SceneObjectType.DRIVEWAY: "#a7a7a7",
+    SceneObjectType.LAWN: "#7cbf63",
+    SceneObjectType.ROAD: "#4e5660",
+    SceneObjectType.FOOTPATH: "#d7d0c4",
+    SceneObjectType.VEHICLE: "#b54343",
+    SceneObjectType.TREE_TRUNK: "#714b2d",
+    SceneObjectType.TREE_CANOPY: "#337a42",
+    SceneObjectType.HEDGE: "#245f31",
+    SceneObjectType.SHRUB: "#4e8d45",
+    SceneObjectType.RAILING: "#323a46",
+    SceneObjectType.OVERHEAD_WIRE: "#1f2937",
+    SceneObjectType.PLANTER: "#8a5b35",
+    SceneObjectType.BICYCLE: "#27364a",
+    SceneObjectType.BIN: "#3b4b47",
+    SceneObjectType.WALL: "#8a7464",
+    SceneObjectType.CLUTTER: "#d78b32",
+    SceneObjectType.NEIGHBOUR_HOUSE: "#91a6bc",
 }
 
 
@@ -56,17 +56,17 @@ def render_scene_overview(scene: ResidentialSceneSpec, output_path: Path) -> Pat
         right = origin[0] + (geometry.center_x_m + geometry.size_x_m / 2.0) * scale
         top = origin[1] - (geometry.center_y_m + geometry.size_y_m / 2.0) * scale
         bottom = origin[1] - (geometry.center_y_m - geometry.size_y_m / 2.0) * scale
-        color = _COLORS.get(item.scene_object_kind, "#9676b3")
+        color = _COLORS.get(item.scene_object_type, "#9676b3")
         outline = (
             "#25324a"
             if item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
             else "#7d95ad"
         )
         draw.rectangle((left, top, right, bottom), fill=color, outline=outline, width=2)
-        if item.scene_object_kind in {
-            SceneObjectKind.HOUSE,
-            SceneObjectKind.VEHICLE,
-            SceneObjectKind.TREE_CANOPY,
+        if item.scene_object_type in {
+            SceneObjectType.HOUSE,
+            SceneObjectType.VEHICLE,
+            SceneObjectType.TREE_CANOPY,
         }:
             draw.text(
                 (left + 3.0, top + 3.0),
@@ -100,9 +100,9 @@ def render_scene_overview(scene: ResidentialSceneSpec, output_path: Path) -> Pat
         font=ImageFont.load_default(),
     )
     draw.text(
-        (820, 150), "Coverage tags:", fill="#172033", font=ImageFont.load_default()
+        (820, 150), "Feature tags:", fill="#172033", font=ImageFont.load_default()
     )
-    for index, tag in enumerate(scene.coverage_tags):
+    for index, tag in enumerate(scene.feature_tags):
         draw.text(
             (820, 172 + 18 * index), tag, fill="#172033", font=ImageFont.load_default()
         )
@@ -111,11 +111,11 @@ def render_scene_overview(scene: ResidentialSceneSpec, output_path: Path) -> Pat
     return output_path
 
 
-def write_coverage_report(output_path: Path) -> Path:
-    """Write a deterministic fixed-profile-to-coverage-tag report."""
-    lines = ["profile_id,coverage_tags"]
+def write_feature_tag_report(output_path: Path) -> Path:
+    """Write a repeatable fixed-profile-to-feature-tag report."""
+    lines = ["profile_id,feature_tags"]
     lines.extend(
-        f"{profile.profile_id},{'|'.join(profile.coverage_tags)}"
+        f"{profile.profile_id},{'|'.join(profile.feature_tags)}"
         for profile in FIXED_PROFILES
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)

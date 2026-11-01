@@ -19,9 +19,9 @@ from robot_cleaner.evaluation.features.policy_qualification.visual_review import
     VisualReview,
 )
 from robot_cleaner.simulation.scene.infrastructure.review.data_model_review import (
-    FIXTURE_MODEL_IDS,
+    FIXTURE_IDS,
     OVERLAYS,
-    render_m8_model_review,
+    render_m8_review_unit,
 )
 
 
@@ -32,7 +32,7 @@ def _passing_record(unit: ReviewUnit, directory: Path) -> VisualReview:
     }
     return VisualReview(
         review_unit_id=unit.review_unit_id,
-        model_digest=unit.model_digest,
+        data_model_digest=unit.data_model_digest,
         reviewer_run_id="codex-qh3-fixture-review-v1",
         checks=tuple(
             ReviewCheck(
@@ -42,7 +42,7 @@ def _passing_record(unit: ReviewUnit, directory: Path) -> VisualReview:
             )
             for criterion in ReviewCriterion
         ),
-        artifact_digests=artifacts,
+        artifact_reference_digests=artifacts,
     )
 
 
@@ -50,12 +50,12 @@ def test_fixture_units_render_all_canonical_views_and_stable_camera_manifests(
     tmp_path: Path,
 ) -> None:
     first = tuple(
-        render_m8_model_review(model_id, tmp_path / "first" / model_id)
-        for model_id in FIXTURE_MODEL_IDS
+        render_m8_review_unit(fixture_id, tmp_path / "first" / fixture_id)
+        for fixture_id in FIXTURE_IDS
     )
     second = tuple(
-        render_m8_model_review(model_id, tmp_path / "second" / model_id)
-        for model_id in FIXTURE_MODEL_IDS
+        render_m8_review_unit(fixture_id, tmp_path / "second" / fixture_id)
+        for fixture_id in FIXTURE_IDS
     )
 
     assert first == second
@@ -76,8 +76,8 @@ def test_fixture_units_render_all_canonical_views_and_stable_camera_manifests(
 def test_missing_view_or_any_non_passing_defect_cannot_receive_a_complete_record(
     tmp_path: Path,
 ) -> None:
-    unit = render_m8_model_review("box", tmp_path / "box")
-    record = _passing_record(unit, tmp_path / "box")
+    unit = render_m8_review_unit("box", tmp_path / "box")
+    entry = _passing_record(unit, tmp_path / "box")
 
     with pytest.raises(ValueError, match="missing or reorders"):
         unit.model_copy(
@@ -102,16 +102,16 @@ def test_missing_view_or_any_non_passing_defect_cannot_receive_a_complete_record
             check.model_copy(update={"verdict": ReviewVerdict.FAIL})
             if check.criterion is criterion
             else check
-            for check in record.checks
+            for check in entry.checks
         )
         with pytest.raises(ValueError, match="failing review checks"):
             VisualReview.model_validate(
-                {**record.model_dump(), "checks": failed_checks}
+                {**entry.model_dump(), "checks": failed_checks}
             )
     with pytest.raises(ValueError, match="deferred review checks or defects"):
         VisualReview.model_validate(
             {
-                **record.model_dump(),
+                **entry.model_dump(),
                 "defects": (
                     ReviewDefect(
                         view_id="front",
@@ -132,22 +132,22 @@ def test_registry_fails_unreviewed_and_stale_visible_units_and_digest_changes() 
     )
     unit = ReviewUnit(
         review_unit_id="fixture.box",
-        model_digest="a" * 64,
+        data_model_digest="a" * 64,
         generator_revision="generator-v1",
         asset_catalog_revision="assets-v1",
         renderer_revision="renderer-v1",
         camera_manifest=camera,
         semantic_ids=("fixture.box",),
     )
-    record = VisualReview(
+    entry = VisualReview(
         review_unit_id=unit.review_unit_id,
-        model_digest=unit.model_digest,
+        data_model_digest=unit.data_model_digest,
         reviewer_run_id="reviewer-v1",
         checks=tuple(
             ReviewCheck(criterion=item, verdict=ReviewVerdict.PASS, rationale="pass")
             for item in ReviewCriterion
         ),
-        artifact_digests={"contact-sheet.png": "b" * 64},
+        artifact_reference_digests={"contact-sheet.png": "b" * 64},
     )
 
     assert ReviewRegistry(
@@ -155,26 +155,26 @@ def test_registry_fails_unreviewed_and_stale_visible_units_and_digest_changes() 
     ).policy_qualification_failures() == ("UNREVIEWED:fixture.box",)
     assert (
         ReviewRegistry(
-            registry_revision="v1", units=(unit,), records=(record,)
+            registry_revision="v1", units=(unit,), records=(entry,)
         ).policy_qualification_failures()
         == ()
     )
-    changed = unit.model_copy(update={"model_digest": "c" * 64})
+    changed = unit.model_copy(update={"data_model_digest": "c" * 64})
     assert ReviewRegistry(
-        registry_revision="v1", units=(changed,), records=(record,)
+        registry_revision="v1", units=(changed,), records=(entry,)
     ).policy_qualification_failures() == ("STALE:fixture.box",)
     debug_only = unit.model_copy(update={"renderer_revision": "bounds-diagram-v1"})
     assert ReviewRegistry(
-        registry_revision="v1", units=(debug_only,), records=(record,)
+        registry_revision="v1", units=(debug_only,), records=(entry,)
     ).policy_qualification_failures() == ("DEBUG_ONLY_EVIDENCE:fixture.box",)
     reconstructed_bounds = unit.model_copy(
         update={"renderer_revision": "reconstructed-bounds-debug-v1"}
     )
     assert ReviewRegistry(
-        registry_revision="v1", units=(reconstructed_bounds,), records=(record,)
+        registry_revision="v1", units=(reconstructed_bounds,), records=(entry,)
     ).policy_qualification_failures() == ("DEBUG_ONLY_EVIDENCE:fixture.box",)
     assert ReviewRegistry(
-        registry_revision="v1", units=(unit,), records=(record,)
+        registry_revision="v1", units=(unit,), records=(entry,)
     ).visible_semantic_failures(("fixture.box", "scene.new-visible-object")) == (
         "UNREGISTERED:scene.new-visible-object:"
         "cb46fc55dc0e6144ee0a7d27a6d749ca9ecf526bcad5617939b0ae7afe7150e7",

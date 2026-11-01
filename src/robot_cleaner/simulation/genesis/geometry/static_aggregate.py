@@ -18,7 +18,7 @@ STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH = "/StaticAggregate"
 
 
 def write_static_collidable_aggregate_usd(
-    stage: Usd.Stage,
+    openusd_stage: Usd.Stage,
     entries: tuple[UsdSidecarEntry, ...],
     *,
     runtime_meshes: Mapping[str, Path] | None,
@@ -30,7 +30,7 @@ def write_static_collidable_aggregate_usd(
     carry no runtime locator contract.
     """
     del runtime_meshes  # Source USD references retain their accepted mesh assets.
-    source_path = Path(stage.GetRootLayer().realPath).resolve()
+    source_path = Path(openusd_stage.GetRootLayer().realPath).resolve()
     digest = sha256(
         (
             "m8-static-aggregate-usd-v1\n"
@@ -45,18 +45,18 @@ def write_static_collidable_aggregate_usd(
         return path
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    aggregate_stage = Usd.Stage.CreateNew(str(path))
+    aggregate_openusd_stage = Usd.Stage.CreateNew(str(path))
     aggregate = UsdGeom.Xform.Define(
-        aggregate_stage,
+        aggregate_openusd_stage,
         STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH,
     )
     UsdPhysics.RigidBodyAPI.Apply(aggregate.GetPrim())
     for index, entry in enumerate(entries):
-        member = aggregate_stage.DefinePrim(
+        member = aggregate_openusd_stage.DefinePrim(
             f"{STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH}/shape_{index:06d}",
             "Xform",
         )
         member.GetReferences().AddReference(str(source_path), entry.prim_path)
-    aggregate_stage.SetDefaultPrim(aggregate.GetPrim())
-    aggregate_stage.GetRootLayer().Save()
+    aggregate_openusd_stage.SetDefaultPrim(aggregate.GetPrim())
+    aggregate_openusd_stage.GetRootLayer().Save()
     return path

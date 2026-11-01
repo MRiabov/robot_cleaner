@@ -24,15 +24,15 @@ from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    DriveVelocityCommand,
-    MastPositionCommand,
-    MastVelocityCommand,
+    DriveVelocityActuatorCommand,
+    MastPositionActuatorCommand,
+    MastVelocityActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.faults import (
     CommandRejectionReason,
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
-    CommandResultStatus,
+    ActuatorCommandResultStatus,
 )
 from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
     PhysicalMode,
@@ -47,10 +47,10 @@ from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import 
     SafetyInputs,
 )
 from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
-from robot_cleaner.simulation.genesis import GenesisEnvironment
+from robot_cleaner.simulation.genesis import GenesisBackend
 from robot_cleaner.simulation.models import (
     ActuatorId,
-    SimulationObservation,
+    SimulationRuntimeStateSnapshot,
 )
 
 CONTROL_PERIOD_S = 0.05
@@ -62,13 +62,13 @@ logger = structlog.get_logger(__name__)
 class ManualDriveSmokeResult:
     """Measured stages from the same runtime-authorized targets as held WASD."""
 
-    initial: SimulationObservation
-    idle: SimulationObservation
-    straight: SimulationObservation
-    curved: SimulationObservation
-    stopped: SimulationObservation
+    initial: SimulationRuntimeStateSnapshot
+    idle: SimulationRuntimeStateSnapshot
+    straight: SimulationRuntimeStateSnapshot
+    curved: SimulationRuntimeStateSnapshot
+    stopped: SimulationRuntimeStateSnapshot
     stopped_speed_samples_mps: tuple[float, ...]
-    command_count: int
+    actuator_command_count: int
 
 
 class RawTerminal:
@@ -104,8 +104,8 @@ class RawTerminal:
         return tuple(ManualInputEvent(key, True) for key in buffered)
 
 
-class ViewerControlEnvironment(Protocol):
-    """The viewer callback surface required by the input queue."""
+class ViewerControlBackend(Protocol):
+    """The viewer callback interface required by the input queue."""
 
     def register_manual_viewer_controls(
         self, on_event: Callable[[ManualInputEvent], None]
@@ -117,15 +117,15 @@ class ViewerKeys:
 
     continuous = True
 
-    def __init__(self, environment: ViewerControlEnvironment) -> None:
-        self._environment = environment
+    def __init__(self, simulator_backend: ViewerControlBackend) -> None:
+        self._simulator_backend = simulator_backend
         self._events: queue.SimpleQueue[ManualInputEvent] = queue.SimpleQueue()
         self._event_count = 0
 
     def __enter__(self) -> ViewerKeys:
         logger.debug("simulation.manual_viewer_input_registering")
         try:
-            self._environment.register_manual_viewer_controls(self._on_event)
+            self._simulator_backend.register_manual_viewer_controls(self._on_event)
         except Exception as error:
             logger.debug(
                 "simulation.manual_viewer_input_registration_failed",
@@ -162,7 +162,7 @@ class ViewerKeys:
                 return tuple(buffered)
 
     def _on_event(self, event: ManualInputEvent) -> None:
-        """Record one raw viewer callback before the simulation loop consumes it."""
+        """Capture one raw viewer callback before the simulation loop consumes it."""
         self._event_count += 1
         logger.debug(
             "simulation.manual_viewer_input_received",
@@ -177,26 +177,26 @@ def main() -> None:
     arguments = _parser().parse_args()
     configure_logging(arguments.logs_path)
     print("Building the Genesis driving scene...")
-    environment = GenesisEnvironment(
+    simulator_backend = GenesisBackend(
         seed=arguments.seed,
         solver_substeps=arguments.solver_substeps,
         show_viewer=not arguments.headless,
         manual_viewer_controls=not arguments.headless,
     )
-    control_environment(
-        environment,
+    run_manual_control_loop(
+        simulator_backend,
         seed=arguments.seed,
         viewer_controls=not arguments.headless,
     )
 
 
-def control_environment(
-    environment: GenesisEnvironment,
+def run_manual_control_loop(
+    simulator_backend: GenesisBackend,
     *,
     seed: int,
     viewer_controls: bool = False,
 ) -> None:
-    """Run the shared safety-authorized manual loop for one built environment."""
+    """Run the shared safety-authorized manual loop for one built scene."""
     runtime: RuntimeController | None = None
     sequence_id = 0
     drive_target = DriveTarget()
@@ -205,10 +205,10 @@ def control_environment(
     pressed_keys: set[str] = set()
     exit_requested = False
     try:
-        runtime = _mobility_runtime(environment, seed)
+        runtime = _mobility_runtime(simulator_backend, seed)
         _print_controls(viewer_controls=viewer_controls)
         key_source = (
-            ViewerKeys(environment) if viewer_controls else RawTerminal(sys.stdin)
+            ViewerKeys(simulator_backend) if viewer_controls else RawTerminal(sys.stdin)
         )
         with key_source as controls:
             while not exit_requested:
@@ -218,48 +218,48 @@ def control_environment(
                 repeated_hold_event_count = 0
                 for event in input_events:
                     key = event.key
-                    normalized = key.lower()
-                    held_state_changed = False
+                    combined = key.lower()
+                    held_press_changed = False
                     if controls.continuous:
-                        was_pressed = normalized in pressed_keys
+                        was_pressed = combined in pressed_keys
                         if event.pressed:
-                            pressed_keys.add(normalized)
+                            pressed_keys.add(combined)
                         else:
-                            pressed_keys.discard(normalized)
-                        held_state_changed = event.pressed != was_pressed
-                        if event.pressed and not held_state_changed:
+                            pressed_keys.discard(combined)
+                        held_press_changed = event.pressed != was_pressed
+                        if event.pressed and not held_press_changed:
                             repeated_hold_event_count += 1
                     if not event.pressed:
                         if (
                             controls.continuous
-                            and held_state_changed
+                            and held_press_changed
                             and runtime.physical_mode is PhysicalMode.MOBILITY
-                            and normalized in {"w", "a", "s", "d"}
+                            and combined in {"w", "a", "s", "d"}
                         ):
                             drive_transitions.append(
                                 DriveTarget.from_pressed(pressed_keys)
                             )
                         continue
-                    if normalized in {"q", "\x1b"}:
+                    if combined in {"q", "\x1b"}:
                         exit_requested = True
                         break
-                    if key == " " or normalized == "x":
+                    if key == " " or combined == "x":
                         pressed_keys.clear()
                         drive_target = DriveTarget()
                         mast_velocity_target = MastVelocityTarget()
-                        environment.halt_motion()
+                        simulator_backend.halt_motion()
                         continue
                     if runtime.physical_mode is PhysicalMode.MOBILITY:
-                        if normalized == "m":
+                        if combined == "m":
                             pressed_keys.clear()
                             sequence_id, mast_target = _enter_mast_mode(
-                                runtime, environment, sequence_id
+                                runtime, simulator_backend, sequence_id
                             )
                             drive_target = DriveTarget()
                             mast_velocity_target = MastVelocityTarget()
                             continue
                         if controls.continuous:
-                            if normalized == "c":
+                            if combined == "c":
                                 steering_was_active = bool(
                                     pressed_keys.intersection({"a", "d"})
                                 )
@@ -267,37 +267,37 @@ def control_environment(
                             else:
                                 steering_was_active = False
                             if (
-                                normalized in {"w", "a", "s", "d"}
-                                and held_state_changed
-                            ) or (normalized == "c" and steering_was_active):
+                                combined in {"w", "a", "s", "d"}
+                                and held_press_changed
+                            ) or (combined == "c" and steering_was_active):
                                 drive_transitions.append(
                                     DriveTarget.from_pressed(pressed_keys)
                                 )
                         else:
                             drive_target, _ = drive_target.apply(key)
                         continue
-                    if normalized == "v":
+                    if combined == "v":
                         pressed_keys.clear()
                         sequence_id = _enter_mobility_mode(
-                            runtime, environment, sequence_id
+                            runtime, simulator_backend, sequence_id
                         )
                         drive_target = DriveTarget()
                         mast_velocity_target = MastVelocityTarget()
                         continue
                     if controls.continuous:
-                        if normalized == "0":
+                        if combined == "0":
                             pressed_keys.clear()
                             mast_target = MastTarget()
                             sequence_id += 1
                             _require_mast(
-                                runtime, environment, sequence_id, mast_target
+                                runtime, simulator_backend, sequence_id, mast_target
                             )
                         continue
                     updated_target = mast_target.apply(key)
                     if updated_target != mast_target:
                         mast_target = updated_target
                         sequence_id += 1
-                        _require_mast(runtime, environment, sequence_id, mast_target)
+                        _require_mast(runtime, simulator_backend, sequence_id, mast_target)
                 if controls.continuous:
                     if runtime.physical_mode is PhysicalMode.MOBILITY:
                         drive_target = DriveTarget.from_pressed(pressed_keys)
@@ -326,46 +326,46 @@ def control_environment(
                     break
                 if runtime.physical_mode is PhysicalMode.MOBILITY:
                     # Genesis physics can take longer than a short key tap. Preserve
-                    # every state transition except the final state, which the normal
+                    # every run state transition except the final run state, which the normal
                     # cycle below applies. Otherwise a press and release queued during
                     # one step collapse to an idle target and the robot never moves.
                     for transition in drive_transitions[:-1]:
                         sequence_id += 1
-                        _require_drive(runtime, environment, sequence_id, transition)
+                        _require_drive(runtime, simulator_backend, sequence_id, transition)
                         transition_remaining_steps = max(
                             0,
-                            round(CONTROL_PERIOD_S / environment.time_step_s) - 1,
+                            round(CONTROL_PERIOD_S / simulator_backend.time_step_s) - 1,
                         )
                         if transition_remaining_steps:
-                            environment.step(transition_remaining_steps)
+                            simulator_backend.step(transition_remaining_steps)
                         logger.debug(
                             "simulation.manual_drive_transition_applied",
                             source="viewer",
-                            command_sequence_id=sequence_id,
+                            actuator_command_sequence_id=sequence_id,
                             drive_linear_mps=transition.linear_mps,
                             drive_angular_radps=transition.angular_radps,
                             reason="coalesced_viewer_input",
                         )
                     sequence_id += 1
-                    _require_drive(runtime, environment, sequence_id, drive_target)
+                    _require_drive(runtime, simulator_backend, sequence_id, drive_target)
                     steps_already_advanced = 1
                 elif controls.continuous:
                     sequence_id += 1
                     _require_mast_velocity(
-                        runtime, environment, sequence_id, mast_velocity_target
+                        runtime, simulator_backend, sequence_id, mast_velocity_target
                     )
                     steps_already_advanced = 1
                 else:
                     steps_already_advanced = 0
                 remaining_steps = max(
                     0,
-                    round(CONTROL_PERIOD_S / environment.time_step_s)
+                    round(CONTROL_PERIOD_S / simulator_backend.time_step_s)
                     - steps_already_advanced,
                 )
                 if remaining_steps:
-                    environment.step(remaining_steps)
+                    simulator_backend.step(remaining_steps)
                 _print_status(
-                    environment,
+                    simulator_backend,
                     runtime.physical_mode,
                     drive_target,
                     mast_velocity_target,
@@ -378,15 +378,15 @@ def control_environment(
     finally:
         if runtime is not None:
             sequence_id += 1
-            _stop(runtime, environment, sequence_id)
+            _stop(runtime, simulator_backend, sequence_id)
         else:
-            environment.halt_motion()
-        environment.close()
+            simulator_backend.halt_motion()
+        simulator_backend.close()
         print("\nStopped and closed the Genesis scene.")
 
 
 def run_manual_drive_smoke(
-    environment: GenesisEnvironment,
+    simulator_backend: GenesisBackend,
     *,
     seed: int,
     idle_cycles: int = 40,
@@ -397,29 +397,29 @@ def run_manual_drive_smoke(
     """Exercise sustained idle, W, W+A and release through runtime authority."""
     if min(idle_cycles, straight_cycles, curved_cycles, stop_cycles) <= 0:
         raise ValueError("manual drive smoke cycles must be positive")
-    runtime = _mobility_runtime(environment, seed)
+    runtime = _mobility_runtime(simulator_backend, seed)
     sequence_id = 0
-    initial = environment.observe()
+    initial = simulator_backend.observe()
     try:
         sequence_id, idle, _ = _run_drive_cycles(
-            runtime, environment, sequence_id, DriveTarget(), idle_cycles
+            runtime, simulator_backend, sequence_id, DriveTarget(), idle_cycles
         )
         sequence_id, straight, _ = _run_drive_cycles(
             runtime,
-            environment,
+            simulator_backend,
             sequence_id,
             DriveTarget.from_pressed({"w"}),
             straight_cycles,
         )
         sequence_id, curved, _ = _run_drive_cycles(
             runtime,
-            environment,
+            simulator_backend,
             sequence_id,
             DriveTarget.from_pressed({"w", "a"}),
             curved_cycles,
         )
         sequence_id, stopped, stop_speeds = _run_drive_cycles(
-            runtime, environment, sequence_id, DriveTarget(), stop_cycles
+            runtime, simulator_backend, sequence_id, DriveTarget(), stop_cycles
         )
         return ManualDriveSmokeResult(
             initial=initial,
@@ -428,44 +428,44 @@ def run_manual_drive_smoke(
             curved=curved,
             stopped=stopped,
             stopped_speed_samples_mps=stop_speeds,
-            command_count=sequence_id,
+            actuator_command_count=sequence_id,
         )
     finally:
-        _stop(runtime, environment, sequence_id + 1)
+        _stop(runtime, simulator_backend, sequence_id + 1)
 
 
 def _run_drive_cycles(
     runtime: RuntimeController,
-    environment: GenesisEnvironment,
+    simulator_backend: GenesisBackend,
     sequence_id: int,
     target: DriveTarget,
     cycles: int,
-) -> tuple[int, SimulationObservation, tuple[float, ...]]:
-    """Advance one deterministic control stage without wall-clock pacing."""
+) -> tuple[int, SimulationRuntimeStateSnapshot, tuple[float, ...]]:
+    """Advance one repeatable control phase without wall-clock pacing."""
     speeds_mps: list[float] = []
-    observation = environment.observe()
-    remaining_steps = max(0, round(CONTROL_PERIOD_S / environment.time_step_s) - 1)
+    runtime_snapshot = simulator_backend.observe()
+    remaining_steps = max(0, round(CONTROL_PERIOD_S / simulator_backend.time_step_s) - 1)
     for _ in range(cycles):
         sequence_id += 1
-        _require_drive(runtime, environment, sequence_id, target)
+        _require_drive(runtime, simulator_backend, sequence_id, target)
         if remaining_steps:
-            environment.step(remaining_steps)
-        observation = environment.observe()
+            simulator_backend.step(remaining_steps)
+        runtime_snapshot = simulator_backend.observe()
         speeds_mps.append(
             (
-                observation.chassis_velocity[0] ** 2
-                + observation.chassis_velocity[1] ** 2
+                runtime_snapshot.chassis_velocity[0] ** 2
+                + runtime_snapshot.chassis_velocity[1] ** 2
             )
             ** 0.5
         )
-    return sequence_id, observation, tuple(speeds_mps)
+    return sequence_id, runtime_snapshot, tuple(speeds_mps)
 
 
-def _mobility_runtime(environment: GenesisEnvironment, seed: int) -> RuntimeController:
+def _mobility_runtime(simulator_backend: GenesisBackend, seed: int) -> RuntimeController:
     runtime = RuntimeController(
-        simulator_backend=environment,
-        clock=environment.clock,
-        safety_inputs=SafetyInputs(observed_at_s=environment.clock.now_s),
+        simulator_backend=simulator_backend,
+        clock=simulator_backend.clock,
+        safety_inputs=SafetyInputs(observed_at_s=simulator_backend.clock.now_s),
     )
     runtime.persist_run_seed(seed)
     runtime.boot_complete()
@@ -476,45 +476,45 @@ def _mobility_runtime(environment: GenesisEnvironment, seed: int) -> RuntimeCont
 
 def _require_drive(
     runtime: RuntimeController,
-    environment: GenesisEnvironment,
+    simulator_backend: GenesisBackend,
     sequence_id: int,
     target: DriveTarget,
 ) -> None:
-    runtime.update_safety_inputs(SafetyInputs(observed_at_s=environment.clock.now_s))
+    runtime.update_safety_inputs(SafetyInputs(observed_at_s=simulator_backend.clock.now_s))
     result = runtime.execute_drive(
-        DriveVelocityCommand(
+        DriveVelocityActuatorCommand(
             sequence_id=sequence_id,
-            issued_at_s=environment.clock.now_s,
+            issued_at_s=simulator_backend.clock.now_s,
             linear_velocity_mps=target.linear_mps,
             angular_velocity_radps=target.angular_radps,
         )
     )
     if isinstance(result, CommandRejectionReason):
         raise RuntimeError(f"runtime rejected drive command: {result.value}")
-    if result.status is not CommandResultStatus.SUCCEEDED:
-        detail = _latest_fault_detail(environment)
+    if result.status is not ActuatorCommandResultStatus.SUCCEEDED:
+        detail = _latest_fault_detail(simulator_backend)
         suffix = f": {detail}" if detail is not None else ""
         raise RuntimeError(
             f"Genesis rejected drive command: {result.failure_reason}{suffix}"
         )
 
 
-def _latest_fault_detail(environment: GenesisEnvironment) -> str | None:
-    """Expose the bounded simulator-neutral fault detail to the local operator."""
-    return environment.faults[-1].detail if environment.faults else None
+def _latest_fault_detail(simulator_backend: GenesisBackend) -> str | None:
+    """Expose the bounded simulator-neutral fault detail to the local field technician."""
+    return simulator_backend.faults[-1].detail if simulator_backend.faults else None
 
 
 def _require_mast(
     runtime: RuntimeController,
-    environment: GenesisEnvironment,
+    simulator_backend: GenesisBackend,
     sequence_id: int,
     target: MastTarget,
 ) -> None:
-    runtime.update_safety_inputs(_mast_safety_inputs(environment.clock.now_s))
+    runtime.update_safety_inputs(_mast_safety_inputs(simulator_backend.clock.now_s))
     result = runtime.execute_mast(
-        MastPositionCommand(
+        MastPositionActuatorCommand(
             sequence_id=sequence_id,
-            issued_at_s=environment.clock.now_s,
+            issued_at_s=simulator_backend.clock.now_s,
             yaw_rad=target.yaw_rad,
             elevation_rad=target.elevation_rad,
             extension_m=target.extension_m,
@@ -522,21 +522,21 @@ def _require_mast(
     )
     if isinstance(result, CommandRejectionReason):
         raise RuntimeError(f"runtime rejected mast command: {result.value}")
-    if result.status is not CommandResultStatus.SUCCEEDED:
+    if result.status is not ActuatorCommandResultStatus.SUCCEEDED:
         raise RuntimeError(f"Genesis rejected mast command: {result.failure_reason}")
 
 
 def _require_mast_velocity(
     runtime: RuntimeController,
-    environment: GenesisEnvironment,
+    simulator_backend: GenesisBackend,
     sequence_id: int,
     target: MastVelocityTarget,
 ) -> None:
-    runtime.update_safety_inputs(_mast_safety_inputs(environment.clock.now_s))
+    runtime.update_safety_inputs(_mast_safety_inputs(simulator_backend.clock.now_s))
     result = runtime.execute_mast_velocity(
-        MastVelocityCommand(
+        MastVelocityActuatorCommand(
             sequence_id=sequence_id,
-            issued_at_s=environment.clock.now_s,
+            issued_at_s=simulator_backend.clock.now_s,
             yaw_velocity_radps=target.yaw_radps,
             elevation_velocity_radps=target.elevation_radps,
             extension_velocity_mps=target.extension_mps,
@@ -544,35 +544,35 @@ def _require_mast_velocity(
     )
     if isinstance(result, CommandRejectionReason):
         raise RuntimeError(f"runtime rejected mast velocity: {result.value}")
-    if result.status is not CommandResultStatus.SUCCEEDED:
+    if result.status is not ActuatorCommandResultStatus.SUCCEEDED:
         raise RuntimeError(f"Genesis rejected mast velocity: {result.failure_reason}")
 
 
 def _enter_mast_mode(
     runtime: RuntimeController,
-    environment: GenesisEnvironment,
+    simulator_backend: GenesisBackend,
     sequence_id: int,
 ) -> tuple[int, MastTarget]:
     sequence_id += 1
-    _require_drive(runtime, environment, sequence_id, DriveTarget())
+    _require_drive(runtime, simulator_backend, sequence_id, DriveTarget())
     runtime.transition_physical_mode(PhysicalMode.STABILIZING)
-    runtime.update_safety_inputs(_mast_safety_inputs(environment.clock.now_s))
+    runtime.update_safety_inputs(_mast_safety_inputs(simulator_backend.clock.now_s))
     runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
     target = MastTarget()
     sequence_id += 1
-    _require_mast(runtime, environment, sequence_id, target)
+    _require_mast(runtime, simulator_backend, sequence_id, target)
     return sequence_id, target
 
 
 def _enter_mobility_mode(
     runtime: RuntimeController,
-    environment: GenesisEnvironment,
+    simulator_backend: GenesisBackend,
     sequence_id: int,
 ) -> int:
     sequence_id += 1
-    _require_mast(runtime, environment, sequence_id, MastTarget.mobility_hold())
+    _require_mast(runtime, simulator_backend, sequence_id, MastTarget.mobility_hold())
     runtime.transition_physical_mode(PhysicalMode.STABILIZING)
-    runtime.update_safety_inputs(_mobility_safety_inputs(environment.clock.now_s))
+    runtime.update_safety_inputs(_mobility_safety_inputs(simulator_backend.clock.now_s))
     runtime.transition_physical_mode(PhysicalMode.MOBILITY)
     return sequence_id
 
@@ -596,41 +596,41 @@ def _mobility_safety_inputs(observed_at_s: float) -> SafetyInputs:
 
 def _stop(
     runtime: RuntimeController,
-    environment: GenesisEnvironment,
+    simulator_backend: GenesisBackend,
     sequence_id: int,
 ) -> None:
     try:
         if runtime.physical_mode is PhysicalMode.MOBILITY:
-            _require_drive(runtime, environment, sequence_id, DriveTarget())
+            _require_drive(runtime, simulator_backend, sequence_id, DriveTarget())
         elif runtime.physical_mode is PhysicalMode.MAST_OPERATION:
             _require_mast_velocity(
-                runtime, environment, sequence_id, MastVelocityTarget()
+                runtime, simulator_backend, sequence_id, MastVelocityTarget()
             )
     except Exception as error:  # the adapter halt remains the final fail-safe
         print(
             f"\nRuntime stop failed ({error}); applying adapter halt.", file=sys.stderr
         )
     finally:
-        environment.halt_motion()
+        simulator_backend.halt_motion()
 
 
 def _print_status(
-    environment: GenesisEnvironment,
+    simulator_backend: GenesisBackend,
     mode: PhysicalMode,
     drive_target: DriveTarget,
     mast_velocity_target: MastVelocityTarget,
 ) -> None:
-    observation = environment.observe()
-    w, x, y, z = observation.chassis_quaternion_wxyz
+    runtime_snapshot = simulator_backend.observe()
+    w, x, y, z = runtime_snapshot.chassis_quaternion_wxyz
     yaw = atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
-    position = observation.chassis_position_m
+    position = runtime_snapshot.chassis_position_m
     if mode is PhysicalMode.MOBILITY:
         target_status = (
             f"v={drive_target.linear_mps:+.2f} m/s "
             f"w={drive_target.angular_radps:+.2f} rad/s"
         )
     else:
-        joints = observation.joint_positions
+        joints = runtime_snapshot.joint_positions
         target_status = (
             f"mast yaw={joints[ActuatorId.MAST_YAW]:+.2f} "
             f"elev={joints[ActuatorId.MAST_ELEVATION]:+.2f} "

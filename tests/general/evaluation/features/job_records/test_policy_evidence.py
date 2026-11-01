@@ -19,7 +19,7 @@ from robot_cleaner.evaluation.features.job_records.records import (
     JobOutcome,
     PolicyEffectOutcome,
 )
-from scripts.qualification.generate_probe_fixture import build_example_record
+from scripts.qualification.generate_probe_fixture import build_example_experiment_record
 
 FIXTURE_PATH = (
     Path(__file__).parents[4]
@@ -30,73 +30,73 @@ FIXTURE_PATH = (
 
 
 def _payload() -> dict[str, Any]:
-    return json.loads(build_example_record().canonical_bytes)
+    return json.loads(build_example_experiment_record().canonical_bytes)
 
 
-def _validate(payload: dict[str, Any]) -> ExperimentResultRecord:
+def _validate(document: dict[str, Any]) -> ExperimentResultRecord:
     return ExperimentResultRecord.model_validate_json(
-        json.dumps(payload, allow_nan=False, sort_keys=True)
+        json.dumps(document, allow_nan=False, sort_keys=True)
     )
 
 
 def test_completed_model_result_keeps_each_effect_independent() -> None:
-    record = build_example_record()
+    entry = build_example_experiment_record()
 
-    assert record.invocation.status is InvocationStatus.COMPLETED
-    assert record.capability.outcome is CapabilityOutcome.FAIL
-    assert record.policy_effect.outcome is PolicyEffectOutcome.CHANGED
-    assert record.authorization.outcome is AuthorizationOutcome.REJECTED
-    assert record.job.outcome is JobOutcome.INCOMPLETE
+    assert entry.invocation.status is InvocationStatus.COMPLETED
+    assert entry.capability.outcome is CapabilityOutcome.FAIL
+    assert entry.policy_effect.outcome is PolicyEffectOutcome.CHANGED
+    assert entry.authorization.outcome is AuthorizationOutcome.REJECTED
+    assert entry.job.outcome is JobOutcome.INCOMPLETE
 
 
 def test_canonical_record_round_trips_with_stable_digest() -> None:
-    record = build_example_record()
-    replayed = ExperimentResultRecord.model_validate_json(record.canonical_bytes)
+    entry = build_example_experiment_record()
+    replayed = ExperimentResultRecord.model_validate_json(entry.canonical_bytes)
 
-    assert replayed == record
-    assert replayed.canonical_bytes == record.canonical_bytes
-    assert replayed.digest == record.digest
-    assert FIXTURE_PATH.read_bytes() == record.canonical_bytes + b"\n"
+    assert replayed == entry
+    assert replayed.canonical_bytes == entry.canonical_bytes
+    assert replayed.digest == entry.digest
+    assert FIXTURE_PATH.read_bytes() == entry.canonical_bytes + b"\n"
 
 
 def test_oracle_cannot_satisfy_model_backed_responsibility() -> None:
-    payload = _payload()
-    payload["invocation"]["model_provider"] = {
-        "provider_kind": "ORACLE_REFERENCE_POLICY",
-        "provider_id": "example-oracle",
-        "oracle_revision": "oracle-v1",
+    document = _payload()
+    document["invocation"]["model_provider"] = {
+        "prediction_origin_type": "ORACLE_REFERENCE_POLICY",
+        "prediction_origin_id": "example-oracle",
+        "oracle_truth_revision": "oracle-v1",
         "truth_query_revision": "truth-query-v1",
     }
 
-    with pytest.raises(ValidationError, match="EVID_MODEL_ORIGIN_MISMATCH"):
-        _validate(payload)
+    with pytest.raises(ValidationError, match="EVID_MODEL_PROVIDER_ORIGIN_MISMATCH"):
+        _validate(document)
 
 
 def test_hybrid_requires_explicit_model_ownership() -> None:
-    payload = _payload()
-    payload["invocation"]["model_provider"] = {
-        "provider_kind": "HYBRID",
-        "provider_id": "example-hybrid",
+    document = _payload()
+    document["invocation"]["model_provider"] = {
+        "prediction_origin_type": "HYBRID",
+        "prediction_origin_id": "example-hybrid",
         "responsibility_map_revision": "hybrid-map-v1",
         "component_invocation_ids": ["component.deterministic", "component.model"],
-        "model_owned_responsibility_ids": [],
+        "model_provider_owned_responsibility_ids": [],
     }
 
-    with pytest.raises(ValidationError, match="EVID_MODEL_ORIGIN_MISMATCH"):
-        _validate(payload)
+    with pytest.raises(ValidationError, match="EVID_MODEL_PROVIDER_ORIGIN_MISMATCH"):
+        _validate(document)
 
-    payload["invocation"]["model_provider"]["model_owned_responsibility_ids"] = [
+    document["invocation"]["model_provider"]["model_provider_owned_responsibility_ids"] = [
         "coarse_target_selection"
     ]
-    assert _validate(payload).capability.outcome is CapabilityOutcome.FAIL
+    assert _validate(document).capability.outcome is CapabilityOutcome.FAIL
 
 
 def test_timeout_preserves_transport_failure_and_unevaluated_stages() -> None:
-    payload = _payload()
-    payload["invocation"].update(
+    document = _payload()
+    document["invocation"].update(
         {
             "status": "TIMED_OUT",
-            "output_artifact": None,
+            "output_artifact_reference": None,
             "failure": {
                 "reason": "TIMEOUT",
                 "retryable": True,
@@ -106,84 +106,84 @@ def test_timeout_preserves_transport_failure_and_unevaluated_stages() -> None:
     )
     capability: dict[str, Any] = {
         "responsibility_id": "coarse_target_selection",
-        "required_origin": "MODEL_BACKED",
+        "required_origin": "MODEL_PROVIDER",
         "outcome": "NOT_EVALUATED",
         "metrics": [],
         "reason_codes": ["PROVIDER_TIMEOUT"],
-        "record_references": [],
+        "entry_references": [],
     }
-    payload["capability"] = capability
-    payload["policy_effect"] = {
+    document["capability"] = capability
+    document["policy_effect"] = {
         "outcome": "NOT_EVALUATED",
-        "decision_kind": None,
+        "decision_type": None,
         "baseline_decision": None,
         "candidate_decision": None,
         "reason_codes": ["PROVIDER_TIMEOUT"],
     }
-    payload["authorization"] = {
+    document["authorization"] = {
         "outcome": "NOT_EVALUATED",
         "proposed": None,
         "authorized": None,
         "reason_codes": ["NO_PROPOSAL"],
     }
 
-    record = _validate(payload)
+    entry = _validate(document)
 
-    assert record.invocation.status is InvocationStatus.TIMED_OUT
-    assert record.capability.outcome is CapabilityOutcome.NOT_EVALUATED
-    assert record.policy_effect.outcome is PolicyEffectOutcome.NOT_EVALUATED
-    assert record.authorization.outcome is AuthorizationOutcome.NOT_EVALUATED
-    assert record.job.outcome is JobOutcome.INCOMPLETE
+    assert entry.invocation.status is InvocationStatus.TIMED_OUT
+    assert entry.capability.outcome is CapabilityOutcome.NOT_EVALUATED
+    assert entry.policy_effect.outcome is PolicyEffectOutcome.NOT_EVALUATED
+    assert entry.authorization.outcome is AuthorizationOutcome.NOT_EVALUATED
+    assert entry.job.outcome is JobOutcome.INCOMPLETE
 
 
 def test_completed_invocation_requires_provider_output() -> None:
-    payload = _payload()
-    payload["invocation"]["output_artifact"] = None
+    document = _payload()
+    document["invocation"]["output_artifact_reference"] = None
 
     with pytest.raises(
         ValidationError, match="EVID_INVOCATION_COMPLETED_SHAPE_INVALID"
     ):
-        _validate(payload)
+        _validate(document)
 
 
 def test_provider_output_must_be_digest_bound_in_record_artifacts() -> None:
-    payload = _payload()
-    payload["artifacts"] = [
-        artifact
-        for artifact in payload["artifacts"]
-        if artifact["artifact_kind"] != "PROVIDER_OUTPUT"
+    document = _payload()
+    document["artifacts"] = [
+        scene_artifact
+        for scene_artifact in document["artifacts"]
+        if scene_artifact["artifact_reference_type"] != "MODEL_PROVIDER_OUTPUT"
     ]
 
     with pytest.raises(ValidationError, match="EVID_INVOCATION_OUTPUT_NOT_PERSISTED"):
-        _validate(payload)
+        _validate(document)
 
 
 def test_limited_authorization_requires_a_structured_reason() -> None:
-    payload = _payload()
+    document = _payload()
     limited_authorization: dict[str, Any] = {
         "outcome": "ACCEPTED_WITH_LIMIT",
-        "proposed": payload["authorization"]["proposed"],
-        "authorized": payload["authorization"]["proposed"],
+        "proposed": document["authorization"]["proposed"],
+        "authorized": document["authorization"]["proposed"],
         "reason_codes": [],
     }
-    payload["authorization"] = limited_authorization
+    document["authorization"] = limited_authorization
 
     with pytest.raises(
         ValidationError, match="EVID_AUTHORIZATION_ACCEPTANCE_REASON_INVALID"
     ):
-        _validate(payload)
+        _validate(document)
 
 
 def test_nonfinite_metric_and_unknown_fields_are_rejected() -> None:
-    payload = _payload()
-    payload["capability"]["metrics"][0]["value"] = float("inf")
+    document = _payload()
+    document["capability"]["metrics"][0]["value"] = float("inf")
     with pytest.raises(ValueError, match="Out of range float values"):
-        _validate(payload)
+        _validate(document)
 
-    payload = _payload()
-    payload["undeclared_field"] = "must fail"
+    document = _payload()
+    document["undeclared_field"] = "must fail"
     with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
-        _validate(payload)
+        _validate(document)
 
 
 def test_fixture_contains_no_raw_or_secret_bearing_fields() -> None:
@@ -225,6 +225,6 @@ def test_generator_reproduces_checked_in_fixture(tmp_path: Path) -> None:
         text=True,
     )
 
-    record = build_example_record()
-    assert result.stdout.strip() == record.digest
+    entry = build_example_experiment_record()
+    assert result.stdout.strip() == entry.digest
     assert output.read_bytes() == FIXTURE_PATH.read_bytes()

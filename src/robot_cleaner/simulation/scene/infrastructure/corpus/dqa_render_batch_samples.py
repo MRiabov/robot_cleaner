@@ -1,4 +1,4 @@
-"""Simulator-neutral planning for deterministic DQA render shards."""
+"""Simulator-neutral planning for repeatable DQA render shards."""
 
 from pathlib import Path
 
@@ -21,7 +21,7 @@ def build_batch_samples(
     shard_count: int,
     camera_ids: tuple[str, ...],
 ) -> tuple[DqaRenderSample, ...]:
-    """Plan one deterministic shard while keeping each seed's views together."""
+    """Plan one repeatable shard while keeping each seed's views together."""
     if seed_start < 0 or seed_count < 1:
         raise ValueError("DQA_RENDER_SEED_RANGE_INVALID")
     if not camera_ids or len(camera_ids) != len(set(camera_ids)):
@@ -51,7 +51,7 @@ def build_batch_samples(
                     profile_id=profile_id,
                     frontage_grade_deg=grade,
                     camera_id=camera_id,
-                    reconstruction_group_id=group_id,
+                    estimated_map_group_id=group_id,
                 )
             )
     return tuple(samples)
@@ -64,7 +64,7 @@ def frontage_grade_deg(seed: int) -> float:
 
 
 def shard_output_dir(output_dir: Path, shard_index: int, shard_count: int) -> Path:
-    """Isolate concurrent shard writes beneath one mergeable artifact root."""
+    """Isolate concurrent shard writes beneath one mergeable output root."""
     if shard_count == 1:
         return output_dir
     return output_dir / "shards" / f"{shard_index:04d}-of-{shard_count:04d}"

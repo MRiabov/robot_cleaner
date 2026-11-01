@@ -57,7 +57,7 @@ def test_final_scene_report_accounts_for_complete_multiview_units() -> None:
         renderer_revision="m8-final-o1-o9-genesis-review-v3",
         render_manifest_relative_path="units/0000/m8-final-review-manifest.json",
         render_manifest_digest="2" * 64,
-        camera_ids=("lot-entry", "rear-facade"),
+        camera_ids=("lot-entry", "rear-elevation"),
         frame_count=2,
     )
 

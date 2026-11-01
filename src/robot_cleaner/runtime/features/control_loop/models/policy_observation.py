@@ -1,8 +1,8 @@
-"""M9 OBS-1 policy-visible observation contracts.
+"""M9 OBS-1 policy observation contracts for the policy seam.
 
-These records intentionally exclude exact simulator transforms and all task or
-spawn truth.  Genesis capture remains an adapter concern; this module owns the
-stable policy boundary only.
+These policy observations intentionally exclude exact simulator transforms
+and all job specification or spawn truth.  Genesis capture remains an adapter
+concern; this module owns the stable policy seam only.
 """
 
 from enum import StrEnum
@@ -32,32 +32,32 @@ class SensorCaptureStatus(StrEnum):
     FAILED = "FAILED"
 
 
-class ObservationChannelReason(StrEnum):
+class PolicyObservationChannelReason(StrEnum):
     """Bounded policy-safe reason codes; raw adapter exceptions stay private."""
 
     CAPTURE_FAILED = "OBS_CAPTURE_FAILED"
     CAPTURE_TIMEOUT = "OBS_CAPTURE_TIMEOUT"
-    INVALID_PAYLOAD = "OBS_INVALID_PAYLOAD"
+    INVALID_CAPTURE_DATA = "OBS_INVALID_CAPTURE_DATA"
     VIEW_OCCLUDED = "OBS_VIEW_OCCLUDED"
     SENSOR_UNSUPPORTED = "OBS_SENSOR_UNSUPPORTED"
-    PAYLOAD_MISSING = "OBS_PAYLOAD_MISSING"
+    CAPTURE_DATA_MISSING = "OBS_CAPTURE_DATA_MISSING"
     CAPTURE_STALE = "OBS_CAPTURE_STALE"
 
 
 _FAILURE_REASONS = frozenset(
     {
-        ObservationChannelReason.CAPTURE_FAILED,
-        ObservationChannelReason.CAPTURE_TIMEOUT,
-        ObservationChannelReason.INVALID_PAYLOAD,
+        PolicyObservationChannelReason.CAPTURE_FAILED,
+        PolicyObservationChannelReason.CAPTURE_TIMEOUT,
+        PolicyObservationChannelReason.INVALID_CAPTURE_DATA,
     }
 )
 
 
-class ObservationIdentity(BaseModel):
+class PolicyObservationIdentity(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    environment_configuration_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
-    stage_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    scene_configuration_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    openusd_stage_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     sidecar_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     runtime_mapping_revision: str = Field(min_length=1)
     runtime_mapping_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -73,33 +73,33 @@ class CameraCalibration(BaseModel):
     sensor_id: str = Field(min_length=1)
     sensor_frame_id: str = Field(min_length=1)
     robot_frame_id: str = Field(min_length=1)
-    site_frame_id: str = Field(min_length=1)
+    job_site_frame_id: str = Field(min_length=1)
     width_px: int = Field(gt=0)
     height_px: int = Field(gt=0)
     focal_length_px: tuple[float, float]
     principal_point_px: tuple[float, float]
-    # Versioned calibrated extrinsics, not a simulator world pose.
+    # Versioned calibrated extrinsics, not a simulator scene pose.
     robot_from_sensor_translation_m: tuple[float, float, float]
     robot_from_sensor_quaternion_wxyz: tuple[float, float, float, float]
 
 
-class ObservationChannel(BaseModel):
+class PolicyObservationChannel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     channel_state: ChannelState
     reference: str | None = Field(default=None, min_length=1)
     captured_at_s: float | None = Field(default=None, ge=0.0)
-    reason_code: ObservationChannelReason | None = None
+    reason_code: PolicyObservationChannelReason | None = None
 
     @model_validator(mode="after")
-    def require_reference_only_for_available(self) -> "ObservationChannel":
+    def require_reference_only_for_available(self) -> "PolicyObservationChannel":
         if self.channel_state is ChannelState.AVAILABLE:
             if self.reference is None or self.captured_at_s is None:
                 raise ValueError("available channel requires reference and timestamp")
             if self.reason_code is not None:
                 raise ValueError("available channel must not retain a failure reason")
         elif self.reference is not None or self.captured_at_s is not None:
-            raise ValueError("unavailable channel must not retain payload reference")
+            raise ValueError("unavailable channel must not retain a capture data reference")
         if self.channel_state is ChannelState.FAILED and self.reason_code is None:
             raise ValueError("failed channel requires a structured reason")
         if (
@@ -118,7 +118,7 @@ class SensorChannelCapture(BaseModel):
     status: SensorCaptureStatus
     reference: str | None = Field(default=None, min_length=1)
     captured_at_s: float | None = Field(default=None, ge=0.0)
-    reason_code: ObservationChannelReason | None = None
+    reason_code: PolicyObservationChannelReason | None = None
 
     @model_validator(mode="after")
     def validate_capture_result(self) -> "SensorChannelCapture":
@@ -128,7 +128,7 @@ class SensorChannelCapture(BaseModel):
             if self.reason_code is not None:
                 raise ValueError("available capture must not retain a failure reason")
         elif self.reference is not None or self.captured_at_s is not None:
-            raise ValueError("unavailable capture must not retain payload reference")
+            raise ValueError("unavailable capture must not retain a data reference")
         if self.status is SensorCaptureStatus.FAILED and self.reason_code is None:
             raise ValueError("failed capture requires a structured reason")
         if (
@@ -139,8 +139,8 @@ class SensorChannelCapture(BaseModel):
         return self
 
 
-class MeasuredRobotState(BaseModel):
-    """Policy-safe measured state; no exact chassis transform is exposed."""
+class MeasuredRobotSample(BaseModel):
+    """Policy-safe measured robot sample; no exact chassis transform is exposed."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -156,21 +156,21 @@ class PolicyObservation(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     schema_revision: Literal["m9-policy-observation-v2"] = "m9-policy-observation-v2"
-    identity: ObservationIdentity
+    identity: PolicyObservationIdentity
     calibration: CameraCalibration
     localization: LocalizationEstimate
-    measured_robot_state: MeasuredRobotState
-    rgb: ObservationChannel
-    depth: ObservationChannel
-    semantic: ObservationChannel
-    normal: ObservationChannel
+    measured_robot_run_state: MeasuredRobotSample
+    rgb: PolicyObservationChannel
+    depth: PolicyObservationChannel
+    semantic: PolicyObservationChannel
+    normal: PolicyObservationChannel
 
     @model_validator(mode="after")
     def validate_time_and_frames(self) -> "PolicyObservation":
-        if self.localization.frame_id != self.calibration.site_frame_id:
-            raise ValueError("policy localization frame differs from camera site frame")
+        if self.localization.frame_id != self.calibration.job_site_frame_id:
+            raise ValueError("policy localization frame differs from the camera job site frame")
         if self.localization.observed_at_s > self.identity.simulation_time_s:
-            raise ValueError("policy localization timestamp is after observation time")
+            raise ValueError("policy localization timestamp is after the policy observation time")
         available_times = {
             channel.captured_at_s
             for channel in (self.rgb, self.depth, self.semantic, self.normal)
@@ -178,6 +178,6 @@ class PolicyObservation(BaseModel):
         }
         if available_times and available_times != {self.identity.simulation_time_s}:
             raise ValueError(
-                "available channels are not synchronized to observation time"
+                "available channels are not synchronized to the policy observation time"
             )
         return self

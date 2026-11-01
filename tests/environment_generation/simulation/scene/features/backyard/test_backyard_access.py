@@ -14,7 +14,7 @@ from robot_cleaner.simulation.scene.features.backyard.access_models import (
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.models import SceneObjectKind
+from robot_cleaner.simulation.scene.models import SceneObjectType
 
 
 def test_o6_scene_contains_every_named_backyard_object_family() -> None:
@@ -24,8 +24,8 @@ def test_o6_scene_contains_every_named_backyard_object_family() -> None:
     assert {
         "access.side-passage",
         "access.rear-door-landing",
-        "boundary.rear.fence.panel.1",
-        "boundary.rear.fence.post.1",
+        "job_site_edge.rear.fence.panel.1",
+        "job_site_edge.rear.fence.post.1",
         "access.side-passage.protrusion",
         "garden.deck.paving-slab.1",
         "garden.deck.access-step",
@@ -43,14 +43,14 @@ def test_o6_scene_contains_every_named_backyard_object_family() -> None:
         "garden.water-exclusion.edge.front",
     } <= set(by_id)
     assert (
-        by_id["rear.pergola.post.south-west"].scene_object_kind
-        is SceneObjectKind.PERGOLA
+        by_id["rear.pergola.post.south-west"].scene_object_type
+        is SceneObjectType.PERGOLA
     )
-    assert by_id["garden.raised-bed.1"].scene_object_kind is SceneObjectKind.RAISED_BED
-    assert by_id["rear.utility.tap"].scene_object_kind is SceneObjectKind.WATER_SOURCE
+    assert by_id["garden.raised-bed.1"].scene_object_type is SceneObjectType.RAISED_BED
+    assert by_id["rear.utility.tap"].scene_object_type is SceneObjectType.WATER_SOURCE
     assert (
-        by_id["rear.greenhouse.glazing.front"].scene_object_kind
-        is SceneObjectKind.GREENHOUSE
+        by_id["rear.greenhouse.glazing.front"].scene_object_type
+        is SceneObjectType.GREENHOUSE
     )
     assert by_id["rear.greenhouse.glazing.front"].protected
 
@@ -60,14 +60,14 @@ def test_o6_rear_door_connects_to_deck_and_closed_rear_boundary() -> None:
     by_id = {item.semantic_id: item for item in scene.objects}
     threshold = by_id[
         "rear.extension.wall.garden-facing.door.1.threshold"
-    ].geometry.world_bounds
-    extension = by_id["rear.extension"].geometry.world_bounds
-    landing = by_id["access.rear-door-landing"].geometry.world_bounds
-    deck = by_id["garden.deck"].geometry.world_bounds
+    ].geometry.world_frame_bounds
+    extension = by_id["rear.extension"].geometry.world_frame_bounds
+    landing = by_id["access.rear-door-landing"].geometry.world_frame_bounds
+    deck = by_id["garden.deck"].geometry.world_frame_bounds
     rear_panels = tuple(
-        item.geometry.world_bounds
+        item.geometry.world_frame_bounds
         for item in scene.objects
-        if item.semantic_id.startswith("boundary.rear.fence.panel.")
+        if item.semantic_id.startswith("job_site_edge.rear.fence.panel.")
     )
     lot_x = tuple(point.x_m for point in scene.active_lot.vertices)
     lot_y = tuple(point.y_m for point in scene.active_lot.vertices)
@@ -140,7 +140,7 @@ def test_o6_seeded_geometry_produces_expected_route_outcome(
 
     assert route.mode is expected_mode
     assert route.reason is expected_reason
-    assert route.safe_completion_pose_included
+    assert route.safe_job_completion_pose_included
 
 
 def test_o6_side_utility_protrusion_is_house_mounted_and_seeded_clearance_is_real() -> (
@@ -153,9 +153,9 @@ def test_o6_side_utility_protrusion_is_house_mounted_and_seeded_clearance_is_rea
 
     for scene in (narrowing, blocked):
         by_id = {item.semantic_id: item for item in scene.objects}
-        house = by_id["house.main"].geometry.world_bounds
-        passage = by_id["access.side-passage"].geometry.world_bounds
-        cabinet = by_id["access.side-passage.protrusion"].geometry.world_bounds
+        house = by_id["house.main"].geometry.world_frame_bounds
+        passage = by_id["access.side-passage"].geometry.world_frame_bounds
+        cabinet = by_id["access.side-passage.protrusion"].geometry.world_frame_bounds
         on_west = "west" in by_id["access.side-passage"].tags
         attachment_gap_m = (
             abs(cabinet.maximum.x_m - house.minimum.x_m)
@@ -181,7 +181,7 @@ def test_o6_every_added_object_has_owner_and_support_evidence() -> None:
     placed = {item.semantic_id for item in scene.garden.placements}
     owned_prefixes = (
         "access.",
-        "boundary.",
+        "job_site_edge.",
         "garden.bed",
         "garden.deck",
         "garden.lawn",
@@ -231,10 +231,10 @@ def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> N
         if item.route_id == "route.rear.access"
     )
     lot_x = tuple(point.x_m for point in scene.active_lot.vertices)
-    bounds = passage.geometry.world_bounds
+    bounds = passage.geometry.world_frame_bounds
 
     assert min(lot_x) <= bounds.minimum.x_m <= bounds.maximum.x_m <= max(lot_x)
-    assert "blocked-strip-evidence" in passage.tags
+    assert "blocked-strip-detail" in passage.tags
     assert not any(
         item.semantic_id.startswith("access.side-gate") for item in scene.objects
     )
@@ -292,16 +292,16 @@ def test_o6_access_count_and_gate_protection_are_independent() -> None:
 def test_o6_party_wall_boundary_segments_stop_at_the_house() -> None:
     scene = ResidentialSceneGenerator().generate(16, "tralee-multi-glazed-bungalow")
     by_id = {item.semantic_id: item for item in scene.objects}
-    house = by_id["house.main"].geometry.world_bounds
+    house = by_id["house.main"].geometry.world_frame_bounds
     side_segments = tuple(
-        item.geometry.world_bounds
+        item.geometry.world_frame_bounds
         for item in scene.objects
         if item.semantic_id
         in {
-            "boundary.east.front-wall",
-            "boundary.east.wall",
-            "boundary.west.front-wall",
-            "boundary.west.rear-wall",
+            "job_site_edge.east.front-wall",
+            "job_site_edge.east.wall",
+            "job_site_edge.west.front-wall",
+            "job_site_edge.west.rear-wall",
         }
     )
 

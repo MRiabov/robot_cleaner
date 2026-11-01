@@ -19,7 +19,7 @@ def test_single_pane_scenario_is_replayable_and_records_completion_evidence() ->
     second = run_single_pane_scenario(seed=17)
 
     assert first.result == second.result
-    assert first.result.coverage_ratio == 1.0
+    assert first.result.pane_coverage_ratio == 1.0
     assert first.result.edge_or_rinse_completed is True
     assert first.events == second.events
     assert first.events[-1].event_name is EventName.CLEANING_RESULT
@@ -43,7 +43,7 @@ def test_single_pane_demo_writes_a_jsonl_event_artifact(tmp_path: Path) -> None:
     )
 
     assert result.exit_code == 0
-    assert "coverage" in result.stdout
+    assert "pane_coverage" in result.stdout
     assert '"event_name":"cleaning.result"' in events_path.read_text(encoding="utf-8")
 
 

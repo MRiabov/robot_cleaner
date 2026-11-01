@@ -1,11 +1,11 @@
-"""Deterministic clock implementation for simulator-neutral tests."""
+"""Repeatable clock implementation for simulator-neutral tests."""
 
 from dataclasses import dataclass
 
 
 @dataclass
 class FakeSimulationClock:
-    """Mutable fake simulation time for deterministic tests and demonstrations."""
+    """Mutable fake simulation time for repeatable tests and demonstrations."""
 
     now_s: float = 0.0
 

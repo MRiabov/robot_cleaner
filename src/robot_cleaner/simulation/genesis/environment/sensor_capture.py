@@ -22,7 +22,7 @@ from robot_cleaner.simulation.genesis.environment.residential_preview import (
     _add_robot,
     _default_candidate,
     _require_kinematic,
-    _surface_colour,
+    _material_colour,
 )
 from robot_cleaner.simulation.genesis.environment.sensor_artifacts import (
     capture_all_camera_channels,
@@ -37,31 +37,31 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.infrastructure.openusd.street_base import (
-    O1_TERRAIN_BOUND_SURFACE_IDS,
+    O1_NATIVE_TERRAIN_REGION_IDS,
 )
-from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
-    UsdStageSidecar,
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
+    UsdSidecar,
     canonical_json_sha256,
 )
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     load_residential_registration_manifest,
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
-    EnvironmentFactoryRequest,
+    SceneFactoryRequest,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 M9_SENSOR_RIG_REVISION = "m9-sensor-rig-development-v1"
 M9_ROBOT_REVISION = "m3-r1-articulated-robot-v1"
 _ROBOT_FRAME_ID = "robot.chassis"
-_SITE_FRAME_ID = "site"
+_JOB_SITE_FRAME_ID = "job-site"
 _CAMERA_FROM_LINK_QUATERNION_WXYZ = (0.5, 0.5, -0.5, -0.5)
 
 M9_ROBOT_MOUNTED_SENSOR_RIG = RobotMountedSensorRig(
     revision=M9_SENSOR_RIG_REVISION,
     robot_revision=M9_ROBOT_REVISION,
     robot_frame_id=_ROBOT_FRAME_ID,
-    site_frame_id=_SITE_FRAME_ID,
+    job_site_frame_id=_JOB_SITE_FRAME_ID,
     cameras=(
         RobotMountedCameraSpec(
             role=CameraRole.FRONT_DRIVE,
@@ -162,7 +162,7 @@ def capture_registered_robot_sensor_rig(
     candidate = _default_candidate(
         specification, source.registration.default_spawn_candidate_id
     )
-    sidecar = UsdStageSidecar.model_validate_json(
+    sidecar = UsdSidecar.model_validate_json(
         Path(artifacts.sidecar.location).read_text(encoding="utf-8")
     )
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
@@ -175,8 +175,8 @@ def capture_registered_robot_sensor_rig(
         sidecar,
         seed=specification.seed,
         build=False,
-        surface_colours={
-            entry.semantic_id: _surface_colour(materials[entry.semantic_id])
+        material_colours={
+            entry.semantic_id: _material_colour(materials[entry.semantic_id])
             for entry in sidecar.entries
         },
         terrain_height_field=np.asarray(
@@ -192,7 +192,7 @@ def capture_registered_robot_sensor_rig(
         terrain_colour=(0.20, 0.42, 0.16),
         native_terrain_semantic_id=specification.terrain.semantic_id,
         runtime_entities=runtime_entities,
-        terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+        terrain_bound_semantic_ids=O1_NATIVE_TERRAIN_REGION_IDS.intersection(
             entry.semantic_id for entry in sidecar.entries
         ),
         visual_only=True,
@@ -219,7 +219,7 @@ def capture_registered_robot_sensor_rig(
     finally:
         typed_scene.destroy()
         release_genesis_review_runtime()
-    request = EnvironmentFactoryRequest(
+    request = SceneFactoryRequest(
         request_id="m9-robot-mounted-visual-capture",
         simulation_seed=specification.seed,
         artifacts=artifacts,
@@ -228,17 +228,17 @@ def capture_registered_robot_sensor_rig(
     )
     manifest = RobotMountedSensorCaptureManifest(
         capture_mode="FAST_VISUAL_ONLY_SENSOR_CAPTURE",
-        claim_boundary=(
+        claim_limits=(
             "Robot-mounted camera attachment, intrinsics, instantiated extrinsics, "
             "RGB/depth rasterization, and separately stored semantic/normal training "
-            "truth only. Measured robot state, policy observations, collision, "
+            "truth only. Measured robot pose, policy observations, collision, "
             "contact, support, reset stability, dynamics, navigation, and policy "
             "behavior are NOT_EVALUATED."
         ),
         sensor_rig_revision=rig.revision,
         robot_revision=rig.robot_revision,
-        environment_configuration_digest=request.environment_configuration_digest,
-        stage_inventory_digest=artifacts.canonical_stage_inventory_digest,
+        scene_configuration_digest=request.scene_configuration_digest,
+        openusd_stage_inventory_digest=artifacts.canonical_openusd_stage_inventory_digest,
         sidecar_inventory_digest=sidecar.inventory_digest,
         runtime_mapping_digest=canonical_json_sha256(mapping),
         scene_id=f"residential:{artifacts.neutral_manifest.sha256}",
@@ -246,8 +246,8 @@ def capture_registered_robot_sensor_rig(
         sequence_id=0,
         simulation_time_s=0.0,
         captures=captures,
-        review_artifact_digests=review_digests,
-        environment_kinematic_entity_count=len(
+        review_artifact_reference_digests=review_digests,
+        scene_kinematic_entity_count=len(
             {id(entity) for entity in runtime_entities.values()}
         ),
         robot_kinematic_entity_count=1,
@@ -255,7 +255,7 @@ def capture_registered_robot_sensor_rig(
         build_elapsed_s=build_elapsed_s,
         total_elapsed_s=perf_counter() - started,
         policy_observation_emitted=False,
-        measured_robot_state="NOT_EVALUATED",
+        measured_robot_run_state="NOT_EVALUATED",
         review_status="PENDING_VISUAL_INSPECTION",
     )
     manifest_path = output_dir / "sensor-capture-manifest.json"
@@ -312,7 +312,7 @@ def attach_and_calibrate_robot_cameras(
             sensor_id=spec.sensor_id,
             sensor_frame_id=spec.sensor_frame_id,
             robot_frame_id=rig.robot_frame_id,
-            site_frame_id=rig.site_frame_id,
+            job_site_frame_id=rig.job_site_frame_id,
             width_px=spec.resolution_px[0],
             height_px=spec.resolution_px[1],
             focal_length_px=(focal, focal),
@@ -338,8 +338,8 @@ def _relative_sensor_pose(
 ) -> tuple[tuple[float, float, float], tuple[float, float, float, float]]:
     chassis_position = _vector(chassis.get_pos(), 3)
     sensor_position = _vector(sensor_link.get_pos(), 3)
-    chassis_quaternion = _normalized_quaternion(chassis.get_quat())
-    sensor_quaternion = _normalized_quaternion(sensor_link.get_quat())
+    chassis_quaternion = _unit_quaternion(chassis.get_quat())
+    sensor_quaternion = _unit_quaternion(sensor_link.get_quat())
     inverse_chassis = _quat_conjugate(chassis_quaternion)
     relative_link_translation = _quat_rotate(
         inverse_chassis,
@@ -355,7 +355,7 @@ def _relative_sensor_pose(
         link_value + offset_value
         for link_value, offset_value in zip(relative_link_translation, optical_offset)
     )
-    relative_sensor_quaternion = _normalized_quaternion(
+    relative_sensor_quaternion = _unit_quaternion(
         _quat_multiply(relative_link_quaternion, _CAMERA_FROM_LINK_QUATERNION_WXYZ)
     )
     return relative_translation, relative_sensor_quaternion
@@ -380,7 +380,7 @@ def _vector(value: object, expected: int) -> tuple[float, ...]:
     return tuple(float(item) for item in flattened)
 
 
-def _normalized_quaternion(value: object) -> tuple[float, float, float, float]:
+def _unit_quaternion(value: object) -> tuple[float, float, float, float]:
     quaternion = cast(tuple[float, float, float, float], _vector(value, 4))
     norm = sum(component * component for component in quaternion) ** 0.5
     if norm <= 1e-12:

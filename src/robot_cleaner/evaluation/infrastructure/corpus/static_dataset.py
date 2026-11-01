@@ -1,7 +1,7 @@
 """Renderer-neutral static dataset writer for offline render results.
 
 Consumes an :class:`OfflineRenderResult` produced by any offline backend and
-writes the canonical per-view dataset tree plus review previews. The layout and
+writes the canonical per-view dataset tree plus review previews. The arrangement and
 manifest schema are preserved from the Genesis review path so downstream truth
 binding, probe adequacy, and DQA acceptance contracts remain valid:
 
@@ -31,7 +31,7 @@ from robot_cleaner.evaluation.features.policy_qualification.visual_review import
     CameraPose,
 )
 from robot_cleaner.simulation.infrastructure.rendering.offline import (
-    RenderArtifact,
+    RenderPassOutput,
     RenderPass,
     RenderSampleSuccess,
 )
@@ -54,7 +54,7 @@ def write_static_dataset_frame(
 
     Returns the frame manifest dict matching the established dataset schema.
     """
-    artifacts = {artifact.pass_id: artifact for artifact in sample.artifacts}
+    artifacts = {scene_artifact.pass_id: scene_artifact for scene_artifact in sample.artifacts}
     _require_passes(artifacts, view_id)
 
     rgb = _read_rgb(artifacts[RenderPass.RGB])
@@ -85,9 +85,9 @@ def write_static_dataset_frame(
     return {
         "camera_id": view_id,
         "resolution_px": resolution_px,
-        "site_position_m": pose[0],
-        "site_lookat_m": pose[1],
-        "site_up": pose[2],
+        "job_site_position_m": pose[0],
+        "job_site_lookat_m": pose[1],
+        "job_site_up": pose[2],
         "vertical_fov_deg": vertical_fov_deg,
         "focal_length_px": (focal, focal),
         "principal_point_px": (
@@ -116,7 +116,7 @@ def write_static_dataset_frame(
 
 
 def semantic_preview(semantic: np.ndarray) -> np.ndarray:
-    """Deterministic false-colour preview of an integer semantic label image."""
+    """Repeatable false-colour preview of an integer semantic label image."""
     values = semantic.astype(np.int64, copy=False)
     output = np.zeros((*values.shape[:2], 3), dtype=np.uint8)
     visible = values > 0
@@ -126,7 +126,7 @@ def semantic_preview(semantic: np.ndarray) -> np.ndarray:
     return output
 
 
-def _require_passes(artifacts: dict[RenderPass, RenderArtifact], view_id: str) -> None:
+def _require_passes(artifacts: dict[RenderPass, RenderPassOutput], view_id: str) -> None:
     required = {
         RenderPass.RGB,
         RenderPass.DEPTH,
@@ -143,29 +143,29 @@ def _require_passes(artifacts: dict[RenderPass, RenderArtifact], view_id: str) -
         )
 
 
-def _read_rgb(artifact: RenderArtifact) -> np.ndarray:
-    with Image.open(artifact.path) as image:
+def _read_rgb(scene_artifact: RenderPassOutput) -> np.ndarray:
+    with Image.open(scene_artifact.path) as image:
         return np.asarray(image.convert("RGB"), dtype=np.uint8)
 
 
-def _read_scalar(artifact: RenderArtifact) -> np.ndarray:
-    return _read_exr(artifact.path)[..., 0].astype(np.float32, copy=False)
+def _read_scalar(scene_artifact: RenderPassOutput) -> np.ndarray:
+    return _read_exr(scene_artifact.path)[..., 0].astype(np.float32, copy=False)
 
 
-def _read_vector(artifact: RenderArtifact) -> np.ndarray:
-    return _read_exr(artifact.path)[..., :3].astype(np.float32, copy=False)
+def _read_vector(scene_artifact: RenderPassOutput) -> np.ndarray:
+    return _read_exr(scene_artifact.path)[..., :3].astype(np.float32, copy=False)
 
 
-def _read_indexed(artifact: RenderArtifact) -> tuple[np.ndarray, dict[int, str]]:
-    pixels = _read_exr(artifact.path)[..., 0]
+def _read_indexed(scene_artifact: RenderPassOutput) -> tuple[np.ndarray, dict[int, str]]:
+    pixels = _read_exr(scene_artifact.path)[..., 0]
     labels = np.rint(pixels).astype(np.int32)
-    # Drop antialiased boundary pixels that do not resolve to a known index so
+    # Drop antialiased edge pixels that do not resolve to a known index so
     # the persisted label image only carries crisp integer identities.
     known = np.zeros(labels.shape, dtype=bool)
-    for index in artifact.index:
+    for index in scene_artifact.index:
         known |= labels == index
     labels[~known] = 0
-    return labels, dict(artifact.index)
+    return labels, dict(scene_artifact.index)
 
 
 def _read_exr(path: Path) -> np.ndarray:

@@ -9,7 +9,7 @@ from robot_cleaner.policy.features.cleaning.models import (
 )
 from robot_cleaner.policy.features.cleaning.planning import (
     VerticalPassPlanner,
-    calculate_coverage,
+    calculate_pane_coverage,
 )
 
 
@@ -28,7 +28,7 @@ def test_vertical_passes_cover_a_rectangular_pane_without_leaving_its_boundary()
     """Configured overlap yields full clipped coverage and alternating strokes."""
     plan = VerticalPassPlanner(brush_width_m=0.3, overlap_ratio=0.2).plan(pane())
 
-    assert plan.coverage_ratio == pytest.approx(1.0)
+    assert plan.pane_coverage_ratio == pytest.approx(1.0)
     assert plan.path_within_pane is True
     assert len(plan.passes) == 5
     assert all(
@@ -52,11 +52,11 @@ def test_coverage_calculation_fails_closed_for_a_path_outside_the_pane() -> None
         end=PanePoint(x_m=-0.01, y_m=1.0),
     )
 
-    coverage_ratio, path_within_pane = calculate_coverage(
+    pane_coverage_ratio, path_within_pane = calculate_pane_coverage(
         pane=pane(), passes=(invalid_pass,), brush_width_m=0.3
     )
 
-    assert coverage_ratio == pytest.approx(0.0)
+    assert pane_coverage_ratio == pytest.approx(0.0)
     assert path_within_pane is False
 
 
@@ -66,7 +66,7 @@ def test_unachievable_coverage_configuration_is_rejected() -> None:
         brush_width_m=0.2,
         overlap_ratio=0.1,
         edge_clearance_m=0.1,
-        minimum_coverage_ratio=0.99,
+        minimum_pane_coverage_ratio=0.99,
     )
 
     with pytest.raises(ValueError, match="minimum coverage"):
@@ -87,4 +87,4 @@ def test_optional_edge_or_rinse_path_is_closed_and_remains_within_the_pane() -> 
         0.0 <= point.x_m <= pane().width_m and 0.0 <= point.y_m <= pane().height_m
         for point in plan.edge_or_rinse_path
     )
-    assert plan.coverage_ratio == pytest.approx(1.0)
+    assert plan.pane_coverage_ratio == pytest.approx(1.0)

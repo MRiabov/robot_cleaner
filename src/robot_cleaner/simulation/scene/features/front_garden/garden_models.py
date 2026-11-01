@@ -1,4 +1,4 @@
-"""Deterministic garden composition inputs and ownership-safe placement evidence."""
+"""Repeatable garden composition inputs and ownership-safe placement data."""
 
 from __future__ import annotations
 
@@ -11,11 +11,11 @@ from robot_cleaner.simulation.scene.features.front_garden.regions import (
     CompiledResidentialRegionTree,
     ResidentialRegion,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 
 
 class GardenContentCategory(StrEnum):
-    """Bounded content families placed by SITE-3's primitive grammar."""
+    """Bounded content families placed by the garden composition primitive grammar."""
 
     STRUCTURE = "STRUCTURE"
     VEGETATION = "VEGETATION"
@@ -33,15 +33,15 @@ class GardenConnectionType(StrEnum):
 
 
 class GardenPlacement(BaseModel):
-    """One object mapped to an owning region and supporting surface contract."""
+    """One scene object, its owning region, and the mounting surface under it."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     semantic_id: str = Field(min_length=1)
     region_id: str = Field(min_length=1)
     category: GardenContentCategory
-    placement_kind: str = Field(min_length=1)
-    support_material: SurfaceMaterial
+    placement_type: str = Field(min_length=1)
+    support_material: MountingSurfaceMaterial
     connection_type: GardenConnectionType
     deliberately_blocks_access: bool = False
 
@@ -60,7 +60,7 @@ class ResidentialGardenComposition(BaseModel):
             item for item in self.regions.regions if item.region_id == region_id
         )
 
-    def validate_placement_evidence(self) -> None:
+    def validate_placement_ownership(self) -> None:
         """Reject unowned, unsupported, or silently blocking garden contents."""
         region_ids = {item.region_id for item in self.regions.regions}
         for placement in self.placements:
@@ -78,24 +78,24 @@ class ResidentialGardenComposition(BaseModel):
                 raise ValueError(f"silent blocked access: {placement.semantic_id}")
 
 
-def select_garden_variants(seed: int) -> tuple[SurfaceMaterial, ...]:
-    """Choose deterministic non-visual material variation for a garden sample."""
+def select_garden_variants(seed: int) -> tuple[MountingSurfaceMaterial, ...]:
+    """Choose repeatable non-visual material variation for a garden sample."""
     random = Random(f"m8-site3-garden:{seed}")
     return (
-        SurfaceMaterial.GRASS,
-        random.choice((SurfaceMaterial.SOIL, SurfaceMaterial.DIRT)),
+        MountingSurfaceMaterial.GRASS,
+        random.choice((MountingSurfaceMaterial.SOIL, MountingSurfaceMaterial.DIRT)),
         random.choice(
             (
-                SurfaceMaterial.PAVING,
-                SurfaceMaterial.CONCRETE,
-                SurfaceMaterial.DECKING,
+                MountingSurfaceMaterial.PAVING,
+                MountingSurfaceMaterial.CONCRETE,
+                MountingSurfaceMaterial.DECKING,
             )
         ),
         random.choice(
             (
-                SurfaceMaterial.GRAVEL_COMPACT,
-                SurfaceMaterial.GRAVEL_LOOSE,
-                SurfaceMaterial.MUD_RISK,
+                MountingSurfaceMaterial.GRAVEL_COMPACT,
+                MountingSurfaceMaterial.GRAVEL_LOOSE,
+                MountingSurfaceMaterial.MUD_RISK,
             )
         ),
     )

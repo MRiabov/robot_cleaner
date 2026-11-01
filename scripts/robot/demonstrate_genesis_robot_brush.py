@@ -146,8 +146,8 @@ def _run_paired_benchmark(
     output_dir: Path, *, seed: int, steps: int, warmup_steps: int
 ) -> BrushBenchmarkComparison:
     results: dict[BrushCapabilityMode, BrushBenchmarkResult] = {}
-    child_environment = dict(environ)
-    child_environment.setdefault("PYOPENGL_PLATFORM", "egl")
+    child_process_env = dict(environ)
+    child_process_env.setdefault("PYOPENGL_PLATFORM", "egl")
     for mode in BrushCapabilityMode:
         run(
             (
@@ -165,7 +165,7 @@ def _run_paired_benchmark(
                 str(warmup_steps),
             ),
             check=True,
-            env=child_environment,
+            env=child_process_env,
         )
         path = output_dir / f"benchmark-{mode.value}.json"
         results[mode] = BENCHMARK_ADAPTER.validate_json(path.read_bytes())
@@ -175,8 +175,8 @@ def _run_paired_benchmark(
     )
 
 
-def _write_json(path: Path, payload: str) -> None:
-    path.write_text(payload + "\n", encoding="utf-8")
+def _write_json(path: Path, document: str) -> None:
+    path.write_text(document + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

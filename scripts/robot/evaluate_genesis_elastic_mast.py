@@ -1,4 +1,4 @@
-"""Generate the direct-Genesis R3E numeric and visual review bundle."""
+"""Generate the direct-Genesis R3E numeric and visual review package."""
 
 from pathlib import Path
 
@@ -16,7 +16,7 @@ def main(
         help="Directory for the R3E manifest and ordered full-reach PNG frames.",
     ),
 ) -> None:
-    """Write fixed-seed evidence for contracted, intermediate, and full reach."""
+    """Write fixed-seed measurements for contracted, intermediate, and full reach."""
     typer.echo(render_elastic_mast_review(output_dir))
 
 

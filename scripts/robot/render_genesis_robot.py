@@ -4,7 +4,7 @@ from pathlib import Path
 
 import typer
 
-from robot_cleaner.simulation.genesis.robot.model.rendering import (
+from robot_cleaner.simulation.genesis.robot.data_model.rendering import (
     render_robot_preview,
     render_robot_review,
 )
@@ -31,12 +31,12 @@ def main(
         help="Write the complete R1 canonical, articulation, and diagnostic portfolio.",
     ),
 ) -> None:
-    """Create a deterministic three-quarter robot preview."""
+    """Create a repeatable three-quarter robot preview."""
     path = render_robot_preview(
         output,
         seed=seed,
         resolution=(width, height),
-        show_model_cameras=show_cameras,
+        show_mounted_cameras=show_cameras,
         mounted_camera_output_dir=camera_views_dir,
     )
     typer.echo(path)

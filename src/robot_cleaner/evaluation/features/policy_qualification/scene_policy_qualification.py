@@ -1,4 +1,4 @@
-"""Fail-closed contracts for the ENV-012 and M8-FINAL evidence pipeline."""
+"""Refuse-with-a-reason contracts for the ENV-012 and M8-FINAL policy qualification run."""
 
 from __future__ import annotations
 
@@ -14,11 +14,11 @@ from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
 )
 
 
-class M8ExecutionStage(StrEnum):
+class M8ExecutionPhase(StrEnum):
     """Ordered stages whose failures remain attached to the original unit."""
 
     SOURCE = "SOURCE"
-    TASK_ORACLE = "TASK_ORACLE"
+    ORACLE_TRUTH = "ORACLE_TRUTH"
     OPENUSD = "OPENUSD"
     RENDER = "RENDER"
     GENESIS_BUILD = "GENESIS_BUILD"
@@ -34,7 +34,7 @@ class M8ExecutionStatus(StrEnum):
 
 
 class M8PerformanceMetrics(BaseModel):
-    """Measured per-scene costs used by checked-in qualification budgets."""
+    """Measured per-scene costs used by checked-in policy qualification budgets."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -85,30 +85,30 @@ class M8PerformanceBudget(BaseModel):
         )
 
 
-class M8RuntimeEvidence(BaseModel):
-    """Rigid runtime proof bound to one exact materialized scene."""
+class M8RuntimeMeasurement(BaseModel):
+    """Rigid runtime measurement bound to one exact compiled scene."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    materialized_scene_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    compiled_scene_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     registration_manifest_relative_path: Annotated[str, Field(min_length=1)]
     registration_manifest_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     terrain_heightmap_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     native_terrain_entity_count: Annotated[int, Field(ge=0)]
     duplicate_ground_support_count: Annotated[int, Field(ge=0)]
     default_spawn_candidate_id: Annotated[str, Field(min_length=1)]
-    initial_state_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    initial_pose_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     runtime_mapping_revision: Annotated[str, Field(min_length=1)]
     runtime_mapping_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     mapped_semantic_ids: Annotated[tuple[str, ...], Field(min_length=1)]
-    reset_observation_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-    stepped_observation_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    reset_policy_observation_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    stepped_policy_observation_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     reset_planar_speed_mps: Annotated[float, Field(ge=0.0)]
     reset_angular_speed_rad_s: Annotated[float, Field(ge=0.0)]
     simulation_step_count: Annotated[int, Field(ge=1)]
 
     @model_validator(mode="after")
-    def require_runtime_invariants(self) -> "M8RuntimeEvidence":
+    def require_runtime_invariants(self) -> "M8RuntimeMeasurement":
         if self.native_terrain_entity_count != 1:
             raise ValueError("M8_RUNTIME_NATIVE_TERRAIN_COUNT_INVALID")
         if self.duplicate_ground_support_count:
@@ -122,19 +122,19 @@ class M8RuntimeEvidence(BaseModel):
         return self
 
 
-class M8RenderEvidence(BaseModel):
-    """Actual O1--O9 overview evidence bound to the same materialized scene."""
+class M8RenderMeasurement(BaseModel):
+    """Actual O1--O9 overview measurement bound to the same compiled scene."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    materialized_scene_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    compiled_scene_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     renderer_revision: Annotated[str, Field(min_length=1)]
     manifest_relative_path: Annotated[str, Field(min_length=1)]
     manifest_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     overview_relative_path: Annotated[str, Field(min_length=1)]
     overview_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     camera_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-    stage_inventory_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    openusd_stage_inventory_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     sidecar_inventory_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     non_flat_terrain: bool
     texture_catalog_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
@@ -142,7 +142,7 @@ class M8RenderEvidence(BaseModel):
     acceptance_status: Annotated[str, Field(min_length=1)]
 
     @model_validator(mode="after")
-    def reject_flat_render(self) -> "M8RenderEvidence":
+    def reject_flat_render(self) -> "M8RenderMeasurement":
         if not self.non_flat_terrain:
             raise ValueError("M8_RENDER_TERRAIN_FLAT")
         return self
@@ -153,19 +153,19 @@ class M8RenderEvidence(BaseModel):
 
 
 class M8SceneExecutionResult(BaseModel):
-    """One exact requested unit, never replaced after any stage failure."""
+    """One exact requested unit, never replaced after any phase failure."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     ordinal: Annotated[int, Field(ge=0)]
     unit_id: Annotated[str, Field(min_length=1)]
     source_scene_digest: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
-    task_oracle_digest: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    oracle_truth_digest: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     status: M8ExecutionStatus
-    runtime: M8RuntimeEvidence | None = None
-    render: M8RenderEvidence | None = None
+    runtime: M8RuntimeMeasurement | None = None
+    render: M8RenderMeasurement | None = None
     metrics: M8PerformanceMetrics | None = None
-    failed_stage: M8ExecutionStage | None = None
+    failed_phase: M8ExecutionPhase | None = None
     failure_reason: str | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
@@ -173,23 +173,23 @@ class M8SceneExecutionResult(BaseModel):
         passed = self.status is M8ExecutionStatus.PASSED
         complete = (
             self.source_scene_digest is not None
-            and self.task_oracle_digest is not None
+            and self.oracle_truth_digest is not None
             and self.runtime is not None
             and self.render is not None
             and self.metrics is not None
-            and self.failed_stage is None
+            and self.failed_phase is None
             and self.failure_reason is None
         )
         if passed != complete:
-            raise ValueError("M8_EXECUTION_STATUS_EVIDENCE_MISMATCH")
-        if not passed and (self.failed_stage is None or self.failure_reason is None):
-            raise ValueError("M8_EXECUTION_FAILURE_EVIDENCE_MISSING")
+            raise ValueError("M8_EXECUTION_STATUS_MEASUREMENT_MISMATCH")
+        if not passed and (self.failed_phase is None or self.failure_reason is None):
+            raise ValueError("M8_EXECUTION_FAILURE_MEASUREMENT_MISSING")
         if (
             passed
             and self.runtime is not None
             and self.render is not None
-            and self.runtime.materialized_scene_digest
-            != self.render.materialized_scene_digest
+            and self.runtime.compiled_scene_digest
+            != self.render.compiled_scene_digest
         ):
             raise ValueError("M8_EXECUTION_RENDER_RUNTIME_SCENE_MISMATCH")
         return self
@@ -275,7 +275,7 @@ class M8CorpusExecutionReport(BaseModel):
         return _digest(self.model_dump(mode="json"))
 
 
-class M8CoverageMinimum(BaseModel):
+class M8PaneCoverageMinimum(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     bucket_id: Annotated[str, Field(min_length=1)]
@@ -292,7 +292,7 @@ class M8CompatiblePairMinimum(BaseModel):
     @model_validator(mode="after")
     def require_canonical_pair(self) -> "M8CompatiblePairMinimum":
         if self.first_bucket_id >= self.second_bucket_id:
-            raise ValueError("M8_COVERAGE_PAIR_NONCANONICAL")
+            raise ValueError("M8_PANE_COVERAGE_PAIR_NONCANONICAL")
         return self
 
 
@@ -334,13 +334,13 @@ class M8ContinuousAxis(BaseModel):
         return self
 
 
-class M8CoverageSpecification(BaseModel):
-    """Coverage requirements fixed independently of generated outcomes."""
+class M8PaneCoverageSpecification(BaseModel):
+    """Pane coverage requirements fixed independently of generated outcomes."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     revision: Annotated[str, Field(min_length=1)]
-    categorical_minima: Annotated[tuple[M8CoverageMinimum, ...], Field(min_length=1)]
+    categorical_minima: Annotated[tuple[M8PaneCoverageMinimum, ...], Field(min_length=1)]
     compatible_pair_minima: tuple[M8CompatiblePairMinimum, ...] = ()
     continuous_axes: Annotated[tuple[M8ContinuousAxis, ...], Field(min_length=1)]
     required_bucket_prefixes: Annotated[tuple[str, ...], Field(min_length=1)]
@@ -351,15 +351,15 @@ class M8CoverageSpecification(BaseModel):
     minimum_reviews_per_bucket: Annotated[int, Field(ge=2)] = 2
 
     @model_validator(mode="after")
-    def require_unique_coverage_declarations(self) -> "M8CoverageSpecification":
+    def require_unique_pane_coverage_declarations(self) -> "M8PaneCoverageSpecification":
         bucket_ids = tuple(item.bucket_id for item in self.categorical_minima)
         axis_ids = tuple(item.axis_id for item in self.continuous_axes)
         if len(bucket_ids) != len(set(bucket_ids)):
-            raise ValueError("M8_COVERAGE_BUCKET_DECLARATION_DUPLICATE")
+            raise ValueError("M8_PANE_COVERAGE_BUCKET_DECLARATION_DUPLICATE")
         if len(axis_ids) != len(set(axis_ids)):
-            raise ValueError("M8_COVERAGE_AXIS_DECLARATION_DUPLICATE")
+            raise ValueError("M8_PANE_COVERAGE_AXIS_DECLARATION_DUPLICATE")
         if set(axis_ids).intersection(self.monitored_continuous_axis_ids):
-            raise ValueError("M8_COVERAGE_AXIS_DECLARATION_OVERLAP")
+            raise ValueError("M8_PANE_COVERAGE_AXIS_DECLARATION_OVERLAP")
         return self
 
     @property
@@ -368,13 +368,13 @@ class M8CoverageSpecification(BaseModel):
 
 
 class M8SceneAnalysis(BaseModel):
-    """Compiled-scene facts used by coverage and review selection."""
+    """Compiled-scene facts used by pane coverage and review selection."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     unit_id: Annotated[str, Field(min_length=1)]
     scene_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-    task_oracle_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    oracle_truth_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     profile_id: Annotated[str, Field(min_length=1)]
     bucket_ids: tuple[str, ...]
     continuous_values: dict[str, float]
@@ -387,14 +387,14 @@ class M8SceneAnalysis(BaseModel):
         return self
 
 
-class M8TaskOracleAudit(BaseModel):
+class M8OracleTruthAudit(BaseModel):
     """Completeness result for private evaluator truth in one scene."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     unit_id: Annotated[str, Field(min_length=1)]
     scene_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-    task_oracle_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    oracle_truth_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     failures: tuple[str, ...] = ()
 
     @property
@@ -402,10 +402,10 @@ class M8TaskOracleAudit(BaseModel):
         return not self.failures
 
 
-class M8CoverageReport(BaseModel):
+class M8PaneCoverageReport(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    report_revision: str = "m8-env012-coverage-v1"
+    report_revision: str = "m8-env012-pane-coverage-v1"
     specification_revision: Annotated[str, Field(min_length=1)]
     specification_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     scene_count: Annotated[int, Field(ge=0)]
@@ -425,12 +425,12 @@ class M8CoverageReport(BaseModel):
 
 
 class M8ReviewSelection(BaseModel):
-    """Deterministic candidates for human review; selection is not approval."""
+    """Repeatable candidates for human review; selection is not approval."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     selection_revision: str = "m8-env012-review-selection-v1"
-    coverage_report_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    pane_coverage_report_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     selected_unit_ids: Annotated[tuple[str, ...], Field(min_length=1)]
     reasons_by_unit_id: dict[str, tuple[str, ...]]
     required_extrema_unit_ids: tuple[str, ...]
@@ -471,7 +471,7 @@ class M8VisualReviewDecision(BaseModel):
 
 
 class M8VisualReviewSubmission(BaseModel):
-    """Independent input consumed by the deterministic closure command."""
+    """Independent input consumed by the repeatable closure step."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -489,7 +489,7 @@ class M8VisualReviewSubmission(BaseModel):
 
 
 class M8VisualReviewClosure(BaseModel):
-    """Human inspection state kept separate from deterministic selection."""
+    """Human inspection findings kept separate from repeatable selection."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -517,15 +517,15 @@ class M8VisualReviewClosure(BaseModel):
         return _digest(self.model_dump(mode="json"))
 
 
-class M8PopulationAudit(BaseModel):
+class M8SeedAudit(BaseModel):
     """ENV-011 and M8 soiling-reservation outcome."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     catalog_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     eligible_counts: dict[str, Annotated[int, Field(ge=0)]]
-    mandatory_stratum_counts: dict[str, Annotated[int, Field(ge=0)]]
-    abnormal_soiling_stratum_counts: dict[str, Annotated[int, Field(ge=0)]]
+    mandatory_job_condition_quota_counts: dict[str, Annotated[int, Field(ge=0)]]
+    abnormal_soiling_job_condition_quota_counts: dict[str, Annotated[int, Field(ge=0)]]
     failures: tuple[str, ...]
 
     @property
@@ -534,7 +534,7 @@ class M8PopulationAudit(BaseModel):
 
 
 def canonical_digest(value: object) -> str:
-    """Public digest helper for immutable task and observation payloads."""
+    """Public digest helper for kept job specification and policy observation values."""
     if isinstance(value, BaseModel):
         value = value.model_dump(mode="json")
     return _digest(value)

@@ -22,11 +22,11 @@ from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog impo
 )
 
 _API_ROOT = "https://api.polyhaven.com/files"
-_USER_AGENT = "robot-cleaner-m8-selective-acquisition/1"
+_CATALOG_REQUEST_CLIENT_LABEL = "robot-cleaner-m8-selective-acquisition/1"
 
 
 class PolyHavenAssetSelection(BaseModel):
-    """Pinned file inventory for one selectively acquired Poly Haven model."""
+    """Pinned file inventory for one selectively acquired Poly Haven mesh."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -186,7 +186,7 @@ def _acquire_sources(
 def _load_retained_sources(
     manifest: PolyHavenCatalogManifest, source_root: Path
 ) -> tuple[tuple[O8ImportedAssetSource, ...], tuple[dict[str, object], ...]]:
-    """Validate a complete retained closure and reconstruct its provenance."""
+    """Validate a complete retained closure and reconstruct where it came from."""
     sources: list[O8ImportedAssetSource] = []
     records: list[dict[str, object]] = []
     for selection in manifest.assets:
@@ -249,12 +249,12 @@ def _verify_retained_file(path: Path, expected_md5: str) -> None:
 
 
 def _api_descriptor(asset_id: str) -> dict[str, Any]:
-    request = Request(f"{_API_ROOT}/{asset_id}", headers={"User-Agent": _USER_AGENT})
+    request = Request(f"{_API_ROOT}/{asset_id}", headers={"User-Agent": _CATALOG_REQUEST_CLIENT_LABEL})
     with urlopen(request, timeout=60) as response:  # noqa: S310 - pinned HTTPS host
-        payload = loads(response.read())
-    if not isinstance(payload, dict):
+        document = loads(response.read())
+    if not isinstance(document, dict):
         raise ValueError(f"O8_POLYHAVEN_API_INVALID:{asset_id}")
-    return payload
+    return document
 
 
 def _validated_gltf_descriptor(
@@ -286,7 +286,7 @@ def _validated_gltf_descriptor(
 def _download_verified(url: str, expected_md5: str, target: Path) -> None:
     if not url.startswith("https://dl.polyhaven.org/"):
         raise ValueError("O8_POLYHAVEN_DOWNLOAD_HOST_INVALID")
-    request = Request(url, headers={"User-Agent": _USER_AGENT})
+    request = Request(url, headers={"User-Agent": _CATALOG_REQUEST_CLIENT_LABEL})
     with urlopen(request, timeout=120) as response:  # noqa: S310 - validated HTTPS host
         content = response.read()
     if md5(content, usedforsecurity=False).hexdigest() != expected_md5:
@@ -326,26 +326,26 @@ def _write_acquisition_lock(
         for family, asset in catalog.items()
         if asset.prepared.license_id == "CC0-1.0"
     }
-    payload = {
+    document = {
         "schema_version": 1,
         "catalog_revision": manifest.catalog_revision,
         "source_bundles_retained": True,
         "review_source_root": str(review_source_root),
         "assets": [
             {
-                **record,
+                **entry,
                 "runtime_glb_sha256": imported[
-                    O8AssetFamily(record["family"])
+                    O8AssetFamily(entry["family"])
                 ].prepared.runtime_glb_sha256,
                 "runtime_triangles": imported[
-                    O8AssetFamily(record["family"])
+                    O8AssetFamily(entry["family"])
                 ].prepared.triangle_count,
             }
-            for record in records
+            for entry in records
         ],
     }
     (output_dir / "polyhaven-acquisition-lock.json").write_text(
-        dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
 
 

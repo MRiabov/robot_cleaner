@@ -1,1 +1,1 @@
-"""Runtime command binding for robot actuators."""
+"""Actuator command binding for robot actuators."""

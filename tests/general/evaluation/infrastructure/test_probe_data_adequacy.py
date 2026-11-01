@@ -12,7 +12,7 @@ import pytest
 from pydantic import ValidationError
 
 from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation import (
-    PopulationSplit,
+    SeedSplit,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.data_adequacy import (
     DataCapability,
@@ -25,15 +25,15 @@ from robot_cleaner.evaluation.infrastructure.corpus.probe_adequacy import (
     LegacyExampleAssessment,
     LegacyExampleDisposition,
     M10DataAdequacyReport,
-    M10ProbeKind,
+    M10ProbeType,
     M10ProbeProgram,
-    ProbeArtifact,
+    ProbeInputFile,
     ProbeAuditFailureCode,
     ProbeDataset,
     ProbeInputRole,
     ProbeSample,
     RoleRequirement,
-    StableIdentityKind,
+    StableIdentityType,
     audit_m10_probe_data,
     m10_probe_requirements,
 )
@@ -44,10 +44,10 @@ from scripts.qualification.audit_probe_data import main as audit_main
 
 FIXTURES = Path(__file__).parents[3] / "fixtures" / "m10"
 SOURCE_OWNERS = {
-    "m9.observation-capture": "M9-OBS-1",
+    "m9.policy-observation-capture": "M9-OBS-1",
     "m9.training-truth-export": "M9-TRUTH-1",
     "m9.raw-trace-collector": "M9-TRACE-1",
-    "m9.population-catalog": "M9-POP-1",
+    "m9.seed-catalog": "M9-POP-1",
 }
 
 
@@ -60,11 +60,11 @@ def _accepted_source(source_id: str, unit_ids: frozenset[str]) -> DataSourceMani
         source_id=source_id,
         earliest_owner=SOURCE_OWNERS[source_id],
         source_revision=f"{source_id}.accepted-v1",
-        evidence_digest=_digest(source_id),
+        source_data_digest=_digest(source_id),
         maturity=DataSourceMaturity.ACCEPTED,
-        acceptance_evidence_reference=f"evidence://accepted/{source_id}",
+        acceptance_audit_reference=f"evidence://accepted/{source_id}",
         capabilities=frozenset({DataCapability.SOURCE_ORIGIN}),
-        splits=frozenset({PopulationSplit.DEVELOPMENT}),
+        splits=frozenset({SeedSplit.DEVELOPMENT}),
         views=frozenset({DataView.POLICY, DataView.TRAINING, DataView.EVALUATOR}),
         unit_ids=unit_ids,
         repeatable_generation=True,
@@ -89,18 +89,18 @@ def _legacy_assessment() -> LegacyExampleAssessment:
     )
 
 
-def _artifact(
+def _capture_file_entry(
     *,
     sample_id: str,
     role_requirement: RoleRequirement,
     index: int,
-    probe: M10ProbeKind,
-) -> ProbeArtifact:
+    probe: M10ProbeType,
+) -> ProbeInputFile:
     role = role_requirement.role
     source_id = role_requirement.source_ids[0]
     time_s = 10.0
     sequence_id = 10
-    if probe is M10ProbeKind.FAST_EMBODIED_ACTION:
+    if probe is M10ProbeType.FAST_EMBODIED_ACTION:
         if role is ProbeInputRole.RGB:
             time_s = 9.0 + index
             sequence_id = 9 + index
@@ -110,32 +110,32 @@ def _artifact(
         elif role in {ProbeInputRole.SAFETY_EVENT, ProbeInputRole.JOB_OUTCOME}:
             time_s = 12.0
             sequence_id = 12
-    artifact_id = f"{sample_id}.{role.value.lower()}.{index}"
+    artifact_reference_id = f"{sample_id}.{role.value.lower()}.{index}"
     identity_ids = {
         identity: {
-            StableIdentityKind.SCENE: "scene.accepted.001",
-            StableIdentityKind.SENSOR: "sensor.cleaning-head",
-            StableIdentityKind.FRAME: "frame.cleaning-head-optical",
-            StableIdentityKind.JOB: "job.001",
-            StableIdentityKind.WINDOW: "window.001",
-            StableIdentityKind.PANE: "pane.001",
+            StableIdentityType.SCENE: "scene.accepted.001",
+            StableIdentityType.SENSOR: "sensor.cleaning-head",
+            StableIdentityType.FRAME: "frame.cleaning-head-optical",
+            StableIdentityType.JOB: "job.001",
+            StableIdentityType.WINDOW: "window.001",
+            StableIdentityType.PANE: "pane.001",
         }[identity]
         for identity in role_requirement.required_identities
     }
-    return ProbeArtifact(
-        artifact_id=artifact_id,
+    return ProbeInputFile(
+        artifact_reference_id=artifact_reference_id,
         role=role,
-        probe_state=ChannelState.AVAILABLE,
+        probe_channel_state=ChannelState.AVAILABLE,
         source_id=source_id,
         source_revision=f"{source_id}.accepted-v1",
-        source_evidence_digest=_digest(source_id),
+        source_data_digest=_digest(source_id),
         earliest_owner=SOURCE_OWNERS[source_id],
         view=role_requirement.required_view,
-        split=PopulationSplit.DEVELOPMENT,
-        population_unit_id=sample_id,
+        split=SeedSplit.DEVELOPMENT,
+        seed_unit_id=sample_id,
         identity_ids=identity_ids,
-        artifact_digest=_digest(artifact_id),
-        storage_reference=f"artifact://dqa10/{artifact_id}",
+        artifact_reference_digest=_digest(artifact_reference_id),
+        storage_reference=f"artifact://dqa10/{artifact_reference_id}",
         frame_id="frame.site" if role_requirement.requires_frame else None,
         unit="m" if role_requirement.requires_unit else None,
         calibration_revision=(
@@ -159,7 +159,7 @@ def _accepted_portfolio() -> tuple[DataSourceCatalog, M10ProbeProgram]:
             artifacts = tuple(
                 sorted(
                     (
-                        _artifact(
+                        _capture_file_entry(
                             sample_id=sample_id,
                             role_requirement=role_requirement,
                             index=index,
@@ -168,7 +168,7 @@ def _accepted_portfolio() -> tuple[DataSourceCatalog, M10ProbeProgram]:
                         for role_requirement in requirement.role_requirements
                         for index in range(role_requirement.minimum_count)
                     ),
-                    key=lambda artifact: artifact.artifact_id,
+                    key=lambda scene_artifact: scene_artifact.artifact_reference_id,
                 )
             )
             samples.append(
@@ -205,9 +205,9 @@ def _accepted_portfolio() -> tuple[DataSourceCatalog, M10ProbeProgram]:
 def _mutate_program(
     program: M10ProbeProgram, mutation: Callable[[dict[str, Any]], None]
 ) -> M10ProbeProgram:
-    payload = json.loads(program.model_dump_json())
-    mutation(payload)
-    return M10ProbeProgram.model_validate_json(json.dumps(payload))
+    document = json.loads(program.model_dump_json())
+    mutation(document)
+    return M10ProbeProgram.model_validate_json(json.dumps(document))
 
 
 def _current_inputs() -> tuple[DataSourceCatalog, M10ProbeProgram]:
@@ -224,7 +224,7 @@ def test_requirements_cover_all_four_probe_paths_and_keep_truth_separate() -> No
     requirements = m10_probe_requirements()
 
     assert tuple(requirement.probe for requirement in requirements) == tuple(
-        M10ProbeKind
+        M10ProbeType
     )
     spatial = requirements[1]
     spatial_truth = next(
@@ -251,7 +251,7 @@ def test_complete_accepted_portfolio_passes_and_serializes_deterministically() -
 
     assert first.passes
     assert first.failures == ()
-    assert all(coverage.covered for coverage in first.probe_coverage)
+    assert all(pane_coverage.covered for pane_coverage in first.probe_pane_coverage)
     assert first.canonical_bytes == second.canonical_bytes
     assert first.digest == second.digest
     assert M10DataAdequacyReport.model_validate_json(first.canonical_bytes) == first
@@ -307,14 +307,14 @@ def test_cli_reproduces_current_nonpassing_report(tmp_path: Path) -> None:
 
 def test_unaccepted_source_prevents_complete_samples() -> None:
     catalog, program = _accepted_portfolio()
-    observation = catalog.sources[0].model_copy(
+    runtime_snapshot = catalog.sources[0].model_copy(
         update={
             "maturity": DataSourceMaturity.IMPLEMENTED_UNACCEPTED,
-            "acceptance_evidence_reference": None,
+            "acceptance_audit_reference": None,
         }
     )
     catalog = catalog.model_copy(
-        update={"sources": (observation, *catalog.sources[1:])}
+        update={"sources": (runtime_snapshot, *catalog.sources[1:])}
     )
     program = program.model_copy(update={"source_catalog_digest": catalog.digest})
 
@@ -323,7 +323,7 @@ def test_unaccepted_source_prevents_complete_samples() -> None:
     )
 
     assert not report.passes
-    assert all(not coverage.complete_sample_ids for coverage in report.probe_coverage)
+    assert all(not pane_coverage.complete_sample_ids for pane_coverage in report.probe_pane_coverage)
     assert ProbeAuditFailureCode.SOURCE_UNACCEPTED in {
         failure.code for failure in report.failures
     }
@@ -332,12 +332,12 @@ def test_unaccepted_source_prevents_complete_samples() -> None:
 def test_policy_visible_spatial_truth_is_rejected_as_view_leakage() -> None:
     catalog, program = _accepted_portfolio()
 
-    def leak(payload: dict[str, Any]) -> None:
-        sample = payload["datasets"][1]["samples"][0]
-        artifact = next(
+    def leak(document: dict[str, Any]) -> None:
+        sample = document["datasets"][1]["samples"][0]
+        scene_artifact = next(
             item for item in sample["artifacts"] if item["role"] == "SPATIAL_TRUTH"
         )
-        artifact["view"] = "POLICY"
+        scene_artifact["view"] = "POLICY"
 
     report = audit_m10_probe_data(
         "dqa10-leak-v1",
@@ -346,17 +346,17 @@ def test_policy_visible_spatial_truth_is_rejected_as_view_leakage() -> None:
         acceptance_mode=True,
     )
 
-    assert ProbeAuditFailureCode.VIEW_BOUNDARY_INVALID in {
+    assert ProbeAuditFailureCode.VIEW_ISOLATION_INVALID in {
         failure.code for failure in report.failures
     }
-    assert not report.probe_coverage[1].covered
+    assert not report.probe_pane_coverage[1].covered
 
 
 def test_unsynchronized_rgb_and_depth_are_rejected() -> None:
     catalog, program = _accepted_portfolio()
 
-    def misalign(payload: dict[str, Any]) -> None:
-        sample = payload["datasets"][1]["samples"][0]
+    def misalign(document: dict[str, Any]) -> None:
+        sample = document["datasets"][1]["samples"][0]
         depth = next(item for item in sample["artifacts"] if item["role"] == "DEPTH")
         depth["simulation_time_s"] = 10.25
 
@@ -375,12 +375,12 @@ def test_unsynchronized_rgb_and_depth_are_rejected() -> None:
 def test_reordered_action_result_and_outcome_are_rejected() -> None:
     catalog, program = _accepted_portfolio()
 
-    def reorder(payload: dict[str, Any]) -> None:
-        sample = payload["datasets"][3]["samples"][0]
-        command = next(
-            item for item in sample["artifacts"] if item["role"] == "ACTION_COMMAND"
+    def reorder(document: dict[str, Any]) -> None:
+        sample = document["datasets"][3]["samples"][0]
+        actuator_command = next(
+            item for item in sample["artifacts"] if item["role"] == "ACTUATOR_COMMAND"
         )
-        command["simulation_time_s"] = 13.0
+        actuator_command["simulation_time_s"] = 13.0
 
     report = audit_m10_probe_data(
         "dqa10-action-v1",
@@ -397,8 +397,8 @@ def test_reordered_action_result_and_outcome_are_rejected() -> None:
 def test_source_revision_mismatch_invalidates_the_sample() -> None:
     catalog, program = _accepted_portfolio()
 
-    def mismatch(payload: dict[str, Any]) -> None:
-        payload["datasets"][0]["samples"][0]["artifacts"][0]["source_revision"] = (
+    def mismatch(document: dict[str, Any]) -> None:
+        document["datasets"][0]["samples"][0]["artifacts"][0]["source_revision"] = (
             "stale-source-v0"
         )
 
@@ -419,7 +419,7 @@ def test_source_revision_mismatch_invalidates_the_sample() -> None:
     [
         ("catalog", ProbeAuditFailureCode.SOURCE_CATALOG_MISMATCH),
         ("split", ProbeAuditFailureCode.SPLIT_INVALID),
-        ("owner", ProbeAuditFailureCode.PROVENANCE_INVALID),
+        ("owner", ProbeAuditFailureCode.ORIGIN_INVALID),
         ("identity", ProbeAuditFailureCode.IDENTITY_INVALID),
         ("frame", ProbeAuditFailureCode.FRAME_OR_UNIT_INVALID),
         ("calibration", ProbeAuditFailureCode.CALIBRATION_INVALID),
@@ -430,32 +430,32 @@ def test_metadata_mutations_route_each_failure_family(
 ) -> None:
     catalog, program = _accepted_portfolio()
 
-    def mutate(payload: dict[str, Any]) -> None:
+    def mutate(document: dict[str, Any]) -> None:
         if mutation_kind == "catalog":
-            payload["source_catalog_digest"] = "0" * 64
+            document["source_catalog_digest"] = "0" * 64
             return
-        spatial_sample = payload["datasets"][1]["samples"][0]
+        spatial_sample = document["datasets"][1]["samples"][0]
         if mutation_kind == "calibration":
-            artifact = next(
+            scene_artifact = next(
                 item
                 for item in spatial_sample["artifacts"]
                 if item["role"] == "CAMERA_CALIBRATION"
             )
-            artifact["calibration_revision"] = None
+            scene_artifact["calibration_revision"] = None
             return
-        artifact = next(
+        scene_artifact = next(
             item
             for item in spatial_sample["artifacts"]
             if item["role"] == "POLICY_LOCALIZATION"
         )
         if mutation_kind == "split":
-            artifact["split"] = "SYNTHESIS"
+            scene_artifact["split"] = "SYNTHESIS"
         elif mutation_kind == "owner":
-            artifact["earliest_owner"] = "WRONG_OWNER"
+            scene_artifact["earliest_owner"] = "WRONG_OWNER"
         elif mutation_kind == "identity":
-            artifact["identity_ids"].pop("FRAME")
+            scene_artifact["identity_ids"].pop("FRAME")
         elif mutation_kind == "frame":
-            artifact["frame_id"] = None
+            scene_artifact["frame_id"] = None
 
     report = audit_m10_probe_data(
         f"dqa10-{mutation_kind}-v1",
@@ -470,12 +470,12 @@ def test_metadata_mutations_route_each_failure_family(
 def test_unavailable_artifact_carries_reason_without_fabricated_payload() -> None:
     catalog, program = _accepted_portfolio()
 
-    def unavailable(payload: dict[str, Any]) -> None:
-        artifact = payload["datasets"][0]["samples"][0]["artifacts"][0]
-        artifact.update(
+    def unavailable(document: dict[str, Any]) -> None:
+        scene_artifact = document["datasets"][0]["samples"][0]["artifacts"][0]
+        scene_artifact.update(
             {
-                "probe_state": "OCCLUDED",
-                "artifact_digest": None,
+                "probe_channel_state": "OCCLUDED",
+                "artifact_reference_digest": None,
                 "storage_reference": None,
                 "unavailable_reason_code": "PANE_OCCLUDED",
             }
@@ -489,21 +489,21 @@ def test_unavailable_artifact_carries_reason_without_fabricated_payload() -> Non
     )
 
     assert {failure.code for failure in report.failures} >= {
-        ProbeAuditFailureCode.ARTIFACT_UNAVAILABLE,
+        ProbeAuditFailureCode.INPUT_FILE_UNAVAILABLE,
         ProbeAuditFailureCode.REQUIRED_ROLE_MISSING,
     }
 
 
 def test_unknown_fields_and_nonfinite_times_are_rejected() -> None:
     _, program = _accepted_portfolio()
-    payload = json.loads(program.model_dump_json())
-    payload["unknown"] = "not allowed"
+    document = json.loads(program.model_dump_json())
+    document["unknown"] = "not allowed"
     with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
-        M10ProbeProgram.model_validate_json(json.dumps(payload))
+        M10ProbeProgram.model_validate_json(json.dumps(document))
 
-    payload = json.loads(program.model_dump_json())
-    payload["datasets"][0]["samples"][0]["artifacts"][0]["simulation_time_s"] = float(
+    document = json.loads(program.model_dump_json())
+    document["datasets"][0]["samples"][0]["artifacts"][0]["simulation_time_s"] = float(
         "inf"
     )
     with pytest.raises(ValidationError):
-        M10ProbeProgram.model_validate_json(json.dumps(payload))
+        M10ProbeProgram.model_validate_json(json.dumps(document))

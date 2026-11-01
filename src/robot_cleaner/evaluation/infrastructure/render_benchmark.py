@@ -1,4 +1,4 @@
-"""Deterministic workloads for the shared offline renderer."""
+"""Repeatable workloads for the shared offline renderer."""
 
 from __future__ import annotations
 
@@ -20,19 +20,19 @@ from robot_cleaner.simulation.infrastructure.rendering.offline import (
     OfflineRenderRequest,
     PreparedRenderScene,
     RenderCamera,
-    RenderFrameState,
+    RenderFrameSnapshot,
     RenderPass,
     RenderSampleRequest,
 )
 from robot_cleaner.simulation.scene.models import (
     ResidentialSceneSpec,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 OFFLINE_RENDER_BENCHMARK_REVISION = "offline-render-benchmark-v1"
 BENCHMARK_CAMERA_IDS = tuple(
-    view_id for view_id in M8_FINAL_VIEW_IDS if view_id != "cleaning-head-facade"
+    view_id for view_id in M8_FINAL_VIEW_IDS if view_id != "cleaning-head-front-elevation"
 )
 
 
@@ -45,7 +45,7 @@ class BenchmarkPreset(StrEnum):
 
 
 class BenchmarkScene(BaseModel):
-    """One exact deterministic scene identity."""
+    """One exact repeatable scene identity."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -127,7 +127,7 @@ def build_still_request(
         resolution_px=resolution_px,
         variants_per_group=variants_per_group,
     )
-    frame = RenderFrameState(frame_id="static", frame_index=0, time_s=0.0)
+    frame = RenderFrameSnapshot(frame_id="static", frame_index=0, time_s=0.0)
     return OfflineRenderRequest(
         request_id=f"{specification.seed}-{specification.profile_id}-stills",
         prepared_scene_id=prepared.prepared_scene_id,
@@ -159,7 +159,7 @@ def build_video_request(
     frame_count: int,
     fps: int = 30,
 ) -> OfflineRenderRequest:
-    """Build one camera-flythrough and transform-only object-motion sequence."""
+    """Build one camera-flythrough and transform-only scene-object-motion sequence."""
     if frame_count < 1 or fps < 1:
         raise ValueError("RENDER_BENCHMARK_VIDEO_SHAPE_INVALID")
     poses = m8_final_camera_poses(specification)
@@ -209,7 +209,7 @@ def benchmark_camera_variants(
     resolution_px: tuple[int, int],
     variants_per_group: int,
 ) -> tuple[RenderCamera, ...]:
-    """Expand ten canonical cameras into deterministic low-cost variants."""
+    """Expand ten canonical cameras into repeatable low-cost variants."""
     if variants_per_group not in {1, 5}:
         raise ValueError("RENDER_BENCHMARK_CAMERA_VARIANT_COUNT_UNSUPPORTED")
     missing = set(BENCHMARK_CAMERA_IDS) - set(poses)
@@ -349,19 +349,19 @@ def _animated_objects(
     available: set[str],
 ) -> tuple[tuple[str, SceneObject, str], ...]:
     candidates = (
-        _first_object(specification, SceneObjectKind.GATE, "gate"),
-        _first_object(specification, SceneObjectKind.PANE, "window"),
-        _first_object(specification, SceneObjectKind.CLUTTER, "clutter"),
-        _first_object(specification, SceneObjectKind.HEDGE, "foliage"),
+        _first_scene_object(specification, SceneObjectType.GATE, "gate"),
+        _first_scene_object(specification, SceneObjectType.PANE, "window"),
+        _first_scene_object(specification, SceneObjectType.CLUTTER, "clutter"),
+        _first_scene_object(specification, SceneObjectType.HEDGE, "foliage"),
     )
     result = tuple(
-        (semantic_id, item, kind)
-        for item, kind in candidates
+        (semantic_id, item, type)
+        for item, type in candidates
         if item is not None
         for semantic_id in (_available_semantic_id(item.semantic_id, available),)
         if semantic_id is not None
     )
-    actual_kinds = {kind for _, _, kind in result}
+    actual_kinds = {type for _, _, type in result}
     expected_kinds = {"gate", "window", "clutter", "foliage"}
     if actual_kinds != expected_kinds:
         raise ValueError(
@@ -378,15 +378,15 @@ def _available_semantic_id(source_id: str, available: set[str]) -> str | None:
     return None
 
 
-def _first_object(
+def _first_scene_object(
     specification: ResidentialSceneSpec,
-    kind: SceneObjectKind,
-    animation_kind: str,
+    type: SceneObjectType,
+    animation_type: str,
 ) -> tuple[SceneObject | None, str]:
     return next(
-        (item for item in specification.objects if item.scene_object_kind is kind),
+        (item for item in specification.objects if item.scene_object_type is type),
         None,
-    ), animation_kind
+    ), animation_type
 
 
 def _video_frame(
@@ -395,17 +395,17 @@ def _video_frame(
     frame_index: int,
     frame_count: int,
     fps: int,
-) -> RenderFrameState:
+) -> RenderFrameSnapshot:
     if frame_index == 0:
         transforms: dict[str, Matrix4] = {}
     else:
         phase = 0.0 if frame_count == 1 else frame_index / (frame_count - 1)
         amplitude = sin(pi * phase)
         transforms = {
-            semantic_id: _animated_matrix(item, animation_kind, phase, amplitude)
-            for semantic_id, item, animation_kind in animated
+            semantic_id: _animated_matrix(item, animation_type, phase, amplitude)
+            for semantic_id, item, animation_type in animated
         }
-    return RenderFrameState(
+    return RenderFrameSnapshot(
         frame_id=f"motion-{frame_index:04d}",
         frame_index=frame_index,
         time_s=frame_index / fps,
@@ -415,7 +415,7 @@ def _video_frame(
 
 def _animated_matrix(
     item: SceneObject,
-    animation_kind: str,
+    animation_type: str,
     phase: float,
     amplitude: float,
 ) -> Matrix4:
@@ -424,13 +424,13 @@ def _animated_matrix(
     roll = transform.roll_deg
     pitch = transform.pitch_deg
     yaw = transform.yaw_deg
-    if animation_kind == "gate":
+    if animation_type == "gate":
         yaw += 22.0 * amplitude
-    elif animation_kind == "window":
+    elif animation_type == "window":
         roll += 12.0 * amplitude
-    elif animation_kind == "clutter":
+    elif animation_type == "clutter":
         x_m += 0.18 * amplitude
-    elif animation_kind == "foliage":
+    elif animation_type == "foliage":
         pitch += 2.5 * sin(phase * 2.0 * pi)
     return _euler_matrix(
         (x_m, transform.translation.y_m, transform.translation.z_m),

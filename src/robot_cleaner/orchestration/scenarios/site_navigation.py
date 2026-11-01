@@ -1,4 +1,4 @@
-"""Fixed-seed M7 multi-window navigation evidence without Genesis policy imports."""
+"""Fixed-seed M7 multi-window navigation measurement without Genesis policy imports."""
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -7,15 +7,15 @@ from math import atan2, hypot, pi
 from pydantic import BaseModel, ConfigDict
 
 from robot_cleaner.policy.features.navigation.authorization import (
-    DeterministicNavigationGate,
-    DeterministicOracleSiteGeometryProvider,
+    FixedRuleNavigationGate,
+    OracleTruthJobSiteGeometrySource,
     NavigationRuntimePort,
-    SiteNavigationWorkflow,
+    JobSiteNavigationWorkflow,
 )
 from robot_cleaner.policy.features.navigation.models import (
     LocalizationEstimate,
-    NavigationPolicyConfig,
-    SiteGeometry,
+    NavigationPolicyConfiguration,
+    JobSiteGeometry,
     Trajectory2D,
     WindowApproachPose,
 )
@@ -31,14 +31,14 @@ from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    CommandAuthority,
-    DriveVelocityCommand,
+    ActuatorCommandAuthority,
+    DriveVelocityActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.faults import (
     CommandRejectionReason,
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
-    CommandResultStatus,
+    ActuatorCommandResultStatus,
 )
 from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
     WorkflowState,
@@ -47,11 +47,11 @@ from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import 
     SafetyInputs,
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
-from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
+from robot_cleaner.simulation.genesis.runtime.adapter import GenesisBackend
 from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     GenesisExecutionProfile,
 )
-from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeEnvironment
+from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeSimulatorBackend
 from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
 from robot_cleaner.simulation.models import SensorId
 
@@ -65,7 +65,7 @@ _WHEEL_CONTACT_SENSORS = (
 
 
 @dataclass(frozen=True)
-class SiteNavigationScenarioRun:
+class JobSiteNavigationScenarioRun:
     """Separated navigation and job event streams and the final job result."""
 
     navigation_events_jsonl: str
@@ -73,11 +73,11 @@ class SiteNavigationScenarioRun:
     summary: JobSummary
     visited_windows: tuple[str, ...]
     final_position: Point2D
-    motion_evidence: "SiteNavigationMotionEvidence | None" = None
+    motion_measurement: "JobSiteNavigationMotionMeasurement | None" = None
 
 
-class SiteNavigationMotionEvidence(BaseModel):
-    """Measured wheel/contact evidence retained by the Genesis R6 episode."""
+class JobSiteNavigationMotionMeasurement(BaseModel):
+    """Measured wheel and contact values kept by the Genesis R6 episode."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -93,8 +93,8 @@ class SiteNavigationMotionEvidence(BaseModel):
 class GenesisNavigationMotionExecutor:
     """Follow authorized segments using wheel targets and measured body pose."""
 
-    simulator_backend: GenesisEnvironment
-    site_offset: Point2D
+    simulator_backend: GenesisBackend
+    job_site_offset: Point2D
     position_tolerance_m: float = 0.08
     control_steps: int = 200
     maximum_cycles: int = 60
@@ -109,20 +109,20 @@ class GenesisNavigationMotionExecutor:
         runtime: NavigationRuntimePort,
         localization: LocalizationEstimate,
         target: WindowApproachPose,
-        site: SiteGeometry,
-        gate: DeterministicNavigationGate,
-        authority: CommandAuthority,
+        job_site: JobSiteGeometry,
+        gate: FixedRuleNavigationGate,
+        authority: ActuatorCommandAuthority,
         next_sequence_id: Callable[[], int],
     ) -> LocalizationEstimate | None:
         del localization
         if not isinstance(runtime, RuntimeController):
             raise TypeError("GENESIS_NAVIGATION_RUNTIME_NOT_CONTROLLER")
-        last_command: tuple[float, float] | None = None
+        last_actuator_command: tuple[float, float] | None = None
         last_measured: LocalizationEstimate | None = None
         last_distance_m: float | None = None
         for _ in range(self.maximum_cycles):
-            observation = self.simulator_backend.observe()
-            measured = self._localization(observation.chassis_position_m, runtime)
+            runtime_snapshot = self.simulator_backend.observe()
+            measured = self._localization(runtime_snapshot.chassis_position_m, runtime)
             dx = target.position.x_m - measured.position.x_m
             dy = target.position.y_m - measured.position.y_m
             distance = hypot(dx, dy)
@@ -131,13 +131,13 @@ class GenesisNavigationMotionExecutor:
             stop_trigger_m = max(0.01, self.position_tolerance_m - 0.04)
             if distance <= stop_trigger_m:
                 break
-            refreshed_site = site.model_copy(
+            refreshed_job_site = job_site.model_copy(
                 update={"observed_at_s": runtime.clock.now_s}
             )
             decision = gate.authorize(
                 trajectory=Trajectory2D(points=(measured.position, target.position)),
                 target=target,
-                site=refreshed_site,
+                job_site=refreshed_job_site,
                 localization=measured,
                 simulation_time_s=runtime.clock.now_s,
             )
@@ -145,7 +145,7 @@ class GenesisNavigationMotionExecutor:
                 raise RuntimeError(
                     f"GENESIS_NAVIGATION_REVALIDATION_REJECTED:{decision.reason}"
                 )
-            yaw = _yaw(observation.chassis_quaternion_wxyz)
+            yaw = _yaw(runtime_snapshot.chassis_quaternion_wxyz)
             heading_error = _wrap_angle(atan2(dy, dx) - yaw)
             heading_aligned = abs(heading_error) < 0.05
             angular = (
@@ -167,12 +167,12 @@ class GenesisNavigationMotionExecutor:
                     )
                 )
                 step_count = min(step_count, estimated_steps)
-            if last_command is None or (
-                abs(linear - last_command[0]) >= 0.02
-                or abs(angular - last_command[1]) >= 0.03
+            if last_actuator_command is None or (
+                abs(linear - last_actuator_command[0]) >= 0.02
+                or abs(angular - last_actuator_command[1]) >= 0.03
             ):
                 result = runtime.execute_drive(
-                    DriveVelocityCommand(
+                    DriveVelocityActuatorCommand(
                         sequence_id=next_sequence_id(),
                         issued_at_s=runtime.clock.now_s,
                         authority=authority,
@@ -181,7 +181,7 @@ class GenesisNavigationMotionExecutor:
                     )
                 )
                 if isinstance(result, CommandRejectionReason) or (
-                    result.status is not CommandResultStatus.SUCCEEDED
+                    result.status is not ActuatorCommandResultStatus.SUCCEEDED
                 ):
                     detail = (
                         self.simulator_backend.faults[-1].detail
@@ -189,7 +189,7 @@ class GenesisNavigationMotionExecutor:
                         else str(result)
                     )
                     raise RuntimeError(f"GENESIS_NAVIGATION_COMMAND_REJECTED:{detail}")
-                last_command = (linear, angular)
+                last_actuator_command = (linear, angular)
                 remaining_steps = step_count - 1
             else:
                 remaining_steps = step_count
@@ -207,7 +207,7 @@ class GenesisNavigationMotionExecutor:
                 f"wheel_targets={self.simulator_backend.desired_wheel_targets_rad_s}"
             )
         stop = runtime.execute_drive(
-            DriveVelocityCommand(
+            DriveVelocityActuatorCommand(
                 sequence_id=next_sequence_id(),
                 issued_at_s=runtime.clock.now_s,
                 authority=authority,
@@ -216,14 +216,14 @@ class GenesisNavigationMotionExecutor:
             )
         )
         if isinstance(stop, CommandRejectionReason) or (
-            stop.status is not CommandResultStatus.SUCCEEDED
+            stop.status is not ActuatorCommandResultStatus.SUCCEEDED
         ):
             raise RuntimeError(f"GENESIS_NAVIGATION_STOP_REJECTED:{stop}")
         self.simulator_backend.step(100)
         _refresh_safety_inputs(runtime)
-        observation = self.simulator_backend.observe()
-        self._capture_contacts(observation.contacts)
-        measured = self._localization(observation.chassis_position_m, runtime)
+        runtime_snapshot = self.simulator_backend.observe()
+        self._capture_contacts(runtime_snapshot.contacts)
+        measured = self._localization(runtime_snapshot.chassis_position_m, runtime)
         error = hypot(
             target.position.x_m - measured.position.x_m,
             target.position.y_m - measured.position.y_m,
@@ -243,8 +243,8 @@ class GenesisNavigationMotionExecutor:
     ) -> LocalizationEstimate:
         return LocalizationEstimate(
             position=Point2D(
-                x_m=self.site_offset.x_m + chassis_position_m[0],
-                y_m=self.site_offset.y_m + chassis_position_m[1],
+                x_m=self.job_site_offset.x_m + chassis_position_m[0],
+                y_m=self.job_site_offset.y_m + chassis_position_m[1],
             ),
             confidence=1.0,
             observed_at_s=runtime.clock.now_s,
@@ -258,21 +258,21 @@ class GenesisNavigationMotionExecutor:
 
 
 @dataclass(frozen=True)
-class CurrentOracleSiteGeometryProvider:
+class CurrentOracleTruthJobSiteGeometrySource:
     runtime: RuntimeController
 
-    def site_geometry(self) -> SiteGeometry:
+    def job_site_geometry(self) -> JobSiteGeometry:
         return _scenario_geometry(self.runtime.clock.now_s)
 
 
-def run_site_navigation_scenario(seed: int = 23) -> SiteNavigationScenarioRun:
-    """Visit two window approaches, finish their panes, and park inside the site."""
+def run_job_site_navigation_scenario(seed: int = 23) -> JobSiteNavigationScenarioRun:
+    """Visit two window approaches, finish their panes, and park inside the job job_site."""
     if seed < 0:
         raise ValueError("simulation seed must be non-negative")
     clock = FakeSimulationClock()
-    environment = FakeEnvironment(clock=clock, seed=seed, command_duration_s=0.05)
+    simulator_backend = FakeSimulatorBackend(clock=clock, seed=seed, actuator_command_duration_s=0.05)
     runtime = RuntimeController(
-        simulator_backend=environment,
+        simulator_backend=simulator_backend,
         clock=clock,
         safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
     )
@@ -281,14 +281,14 @@ def run_site_navigation_scenario(seed: int = 23) -> SiteNavigationScenarioRun:
     runtime.enable_manual()
     runtime.enter_mobility()
     runtime.transition_workflow(WorkflowState.ASSISTED)
-    runtime.select_control_source(CommandAuthority.AUTONOMY)
+    runtime.select_control_source(ActuatorCommandAuthority.AUTONOMY)
 
-    policy = NavigationPolicyConfig()
+    policy = NavigationPolicyConfiguration()
     geometry = _scenario_geometry(clock.now_s)
-    navigation = SiteNavigationWorkflow(
+    navigation = JobSiteNavigationWorkflow(
         runtime=runtime,
-        geometry_provider=DeterministicOracleSiteGeometryProvider(geometry),
-        gate=DeterministicNavigationGate(policy),
+        job_site_geometry_source=OracleTruthJobSiteGeometrySource(geometry),
+        gate=FixedRuleNavigationGate(policy),
         localization=LocalizationEstimate(
             position=Point2D(x_m=1.0, y_m=2.0),
             confidence=1.0,
@@ -313,11 +313,11 @@ def run_site_navigation_scenario(seed: int = 23) -> SiteNavigationScenarioRun:
             clock.now_s,
             "NAVIGATED_AND_CLEANED",
         )
-    if not navigation.navigate_to_safe_completion_pose():
+    if not navigation.navigate_to_safe_job_completion_pose():
         raise RuntimeError(
-            "safe completion pose was rejected by the M7 navigation gate"
+            "safe job completion pose was rejected by the M7 navigation gate"
         )
-    return SiteNavigationScenarioRun(
+    return JobSiteNavigationScenarioRun(
         navigation_events_jsonl="".join(
             event.model_dump_json() + "\n" for event in runtime.event_log.events
         ),
@@ -330,40 +330,40 @@ def run_site_navigation_scenario(seed: int = 23) -> SiteNavigationScenarioRun:
     )
 
 
-def run_site_navigation_genesis_scenario(
+def run_job_site_navigation_genesis_scenario(
     seed: int = 23,
-) -> SiteNavigationScenarioRun:
+) -> JobSiteNavigationScenarioRun:
     """Visit both approaches using the accepted seed-41 Genesis drivetrain."""
     if seed < 0:
         raise ValueError("simulation seed must be non-negative")
-    environment = GenesisEnvironment(
+    simulator_backend = GenesisBackend(
         seed=_M7_PHYSICS_SEED,
         execution_profile=GenesisExecutionProfile.PRODUCTION,
     )
     try:
-        initial = environment.reset(_M7_PHYSICS_SEED)
+        initial = simulator_backend.reset(_M7_PHYSICS_SEED)
         runtime = RuntimeController(
-            simulator_backend=environment,
-            clock=environment.clock,
-            safety_inputs=SafetyInputs(observed_at_s=environment.clock.now_s),
+            simulator_backend=simulator_backend,
+            clock=simulator_backend.clock,
+            safety_inputs=SafetyInputs(observed_at_s=simulator_backend.clock.now_s),
         )
         runtime.persist_run_seed(seed)
         runtime.boot_complete()
         runtime.enable_manual()
         runtime.enter_mobility()
         runtime.transition_workflow(WorkflowState.ASSISTED)
-        runtime.select_control_source(CommandAuthority.AUTONOMY)
-        site_offset = Point2D(
+        runtime.select_control_source(ActuatorCommandAuthority.AUTONOMY)
+        job_site_offset = Point2D(
             x_m=1.0 - initial.chassis_position_m[0],
             y_m=2.0 - initial.chassis_position_m[1],
         )
-        executor = GenesisNavigationMotionExecutor(environment, site_offset)
-        policy = NavigationPolicyConfig()
-        geometry_provider = CurrentOracleSiteGeometryProvider(runtime)
-        navigation = SiteNavigationWorkflow(
+        executor = GenesisNavigationMotionExecutor(simulator_backend, job_site_offset)
+        policy = NavigationPolicyConfiguration()
+        job_site_geometry_source = CurrentOracleTruthJobSiteGeometrySource(runtime)
+        navigation = JobSiteNavigationWorkflow(
             runtime=runtime,
-            geometry_provider=geometry_provider,
-            gate=DeterministicNavigationGate(policy),
+            job_site_geometry_source=job_site_geometry_source,
+            gate=FixedRuleNavigationGate(policy),
             localization=LocalizationEstimate(
                 position=Point2D(x_m=1.0, y_m=2.0),
                 confidence=1.0,
@@ -383,13 +383,13 @@ def run_site_navigation_genesis_scenario(
                 runtime.clock.now_s,
                 "MEASURED_GENESIS_NAVIGATION_AND_CLEANING",
             )
-        if not navigation.navigate_to_safe_completion_pose():
-            raise RuntimeError("GENESIS_SAFE_COMPLETION_FAILED")
+        if not navigation.navigate_to_safe_job_completion_pose():
+            raise RuntimeError("GENESIS_SAFE_JOB_COMPLETION_FAILED")
         if executor.contacted_wheels != set(_WHEEL_CONTACT_SENSORS):
             raise RuntimeError("GENESIS_NAVIGATION_WHEEL_CONTACT_INCOMPLETE")
         if executor.chassis_contact_observed:
             raise RuntimeError("GENESIS_NAVIGATION_CHASSIS_CONTACT")
-        return SiteNavigationScenarioRun(
+        return JobSiteNavigationScenarioRun(
             navigation_events_jsonl="".join(
                 event.model_dump_json() + "\n" for event in runtime.event_log.events
             ),
@@ -399,8 +399,8 @@ def run_site_navigation_genesis_scenario(
             summary=job.summary(),
             visited_windows=tuple(navigation.visited_windows),
             final_position=navigation.localization.position,
-            motion_evidence=SiteNavigationMotionEvidence(
-                drive_controller_revision=environment.drive_controller_revision,
+            motion_measurement=JobSiteNavigationMotionMeasurement(
+                drive_controller_revision=simulator_backend.drive_controller_revision,
                 physics_seed=_M7_PHYSICS_SEED,
                 control_samples=executor.control_samples,
                 contacted_wheels=tuple(
@@ -413,12 +413,12 @@ def run_site_navigation_genesis_scenario(
             ),
         )
     finally:
-        environment.close()
+        simulator_backend.close()
 
 
-def _scenario_geometry(now_s: float) -> SiteGeometry:
-    return SiteGeometry(
-        geometry_revision="site-navigation-oracle-v1",
+def _scenario_geometry(now_s: float) -> JobSiteGeometry:
+    return JobSiteGeometry(
+        geometry_revision="job-site-navigation-oracle-truth-v1",
         stay_region=Polygon2D(
             vertices=(
                 Point2D(x_m=0.0, y_m=0.0),
@@ -437,7 +437,7 @@ def _scenario_geometry(now_s: float) -> SiteGeometry:
                 )
             ),
         ),
-        safe_completion_pose=Point2D(x_m=1.0, y_m=1.0),
+        safe_job_completion_pose=Point2D(x_m=1.0, y_m=1.0),
         semantic_confidence=1.0,
         observed_at_s=now_s,
     )
@@ -474,7 +474,7 @@ def _refresh_safety_inputs(runtime: RuntimeController) -> None:
 
 def _scenario_job() -> CleaningJob:
     return CleaningJob(
-        job_id="site-navigation-demo",
+        job_id="job-site-navigation-demo",
         windows=(
             JobWindow(window_id="window.west", pane_ids=("pane.west",)),
             JobWindow(window_id="window.east", pane_ids=("pane.east",)),

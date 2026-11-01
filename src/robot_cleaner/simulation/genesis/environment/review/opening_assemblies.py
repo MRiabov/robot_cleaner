@@ -21,7 +21,7 @@ from robot_cleaner.simulation.genesis.environment.review.building_structure impo
     house_edge_rgb,
     house_normal_rgb,
     house_review_reference_position,
-    house_surface_colour,
+    house_material_colour,
 )
 from robot_cleaner.simulation.genesis.environment.soiling_texture import (
     FILM_BOTTOM_OPACITY_FRACTION,
@@ -40,7 +40,7 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.infrastructure.openusd.opening_assemblies import (
-    export_o3_doors_windows_stage,
+    export_o3_doors_windows_openusd_stage,
 )
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.features.openings.models import PaneSoilingClass
@@ -50,7 +50,7 @@ from robot_cleaner.simulation.scene.features.openings.soiling import (
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObject
 
 O3_RUNTIME_REVIEW_REVISION = "m8-o3-runtime-review-v3"
@@ -107,12 +107,12 @@ def render_o3_doors_windows_review(
     }
     if missing := required_review_ids - set(by_id):
         raise ValueError(f"O3_RUNTIME_REVIEW_MISSING_FORMS:{','.join(sorted(missing))}")
-    stage_dir = output_dir / "stage"
-    sidecar = export_o3_doors_windows_stage(specification, stage_dir)
+    openusd_stage_dir = output_dir / "openusd-stage"
+    sidecar = export_o3_doors_windows_openusd_stage(specification, openusd_stage_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     passes = {
         "shaded": {
-            entry.semantic_id: _o3_surface_colour(
+            entry.semantic_id: _o3_material_colour(
                 next(
                     item
                     for item in specification.objects
@@ -126,39 +126,39 @@ def render_o3_doors_windows_review(
             for entry in sidecar.entries
         },
     }
-    artifact_digests: dict[str, str] = {}
+    artifact_reference_digests: dict[str, str] = {}
     runtime_mapping: dict[str, str] = {}
     opacity_textures = film_opacity_textures(specification)
     opacity_variants = _film_opacity_variants(opacity_textures)
     poses = {
         **house_camera_poses(specification),
-        "window-closeup": _facade_closeup_pose(
-            by_id["house.window.front.left.pane"].geometry.world_bounds,
+        "window-closeup": _front_elevation_closeup_pose(
+            by_id["house.window.front.left.pane"].geometry.world_frame_bounds,
             outward_xy=(0.0, -1.0),
             distance_m=4.8,
         ),
-        "door-closeup": _facade_closeup_pose(
-            by_id["house.door.front"].geometry.world_bounds,
+        "door-closeup": _front_elevation_closeup_pose(
+            by_id["house.door.front"].geometry.world_frame_bounds,
             outward_xy=(0.0, -1.0),
             distance_m=5.4,
         ),
-        "rear-door-closeup": _facade_closeup_pose(
-            by_id["house.door.rear"].geometry.world_bounds,
+        "rear-door-closeup": _front_elevation_closeup_pose(
+            by_id["house.door.rear"].geometry.world_frame_bounds,
             outward_xy=(0.0, 1.0),
             # The fixed O3 fixture owns a rear extension. This camera is
             # deliberately inside that visual-only volume so the house/extension
             # interface cannot hide the actual rear-door aperture.
             distance_m=1.35,
         ),
-        "side-door-closeup": _facade_closeup_pose(
-            by_id["house.door.side.east"].geometry.world_bounds,
+        "side-door-closeup": _front_elevation_closeup_pose(
+            by_id["house.door.side.east"].geometry.world_frame_bounds,
             outward_xy=(1.0, 0.0),
             distance_m=5.4,
         ),
-        "integrated-bay-closeup": _facade_closeup_pose(
+        "integrated-bay-closeup": _front_elevation_closeup_pose(
             _combined_bounds(
                 tuple(
-                    by_id[identifier].geometry.world_bounds
+                    by_id[identifier].geometry.world_frame_bounds
                     for identifier in required_review_ids
                     if identifier.startswith("house.bay.")
                 )
@@ -167,10 +167,10 @@ def render_o3_doors_windows_review(
             distance_m=6.4,
             target_z_m=1.35,
         ),
-        "porch-closeup": _facade_closeup_pose(
+        "porch-closeup": _front_elevation_closeup_pose(
             _combined_bounds(
                 tuple(
-                    by_id[identifier].geometry.world_bounds
+                    by_id[identifier].geometry.world_frame_bounds
                     for identifier in required_review_ids
                     if identifier.startswith("house.porch.")
                 )
@@ -184,14 +184,14 @@ def render_o3_doors_windows_review(
     for pass_id, colours in passes.items():
         runtime_entities: dict[str, RuntimeEntityProtocol] = {}
         scene, mapping = build_usd_fixture_scene(
-            stage_dir / "o3-doors-windows.usda",
+            openusd_stage_dir / "o3-doors-windows.usda",
             sidecar,
             build=False,
-            surface_colours=colours,
-            surface_opacity_textures=(
+            material_colours=colours,
+            material_opacity_textures=(
                 opacity_textures if pass_id == "shaded" else None
             ),
-            surface_opacity_texture_variants=(
+            material_opacity_texture_variants=(
                 opacity_variants if pass_id == "shaded" else None
             ),
             runtime_entities=runtime_entities,
@@ -206,7 +206,7 @@ def render_o3_doors_windows_review(
                 0.0,
             ),
             terrain_colour=(0.20, 0.42, 0.16),
-            # Collision is a semantic colour pass here, not contact evidence.
+            # Collision is a semantic colour pass here, not a contact measurement.
             visual_only=True,
             review_reference_position=house_review_reference_position(specification),
             review_lighting=True,
@@ -248,7 +248,7 @@ def render_o3_doors_windows_review(
                 _save_runtime_pass(
                     np.asarray(rgb), image_path, view_id, pass_id, mapping
                 )
-                artifact_digests[image_path.name] = _digest_file(image_path)
+                artifact_reference_digests[image_path.name] = _digest_file(image_path)
                 if pass_id == "shaded":
                     if normal is None:
                         raise RuntimeError("O3_RUNTIME_REVIEW_NO_NORMAL_PASS")
@@ -262,7 +262,7 @@ def render_o3_doors_windows_review(
                         "semantic-id",
                         mapping,
                     )
-                    artifact_digests[semantic_path.name] = _digest_file(semantic_path)
+                    artifact_reference_digests[semantic_path.name] = _digest_file(semantic_path)
                     normal_path = output_dir / f"{view_id}-normal.png"
                     _save_runtime_pass(
                         house_normal_rgb(np.asarray(normal)),
@@ -271,7 +271,7 @@ def render_o3_doors_windows_review(
                         "normal",
                         mapping,
                     )
-                    artifact_digests[normal_path.name] = _digest_file(normal_path)
+                    artifact_reference_digests[normal_path.name] = _digest_file(normal_path)
                     edge_path = output_dir / f"{view_id}-edge.png"
                     _save_runtime_pass(
                         house_edge_rgb(np.asarray(normal)),
@@ -280,7 +280,7 @@ def render_o3_doors_windows_review(
                         "edge",
                         mapping,
                     )
-                    artifact_digests[edge_path.name] = _digest_file(edge_path)
+                    artifact_reference_digests[edge_path.name] = _digest_file(edge_path)
             if pass_id == "shaded":
                 _render_soiling_progress_views(
                     typed,
@@ -289,7 +289,7 @@ def render_o3_doors_windows_review(
                     runtime_entities,
                     mapping,
                     output_dir,
-                    artifact_digests,
+                    artifact_reference_digests,
                 )
         finally:
             typed.destroy()
@@ -297,7 +297,7 @@ def render_o3_doors_windows_review(
     overview.write_bytes(
         (output_dir / "perspective-north-east-shaded.png").read_bytes()
     )
-    artifact_digests[overview.name] = _digest_file(overview)
+    artifact_reference_digests[overview.name] = _digest_file(overview)
     (output_dir / "o3-doors-windows-mapping.json").write_text(
         dumps(runtime_mapping, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
@@ -306,7 +306,7 @@ def render_o3_doors_windows_review(
         "camera_revision": O3_CAMERA_REVISION,
         "preview_mode": "FAST_KINEMATIC_VISUAL",
         "operability_claim": "NOT_EVALUATED_O4_SIDE_HUNG_SECTIONS_REQUIRED",
-        "claim_boundary": (
+        "claim_limits": (
             "Geometry, transforms, materials, visibility, composition and camera "
             "framing only; collision colours are semantic diagnostics and do not "
             "prove contact, support, dynamics, navigation or policy behavior."
@@ -316,7 +316,7 @@ def render_o3_doors_windows_review(
         "seed": seed,
         "profile_id": profile_id,
         "scene_spec_digest": _scene_spec_digest(specification),
-        "stage_inventory_digest": sidecar.stage_inventory_digest,
+        "openusd_stage_inventory_digest": sidecar.openusd_stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "views": O3_RUNTIME_VIEW_IDS,
         "passes": ("shaded", "semantic-id", "collision", "normal", "edge"),
@@ -361,7 +361,7 @@ def render_o3_doors_windows_review(
             "removal_order": "PANE_LOCAL_LEFT_TO_RIGHT_TEXTURE_INSTANCES",
         },
         "semantic_colours": "GENESIS_COLORIZED_SEGMENTATION",
-        "artifact_digests": artifact_digests,
+        "artifact_reference_digests": artifact_reference_digests,
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
     manifest_path = output_dir / "o3-runtime-review-manifest.json"
@@ -371,7 +371,7 @@ def render_o3_doors_windows_review(
     return manifest_path
 
 
-def _facade_closeup_pose(
+def _front_elevation_closeup_pose(
     bounds: Bounds3D,
     *,
     outward_xy: tuple[float, float],
@@ -442,9 +442,9 @@ def _render_soiling_progress_views(
     runtime_entities: dict[str, RuntimeEntityProtocol],
     mapping: dict[str, str],
     output_dir: Path,
-    artifact_digests: dict[str, str],
+    artifact_reference_digests: dict[str, str],
 ) -> None:
-    """Show deterministic film removal after partial and complete pass sets."""
+    """Show repeatable film removal after partial and complete pass sets."""
     for soiling_class in FILM_OPACITY_BY_CLASS:
         view_id = f"soiling-{soiling_class.value.lower().replace('_', '-')}"
         assignments = tuple(
@@ -458,7 +458,7 @@ def _render_soiling_progress_views(
         ):
             objects_by_id = {item.semantic_id: item for item in specification.objects}
             for assignment in assignments:
-                visual_id = assignment.visual_object_ids[0]
+                visual_id = assignment.visual_scene_object_ids[0]
                 geometry = objects_by_id[visual_id].geometry
                 if not isinstance(geometry, BoxGeometry):
                     raise ValueError(f"O3_SOILING_FILM_BOX_REQUIRED:{visual_id}")
@@ -488,7 +488,7 @@ def _render_soiling_progress_views(
             _save_runtime_pass(
                 np.asarray(rgb), path, f"{view_id}-{label}", "shaded", mapping
             )
-            artifact_digests[path.name] = _digest_file(path)
+            artifact_reference_digests[path.name] = _digest_file(path)
 
 
 def _partial_variant_id(visual_id: str) -> str:
@@ -505,7 +505,7 @@ def _soiling_camera_poses(
         tuple[float, float, float],
     ],
 ]:
-    """Frame one complete dirty window for each generated supervision stratum."""
+    """Frame one complete dirty window for each generated job condition quota."""
     poses = {}
     for soiling_class in PaneSoilingClass:
         assignments = tuple(
@@ -519,13 +519,13 @@ def _soiling_camera_poses(
         window_id = window_ids.pop()
         bounds = _combined_bounds(
             tuple(
-                by_id[visual_id].geometry.world_bounds
+                by_id[visual_id].geometry.world_frame_bounds
                 for item in assignments
-                for visual_id in item.visual_object_ids
+                for visual_id in item.visual_scene_object_ids
             )
         )
         poses[f"soiling-{soiling_class.value.lower().replace('_', '-')}"] = (
-            _facade_closeup_pose(
+            _front_elevation_closeup_pose(
                 bounds,
                 outward_xy=_window_outward_xy(window_id),
                 distance_m=4.0,
@@ -573,13 +573,13 @@ def _save_runtime_pass(
             stroke_width=1,
             stroke_fill="black",
         )
-    # These review artifacts are pixel evidence, so PNG remains lossless.  The
+    # These review artifacts are pixel measurements, so PNG remains lossless.  The
     # lower compression effort avoids spending more CI time encoding 61 large
     # images than Genesis spends rendering them.
     rendered.save(path, compress_level=1)
 
 
-def _o3_surface_colour(item: SceneObject) -> tuple[float, float, float]:
+def _o3_material_colour(item: SceneObject) -> tuple[float, float, float]:
     """Use readable low-resolution glass and frame materials for O3 inspection."""
     soiling_colours = {
         "pane-soiling-light_film": (0.55, 0.50, 0.36),
@@ -591,15 +591,15 @@ def _o3_surface_colour(item: SceneObject) -> tuple[float, float, float]:
         if tag in item.tags:
             return colour
     material = item.material
-    if material is SurfaceMaterial.GLASS:
+    if material is MountingSurfaceMaterial.GLASS:
         return (0.16, 0.42, 0.58)
-    if material is SurfaceMaterial.UPVC:
+    if material is MountingSurfaceMaterial.UPVC:
         return (0.82, 0.84, 0.83)
-    if material is SurfaceMaterial.TIMBER:
+    if material is MountingSurfaceMaterial.TIMBER:
         return (0.32, 0.16, 0.08)
-    if material is SurfaceMaterial.STONE:
+    if material is MountingSurfaceMaterial.STONE:
         return (0.58, 0.55, 0.49)
-    return house_surface_colour(material)
+    return house_material_colour(material)
 
 
 def _digest_file(path: Path) -> str:

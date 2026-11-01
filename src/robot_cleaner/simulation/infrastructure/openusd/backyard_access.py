@@ -1,16 +1,16 @@
-"""O6 side, rear, and backyard stage export."""
+"""O6 side, rear, and backyard OpenUSD stage export."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 from robot_cleaner.simulation.infrastructure.openusd.front_garden_access import (
-    O5_TERRAIN_BOUND_SURFACE_IDS,
-    export_o5_front_garden_access_stage,
+    O5_NATIVE_TERRAIN_REGION_IDS,
+    export_o5_front_garden_access_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    UsdStageSidecar,
-    export_geometry_stage,
+    UsdSidecar,
+    export_geometry_openusd_stage,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
@@ -20,7 +20,7 @@ _O6_IDS = frozenset(
         "garden.rear-ground",
         "garden.retaining-edge",
         "garden.water-exclusion",
-        "boundary.west.rear-wall",
+        "job_site_edge.west.rear-wall",
         "rear.shed",
         "rear.greenhouse",
         "rear.utility",
@@ -29,7 +29,7 @@ _O6_IDS = frozenset(
 _O6_PREFIXES = (
     "access.side-passage",
     "access.rear-door-landing",
-    "boundary.rear.",
+    "job_site_edge.rear.",
     "garden.deck",
     "garden.raised-bed",
     "garden.rear-ground",
@@ -37,16 +37,16 @@ _O6_PREFIXES = (
     "rear.",
 )
 
-O6_TERRAIN_BOUND_SURFACE_IDS = O5_TERRAIN_BOUND_SURFACE_IDS | frozenset(
+O6_NATIVE_TERRAIN_REGION_IDS = O5_NATIVE_TERRAIN_REGION_IDS | frozenset(
     {"garden.rear-ground"}
 )
 
 
-def export_o6_backyard_access_stage(
+def export_o6_backyard_access_openusd_stage(
     specification: ResidentialSceneSpec, output_dir: Path
-) -> UsdStageSidecar:
+) -> UsdSidecar:
     """Export O6 geometry with the complete O1--O5 property context visible."""
-    o5 = export_o5_front_garden_access_stage(specification, output_dir / "o5-context")
+    o5 = export_o5_front_garden_access_openusd_stage(specification, output_dir / "o5-context")
     by_id = {item.semantic_id: item for item in specification.objects}
     selected_ids = {entry.semantic_id for entry in o5.entries} | _O6_IDS
     selected_ids.update(
@@ -54,9 +54,9 @@ def export_o6_backyard_access_stage(
     )
     if missing := _O6_IDS - set(by_id):
         raise ValueError(
-            "O6_BACKYARD_STAGE_MISSING_GEOMETRY:" + ",".join(sorted(missing))
+            "O6_BACKYARD_OPENUSD_STAGE_MISSING_GEOMETRY:" + ",".join(sorted(missing))
         )
-    return export_geometry_stage(
+    return export_geometry_openusd_stage(
         output_dir,
         "o6-backyard-access.usda",
         {

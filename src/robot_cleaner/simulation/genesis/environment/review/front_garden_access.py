@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     O1_RUNTIME_VIEW_IDS,
     O1ReviewScene,
-    materialize_o1_runtime_specification,
+    build_o1_runtime_scene_specification,
     o1_camera_poses,
     o1_digest_file,
     o1_edge_rgb,
@@ -30,8 +30,8 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.infrastructure.openusd.front_garden_access import (
-    O5_TERRAIN_BOUND_SURFACE_IDS,
-    export_o5_front_garden_access_stage,
+    O5_NATIVE_TERRAIN_REGION_IDS,
+    export_o5_front_garden_access_openusd_stage,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
@@ -68,25 +68,25 @@ def render_o5_front_garden_access_review(
 ) -> Path:
     """Camera-render O5's real USD meshes in their complete street/house scene.
 
-    This is visual-only review: every environment entity is a Genesis
-    KinematicEntity with collision disabled.  Collision evidence remains a
-    separate rigid-materialization responsibility, so review cannot spend its
-    time compiling SDFs or accidentally be accepted as physics evidence.
+    This is visual-only review: every scene entity is a Genesis
+    KinematicEntity with collision disabled.  Collision measurement remains a
+    separate rigid-build responsibility, so review cannot spend its
+    time compiling SDFs or accidentally be accepted as a physics measurement.
     """
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O5_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
     started = perf_counter()
-    specification = materialize_o1_runtime_specification(seed, profile_id)
+    specification = build_o1_runtime_scene_specification(seed, profile_id)
     output_dir.mkdir(parents=True, exist_ok=True)
-    stage_dir = output_dir / "stage"
-    sidecar = export_o5_front_garden_access_stage(specification, stage_dir)
+    openusd_stage_dir = output_dir / "openusd-stage"
+    sidecar = export_o5_front_garden_access_openusd_stage(specification, openusd_stage_dir)
     semantic_colours = _semantic_colours(
         tuple(entry.semantic_id for entry in sidecar.entries)
     )
     materials = {item.semantic_id: item.material for item in specification.objects}
     passes = {
         "shaded": {
-            entry.semantic_id: _surface_colour(materials[entry.semantic_id])
+            entry.semantic_id: _material_colour(materials[entry.semantic_id])
             for entry in sidecar.entries
         },
         "semantic-id": semantic_colours,
@@ -103,10 +103,10 @@ def render_o5_front_garden_access_review(
     release_genesis_review_runtime()
     for pass_id, colours in passes.items():
         scene, mapping = build_usd_fixture_scene(
-            stage_dir / "o5-front-garden-access.usda",
+            openusd_stage_dir / "o5-front-garden-access.usda",
             sidecar,
             build=False,
-            surface_colours=colours,
+            material_colours=colours,
             terrain_height_field=np.asarray(
                 specification.terrain.height_samples, dtype=np.int16
             ),
@@ -119,7 +119,7 @@ def render_o5_front_garden_access_review(
                 0.0,
             ),
             terrain_diffuse_texture=o1_terrain_material_texture(specification),
-            terrain_bound_semantic_ids=O5_TERRAIN_BOUND_SURFACE_IDS.intersection(
+            terrain_bound_semantic_ids=O5_NATIVE_TERRAIN_REGION_IDS.intersection(
                 entry.semantic_id for entry in sidecar.entries
             ),
             visual_only=True,
@@ -159,7 +159,7 @@ def render_o5_front_garden_access_review(
                     for name, pixels, label in (
                         ("normal", o1_normal_rgb(np.asarray(normal)), "normal"),
                         ("edge", o1_edge_rgb(np.asarray(normal)), "edge"),
-                        ("world-bounds", np.asarray(rgb), "world-bounds"),
+                        ("world-frame-bounds", np.asarray(rgb), "world-frame-bounds"),
                     ):
                         path = output_dir / f"{view_id}-{name}.png"
                         _save(pixels, path, view_id, label)
@@ -178,7 +178,7 @@ def render_o5_front_garden_access_review(
         "scene_spec_digest": sha256(
             dumps(specification.model_dump(mode="json"), sort_keys=True).encode()
         ).hexdigest(),
-        "stage_inventory_digest": sidecar.stage_inventory_digest,
+        "openusd_stage_inventory_digest": sidecar.openusd_stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "views": tuple(poses),
         "passes": (
@@ -187,13 +187,13 @@ def render_o5_front_garden_access_review(
             "collision",
             "normal",
             "edge",
-            "world-bounds",
+            "world-frame-bounds",
         ),
         "runtime_mapping": mapping,
         "semantic_colours": semantic_colours,
-        "artifact_digests": digests,
-        "render_materialization": {
-            "entity_kind": "KINEMATIC_VISUAL",
+        "artifact_reference_digests": digests,
+        "render_build": {
+            "entity_type": "KINEMATIC_VISUAL",
             "collision_enabled": False,
             "mapped_entity_count": len(mapping),
             "rigid_entity_count_from_context": 0,
@@ -203,7 +203,7 @@ def render_o5_front_garden_access_review(
             "render_all_views": render_duration_s,
             "total": perf_counter() - started,
         },
-        "claim_boundary": (
+        "claim_limits": (
             "Visual geometry, transforms, materials, visibility, composition, and "
             "camera framing only. Collision, contact, support, stability, navigation, "
             "dynamics, and policy behavior are NOT_EVALUATED."
@@ -227,7 +227,7 @@ def _poses(
 ]:
     poses = o1_camera_poses(specification)
     # O1's underside diagnostic is intentionally occluded by the native terrain.
-    # It provides no O5 access evidence, so do not emit a knowingly blank frame.
+    # It provides no O5 access information, so do not emit a knowingly blank frame.
     poses.pop("bottom", None)
     # The O1 foundation diagnostic looks through the raised-entry enclosure for
     # this profile, while its low side elevation is hidden by the terrain.  O5
@@ -236,7 +236,7 @@ def _poses(
     poses.pop("foundation-entrance-path-join-close-up", None)
     poses.pop("side-grade-elevation", None)
     objects = {item.semantic_id: item for item in specification.objects}
-    path = objects["terrain.entrance-path"].geometry.world_bounds
+    path = objects["terrain.entrance-path"].geometry.world_frame_bounds
     path_center = (
         (path.minimum.x_m + path.maximum.x_m) / 2.0,
         (path.minimum.y_m + path.maximum.y_m) / 2.0,
@@ -245,7 +245,7 @@ def _poses(
     front_gate_center = _assembly_center(objects, "access.front-gate")
     stair_toe = objects.get("house.entry.extension.tread.01")
     stair_toe_bounds = (
-        stair_toe.geometry.world_bounds if stair_toe is not None else path
+        stair_toe.geometry.world_frame_bounds if stair_toe is not None else path
     )
     stair_toe_center = (
         (stair_toe_bounds.minimum.x_m + stair_toe_bounds.maximum.x_m) / 2.0,
@@ -310,7 +310,7 @@ def _assembly_center(
     objects: dict[str, SceneObject], prefix: str
 ) -> tuple[float, float, float]:
     members = [
-        item.geometry.world_bounds
+        item.geometry.world_frame_bounds
         for semantic_id, item in objects.items()
         if semantic_id == prefix or semantic_id.startswith(f"{prefix}.")
     ]
@@ -355,7 +355,7 @@ def _save(pixels: np.ndarray, path: Path, view_id: str, pass_id: str) -> None:
     image.save(path)
 
 
-def _surface_colour(material: object) -> tuple[float, float, float]:
+def _material_colour(material: object) -> tuple[float, float, float]:
     text = str(material)
     if "BRICK" in text:
         return (0.48, 0.22, 0.14)

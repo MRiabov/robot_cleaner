@@ -1,4 +1,4 @@
-"""DQA-10 audit contracts for the exact inputs used by M10 model probes."""
+"""DQA-10 audit contracts for the exact inputs used by M10 model-provider probes."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation import (
-    PopulationSplit,
+    SeedSplit,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.data_adequacy import (
     DataSourceCatalog,
@@ -28,8 +28,8 @@ SHA256_PATTERN = r"^[0-9a-f]{64}$"
 CODE_PATTERN = r"^[A-Z][A-Z0-9_]*$"
 
 
-class M10ProbeKind(StrEnum):
-    """The four real-model paths preregistered by M10."""
+class M10ProbeType(StrEnum):
+    """The four model-provider paths preregistered by M10."""
 
     IMAGE_SPACE_2D = "IMAGE_SPACE_2D"
     SPATIAL_3D = "SPATIAL_3D"
@@ -46,18 +46,18 @@ class ProbeInputRole(StrEnum):
     POLICY_LOCALIZATION = "POLICY_LOCALIZATION"
     SEMANTIC_LABELS = "SEMANTIC_LABELS"
     SPATIAL_TRUTH = "SPATIAL_TRUTH"
-    VISIBILITY_STATE = "VISIBILITY_STATE"
-    JOB_STATE = "JOB_STATE"
+    VISIBILITY_CHANNEL_STATE = "VISIBILITY_CHANNEL_STATE"
+    JOB_RUN_STATE = "JOB_RUN_STATE"
     MISSION_CONTEXT = "MISSION_CONTEXT"
     POLICY_HISTORY = "POLICY_HISTORY"
-    RUNTIME_STATE = "RUNTIME_STATE"
-    ACTION_COMMAND = "ACTION_COMMAND"
+    RUNTIME_STATE_SNAPSHOT = "RUNTIME_STATE_SNAPSHOT"
+    ACTUATOR_COMMAND = "ACTUATOR_COMMAND"
     ACTION_RESULT = "ACTION_RESULT"
     SAFETY_EVENT = "SAFETY_EVENT"
     JOB_OUTCOME = "JOB_OUTCOME"
 
 
-class StableIdentityKind(StrEnum):
+class StableIdentityType(StrEnum):
     """Stable identifiers needed to join separately stored M9 views."""
 
     SCENE = "SCENE"
@@ -83,10 +83,10 @@ class ProbeAuditFailureCode(StrEnum):
     SOURCE_UNACCEPTED = "SOURCE_UNACCEPTED"
     SOURCE_REVISION_MISMATCH = "SOURCE_REVISION_MISMATCH"
     REQUIRED_ROLE_MISSING = "REQUIRED_ROLE_MISSING"
-    ARTIFACT_UNAVAILABLE = "ARTIFACT_UNAVAILABLE"
-    VIEW_BOUNDARY_INVALID = "VIEW_BOUNDARY_INVALID"
+    INPUT_FILE_UNAVAILABLE = "INPUT_FILE_UNAVAILABLE"
+    VIEW_ISOLATION_INVALID = "VIEW_ISOLATION_INVALID"
     SPLIT_INVALID = "SPLIT_INVALID"
-    PROVENANCE_INVALID = "PROVENANCE_INVALID"
+    ORIGIN_INVALID = "ORIGIN_INVALID"
     IDENTITY_INVALID = "IDENTITY_INVALID"
     FRAME_OR_UNIT_INVALID = "FRAME_OR_UNIT_INVALID"
     CALIBRATION_INVALID = "CALIBRATION_INVALID"
@@ -95,23 +95,23 @@ class ProbeAuditFailureCode(StrEnum):
     DIVERSITY_INADEQUATE = "DIVERSITY_INADEQUATE"
 
 
-class ProbeArtifact(BaseModel):
+class ProbeInputFile(BaseModel):
     """One digest-bound input or held-out label used by a probe sample."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    artifact_id: str = Field(min_length=1)
+    artifact_reference_id: str = Field(min_length=1)
     role: ProbeInputRole
-    probe_state: ChannelState
+    probe_channel_state: ChannelState
     source_id: str = Field(min_length=1)
     source_revision: str = Field(min_length=1)
-    source_evidence_digest: str = Field(pattern=SHA256_PATTERN)
+    source_data_digest: str = Field(pattern=SHA256_PATTERN)
     earliest_owner: str = Field(min_length=1)
     view: DataView
-    split: PopulationSplit
-    population_unit_id: str = Field(min_length=1)
-    identity_ids: dict[StableIdentityKind, str]
-    artifact_digest: str | None = Field(default=None, pattern=SHA256_PATTERN)
+    split: SeedSplit
+    seed_unit_id: str = Field(min_length=1)
+    identity_ids: dict[StableIdentityType, str]
+    artifact_reference_digest: str | None = Field(default=None, pattern=SHA256_PATTERN)
     storage_reference: str | None = Field(default=None, min_length=1)
     unavailable_reason_code: str | None = Field(default=None, pattern=CODE_PATTERN)
     frame_id: str | None = Field(default=None, min_length=1)
@@ -124,28 +124,28 @@ class ProbeArtifact(BaseModel):
     @classmethod
     def require_finite_time(cls, value: float | None) -> float | None:
         if value is not None and not isfinite(value):
-            raise ValueError("DQA10_ARTIFACT_TIME_NONFINITE")
+            raise ValueError("DQA10_INPUT_FILE_TIME_NONFINITE")
         return value
 
     @model_validator(mode="after")
-    def require_payload_only_when_available(self) -> ProbeArtifact:
+    def require_input_file_only_when_available(self) -> ProbeInputFile:
         if not self.identity_ids or any(
             not value for value in self.identity_ids.values()
         ):
-            raise ValueError("DQA10_ARTIFACT_IDENTITY_EMPTY")
-        if self.probe_state is ChannelState.AVAILABLE:
+            raise ValueError("DQA10_INPUT_FILE_IDENTITY_EMPTY")
+        if self.probe_channel_state is ChannelState.AVAILABLE:
             if (
-                self.artifact_digest is None
+                self.artifact_reference_digest is None
                 or self.storage_reference is None
                 or self.unavailable_reason_code is not None
             ):
-                raise ValueError("DQA10_AVAILABLE_ARTIFACT_SHAPE_INVALID")
+                raise ValueError("DQA10_AVAILABLE_INPUT_FILE_SHAPE_INVALID")
         elif (
-            self.artifact_digest is not None
+            self.artifact_reference_digest is not None
             or self.storage_reference is not None
             or self.unavailable_reason_code is None
         ):
-            raise ValueError("DQA10_UNAVAILABLE_ARTIFACT_SHAPE_INVALID")
+            raise ValueError("DQA10_UNAVAILABLE_INPUT_FILE_SHAPE_INVALID")
         return self
 
 
@@ -155,9 +155,9 @@ class ProbeSample(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     sample_id: str = Field(min_length=1)
-    probe: M10ProbeKind
+    probe: M10ProbeType
     condition_ids: tuple[str, ...] = Field(min_length=1)
-    artifacts: tuple[ProbeArtifact, ...]
+    artifacts: tuple[ProbeInputFile, ...]
 
     @model_validator(mode="after")
     def require_canonical_sample(self) -> ProbeSample:
@@ -165,20 +165,20 @@ class ProbeSample(BaseModel):
             self.condition_ids
         ) != len(set(self.condition_ids)):
             raise ValueError("DQA10_SAMPLE_CONDITIONS_NONCANONICAL")
-        artifact_ids = tuple(artifact.artifact_id for artifact in self.artifacts)
-        if artifact_ids != tuple(sorted(artifact_ids)) or len(artifact_ids) != len(
-            set(artifact_ids)
+        artifact_reference_ids = tuple(scene_artifact.artifact_reference_id for scene_artifact in self.artifacts)
+        if artifact_reference_ids != tuple(sorted(artifact_reference_ids)) or len(artifact_reference_ids) != len(
+            set(artifact_reference_ids)
         ):
             raise ValueError("DQA10_SAMPLE_ARTIFACTS_NONCANONICAL")
         return self
 
 
 class ProbeDataset(BaseModel):
-    """Versioned sample set proposed for one early real-model probe."""
+    """Versioned sample set proposed for one early model-provider probe."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    probe: M10ProbeKind
+    probe: M10ProbeType
     dataset_revision: str = Field(min_length=1)
     samples: tuple[ProbeSample, ...]
 
@@ -234,7 +234,7 @@ class M10ProbeProgram(BaseModel):
     @model_validator(mode="after")
     def require_every_probe_once(self) -> M10ProbeProgram:
         probes = tuple(dataset.probe for dataset in self.datasets)
-        if probes != tuple(M10ProbeKind):
+        if probes != tuple(M10ProbeType):
             raise ValueError("DQA10_PROGRAM_PROBE_INVENTORY_INVALID")
         return self
 
@@ -251,7 +251,7 @@ class RoleRequirement(BaseModel):
     role: ProbeInputRole
     source_ids: tuple[str, ...] = Field(min_length=1)
     required_view: DataView
-    required_identities: frozenset[StableIdentityKind]
+    required_identities: frozenset[StableIdentityType]
     minimum_count: int = Field(default=1, ge=1)
     requires_frame: bool = False
     requires_unit: bool = False
@@ -261,12 +261,12 @@ class RoleRequirement(BaseModel):
 
 
 class ProbeRequirement(BaseModel):
-    """Versioned audit requirement for one M10 real-model probe."""
+    """Versioned audit requirement for one M10 model-provider probe."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     requirement_id: str = Field(min_length=1)
-    probe: M10ProbeKind
+    probe: M10ProbeType
     required_source_ids: tuple[str, ...]
     role_requirements: tuple[RoleRequirement, ...]
     required_conditions: tuple[str, ...]
@@ -281,22 +281,22 @@ class ProbeAuditFailure(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     code: ProbeAuditFailureCode
-    probe: M10ProbeKind
+    probe: M10ProbeType
     requirement_id: str
     detail_code: str = Field(pattern=CODE_PATTERN)
     earliest_owner: str = Field(min_length=1)
     sample_id: str | None = Field(default=None, min_length=1)
-    artifact_ids: tuple[str, ...] = ()
+    artifact_reference_ids: tuple[str, ...] = ()
     invalidates: tuple[str, ...] = Field(min_length=1)
 
 
-class ProbeCoverage(BaseModel):
-    """Deterministic readiness summary for one probe."""
+class ProbePaneCoverage(BaseModel):
+    """Repeatable readiness summary for one probe."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     requirement_id: str
-    probe: M10ProbeKind
+    probe: M10ProbeType
     required_source_ids: tuple[str, ...]
     eligible_source_ids: tuple[str, ...]
     complete_sample_ids: tuple[str, ...]
@@ -322,7 +322,7 @@ class M10DataAdequacyReport(BaseModel):
     program_digest: str = Field(pattern=SHA256_PATTERN)
     legacy_disposition: LegacyExampleDisposition
     legacy_inadequacy_codes: tuple[str, ...]
-    probe_coverage: tuple[ProbeCoverage, ...]
+    probe_pane_coverage: tuple[ProbePaneCoverage, ...]
     failures: tuple[ProbeAuditFailure, ...]
 
     @property
@@ -330,8 +330,8 @@ class M10DataAdequacyReport(BaseModel):
         return (
             self.acceptance_mode
             and not self.failures
-            and bool(self.probe_coverage)
-            and all(entry.covered for entry in self.probe_coverage)
+            and bool(self.probe_pane_coverage)
+            and all(entry.covered for entry in self.probe_pane_coverage)
         )
 
     @property
@@ -350,10 +350,10 @@ class M10DataAdequacyReport(BaseModel):
 
 
 _SOURCE_OWNERS = {
-    "m9.observation-capture": "M9-OBS-1",
+    "m9.policy-observation-capture": "M9-OBS-1",
     "m9.training-truth-export": "M9-TRUTH-1",
     "m9.raw-trace-collector": "M9-TRACE-1",
-    "m9.population-catalog": "M9-POP-1",
+    "m9.seed-catalog": "M9-POP-1",
 }
 
 
@@ -367,7 +367,7 @@ def audit_m10_probe_data(
     """Audit exact probe samples against accepted DQA-9 source identities."""
     sources = {source.source_id: source for source in source_catalog.sources}
     failures: list[ProbeAuditFailure] = []
-    probe_coverage: list[ProbeCoverage] = []
+    probe_pane_coverage: list[ProbePaneCoverage] = []
     for requirement, dataset in zip(m10_probe_requirements(), program.datasets):
         probe_failures = _audit_probe(
             requirement,
@@ -416,8 +416,8 @@ def audit_m10_probe_data(
             and sources[source_id].maturity is DataSourceMaturity.ACCEPTED
         )
         ordered_failures = _sort_failures(probe_failures)
-        probe_coverage.append(
-            ProbeCoverage(
+        probe_pane_coverage.append(
+            ProbePaneCoverage(
                 requirement_id=requirement.requirement_id,
                 probe=requirement.probe,
                 required_source_ids=requirement.required_source_ids,
@@ -439,7 +439,7 @@ def audit_m10_probe_data(
         program_digest=program.digest,
         legacy_disposition=program.legacy_examples.disposition,
         legacy_inadequacy_codes=program.legacy_examples.inadequacy_codes,
-        probe_coverage=tuple(probe_coverage),
+        probe_pane_coverage=tuple(probe_pane_coverage),
         failures=_sort_failures(failures),
     )
 
@@ -491,69 +491,69 @@ def _audit_sample(
     sources: dict[str, DataSourceManifest],
 ) -> list[ProbeAuditFailure]:
     failures: list[ProbeAuditFailure] = []
-    for artifact in sample.artifacts:
-        source = sources.get(artifact.source_id)
+    for scene_artifact in sample.artifacts:
+        source = sources.get(scene_artifact.source_id)
         if source is None:
             continue
         if (
-            artifact.source_revision != source.source_revision
-            or artifact.source_evidence_digest != source.evidence_digest
+            scene_artifact.source_revision != source.source_revision
+            or scene_artifact.source_data_digest != source.source_data_digest
         ):
             failures.append(
                 _sample_failure(
                     requirement,
                     sample,
                     ProbeAuditFailureCode.SOURCE_REVISION_MISMATCH,
-                    "ARTIFACT_SOURCE_IDENTITY_MISMATCH",
-                    artifact.earliest_owner,
-                    (artifact,),
+                    "INPUT_FILE_SOURCE_IDENTITY_MISMATCH",
+                    scene_artifact.earliest_owner,
+                    (scene_artifact,),
                 )
             )
-        if artifact.earliest_owner != source.earliest_owner:
+        if scene_artifact.earliest_owner != source.earliest_owner:
             failures.append(
                 _sample_failure(
                     requirement,
                     sample,
-                    ProbeAuditFailureCode.PROVENANCE_INVALID,
-                    "ARTIFACT_OWNER_MISMATCH",
+                    ProbeAuditFailureCode.ORIGIN_INVALID,
+                    "INPUT_FILE_OWNER_MISMATCH",
                     source.earliest_owner,
-                    (artifact,),
+                    (scene_artifact,),
                 )
             )
-        if artifact.view not in source.views:
+        if scene_artifact.view not in source.views:
             failures.append(
                 _sample_failure(
                     requirement,
                     sample,
-                    ProbeAuditFailureCode.VIEW_BOUNDARY_INVALID,
+                    ProbeAuditFailureCode.VIEW_ISOLATION_INVALID,
                     "SOURCE_VIEW_NOT_AUTHORIZED",
-                    artifact.earliest_owner,
-                    (artifact,),
+                    scene_artifact.earliest_owner,
+                    (scene_artifact,),
                 )
             )
-        if artifact.split not in source.splits:
+        if scene_artifact.split not in source.splits:
             failures.append(
                 _sample_failure(
                     requirement,
                     sample,
                     ProbeAuditFailureCode.SPLIT_INVALID,
                     "SOURCE_SPLIT_NOT_AUTHORIZED",
-                    artifact.earliest_owner,
-                    (artifact,),
+                    scene_artifact.earliest_owner,
+                    (scene_artifact,),
                 )
             )
     for role_requirement in requirement.role_requirements:
         role_artifacts = tuple(
-            artifact
-            for artifact in sample.artifacts
-            if artifact.role is role_requirement.role
+            scene_artifact
+            for scene_artifact in sample.artifacts
+            if scene_artifact.role is role_requirement.role
         )
         available = tuple(
-            artifact
-            for artifact in role_artifacts
-            if artifact.probe_state is ChannelState.AVAILABLE
-            and artifact.source_id in role_requirement.source_ids
-            and artifact.view is role_requirement.required_view
+            scene_artifact
+            for scene_artifact in role_artifacts
+            if scene_artifact.probe_channel_state is ChannelState.AVAILABLE
+            and scene_artifact.source_id in role_requirement.source_ids
+            and scene_artifact.view is role_requirement.required_view
         )
         if len(available) < role_requirement.minimum_count:
             failures.append(
@@ -566,32 +566,32 @@ def _audit_sample(
                     role_artifacts,
                 )
             )
-        for artifact in role_artifacts:
-            if artifact.probe_state is not ChannelState.AVAILABLE:
+        for scene_artifact in role_artifacts:
+            if scene_artifact.probe_channel_state is not ChannelState.AVAILABLE:
                 failures.append(
                     _sample_failure(
                         requirement,
                         sample,
-                        ProbeAuditFailureCode.ARTIFACT_UNAVAILABLE,
-                        f"ARTIFACT_{artifact.probe_state.value}_{artifact.role.value}",
-                        artifact.earliest_owner,
-                        (artifact,),
+                        ProbeAuditFailureCode.INPUT_FILE_UNAVAILABLE,
+                        f"ARTIFACT_{scene_artifact.probe_channel_state.value}_{scene_artifact.role.value}",
+                        scene_artifact.earliest_owner,
+                        (scene_artifact,),
                     )
                 )
-            if artifact.view is not role_requirement.required_view:
+            if scene_artifact.view is not role_requirement.required_view:
                 failures.append(
                     _sample_failure(
                         requirement,
                         sample,
-                        ProbeAuditFailureCode.VIEW_BOUNDARY_INVALID,
-                        f"ROLE_VIEW_INVALID_{artifact.role.value}",
-                        artifact.earliest_owner,
-                        (artifact,),
+                        ProbeAuditFailureCode.VIEW_ISOLATION_INVALID,
+                        f"ROLE_VIEW_INVALID_{scene_artifact.role.value}",
+                        scene_artifact.earliest_owner,
+                        (scene_artifact,),
                     )
                 )
-        for artifact in available:
+        for scene_artifact in available:
             missing_identities = role_requirement.required_identities - set(
-                artifact.identity_ids
+                scene_artifact.identity_ids
             )
             if missing_identities:
                 failures.append(
@@ -599,52 +599,52 @@ def _audit_sample(
                         requirement,
                         sample,
                         ProbeAuditFailureCode.IDENTITY_INVALID,
-                        f"ROLE_IDENTITY_MISSING_{artifact.role.value}",
-                        artifact.earliest_owner,
-                        (artifact,),
+                        f"ROLE_IDENTITY_MISSING_{scene_artifact.role.value}",
+                        scene_artifact.earliest_owner,
+                        (scene_artifact,),
                     )
                 )
-            if (role_requirement.requires_frame and artifact.frame_id is None) or (
-                role_requirement.requires_unit and artifact.unit is None
+            if (role_requirement.requires_frame and scene_artifact.frame_id is None) or (
+                role_requirement.requires_unit and scene_artifact.unit is None
             ):
                 failures.append(
                     _sample_failure(
                         requirement,
                         sample,
                         ProbeAuditFailureCode.FRAME_OR_UNIT_INVALID,
-                        f"ROLE_FRAME_OR_UNIT_MISSING_{artifact.role.value}",
-                        artifact.earliest_owner,
-                        (artifact,),
+                        f"ROLE_FRAME_OR_UNIT_MISSING_{scene_artifact.role.value}",
+                        scene_artifact.earliest_owner,
+                        (scene_artifact,),
                     )
                 )
             if (
                 role_requirement.requires_calibration
-                and artifact.calibration_revision is None
+                and scene_artifact.calibration_revision is None
             ):
                 failures.append(
                     _sample_failure(
                         requirement,
                         sample,
                         ProbeAuditFailureCode.CALIBRATION_INVALID,
-                        f"ROLE_CALIBRATION_MISSING_{artifact.role.value}",
-                        artifact.earliest_owner,
-                        (artifact,),
+                        f"ROLE_CALIBRATION_MISSING_{scene_artifact.role.value}",
+                        scene_artifact.earliest_owner,
+                        (scene_artifact,),
                     )
                 )
             if (
-                role_requirement.requires_sequence and artifact.sequence_id is None
+                role_requirement.requires_sequence and scene_artifact.sequence_id is None
             ) or (
                 role_requirement.requires_timestamp
-                and artifact.simulation_time_s is None
+                and scene_artifact.simulation_time_s is None
             ):
                 failures.append(
                     _sample_failure(
                         requirement,
                         sample,
                         ProbeAuditFailureCode.TEMPORAL_ALIGNMENT_INVALID,
-                        f"ROLE_TIME_OR_SEQUENCE_MISSING_{artifact.role.value}",
-                        artifact.earliest_owner,
-                        (artifact,),
+                        f"ROLE_TIME_OR_SEQUENCE_MISSING_{scene_artifact.role.value}",
+                        scene_artifact.earliest_owner,
+                        (scene_artifact,),
                     )
                 )
     failures.extend(_audit_join_identity(requirement, sample))
@@ -658,27 +658,27 @@ def _audit_join_identity(
     requirement: ProbeRequirement, sample: ProbeSample
 ) -> list[ProbeAuditFailure]:
     available = tuple(
-        artifact
-        for artifact in sample.artifacts
-        if artifact.probe_state is ChannelState.AVAILABLE
+        scene_artifact
+        for scene_artifact in sample.artifacts
+        if scene_artifact.probe_channel_state is ChannelState.AVAILABLE
     )
     failures: list[ProbeAuditFailure] = []
-    if len({artifact.population_unit_id for artifact in available}) > 1:
+    if len({scene_artifact.seed_unit_id for scene_artifact in available}) > 1:
         failures.append(
             _sample_failure(
                 requirement,
                 sample,
                 ProbeAuditFailureCode.IDENTITY_INVALID,
-                "POPULATION_UNIT_IDENTITY_MISMATCH",
+                "SEED_UNIT_IDENTITY_MISMATCH",
                 "M9-POP-1",
                 available,
             )
         )
-    for identity in StableIdentityKind:
+    for identity in StableIdentityType:
         values = {
-            artifact.identity_ids[identity]
-            for artifact in available
-            if identity in artifact.identity_ids
+            scene_artifact.identity_ids[identity]
+            for scene_artifact in available
+            if identity in scene_artifact.identity_ids
         }
         if len(values) > 1:
             failures.append(
@@ -700,12 +700,12 @@ def _audit_synchronization(
     failures: list[ProbeAuditFailure] = []
     for roles in requirement.synchronized_role_groups:
         artifacts = tuple(
-            artifact
-            for artifact in sample.artifacts
-            if artifact.role in roles and artifact.probe_state is ChannelState.AVAILABLE
+            scene_artifact
+            for scene_artifact in sample.artifacts
+            if scene_artifact.role in roles and scene_artifact.probe_channel_state is ChannelState.AVAILABLE
         )
-        times = {artifact.simulation_time_s for artifact in artifacts}
-        sequences = {artifact.sequence_id for artifact in artifacts}
+        times = {scene_artifact.simulation_time_s for scene_artifact in artifacts}
+        sequences = {scene_artifact.sequence_id for scene_artifact in artifacts}
         if len(times) > 1 or len(sequences) > 1:
             failures.append(
                 _sample_failure(
@@ -725,12 +725,12 @@ def _audit_action_alignment(
 ) -> list[ProbeAuditFailure]:
     by_role = {
         role: tuple(
-            artifact
-            for artifact in sample.artifacts
-            if artifact.role is role and artifact.probe_state is ChannelState.AVAILABLE
+            scene_artifact
+            for scene_artifact in sample.artifacts
+            if scene_artifact.role is role and scene_artifact.probe_channel_state is ChannelState.AVAILABLE
         )
         for role in (
-            ProbeInputRole.ACTION_COMMAND,
+            ProbeInputRole.ACTUATOR_COMMAND,
             ProbeInputRole.ACTION_RESULT,
             ProbeInputRole.SAFETY_EVENT,
             ProbeInputRole.JOB_OUTCOME,
@@ -739,29 +739,29 @@ def _audit_action_alignment(
     if not all(by_role.values()):
         return []
     ordered_times = tuple(
-        artifact.simulation_time_s for values in by_role.values() for artifact in values
+        scene_artifact.simulation_time_s for values in by_role.values() for scene_artifact in values
     )
     if any(value is None for value in ordered_times):
         return []
-    command_time = min(
-        artifact.simulation_time_s
-        for artifact in by_role[ProbeInputRole.ACTION_COMMAND]
-        if artifact.simulation_time_s is not None
+    actuator_command_time = min(
+        scene_artifact.simulation_time_s
+        for scene_artifact in by_role[ProbeInputRole.ACTUATOR_COMMAND]
+        if scene_artifact.simulation_time_s is not None
     )
     result_time = min(
-        artifact.simulation_time_s
-        for artifact in by_role[ProbeInputRole.ACTION_RESULT]
-        if artifact.simulation_time_s is not None
+        scene_artifact.simulation_time_s
+        for scene_artifact in by_role[ProbeInputRole.ACTION_RESULT]
+        if scene_artifact.simulation_time_s is not None
     )
     terminal_time = min(
-        artifact.simulation_time_s
+        scene_artifact.simulation_time_s
         for role in (ProbeInputRole.SAFETY_EVENT, ProbeInputRole.JOB_OUTCOME)
-        for artifact in by_role[role]
-        if artifact.simulation_time_s is not None
+        for scene_artifact in by_role[role]
+        if scene_artifact.simulation_time_s is not None
     )
-    if command_time <= result_time <= terminal_time:
+    if actuator_command_time <= result_time <= terminal_time:
         return []
-    artifacts = tuple(artifact for values in by_role.values() for artifact in values)
+    artifacts = tuple(scene_artifact for values in by_role.values() for scene_artifact in values)
     return [
         _sample_failure(
             requirement,
@@ -796,7 +796,7 @@ def _sample_failure(
     code: ProbeAuditFailureCode,
     detail_code: str,
     owner: str,
-    artifacts: tuple[ProbeArtifact, ...],
+    artifacts: tuple[ProbeInputFile, ...],
 ) -> ProbeAuditFailure:
     return ProbeAuditFailure(
         code=code,
@@ -805,7 +805,7 @@ def _sample_failure(
         detail_code=detail_code,
         earliest_owner=owner,
         sample_id=sample.sample_id,
-        artifact_ids=tuple(sorted(artifact.artifact_id for artifact in artifacts)),
+        artifact_reference_ids=tuple(sorted(scene_artifact.artifact_reference_id for scene_artifact in artifacts)),
         invalidates=requirement.invalidates,
     )
 
@@ -820,7 +820,7 @@ def _sort_failures(
             failure.detail_code,
             failure.sample_id,
             failure.earliest_owner,
-            failure.artifact_ids,
+            failure.artifact_reference_ids,
         ): failure
         for failure in failures
     }
@@ -864,23 +864,23 @@ def _digest(value: object) -> str:
 
 def m10_probe_requirements() -> tuple[ProbeRequirement, ...]:
     """Return the four consumer-specific DQA-10 requirements."""
-    observation = "m9.observation-capture"
+    runtime_snapshot = "m9.policy-observation-capture"
     truth = "m9.training-truth-export"
     trace = "m9.raw-trace-collector"
-    population = "m9.population-catalog"
+    seed_catalog = "m9.seed-catalog"
     shared = frozenset(
-        {StableIdentityKind.SCENE, StableIdentityKind.SENSOR, StableIdentityKind.FRAME}
+        {StableIdentityType.SCENE, StableIdentityType.SENSOR, StableIdentityType.FRAME}
     )
-    job = frozenset({StableIdentityKind.SCENE, StableIdentityKind.JOB})
+    job = frozenset({StableIdentityType.SCENE, StableIdentityType.JOB})
     return (
         ProbeRequirement(
             requirement_id="DQA-10.image-space-2d.v1",
-            probe=M10ProbeKind.IMAGE_SPACE_2D,
-            required_source_ids=(observation, truth, population),
+            probe=M10ProbeType.IMAGE_SPACE_2D,
+            required_source_ids=(runtime_snapshot, truth, seed_catalog),
             role_requirements=(
                 _role(
                     ProbeInputRole.RGB,
-                    observation,
+                    runtime_snapshot,
                     DataView.POLICY,
                     shared,
                     observed=True,
@@ -889,14 +889,14 @@ def m10_probe_requirements() -> tuple[ProbeRequirement, ...]:
                     ProbeInputRole.SEMANTIC_LABELS,
                     truth,
                     DataView.TRAINING,
-                    shared | {StableIdentityKind.WINDOW, StableIdentityKind.PANE},
+                    shared | {StableIdentityType.WINDOW, StableIdentityType.PANE},
                     observed=True,
                 ),
                 _role(
-                    ProbeInputRole.VISIBILITY_STATE,
+                    ProbeInputRole.VISIBILITY_CHANNEL_STATE,
                     truth,
                     DataView.TRAINING,
-                    shared | {StableIdentityKind.PANE},
+                    shared | {StableIdentityType.PANE},
                     observed=True,
                 ),
             ),
@@ -905,33 +905,33 @@ def m10_probe_requirements() -> tuple[ProbeRequirement, ...]:
                 (
                     ProbeInputRole.RGB,
                     ProbeInputRole.SEMANTIC_LABELS,
-                    ProbeInputRole.VISIBILITY_STATE,
+                    ProbeInputRole.VISIBILITY_CHANNEL_STATE,
                 ),
             ),
             invalidates=("MLP-10.image-space-2d", "KRN-1", "PROP-1"),
         ),
         ProbeRequirement(
             requirement_id="DQA-10.spatial-3d.v1",
-            probe=M10ProbeKind.SPATIAL_3D,
-            required_source_ids=(observation, truth, population),
+            probe=M10ProbeType.SPATIAL_3D,
+            required_source_ids=(runtime_snapshot, truth, seed_catalog),
             role_requirements=(
                 _role(
                     ProbeInputRole.RGB,
-                    observation,
+                    runtime_snapshot,
                     DataView.POLICY,
                     shared,
                     observed=True,
                 ),
                 _role(
                     ProbeInputRole.DEPTH,
-                    observation,
+                    runtime_snapshot,
                     DataView.POLICY,
                     shared,
                     observed=True,
                 ),
                 _role(
                     ProbeInputRole.CAMERA_CALIBRATION,
-                    observation,
+                    runtime_snapshot,
                     DataView.POLICY,
                     shared,
                     frame=True,
@@ -940,9 +940,9 @@ def m10_probe_requirements() -> tuple[ProbeRequirement, ...]:
                 ),
                 _role(
                     ProbeInputRole.POLICY_LOCALIZATION,
-                    observation,
+                    runtime_snapshot,
                     DataView.POLICY,
-                    frozenset({StableIdentityKind.SCENE, StableIdentityKind.FRAME}),
+                    frozenset({StableIdentityType.SCENE, StableIdentityType.FRAME}),
                     frame=True,
                     unit=True,
                     observed=True,
@@ -951,7 +951,7 @@ def m10_probe_requirements() -> tuple[ProbeRequirement, ...]:
                     ProbeInputRole.SPATIAL_TRUTH,
                     truth,
                     DataView.TRAINING,
-                    shared | {StableIdentityKind.WINDOW, StableIdentityKind.PANE},
+                    shared | {StableIdentityType.WINDOW, StableIdentityType.PANE},
                     frame=True,
                     unit=True,
                     observed=True,
@@ -970,18 +970,18 @@ def m10_probe_requirements() -> tuple[ProbeRequirement, ...]:
         ),
         ProbeRequirement(
             requirement_id="DQA-10.slow-reasoning.v1",
-            probe=M10ProbeKind.SLOW_REASONING,
-            required_source_ids=(observation, truth, trace, population),
+            probe=M10ProbeType.SLOW_REASONING,
+            required_source_ids=(runtime_snapshot, truth, trace, seed_catalog),
             role_requirements=(
                 _role(
                     ProbeInputRole.RGB,
-                    observation,
+                    runtime_snapshot,
                     DataView.POLICY,
                     shared,
                     observed=True,
                 ),
                 _role(
-                    ProbeInputRole.JOB_STATE, trace, DataView.POLICY, job, observed=True
+                    ProbeInputRole.JOB_RUN_STATE, trace, DataView.POLICY, job, observed=True
                 ),
                 _role(
                     ProbeInputRole.MISSION_CONTEXT,
@@ -998,7 +998,7 @@ def m10_probe_requirements() -> tuple[ProbeRequirement, ...]:
                     observed=True,
                 ),
                 _role(
-                    ProbeInputRole.RUNTIME_STATE,
+                    ProbeInputRole.RUNTIME_STATE_SNAPSHOT,
                     trace,
                     DataView.POLICY,
                     job,
@@ -1017,12 +1017,12 @@ def m10_probe_requirements() -> tuple[ProbeRequirement, ...]:
         ),
         ProbeRequirement(
             requirement_id="DQA-10.fast-embodied-action.v1",
-            probe=M10ProbeKind.FAST_EMBODIED_ACTION,
-            required_source_ids=(observation, truth, trace, population),
+            probe=M10ProbeType.FAST_EMBODIED_ACTION,
+            required_source_ids=(runtime_snapshot, truth, trace, seed_catalog),
             role_requirements=(
                 _role(
                     ProbeInputRole.RGB,
-                    observation,
+                    runtime_snapshot,
                     DataView.POLICY,
                     shared,
                     count=2,
@@ -1030,22 +1030,22 @@ def m10_probe_requirements() -> tuple[ProbeRequirement, ...]:
                 ),
                 _role(
                     ProbeInputRole.POLICY_LOCALIZATION,
-                    observation,
+                    runtime_snapshot,
                     DataView.POLICY,
-                    frozenset({StableIdentityKind.SCENE, StableIdentityKind.FRAME}),
+                    frozenset({StableIdentityType.SCENE, StableIdentityType.FRAME}),
                     frame=True,
                     unit=True,
                     observed=True,
                 ),
                 _role(
-                    ProbeInputRole.RUNTIME_STATE,
+                    ProbeInputRole.RUNTIME_STATE_SNAPSHOT,
                     trace,
                     DataView.POLICY,
                     job,
                     observed=True,
                 ),
                 _role(
-                    ProbeInputRole.ACTION_COMMAND,
+                    ProbeInputRole.ACTUATOR_COMMAND,
                     trace,
                     DataView.POLICY,
                     job,
@@ -1084,7 +1084,7 @@ def _role(
     role: ProbeInputRole,
     source_id: str,
     view: DataView,
-    identities: frozenset[StableIdentityKind],
+    identities: frozenset[StableIdentityType],
     *,
     count: int = 1,
     frame: bool = False,

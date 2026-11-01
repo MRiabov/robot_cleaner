@@ -519,14 +519,14 @@ rejection carries one of these, and none of them is a log line.
 - `E_STOP_ACTIVE`
 - `INVALID_WORKFLOW_STATE`
 - `INVALID_PHYSICAL_MODE`
-- `STALE_COMMAND`
+- `STALE_ACTUATOR_COMMAND`
 - `SEQUENCE_OUT_OF_ORDER`
 - `UNAUTHORIZED_ACTOR`
 - `MISSING_SAFETY_OBSERVATION`
-- `STALE_OBSERVATION`
+- `STALE_SAFETY_INPUTS`
 - `DRIVE_PRECONDITION_FAILED`
 - `MAST_PRECONDITION_FAILED`
-- `WATCHDOG_EXPIRED`
+- `FRESHNESS_BOUND_EXPIRED`
 
 `In code:` `CommandRejectionReason`, decided in
 `runtime/features/command_authorization/authorization.py`.
@@ -556,7 +556,7 @@ What produced one prediction.
 - `STUB`
 - `HYBRID`
 
-`In code:` `ProviderKind`, `evaluation/features/job_records/records.py`.
+`In code:` `PredictionOriginType`, `evaluation/features/job_records/records.py`.
 
 ### Prediction failure reason
 
@@ -570,7 +570,7 @@ Why a prediction origin did not return a usable prediction.
 - `MISSING_RESULT`
 - `INTERNAL_ERROR`
 
-`In code:` `ProviderFailureReason`,
+`In code:` `PredictionFailureReason`,
 `evaluation/features/job_records/records.py`.
 
 ## Internal
@@ -612,7 +612,7 @@ cannot be loaded, which is why the three travel together instead of being
 fetched one at a time. The OpenUSD stage is self-contained, so there is no asset
 list to carry beside it.
 
-`In code:` `EnvironmentArtifactBundle`, `ArtifactReference`,
+`In code:` `SceneArtifacts`, `ArtifactReference`,
 `EnvironmentFactoryRequest`.
 
 ---
@@ -645,7 +645,7 @@ simulator: MuJoCo, with Genesis as the frozen reference until the migration
 lands. It owns reset, stepping, and simulation time, and exposes semantic
 actuator, sensor, and fault identifiers instead of its own indexes.
 
-`In code:` `EnvironmentAdapter`,
+`In code:` `SceneAdapter`,
 `simulation/scene/infrastructure/scene_factory.py`.
 
 ---
@@ -696,7 +696,7 @@ stable across a rebuild. It says which thing it is, not where it sits.
 Distinct from: the simulator's index, which is positional, changes with the
 scene, and never leaves the backend.
 
-`In code:` `SceneObject.semantic_id`, `UsdStageSidecar`,
+`In code:` `SceneObject.semantic_id`, `UsdSidecar`,
 `SimulationFault.semantic_id`.
 
 ---
@@ -737,7 +737,7 @@ a prim into something the runtime can name.
 
 Distinct from: a container sidecar, which shares the word and nothing else.
 
-`In code:` `UsdStageSidecar`.
+`In code:` `UsdSidecar`.
 
 ---
 
@@ -748,7 +748,7 @@ terrain, a door meeting its step, a gate meeting the path, an extension meeting
 the house. The join names both sides, and it is checked against measured bounds
 rather than assumed, so a gap or an overlap is refused.
 
-`In code:` `ResidentialAnchor`, `AnchorKind`, `AnchorConnectionKind`.
+`In code:` `ResidentialAnchor`, `AnchorType`, `AnchorConnectionType`.
 
 ---
 
@@ -848,7 +848,7 @@ The part of a window or a gate that moves: the swinging casement, the sliding
 sash, the gate itself. Its width, its height, and whether it is open decide what
 the brush can reach and what it has to get past.
 
-`In code:` `open_leaf`, `closed_leaf`, `leaf_width_m`.
+`In code:` `open_opening_panel`, `closed_opening_panel`, `opening_panel_width_m`.
 
 ---
 
@@ -984,7 +984,7 @@ One predictor may answer several capabilities, and one
 [prediction origin](#prediction-origin) may serve several predictors. A task
 with a fixed-rule answer gets no model-backed predictor.
 
-`In code:` no single type; `ProviderKind` records the prediction origin of each
+`In code:` no single type; `PredictionOriginType` records the prediction origin of each
 answer.
 
 Distinct from: [model provider](#model-provider), the external adapter that
@@ -1045,7 +1045,7 @@ command authorization decides whether it is current, authorized, stable, and
 collision-free.
 
 `In code:` no single type; `Trajectory2D` is a navigation policy proposal, and
-`ProviderKind` records the prediction origin of each one.
+`PredictionOriginType` records the prediction origin of each one.
 
 Distinct from: [actuator command](#actuator-command), what is sent to an
 actuator after authorization.
@@ -1200,7 +1200,7 @@ created with the scene rather than chosen by the policy.
 Distinct from: [oracle truth](#oracle-truth), which is the evaluator's
 privileged view of the same thing plus the exact simulated pose.
 
-`In code:` `ResidentialTaskTruth`.
+`In code:` `ResidentialJobSpecification`.
 
 ### Runtime
 
@@ -1234,7 +1234,7 @@ A bounded request to change one actuator's target, with an actor, a sequence, a
 timestamp, and an age limit. It is accepted, rejected with a reason code, or
 dropped for being stale; there is no fourth outcome.
 
-`In code:` `DriveVelocityCommand`, `MastPositionCommand`, `MastVelocityCommand`,
+`In code:` `DriveVelocityActuatorCommand`, `MastPositionActuatorCommand`, `MastVelocityActuatorCommand`,
 `WaterSetCommand`, `CommandResult`.
 
 ---
@@ -1248,7 +1248,7 @@ the policy sees.
 
 Distinct from: [policy observation](#policy-observation).
 
-`In code:` `RuntimeObservation`,
+`In code:` `RuntimeStateSnapshot`,
 `runtime/features/control_loop/models/runtime_snapshot.py`.
 
 ---
@@ -1305,9 +1305,9 @@ from an application log line, which is not reproducible.
 
 The limit on how long an actuator command, a policy observation, or a
 support-load measurement stays valid. Expiry is a refusal with a reason code,
-never a silent stop, and `WATCHDOG_EXPIRED` is the reason it names.
+never a silent stop, and `FRESHNESS_BOUND_EXPIRED` is the reason it names.
 
-`In code:` `WATCHDOG_EXPIRED`, `STALE_COMMAND`, `STALE_OBSERVATION`.
+`In code:` `FRESHNESS_BOUND_EXPIRED`, `STALE_ACTUATOR_COMMAND`, `STALE_SAFETY_INPUTS`.
 
 ---
 
@@ -1423,7 +1423,7 @@ condition (`narrow-access`), never by a number, and its minimum is declared with
 the policy qualification suite before any result is seen. "The quota" without a
 named condition is ambiguous.
 
-`In code:` `ENV_012_STRATUM_MINIMA`, `mandatory_stratum_counts`,
+`In code:` `ENV_012_JOB_CONDITION_QUOTA_MINIMA`, `mandatory_job_condition_quota_counts`,
 `derive_synthesis_strata()`.
 
 ---
@@ -1553,7 +1553,7 @@ visibility, continuity, alignment, leakage, failure observability, diversity,
 and whether the downstream task can be derived at all. An inadequate audit
 routes to the earliest owner of the data and invalidates what depended on it.
 
-`In code:` `M8TaskOracleAudit`, `M8PopulationAudit`, `audit_task_oracle()`.
+`In code:` `M8OracleTruthAudit`, `M8SeedAudit`, `audit_oracle_truth()`.
 
 ---
 
@@ -1622,7 +1622,7 @@ resulting policy observations, events, and digests to the recorded ones within
 the recorded tolerance. It is how an [episode trace](#episode-trace) is shown to
 be complete.
 
-`In code:` `replay_raw_trace()`.
+`In code:` `episode_replay_raw_trace()`.
 
 ### Shared names
 

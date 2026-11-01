@@ -1,4 +1,4 @@
-"""Deterministic support-polygon and overturning-moment feasibility gate."""
+"""Repeatable support-polygon and overturning-moment feasibility gate."""
 
 from dataclasses import dataclass
 from math import cos, pi, sin
@@ -13,7 +13,7 @@ from robot_cleaner.runtime.features.stability.models import (
     StabilityReason,
     SupportPoint,
     WindProfile,
-    WindProfileKind,
+    WindProfileType,
 )
 
 
@@ -24,7 +24,7 @@ class StabilityEvaluator:
     parameters: StabilityParameters
 
     def evaluate(self, inputs: StabilityInput) -> StabilityAssessment:
-        """Return a fail-closed stability decision for one simulation timestamp."""
+        """Return a stability decision that refuses with a reason for one simulation timestamp."""
         wind_x_n, wind_y_n = sample_wind(inputs.wind, inputs.evaluated_at_s)
         reasons = self._input_rejections(inputs)
         margin_nm, edge = self._margin(inputs, wind_x_n, wind_y_n)
@@ -221,7 +221,7 @@ class StabilityEvaluator:
 
 
 def load_stability_parameters(path: Path) -> StabilityParameters:
-    """Load a versioned Pydantic parameter set from a checked-in JSON artifact."""
+    """Load a versioned Pydantic parameter set from a checked-in JSON file."""
     return StabilityParameters.model_validate_json(path.read_text())
 
 
@@ -230,17 +230,17 @@ def sample_wind(profile: WindProfile, at_s: float) -> tuple[float, float]:
     elapsed_s = max(0.0, at_s - profile.started_at_s)
     gust = profile.gust_force_n
     direction = profile.direction_rad
-    if profile.wind_profile_kind is WindProfileKind.MEAN:
+    if profile.wind_profile_type is WindProfileType.MEAN:
         magnitude = profile.mean_force_n
-    elif profile.wind_profile_kind is WindProfileKind.RAMP:
+    elif profile.wind_profile_type is WindProfileType.RAMP:
         magnitude = profile.mean_force_n + gust * min(
             1.0, elapsed_s / profile.ramp_duration_s
         )
-    elif profile.wind_profile_kind is WindProfileKind.STEP:
+    elif profile.wind_profile_type is WindProfileType.STEP:
         magnitude = profile.mean_force_n + (
             gust if elapsed_s >= profile.ramp_duration_s else 0.0
         )
-    elif profile.wind_profile_kind is WindProfileKind.REPEATED:
+    elif profile.wind_profile_type is WindProfileType.REPEATED:
         phase = (elapsed_s % profile.period_s) / profile.period_s
         magnitude = profile.mean_force_n + (gust if phase < 0.5 else 0.0)
     else:

@@ -31,7 +31,7 @@ def test_sensor_rig_requires_every_robot_camera_role_exactly_once() -> None:
         revision="sensor-rig-v1",
         robot_revision="robot-v1",
         robot_frame_id="robot.chassis",
-        site_frame_id="site",
+        job_site_frame_id="job-site",
         cameras=cameras,
     )
 
@@ -41,7 +41,7 @@ def test_sensor_rig_requires_every_robot_camera_role_exactly_once() -> None:
             revision="sensor-rig-v1",
             robot_revision="robot-v1",
             robot_frame_id="robot.chassis",
-            site_frame_id="site",
+            job_site_frame_id="job-site",
             cameras=cameras[:-1],
         )
 
@@ -57,6 +57,6 @@ def test_sensor_rig_rejects_shared_optical_frames() -> None:
             revision="sensor-rig-v1",
             robot_revision="robot-v1",
             robot_frame_id="robot.chassis",
-            site_frame_id="site",
+            job_site_frame_id="job-site",
             cameras=tuple(cameras),
         )

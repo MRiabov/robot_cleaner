@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Materialize one immutable O8 catalog from R2 and render it without preparation."""
+"""Create one kept O8 catalog from R2 and render it without preparation."""
 
 from __future__ import annotations
 
@@ -11,12 +11,12 @@ from robot_cleaner.simulation.genesis.environment.review.ordinary_assets import 
     render_o8_imported_development_assets,
 )
 from robot_cleaner.simulation.infrastructure.assets.distributed_catalog import (
-    materialize_o8_catalog,
+    create_o8_catalog,
 )
 from robot_cleaner.simulation.infrastructure.assets.store import (
     R2Credentials,
     load_manifest,
-    load_store_config,
+    load_store_configuration,
     make_r2_client,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
@@ -42,16 +42,16 @@ def main() -> int:
     root = repository_root()
     primary = primary_checkout(root)
     configure_logging(primary / "artifacts/development/asset-store/application.jsonl")
-    store = load_store_config(root / "config/assets/r2-development-v1.json")
+    store = load_store_configuration(root / "config/assets/r2-development-v1.json")
     manifest = load_manifest(arguments.manifest)
     if manifest.store != store:
-        raise ValueError("ASSET_STORE_CONFIG_MANIFEST_MISMATCH")
+        raise ValueError("ASSET_STORE_CONFIGURATION_MANIFEST_MISMATCH")
     client = make_r2_client(R2Credentials(_env_file=credential_files(root)))
-    catalog_root = materialize_o8_catalog(
+    catalog_root = create_o8_catalog(
         client=client,
         manifest=manifest,
         output_root=arguments.cache_root or primary / "data/distributed-assets",
-        profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+        profile=O8CatalogProfile.QUICK_SCENE_REVIEW,
     )
     result = render_o8_imported_development_assets(
         arguments.seed,
@@ -59,7 +59,7 @@ def main() -> int:
         arguments.output_dir,
         asset_root=catalog_root,
     )
-    print(result)  # noqa: T201 - command result
+    print(result)  # noqa: T201 - run output
     return 0
 
 

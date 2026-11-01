@@ -1,1 +1,1 @@
-"""The navigation feature: site geometry and bounded route proposals."""
+"""The navigation feature: job site geometry and bounded policy proposals."""

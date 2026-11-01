@@ -18,31 +18,31 @@ class InitialRobotMode(StrEnum):
 
 
 class SpawnAdmissionCheck(StrEnum):
-    """Required deterministic evidence classes for an O5 spawn candidate."""
+    """Required repeatable check classes for an O5 spawn candidate."""
 
     ROBOT_REVISION = "ROBOT_REVISION"
-    RESET_STATE = "RESET_STATE"
+    RESET_SNAPSHOT = "RESET_SNAPSHOT"
     SUPPORT = "SUPPORT"
     STABILITY = "STABILITY"
     UNINTENDED_CONTACT = "UNINTENDED_CONTACT"
-    SITE_BOUNDARY = "SITE_BOUNDARY"
+    JOB_SITE_EDGE = "JOB_SITE_EDGE"
     ROUTE = "ROUTE"
     RETREAT = "RETREAT"
 
 
 class SpawnAdmissionMethod(StrEnum):
-    """Evidence boundary used to prevent preflight from claiming rigid proof."""
+    """Scope of the proof preflight may claim, so it never asserts a rigid one."""
 
-    DETERMINISTIC_SCENE_PREFLIGHT = "DETERMINISTIC_SCENE_PREFLIGHT"
+    REPEATABLE_SCENE_PREFLIGHT = "REPEATABLE_SCENE_PREFLIGHT"
 
 
 class SpawnRejectionReason(StrEnum):
-    """Stable fail-closed reasons retained for non-default spawn alternatives."""
+    """Stable rejection reasons retained for non-default spawn alternatives."""
 
     UNSUPPORTED = "UNSUPPORTED"
     UNSTABLE = "UNSTABLE"
     CONTACT = "CONTACT"
-    OUTSIDE_BOUNDARY = "OUTSIDE_BOUNDARY"
+    OUTSIDE_JOB_SITE_EDGE = "OUTSIDE_JOB_SITE_EDGE"
     ROUTE_BLOCKED = "ROUTE_BLOCKED"
     RETREAT_BLOCKED = "RETREAT_BLOCKED"
 
@@ -81,13 +81,13 @@ class BackyardAccessProtection(StrEnum):
     OPEN = "OPEN"
 
 
-class RobotInitialState(BaseModel):
-    """Complete simulator-neutral reset state bound to one robot revision."""
+class RobotResetSnapshot(BaseModel):
+    """Complete simulator-neutral reset snapshot bound to one robot revision."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     robot_revision: Annotated[str, Field(min_length=1)]
-    position_site_m: Vec3
+    position_job_site_m: Vec3
     quaternion_xyzw: tuple[float, float, float, float]
     base_linear_velocity_m_s: tuple[float, float, float]
     base_angular_velocity_rad_s: tuple[float, float, float]
@@ -95,11 +95,11 @@ class RobotInitialState(BaseModel):
     mode: InitialRobotMode
 
     @model_validator(mode="after")
-    def validate_complete_safe_reset(self) -> RobotInitialState:
-        """Reject partial, moving, or non-normalized initial states."""
+    def validate_complete_safe_reset(self) -> RobotResetSnapshot:
+        """Reject partial, moving, or non-unit-length initial snapshots."""
         norm = sqrt(sum(component * component for component in self.quaternion_xyzw))
         if not isclose(norm, 1.0, abs_tol=1.0e-9):
-            raise ValueError("O5_SPAWN_QUATERNION_NOT_NORMALIZED")
+            raise ValueError("O5_SPAWN_QUATERNION_NOT_UNIT_LENGTH")
         if any(self.base_linear_velocity_m_s) or any(self.base_angular_velocity_rad_s):
             raise ValueError("O5_SPAWN_BASE_NOT_STATIONARY")
         required_actuators = {
@@ -115,8 +115,8 @@ class RobotInitialState(BaseModel):
         return self
 
 
-class SpawnQualificationEvidence(BaseModel):
-    """Inspectable geometry evidence for one spawn check."""
+class SpawnAdmissionCheckResult(BaseModel):
+    """Inspectable geometry result for one spawn check."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -130,7 +130,7 @@ class SpawnQualificationEvidence(BaseModel):
 
 
 class RobotSpawnCandidate(BaseModel):
-    """Stable O5 reset choice with complete qualification or rejection truth."""
+    """Stable O5 reset choice with the complete admission or rejection result."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -138,28 +138,28 @@ class RobotSpawnCandidate(BaseModel):
     scene_seed: Annotated[int, Field(ge=0)]
     sampling_seed: Annotated[int, Field(ge=0)]
     sampler_revision: Annotated[str, Field(min_length=1)]
-    initial_state: RobotInitialState
+    initial_pose: RobotResetSnapshot
     wheel_support_gaps_m: tuple[
         Annotated[float, Field(ge=0.0, le=0.01)],
         Annotated[float, Field(ge=0.0, le=0.01)],
         Annotated[float, Field(ge=0.0, le=0.01)],
         Annotated[float, Field(ge=0.0, le=0.01)],
     ]
-    spawn_qualification_results: tuple[SpawnQualificationEvidence, ...]
+    spawn_admission_check_results: tuple[SpawnAdmissionCheckResult, ...]
     qualified: bool
     rejection_reason: SpawnRejectionReason | None = None
 
     @model_validator(mode="after")
     def validate_admission(self) -> RobotSpawnCandidate:
-        checks = tuple(item.check for item in self.spawn_qualification_results)
+        checks = tuple(item.check for item in self.spawn_admission_check_results)
         if len(checks) != len(set(checks)):
             raise ValueError("O5_SPAWN_DUPLICATE_CHECK")
         required = set(SpawnAdmissionCheck)
         if set(checks) != required:
-            raise ValueError("O5_SPAWN_INCOMPLETE_QUALIFICATION")
-        all_passed = all(item.passed for item in self.spawn_qualification_results)
+            raise ValueError("O5_SPAWN_INCOMPLETE_CHECK_SET")
+        all_passed = all(item.passed for item in self.spawn_admission_check_results)
         if self.qualified != all_passed:
-            raise ValueError("O5_SPAWN_QUALIFICATION_MISMATCH")
+            raise ValueError("O5_SPAWN_CHECK_RESULT_MISMATCH")
         if self.qualified != (self.rejection_reason is None):
             raise ValueError("O5_SPAWN_REJECTION_MISMATCH")
         return self
@@ -174,7 +174,7 @@ class ResidentialAccessRoute(BaseModel):
     start_spawn_candidate_id: Annotated[str, Field(min_length=1)]
     points: Annotated[tuple[Point2D, ...], Field(min_length=2)]
     approach_window_ids: tuple[Annotated[str, Field(min_length=1)], ...] = ()
-    safe_completion_pose_included: bool
+    safe_job_completion_pose_included: bool
     minimum_clearance_m: Annotated[float, Field(ge=0.0)]
     mode: AccessRouteMode
     reason: AccessRouteReason
@@ -238,7 +238,7 @@ class ResidentialAccessPlan(BaseModel):
         if self.default_spawn_candidate_id not in qualified:
             raise ValueError("O5_DEFAULT_SPAWN_NOT_QUALIFIED")
         if any(
-            item.initial_state.robot_revision != self.robot_revision
+            item.initial_pose.robot_revision != self.robot_revision
             for item in self.spawn_candidates
         ):
             raise ValueError("O5_SPAWN_ROBOT_REVISION_MISMATCH")

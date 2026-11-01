@@ -33,7 +33,7 @@ t_build = time.perf_counter()
 m, d, target, counts = rt.build(res, detail)
 build_s = time.perf_counter() - t_build
 
-# Drop the robot onto the highest collidable surface under the approach pose (skip visual group 2).
+# Drop the robot onto the highest collidable geometry under the approach pose (skip visual group 2).
 x, y = d.qpos[0], d.qpos[1]
 park = d.qpos[:7].copy()
 d.qpos[2] = -50
@@ -86,7 +86,7 @@ for k in range(int(SECONDS * CONTROL_HZ)):
     t = time.perf_counter()
     d.ctrl[wheels] = (
         -3.0 if k > 50 else 0.0
-    )  # settle 0.5 s, then reverse away from the facade
+    )  # settle 0.5 s, then reverse away from the front elevation
     for _ in range(sub):
         mujoco.mj_step(m, d)
     physics_s += time.perf_counter() - t

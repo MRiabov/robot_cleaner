@@ -24,7 +24,7 @@ def test_blenderkit_manifest_pins_cc0_bicycle_source_without_credentials() -> No
     assert [(asset.family, asset.file_type) for asset in manifest.assets] == [
         (O8AssetFamily.BICYCLE, "blend")
     ]
-    assert all(asset.license_slug == "cc_zero" for asset in manifest.assets)
+    assert all(asset.license_path_label == "cc_zero" for asset in manifest.assets)
     assert "BLENDKIT_API_KEY" not in content
     assert "filePath" not in content
 
@@ -76,7 +76,7 @@ def test_blenderkit_preparation_requires_executable(
     monkeypatch.setattr(blenderkit_catalog, "which", missing_executable)
 
     with pytest.raises(RuntimeError, match="O8_BLENDER_EXECUTABLE_REQUIRED"):
-        blenderkit_catalog.prepare_blenderkit_development_overlay(
+        blenderkit_catalog.prepare_blenderkit_development_catalog(
             _MANIFEST,
             tmp_path,
             api_key=SecretStr("not-used"),

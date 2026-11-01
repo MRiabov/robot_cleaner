@@ -8,7 +8,7 @@ import pytest
 from robot_cleaner.simulation.hardware_definition.elastic_mast import (
     ElasticMastLoadCase,
     ElasticMastParameters,
-    ElasticMastStageParameters,
+    ElasticMastTubeParameters,
     RuntimeElasticMastParameters,
     analytical_load_case_deflection_m,
     analytical_tip_deflection_m,
@@ -70,7 +70,7 @@ def test_invalid_mechanical_parameters_are_rejected() -> None:
     with pytest.raises(ValueError):
         replace(ElasticMastParameters(), maximum_validated_load_n=4.0)
     with pytest.raises(ValueError):
-        ElasticMastStageParameters(
+        ElasticMastTubeParameters(
             name="invalid", outside_diameter_m=0.002, wall_thickness_m=0.001
         )
 
@@ -113,10 +113,10 @@ def test_r5e_condensation_has_finite_damping_at_contracted_reach() -> None:
 def test_r5e_powered_case_keeps_distributed_cable_mechanism_mass() -> None:
     parameters = RuntimeElasticMastParameters()
 
-    assert parameters.beam.pole_assembly_mass_kg == 5.0
-    assert parameters.stage_masses_kg == (2.5, 0.8, 0.7, 0.6, 0.4)
-    assert {stage.wall_thickness_m for stage in parameters.beam.stages} == {0.002}
+    assert parameters.beam.mast_assembly_mass_kg == 5.0
+    assert parameters.tube_masses_kg == (2.5, 0.8, 0.7, 0.6, 0.4)
+    assert {openusd_stage.wall_thickness_m for openusd_stage in parameters.beam.stages} == {0.002}
     assert parameters.beam.physical_tube_mass_kg == pytest.approx(2.62951305)
     assert (
-        sum(parameters.stage_masses_kg) - parameters.beam.physical_tube_mass_kg
+        sum(parameters.tube_masses_kg) - parameters.beam.physical_tube_mass_kg
     ) == pytest.approx(2.37048695)

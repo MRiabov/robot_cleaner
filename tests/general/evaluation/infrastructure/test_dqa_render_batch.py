@@ -16,7 +16,7 @@ from robot_cleaner.simulation.scene.infrastructure.corpus.dqa_render_batch_sampl
 )
 
 _DIGEST = "0" * 64
-_CAMERAS = ("lot-entry", "front-garden-traverse", "front-facade-normal")
+_CAMERAS = ("lot-entry", "front-garden-traverse", "front-elevation-normal")
 _TEN_CAMERAS = tuple(f"camera-{index}" for index in range(10))
 
 
@@ -34,7 +34,7 @@ def test_default_scale_plan_produces_one_hundred_images_from_ten_seeds() -> None
     assert len(samples) == 100
     assert {sample.seed for sample in samples} == set(range(10))
     assert len({sample.sample_id for sample in samples}) == 100
-    assert len({sample.reconstruction_group_id for sample in samples}) == 10
+    assert len({sample.estimated_map_group_id for sample in samples}) == 10
     assert all(
         len({sample.camera_id for sample in samples if sample.seed == seed}) == 10
         for seed in range(10)
@@ -88,7 +88,7 @@ def test_batch_report_requires_exact_unfiltered_sample_accounting() -> None:
         sample_id=sample.sample_id,
         seed=sample.seed,
         camera_id=sample.camera_id,
-        reconstruction_group_id=sample.reconstruction_group_id,
+        estimated_map_group_id=sample.estimated_map_group_id,
         scene_manifest_digest=_DIGEST,
         render_manifest_relative_path="groups/scene/manifest.json",
         render_manifest_digest=_DIGEST,
@@ -106,7 +106,7 @@ def test_batch_report_requires_exact_unfiltered_sample_accounting() -> None:
         requested_samples=(sample,),
         captures=(capture,),
         failures=(),
-        claim_boundary="Static source frames only.",
+        claim_limits="Static source frames only.",
     )
 
     assert report.complete
@@ -122,7 +122,7 @@ def test_batch_report_requires_exact_unfiltered_sample_accounting() -> None:
             requested_samples=(sample,),
             captures=(),
             failures=(),
-            claim_boundary="Static source frames only.",
+            claim_limits="Static source frames only.",
         )
 
 
@@ -147,7 +147,7 @@ def test_batch_report_retains_failures_without_replacement() -> None:
         requested_samples=(sample,),
         captures=(),
         failures=(DqaRenderFailure(sample_id=sample.sample_id, reason="FAILED"),),
-        claim_boundary="Static source frames only.",
+        claim_limits="Static source frames only.",
     )
 
     assert not report.complete

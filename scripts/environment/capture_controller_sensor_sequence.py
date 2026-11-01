@@ -7,15 +7,15 @@ import argparse
 from pathlib import Path
 
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    DriveVelocityCommand,
-    MastPositionCommand,
+    DriveVelocityActuatorCommand,
+    MastPositionActuatorCommand,
 )
 from robot_cleaner.simulation.genesis.environment.controller_sensor_capture import (
     capture_controller_sensor_sequence,
 )
 from robot_cleaner.simulation.genesis.environment.loading import (
     bind_loaded_residential_runtime,
-    load_registered_residential_bundle,
+    load_registered_residential_scene_artifacts,
 )
 from robot_cleaner.simulation.genesis.environment.sensor_capture import (
     M9_ROBOT_MOUNTED_SENSOR_RIG,
@@ -35,54 +35,54 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, required=True)
     arguments = parser.parse_args()
     source = load_residential_registration_manifest(arguments.registration)
-    loaded = load_registered_residential_bundle(
+    loaded = load_registered_residential_scene_artifacts(
         arguments.registration,
         source.registration.default_spawn_candidate_id,
         sensor_rig=M9_ROBOT_MOUNTED_SENSOR_RIG,
     )
-    environment = bind_loaded_residential_runtime(loaded)
+    simulator_backend = bind_loaded_residential_runtime(loaded)
     try:
-        initial_time_s = environment.observe().simulation_time_s
+        initial_time_s = simulator_backend.observe().simulation_time_s
         actions = (
             ControllerCaptureAction(
-                actuator_command=DriveVelocityCommand(
+                actuator_command=DriveVelocityActuatorCommand(
                     sequence_id=1,
                     issued_at_s=initial_time_s,
                     linear_velocity_mps=0.08,
                     angular_velocity_radps=0.0,
                 ),
-                post_command_steps=49,
+                post_actuator_command_steps=49,
             ),
             ControllerCaptureAction(
-                actuator_command=DriveVelocityCommand(
+                actuator_command=DriveVelocityActuatorCommand(
                     sequence_id=2,
                     issued_at_s=initial_time_s + 0.50,
                     linear_velocity_mps=0.0,
                     angular_velocity_radps=0.0,
                 ),
-                post_command_steps=99,
+                post_actuator_command_steps=99,
             ),
             ControllerCaptureAction(
-                actuator_command=MastPositionCommand(
+                actuator_command=MastPositionActuatorCommand(
                     sequence_id=3,
                     issued_at_s=initial_time_s + 1.50,
                     yaw_rad=0.08,
                     elevation_rad=0.08,
                     extension_m=0.05,
                 ),
-                post_command_steps=1,
+                post_actuator_command_steps=1,
             ),
         )
         manifest = capture_controller_sensor_sequence(
             loaded,
-            environment,
+            simulator_backend,
             M9_ROBOT_MOUNTED_SENSOR_RIG,
             actions,
             arguments.output_dir,
         )
         print(manifest)
     finally:
-        environment.close()
+        simulator_backend.close()
         release_genesis_runtime()
 
 

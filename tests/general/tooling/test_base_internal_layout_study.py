@@ -6,7 +6,7 @@ import trimesh
 from scripts.hardware.render_base_internal_layout import (
     build_analysis,
     export_glb,
-    load_layout,
+    load_structure,
     scenario_summary,
     tank_geometric_capacity_l,
 )
@@ -15,16 +15,16 @@ LAYOUT_PATH = Path("docs/hardware/research/base-internal-mass-layout/layout-v0.j
 
 
 @pytest.fixture
-def layout() -> dict[str, object]:
-    return load_layout(LAYOUT_PATH)
+def scene_arrangement() -> dict[str, object]:
+    return load_structure(LAYOUT_PATH)
 
 
 def test_tank_and_battery_envelopes_meet_study_targets(
-    layout: dict[str, object],
+    scene_arrangement: dict[str, object],
 ) -> None:
-    analysis = build_analysis(layout)
+    analysis = build_analysis(scene_arrangement)
 
-    assert tank_geometric_capacity_l(layout) == pytest.approx(10.0, abs=0.01)
+    assert tank_geometric_capacity_l(scene_arrangement) == pytest.approx(10.0, abs=0.01)
     assert analysis["power"]["cartridge_count"] == 3
     assert analysis["power"]["per_cartridge_energy_wh"] == 256.0
     assert analysis["power"]["total_route_energy_wh"] == 768.0
@@ -38,9 +38,9 @@ def test_tank_and_battery_envelopes_meet_study_targets(
 
 @pytest.mark.parametrize("fill_fraction", [0.0, 0.5, 1.0])
 def test_tank_fill_keeps_base_center_between_axles_and_near_centerline(
-    layout: dict[str, object], fill_fraction: float
+    scene_arrangement: dict[str, object], fill_fraction: float
 ) -> None:
-    summary = scenario_summary(layout, fill_fraction)
+    summary = scenario_summary(scene_arrangement, fill_fraction)
     center = summary["center_of_mass_m"]
 
     assert -0.27 < center[0] < 0.27
@@ -49,10 +49,10 @@ def test_tank_fill_keeps_base_center_between_axles_and_near_centerline(
 
 
 def test_full_tank_moves_rear_biased_empty_base_to_balanced_axle_loads(
-    layout: dict[str, object],
+    scene_arrangement: dict[str, object],
 ) -> None:
-    empty = scenario_summary(layout, 0.0)
-    full = scenario_summary(layout, 1.0)
+    empty = scenario_summary(scene_arrangement, 0.0)
+    full = scenario_summary(scene_arrangement, 1.0)
 
     assert empty["center_of_mass_m"][0] < 0.0
     assert abs(full["center_of_mass_m"][0]) < 0.04
@@ -60,32 +60,32 @@ def test_full_tank_moves_rear_biased_empty_base_to_balanced_axle_loads(
     assert full["front_axle_load_fraction"] > empty["front_axle_load_fraction"]
 
 
-def test_invalid_tank_fraction_fails_closed(layout: dict[str, object]) -> None:
+def test_invalid_tank_fraction_fails_closed(scene_arrangement: dict[str, object]) -> None:
     with pytest.raises(ValueError, match="within"):
-        scenario_summary(layout, 1.01)
+        scenario_summary(scene_arrangement, 1.01)
 
 
-def test_battery_cartridge_clears_yaw_servo(layout: dict[str, object]) -> None:
-    clearances = build_analysis(layout)["clearances_m"]
+def test_battery_cartridge_clears_yaw_servo(scene_arrangement: dict[str, object]) -> None:
+    clearances = build_analysis(scene_arrangement)["clearances_m"]
 
     assert clearances["battery_cartridge_to_servo"] >= 0.01 - 1e-9
 
 
 def test_rear_hose_route_clears_battery_drawer_and_rear_motor(
-    layout: dict[str, object],
+    scene_arrangement: dict[str, object],
 ) -> None:
-    clearances = build_analysis(layout)["clearances_m"]
+    clearances = build_analysis(scene_arrangement)["clearances_m"]
 
     assert clearances["rear_hose_coupler_to_battery"] >= 0.02
     assert clearances["supply_line_to_rear_motor"] >= 0.015 - 1e-9
 
 
 def test_glb_exports_named_packaging_components(
-    layout: dict[str, object], tmp_path: Path
+    scene_arrangement: dict[str, object], tmp_path: Path
 ) -> None:
     output = tmp_path / "layout.glb"
 
-    export_glb(layout, output)
+    export_glb(scene_arrangement, output)
     scene = trimesh.load(output, force="scene", process=False)
 
     assert isinstance(scene, trimesh.Scene)

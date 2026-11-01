@@ -17,7 +17,7 @@ from robot_cleaner.evaluation.infrastructure.corpus.static_dataset import (
 )
 from robot_cleaner.simulation.infrastructure.rendering.offline import (
     Matrix4,
-    RenderArtifact,
+    RenderPassOutput,
     RenderPass,
     RenderSampleSuccess,
 )
@@ -81,7 +81,7 @@ def test_missing_pass_fails_closed(tmp_path: Path) -> None:
         sample_id=sample.sample_id,
         camera_id=sample.camera_id,
         frame_id=sample.frame_id,
-        camera_matrix_world=sample.camera_matrix_world,
+        camera_world_frame_matrix=sample.camera_world_frame_matrix,
         artifacts=tuple(
             item for item in sample.artifacts if item.pass_id is not RenderPass.DEPTH
         ),
@@ -121,17 +121,17 @@ def _sample(tmp_path: Path, *, semantic_fill: float = 2.0) -> RenderSampleSucces
         sample_id="s",
         camera_id="lot-entry",
         frame_id="static",
-        camera_matrix_world=cast(
+        camera_world_frame_matrix=cast(
             Matrix4,
             tuple(
                 1.0 if column == row else 0.0 for row in range(4) for column in range(4)
             ),
         ),
         artifacts=(
-            _artifact(RenderPass.RGB, rgb_path, "uint8", (HEIGHT, WIDTH, 3)),
-            _artifact(RenderPass.DEPTH, depth_path, "float32", (HEIGHT, WIDTH)),
-            _artifact(RenderPass.NORMAL, normal_path, "float16", (HEIGHT, WIDTH, 3)),
-            _artifact(
+            _capture_file_entry(RenderPass.RGB, rgb_path, "uint8", (HEIGHT, WIDTH, 3)),
+            _capture_file_entry(RenderPass.DEPTH, depth_path, "float32", (HEIGHT, WIDTH)),
+            _capture_file_entry(RenderPass.NORMAL, normal_path, "float16", (HEIGHT, WIDTH, 3)),
+            _capture_file_entry(
                 RenderPass.SEMANTIC_ID,
                 semantic_path,
                 "float32",
@@ -150,16 +150,16 @@ def _sample(tmp_path: Path, *, semantic_fill: float = 2.0) -> RenderSampleSucces
     )
 
 
-def _artifact(
+def _capture_file_entry(
     pass_id: RenderPass,
     path: Path,
     dtype: str,
     shape: tuple[int, ...],
     *,
     index: dict[int, str] | None = None,
-) -> RenderArtifact:
+) -> RenderPassOutput:
     media = "image/png" if pass_id is RenderPass.RGB else "image/x-exr"
-    return RenderArtifact(
+    return RenderPassOutput(
         pass_id=pass_id,
         path=path.resolve(),
         sha256=_digest(path),

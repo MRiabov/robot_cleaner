@@ -3,13 +3,13 @@
   "store": {
     "schema_version": 1,
     "bucket": "robot-cleaner-development-assets",
-    "object_prefix": "v1"
+    "storage_key_prefix": "v1"
   },
   "logical_root": "prepared-textures/m8/residential/development-v1",
   "objects": [
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.asphalt-02/diffuse.png",
-      "object_key": "v1/sha256/f1/f18ab99cb5161a2c2aa273c118435586a70927779d59507d342e5e09850cae1e",
+      "storage_key": "v1/sha256/f1/f18ab99cb5161a2c2aa273c118435586a70927779d59507d342e5e09850cae1e",
       "sha256": "f18ab99cb5161a2c2aa273c118435586a70927779d59507d342e5e09850cae1e",
       "size_bytes": 28475,
       "media_type": "image/png",
@@ -24,7 +24,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.asphalt-02/displacement.png",
-      "object_key": "v1/sha256/fc/fc74b352145457c74b9678e1f9c76ae4fad221caa5fc44a701f483c1a536d750",
+      "storage_key": "v1/sha256/fc/fc74b352145457c74b9678e1f9c76ae4fad221caa5fc44a701f483c1a536d750",
       "sha256": "fc74b352145457c74b9678e1f9c76ae4fad221caa5fc44a701f483c1a536d750",
       "size_bytes": 14359,
       "media_type": "image/png",
@@ -39,7 +39,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.asphalt-02/normal.png",
-      "object_key": "v1/sha256/f6/f62bce0c65671b3b972d45b212af6d0bf44f62d178d6fa3444dd1e2fc94eb15f",
+      "storage_key": "v1/sha256/f6/f62bce0c65671b3b972d45b212af6d0bf44f62d178d6fa3444dd1e2fc94eb15f",
       "sha256": "f62bce0c65671b3b972d45b212af6d0bf44f62d178d6fa3444dd1e2fc94eb15f",
       "size_bytes": 19713,
       "media_type": "image/png",
@@ -54,7 +54,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.asphalt-02/roughness.png",
-      "object_key": "v1/sha256/99/998c2f36179ff69348126491904acb044fac4b39da58ddf75557b62843c8cead",
+      "storage_key": "v1/sha256/99/998c2f36179ff69348126491904acb044fac4b39da58ddf75557b62843c8cead",
       "sha256": "998c2f36179ff69348126491904acb044fac4b39da58ddf75557b62843c8cead",
       "size_bytes": 14868,
       "media_type": "image/png",
@@ -69,7 +69,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.beige-wall-001/diffuse.png",
-      "object_key": "v1/sha256/ce/ce9f166363d4e77852dbfcdfda396c75473e3b81256734fc422f634a8bf1fe3d",
+      "storage_key": "v1/sha256/ce/ce9f166363d4e77852dbfcdfda396c75473e3b81256734fc422f634a8bf1fe3d",
       "sha256": "ce9f166363d4e77852dbfcdfda396c75473e3b81256734fc422f634a8bf1fe3d",
       "size_bytes": 4040,
       "media_type": "image/png",
@@ -84,7 +84,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.beige-wall-001/displacement.png",
-      "object_key": "v1/sha256/b3/b30fbbc6259b4a49a1983e88e379a69f771d58782976fd62f06e1c237c3902de",
+      "storage_key": "v1/sha256/b3/b30fbbc6259b4a49a1983e88e379a69f771d58782976fd62f06e1c237c3902de",
       "sha256": "b30fbbc6259b4a49a1983e88e379a69f771d58782976fd62f06e1c237c3902de",
       "size_bytes": 10919,
       "media_type": "image/png",
@@ -99,7 +99,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.beige-wall-001/normal.png",
-      "object_key": "v1/sha256/5b/5bb30637944731fb3311f0a91f9c7dd981015e71054b7757d8fcdd2fb03c3ba1",
+      "storage_key": "v1/sha256/5b/5bb30637944731fb3311f0a91f9c7dd981015e71054b7757d8fcdd2fb03c3ba1",
       "sha256": "5bb30637944731fb3311f0a91f9c7dd981015e71054b7757d8fcdd2fb03c3ba1",
       "size_bytes": 13772,
       "media_type": "image/png",
@@ -114,7 +114,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.beige-wall-001/roughness.png",
-      "object_key": "v1/sha256/94/94c405137c31fe830e99cf09b0bdd2fd45971c340177d72c105ed21c82e84f89",
+      "storage_key": "v1/sha256/94/94c405137c31fe830e99cf09b0bdd2fd45971c340177d72c105ed21c82e84f89",
       "sha256": "94c405137c31fe830e99cf09b0bdd2fd45971c340177d72c105ed21c82e84f89",
       "size_bytes": 9631,
       "media_type": "image/png",
@@ -129,7 +129,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.brown-mud/diffuse.png",
-      "object_key": "v1/sha256/7c/7c7e9ca4eed62b45bcab5279514302dc0b3f82e2668eebac644cedee47d604a0",
+      "storage_key": "v1/sha256/7c/7c7e9ca4eed62b45bcab5279514302dc0b3f82e2668eebac644cedee47d604a0",
       "sha256": "7c7e9ca4eed62b45bcab5279514302dc0b3f82e2668eebac644cedee47d604a0",
       "size_bytes": 28711,
       "media_type": "image/png",
@@ -144,7 +144,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.brown-mud/displacement.png",
-      "object_key": "v1/sha256/27/2749e6b1ac2373ec7fc02727a2aa84d7af31ab98560d9cec5cb0ad2b5a7c3376",
+      "storage_key": "v1/sha256/27/2749e6b1ac2373ec7fc02727a2aa84d7af31ab98560d9cec5cb0ad2b5a7c3376",
       "sha256": "2749e6b1ac2373ec7fc02727a2aa84d7af31ab98560d9cec5cb0ad2b5a7c3376",
       "size_bytes": 18080,
       "media_type": "image/png",
@@ -159,7 +159,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.brown-mud/normal.png",
-      "object_key": "v1/sha256/a9/a90c6091eb4ae1984dd3c3a6d5621f7fbf2702a52fc4ee33126c7f214b58ebea",
+      "storage_key": "v1/sha256/a9/a90c6091eb4ae1984dd3c3a6d5621f7fbf2702a52fc4ee33126c7f214b58ebea",
       "sha256": "a90c6091eb4ae1984dd3c3a6d5621f7fbf2702a52fc4ee33126c7f214b58ebea",
       "size_bytes": 33898,
       "media_type": "image/png",
@@ -174,7 +174,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.brown-mud/roughness.png",
-      "object_key": "v1/sha256/07/07e1da607df562fbb5a88723521f4ae4deca48580f051ff4ac065e99095e4cc7",
+      "storage_key": "v1/sha256/07/07e1da607df562fbb5a88723521f4ae4deca48580f051ff4ac065e99095e4cc7",
       "sha256": "07e1da607df562fbb5a88723521f4ae4deca48580f051ff4ac065e99095e4cc7",
       "size_bytes": 14455,
       "media_type": "image/png",
@@ -189,7 +189,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.concrete-floor-02/diffuse.png",
-      "object_key": "v1/sha256/98/9808da5499e9e7a4d8df0e3d4384e36a1b390e8f39595f9906aa2b7667c87c4f",
+      "storage_key": "v1/sha256/98/9808da5499e9e7a4d8df0e3d4384e36a1b390e8f39595f9906aa2b7667c87c4f",
       "sha256": "9808da5499e9e7a4d8df0e3d4384e36a1b390e8f39595f9906aa2b7667c87c4f",
       "size_bytes": 33687,
       "media_type": "image/png",
@@ -204,7 +204,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.concrete-floor-02/displacement.png",
-      "object_key": "v1/sha256/11/118740a4bdae692c80894986f2c258c9f55d80a37ddeae87fdb479405b91f18d",
+      "storage_key": "v1/sha256/11/118740a4bdae692c80894986f2c258c9f55d80a37ddeae87fdb479405b91f18d",
       "sha256": "118740a4bdae692c80894986f2c258c9f55d80a37ddeae87fdb479405b91f18d",
       "size_bytes": 13942,
       "media_type": "image/png",
@@ -219,7 +219,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.concrete-floor-02/normal.png",
-      "object_key": "v1/sha256/b1/b10190865963095601a512ea4bddd9857bc984aba9b906dbe37f1d938dfb1046",
+      "storage_key": "v1/sha256/b1/b10190865963095601a512ea4bddd9857bc984aba9b906dbe37f1d938dfb1046",
       "sha256": "b10190865963095601a512ea4bddd9857bc984aba9b906dbe37f1d938dfb1046",
       "size_bytes": 17794,
       "media_type": "image/png",
@@ -234,7 +234,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.concrete-floor-02/roughness.png",
-      "object_key": "v1/sha256/b9/b900aac6a2fe29bb0cca544391f58b320a7332f152f853de4f86836dc859501f",
+      "storage_key": "v1/sha256/b9/b900aac6a2fe29bb0cca544391f58b320a7332f152f853de4f86836dc859501f",
       "sha256": "b900aac6a2fe29bb0cca544391f58b320a7332f152f853de4f86836dc859501f",
       "size_bytes": 13697,
       "media_type": "image/png",
@@ -249,7 +249,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.concrete-pavers-02/diffuse.png",
-      "object_key": "v1/sha256/a7/a7a1b05223bb17ccf90dbb2b176db90d90880b60f760555ef4b0c29aa88e4e2b",
+      "storage_key": "v1/sha256/a7/a7a1b05223bb17ccf90dbb2b176db90d90880b60f760555ef4b0c29aa88e4e2b",
       "sha256": "a7a1b05223bb17ccf90dbb2b176db90d90880b60f760555ef4b0c29aa88e4e2b",
       "size_bytes": 24097,
       "media_type": "image/png",
@@ -264,7 +264,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.concrete-pavers-02/displacement.png",
-      "object_key": "v1/sha256/81/817edd5bd5d2bc27897a5de5129d56771da712831656215d45d64d954092d13f",
+      "storage_key": "v1/sha256/81/817edd5bd5d2bc27897a5de5129d56771da712831656215d45d64d954092d13f",
       "sha256": "817edd5bd5d2bc27897a5de5129d56771da712831656215d45d64d954092d13f",
       "size_bytes": 12203,
       "media_type": "image/png",
@@ -279,7 +279,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.concrete-pavers-02/normal.png",
-      "object_key": "v1/sha256/f8/f8c88123b1c0619ac319e048ae4c5ed7360b169205e4bce90276c034657f2adb",
+      "storage_key": "v1/sha256/f8/f8c88123b1c0619ac319e048ae4c5ed7360b169205e4bce90276c034657f2adb",
       "sha256": "f8c88123b1c0619ac319e048ae4c5ed7360b169205e4bce90276c034657f2adb",
       "size_bytes": 16963,
       "media_type": "image/png",
@@ -294,7 +294,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.concrete-pavers-02/roughness.png",
-      "object_key": "v1/sha256/8a/8ab6d5ccf48a47370bb6a0bbfce455f5683cc2cc75de1e01635494dd03992f84",
+      "storage_key": "v1/sha256/8a/8ab6d5ccf48a47370bb6a0bbfce455f5683cc2cc75de1e01635494dd03992f84",
       "sha256": "8ab6d5ccf48a47370bb6a0bbfce455f5683cc2cc75de1e01635494dd03992f84",
       "size_bytes": 5079,
       "media_type": "image/png",
@@ -309,7 +309,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.concrete-wall-003/diffuse.png",
-      "object_key": "v1/sha256/5a/5ad7388dbfa34022851ac051bbc4d202631c3764b44da9d43ed06e615286d2f9",
+      "storage_key": "v1/sha256/5a/5ad7388dbfa34022851ac051bbc4d202631c3764b44da9d43ed06e615286d2f9",
       "sha256": "5ad7388dbfa34022851ac051bbc4d202631c3764b44da9d43ed06e615286d2f9",
       "size_bytes": 32220,
       "media_type": "image/png",
@@ -324,7 +324,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.concrete-wall-003/displacement.png",
-      "object_key": "v1/sha256/99/99e3ab0d1bf696815f9e335282a17ff6191b4086d2a26da73d87ccd6400204dc",
+      "storage_key": "v1/sha256/99/99e3ab0d1bf696815f9e335282a17ff6191b4086d2a26da73d87ccd6400204dc",
       "sha256": "99e3ab0d1bf696815f9e335282a17ff6191b4086d2a26da73d87ccd6400204dc",
       "size_bytes": 10960,
       "media_type": "image/png",
@@ -339,7 +339,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.concrete-wall-003/normal.png",
-      "object_key": "v1/sha256/36/36fae0fab9128c5ef312fd8fe6fd77c22cfb0f9f0a2622b049502212869e2908",
+      "storage_key": "v1/sha256/36/36fae0fab9128c5ef312fd8fe6fd77c22cfb0f9f0a2622b049502212869e2908",
       "sha256": "36fae0fab9128c5ef312fd8fe6fd77c22cfb0f9f0a2622b049502212869e2908",
       "size_bytes": 24042,
       "media_type": "image/png",
@@ -354,7 +354,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.concrete-wall-003/roughness.png",
-      "object_key": "v1/sha256/a8/a8ee607b2381f547827e6384e6443e9f72e1936be3d0f3a7b35efadc6d0905b5",
+      "storage_key": "v1/sha256/a8/a8ee607b2381f547827e6384e6443e9f72e1936be3d0f3a7b35efadc6d0905b5",
       "sha256": "a8ee607b2381f547827e6384e6443e9f72e1936be3d0f3a7b35efadc6d0905b5",
       "size_bytes": 18123,
       "media_type": "image/png",
@@ -369,7 +369,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.dirt-floor/diffuse.png",
-      "object_key": "v1/sha256/4d/4d28c40b89b567037f4fdb762c8166d9d51eb5526111653597eaa08b1b0386c6",
+      "storage_key": "v1/sha256/4d/4d28c40b89b567037f4fdb762c8166d9d51eb5526111653597eaa08b1b0386c6",
       "sha256": "4d28c40b89b567037f4fdb762c8166d9d51eb5526111653597eaa08b1b0386c6",
       "size_bytes": 36905,
       "media_type": "image/png",
@@ -384,7 +384,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.dirt-floor/displacement.png",
-      "object_key": "v1/sha256/25/2524c9e5544caac58f2baad4bcc1c05bba97afce877fc27499507bf8cd1ff89c",
+      "storage_key": "v1/sha256/25/2524c9e5544caac58f2baad4bcc1c05bba97afce877fc27499507bf8cd1ff89c",
       "sha256": "2524c9e5544caac58f2baad4bcc1c05bba97afce877fc27499507bf8cd1ff89c",
       "size_bytes": 15302,
       "media_type": "image/png",
@@ -399,7 +399,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.dirt-floor/normal.png",
-      "object_key": "v1/sha256/e7/e7ff73c885fcc5c689c18c6b5c9df88720a6ae4470a1337d3577b7be97327b05",
+      "storage_key": "v1/sha256/e7/e7ff73c885fcc5c689c18c6b5c9df88720a6ae4470a1337d3577b7be97327b05",
       "sha256": "e7ff73c885fcc5c689c18c6b5c9df88720a6ae4470a1337d3577b7be97327b05",
       "size_bytes": 26770,
       "media_type": "image/png",
@@ -414,7 +414,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.dirt-floor/roughness.png",
-      "object_key": "v1/sha256/df/df982b6737b61d8ab00c84a1cbbb3a77a4a834057bdc4055044d8267c60c121f",
+      "storage_key": "v1/sha256/df/df982b6737b61d8ab00c84a1cbbb3a77a4a834057bdc4055044d8267c60c121f",
       "sha256": "df982b6737b61d8ab00c84a1cbbb3a77a4a834057bdc4055044d8267c60c121f",
       "size_bytes": 7297,
       "media_type": "image/png",
@@ -429,7 +429,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.gravel-floor-02/diffuse.png",
-      "object_key": "v1/sha256/51/5114a16d082136dc02dcf9a737c52a53c138a6f184b9ce8476af673e66129d2f",
+      "storage_key": "v1/sha256/51/5114a16d082136dc02dcf9a737c52a53c138a6f184b9ce8476af673e66129d2f",
       "sha256": "5114a16d082136dc02dcf9a737c52a53c138a6f184b9ce8476af673e66129d2f",
       "size_bytes": 34958,
       "media_type": "image/png",
@@ -444,7 +444,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.gravel-floor-02/displacement.png",
-      "object_key": "v1/sha256/24/24021cedf3922a573be274c5bbb027b2de75f26ee621ee09c37bcbb0472c197b",
+      "storage_key": "v1/sha256/24/24021cedf3922a573be274c5bbb027b2de75f26ee621ee09c37bcbb0472c197b",
       "sha256": "24021cedf3922a573be274c5bbb027b2de75f26ee621ee09c37bcbb0472c197b",
       "size_bytes": 17063,
       "media_type": "image/png",
@@ -459,7 +459,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.gravel-floor-02/normal.png",
-      "object_key": "v1/sha256/41/41529d9768c4ffb199d99280e83b07801863bd0ac80fbcf2a00fd13c95c85b57",
+      "storage_key": "v1/sha256/41/41529d9768c4ffb199d99280e83b07801863bd0ac80fbcf2a00fd13c95c85b57",
       "sha256": "41529d9768c4ffb199d99280e83b07801863bd0ac80fbcf2a00fd13c95c85b57",
       "size_bytes": 35721,
       "media_type": "image/png",
@@ -474,7 +474,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.gravel-floor-02/roughness.png",
-      "object_key": "v1/sha256/6e/6eb75cfa28a96bd8cd7295b1875ac9ae9caa313a806f16a0ce483dd88ebe31a2",
+      "storage_key": "v1/sha256/6e/6eb75cfa28a96bd8cd7295b1875ac9ae9caa313a806f16a0ce483dd88ebe31a2",
       "sha256": "6eb75cfa28a96bd8cd7295b1875ac9ae9caa313a806f16a0ce483dd88ebe31a2",
       "size_bytes": 11769,
       "media_type": "image/png",
@@ -489,7 +489,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.gravel-road/diffuse.png",
-      "object_key": "v1/sha256/3f/3f44d93bfc3efba14c94af8b99d2893784d03e20bd203584cd477d3de50666e2",
+      "storage_key": "v1/sha256/3f/3f44d93bfc3efba14c94af8b99d2893784d03e20bd203584cd477d3de50666e2",
       "sha256": "3f44d93bfc3efba14c94af8b99d2893784d03e20bd203584cd477d3de50666e2",
       "size_bytes": 23056,
       "media_type": "image/png",
@@ -504,7 +504,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.gravel-road/displacement.png",
-      "object_key": "v1/sha256/a6/a61b72cabf4d13f56a178e3ca0bded0f087652ad48641f25ed2220ac58d9c2ff",
+      "storage_key": "v1/sha256/a6/a61b72cabf4d13f56a178e3ca0bded0f087652ad48641f25ed2220ac58d9c2ff",
       "sha256": "a61b72cabf4d13f56a178e3ca0bded0f087652ad48641f25ed2220ac58d9c2ff",
       "size_bytes": 22618,
       "media_type": "image/png",
@@ -519,7 +519,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.gravel-road/normal.png",
-      "object_key": "v1/sha256/e8/e8e971ec240be013d0adbe906ab679704abe4db51e340452a2e664d1c5b2578e",
+      "storage_key": "v1/sha256/e8/e8e971ec240be013d0adbe906ab679704abe4db51e340452a2e664d1c5b2578e",
       "sha256": "e8e971ec240be013d0adbe906ab679704abe4db51e340452a2e664d1c5b2578e",
       "size_bytes": 34740,
       "media_type": "image/png",
@@ -534,7 +534,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.gravel-road/roughness.png",
-      "object_key": "v1/sha256/00/00a1d7b4417c164c8df69be73d3dbc52132d0a0379d85a6a9f29ce1f5c31bd8f",
+      "storage_key": "v1/sha256/00/00a1d7b4417c164c8df69be73d3dbc52132d0a0379d85a6a9f29ce1f5c31bd8f",
       "sha256": "00a1d7b4417c164c8df69be73d3dbc52132d0a0379d85a6a9f29ce1f5c31bd8f",
       "size_bytes": 11797,
       "media_type": "image/png",
@@ -549,7 +549,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.leafy-grass/diffuse.png",
-      "object_key": "v1/sha256/45/45bc5ac66d6ccaeed12209e72bef63ce86c192238909cf72ccd54060cfa827e7",
+      "storage_key": "v1/sha256/45/45bc5ac66d6ccaeed12209e72bef63ce86c192238909cf72ccd54060cfa827e7",
       "sha256": "45bc5ac66d6ccaeed12209e72bef63ce86c192238909cf72ccd54060cfa827e7",
       "size_bytes": 34431,
       "media_type": "image/png",
@@ -564,7 +564,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.leafy-grass/displacement.png",
-      "object_key": "v1/sha256/8f/8f63816155f9ca6bc178c3822086b69c88d2444675fe248e19a8a1c9227caaec",
+      "storage_key": "v1/sha256/8f/8f63816155f9ca6bc178c3822086b69c88d2444675fe248e19a8a1c9227caaec",
       "sha256": "8f63816155f9ca6bc178c3822086b69c88d2444675fe248e19a8a1c9227caaec",
       "size_bytes": 18290,
       "media_type": "image/png",
@@ -579,7 +579,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.leafy-grass/normal.png",
-      "object_key": "v1/sha256/8e/8ef72172d842e4b782484f62be147e5b4313bb0cfc1e6527e68c9d7f08f1dc9c",
+      "storage_key": "v1/sha256/8e/8ef72172d842e4b782484f62be147e5b4313bb0cfc1e6527e68c9d7f08f1dc9c",
       "sha256": "8ef72172d842e4b782484f62be147e5b4313bb0cfc1e6527e68c9d7f08f1dc9c",
       "size_bytes": 35037,
       "media_type": "image/png",
@@ -594,7 +594,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.leafy-grass/roughness.png",
-      "object_key": "v1/sha256/14/148631bb90c4d36e14c16f274a3d7f08565d205209600283cc33a2f8cbe4392e",
+      "storage_key": "v1/sha256/14/148631bb90c4d36e14c16f274a3d7f08565d205209600283cc33a2f8cbe4392e",
       "sha256": "148631bb90c4d36e14c16f274a3d7f08565d205209600283cc33a2f8cbe4392e",
       "size_bytes": 9589,
       "media_type": "image/png",
@@ -609,7 +609,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.metal-plate-02/diffuse.png",
-      "object_key": "v1/sha256/5d/5db5a7e08b08d1bf4a835b56fb063f689efc16ef405f4db25be1d8e2e46002a4",
+      "storage_key": "v1/sha256/5d/5db5a7e08b08d1bf4a835b56fb063f689efc16ef405f4db25be1d8e2e46002a4",
       "sha256": "5db5a7e08b08d1bf4a835b56fb063f689efc16ef405f4db25be1d8e2e46002a4",
       "size_bytes": 25079,
       "media_type": "image/png",
@@ -624,7 +624,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.metal-plate-02/displacement.png",
-      "object_key": "v1/sha256/a2/a23514bf0c8bba3be2e1c24550e122d647a1924ecc458b7a8fca85a4797518ab",
+      "storage_key": "v1/sha256/a2/a23514bf0c8bba3be2e1c24550e122d647a1924ecc458b7a8fca85a4797518ab",
       "sha256": "a23514bf0c8bba3be2e1c24550e122d647a1924ecc458b7a8fca85a4797518ab",
       "size_bytes": 11626,
       "media_type": "image/png",
@@ -639,7 +639,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.metal-plate-02/normal.png",
-      "object_key": "v1/sha256/67/67bec44b61c478e20a11068bc4bb70aa88b0e7294271d33c217ef5f1e84f2124",
+      "storage_key": "v1/sha256/67/67bec44b61c478e20a11068bc4bb70aa88b0e7294271d33c217ef5f1e84f2124",
       "sha256": "67bec44b61c478e20a11068bc4bb70aa88b0e7294271d33c217ef5f1e84f2124",
       "size_bytes": 10460,
       "media_type": "image/png",
@@ -654,7 +654,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.metal-plate-02/roughness.png",
-      "object_key": "v1/sha256/14/1402021f54be4a722684fb9a0131824374120f6efd709797ae14df8cb9959fef",
+      "storage_key": "v1/sha256/14/1402021f54be4a722684fb9a0131824374120f6efd709797ae14df8cb9959fef",
       "sha256": "1402021f54be4a722684fb9a0131824374120f6efd709797ae14df8cb9959fef",
       "size_bytes": 23265,
       "media_type": "image/png",
@@ -669,7 +669,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.muddy-tracks/diffuse.png",
-      "object_key": "v1/sha256/a3/a3f6d37d6612bef9d65a1034536f34e670793114afb9ccb7ddc3ca51ca873070",
+      "storage_key": "v1/sha256/a3/a3f6d37d6612bef9d65a1034536f34e670793114afb9ccb7ddc3ca51ca873070",
       "sha256": "a3f6d37d6612bef9d65a1034536f34e670793114afb9ccb7ddc3ca51ca873070",
       "size_bytes": 22749,
       "media_type": "image/png",
@@ -684,7 +684,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.muddy-tracks/displacement.png",
-      "object_key": "v1/sha256/d9/d98f21e7817e6d8348fa1f9f79d32d7e98f1b1ee510de1bdd4b2d2b501cf1060",
+      "storage_key": "v1/sha256/d9/d98f21e7817e6d8348fa1f9f79d32d7e98f1b1ee510de1bdd4b2d2b501cf1060",
       "sha256": "d98f21e7817e6d8348fa1f9f79d32d7e98f1b1ee510de1bdd4b2d2b501cf1060",
       "size_bytes": 19471,
       "media_type": "image/png",
@@ -699,7 +699,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.muddy-tracks/normal.png",
-      "object_key": "v1/sha256/68/68a74232ea2e64a12c6e4690081d7320235a0f47d512f7dd3ba3d6a8ee01f9e5",
+      "storage_key": "v1/sha256/68/68a74232ea2e64a12c6e4690081d7320235a0f47d512f7dd3ba3d6a8ee01f9e5",
       "sha256": "68a74232ea2e64a12c6e4690081d7320235a0f47d512f7dd3ba3d6a8ee01f9e5",
       "size_bytes": 33043,
       "media_type": "image/png",
@@ -714,7 +714,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.muddy-tracks/roughness.png",
-      "object_key": "v1/sha256/5b/5bd865099f6b3e561371e7c7bd76fedd0155418ee92eda7c33a327774ff7988d",
+      "storage_key": "v1/sha256/5b/5bd865099f6b3e561371e7c7bd76fedd0155418ee92eda7c33a327774ff7988d",
       "sha256": "5bd865099f6b3e561371e7c7bd76fedd0155418ee92eda7c33a327774ff7988d",
       "size_bytes": 15883,
       "media_type": "image/png",
@@ -729,7 +729,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.painted-plaster-wall/diffuse.png",
-      "object_key": "v1/sha256/e2/e21d12cec8316e271f9cddafa11487212d65e4a4aa931a9d1cb6c4fb0ae1cbfe",
+      "storage_key": "v1/sha256/e2/e21d12cec8316e271f9cddafa11487212d65e4a4aa931a9d1cb6c4fb0ae1cbfe",
       "sha256": "e21d12cec8316e271f9cddafa11487212d65e4a4aa931a9d1cb6c4fb0ae1cbfe",
       "size_bytes": 18834,
       "media_type": "image/png",
@@ -744,7 +744,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.painted-plaster-wall/displacement.png",
-      "object_key": "v1/sha256/e9/e953d52419ad1c4a40dc9b063556edd4db8a31336a9f868cfbdc8a4c429ce8b5",
+      "storage_key": "v1/sha256/e9/e953d52419ad1c4a40dc9b063556edd4db8a31336a9f868cfbdc8a4c429ce8b5",
       "sha256": "e953d52419ad1c4a40dc9b063556edd4db8a31336a9f868cfbdc8a4c429ce8b5",
       "size_bytes": 11056,
       "media_type": "image/png",
@@ -759,7 +759,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.painted-plaster-wall/normal.png",
-      "object_key": "v1/sha256/79/798926511003812cb9723a20ff4d02ee4160b899b4491f4f65e0c2fe687206ae",
+      "storage_key": "v1/sha256/79/798926511003812cb9723a20ff4d02ee4160b899b4491f4f65e0c2fe687206ae",
       "sha256": "798926511003812cb9723a20ff4d02ee4160b899b4491f4f65e0c2fe687206ae",
       "size_bytes": 16104,
       "media_type": "image/png",
@@ -774,7 +774,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.painted-plaster-wall/roughness.png",
-      "object_key": "v1/sha256/9a/9a2fd7b8d4b686a843275a1f18d07b40b37e7cfd31e4df7436874a1ce3905f12",
+      "storage_key": "v1/sha256/9a/9a2fd7b8d4b686a843275a1f18d07b40b37e7cfd31e4df7436874a1ce3905f12",
       "sha256": "9a2fd7b8d4b686a843275a1f18d07b40b37e7cfd31e4df7436874a1ce3905f12",
       "size_bytes": 5116,
       "media_type": "image/png",
@@ -789,7 +789,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.plastered-wall/diffuse.png",
-      "object_key": "v1/sha256/91/91c0519348c9cc166d928973f7aa8270963b63afbf7f72fbb7e00184286f6a96",
+      "storage_key": "v1/sha256/91/91c0519348c9cc166d928973f7aa8270963b63afbf7f72fbb7e00184286f6a96",
       "sha256": "91c0519348c9cc166d928973f7aa8270963b63afbf7f72fbb7e00184286f6a96",
       "size_bytes": 19459,
       "media_type": "image/png",
@@ -804,7 +804,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.plastered-wall/displacement.png",
-      "object_key": "v1/sha256/5c/5ccb63f1f9f60317c187d5c53afd556b33119026ec0fb5357dc80ef386118ed2",
+      "storage_key": "v1/sha256/5c/5ccb63f1f9f60317c187d5c53afd556b33119026ec0fb5357dc80ef386118ed2",
       "sha256": "5ccb63f1f9f60317c187d5c53afd556b33119026ec0fb5357dc80ef386118ed2",
       "size_bytes": 18274,
       "media_type": "image/png",
@@ -819,7 +819,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.plastered-wall/normal.png",
-      "object_key": "v1/sha256/29/294611f499f7524f66e45e6b42c9d444ae2f2224c1db198e61d6c720858b597c",
+      "storage_key": "v1/sha256/29/294611f499f7524f66e45e6b42c9d444ae2f2224c1db198e61d6c720858b597c",
       "sha256": "294611f499f7524f66e45e6b42c9d444ae2f2224c1db198e61d6c720858b597c",
       "size_bytes": 21950,
       "media_type": "image/png",
@@ -834,7 +834,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.plastered-wall/roughness.png",
-      "object_key": "v1/sha256/15/15c6a6d3890440aa693ea62c0f81800e390195fece3120fd365807e2ca77cf9b",
+      "storage_key": "v1/sha256/15/15c6a6d3890440aa693ea62c0f81800e390195fece3120fd365807e2ca77cf9b",
       "sha256": "15c6a6d3890440aa693ea62c0f81800e390195fece3120fd365807e2ca77cf9b",
       "size_bytes": 6813,
       "media_type": "image/png",
@@ -849,7 +849,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.red-brick-03/diffuse.png",
-      "object_key": "v1/sha256/d7/d7b9caebc760a19490cd6c7d15cdd940b6b9b0d93b1d80a3b760d59a4730c09f",
+      "storage_key": "v1/sha256/d7/d7b9caebc760a19490cd6c7d15cdd940b6b9b0d93b1d80a3b760d59a4730c09f",
       "sha256": "d7b9caebc760a19490cd6c7d15cdd940b6b9b0d93b1d80a3b760d59a4730c09f",
       "size_bytes": 30375,
       "media_type": "image/png",
@@ -864,7 +864,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.red-brick-03/displacement.png",
-      "object_key": "v1/sha256/f9/f9dbe74a2f43997a6907da2899c7bfd91c70db04ea2bbbd91fd55132699a6d87",
+      "storage_key": "v1/sha256/f9/f9dbe74a2f43997a6907da2899c7bfd91c70db04ea2bbbd91fd55132699a6d87",
       "sha256": "f9dbe74a2f43997a6907da2899c7bfd91c70db04ea2bbbd91fd55132699a6d87",
       "size_bytes": 15488,
       "media_type": "image/png",
@@ -879,7 +879,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.red-brick-03/normal.png",
-      "object_key": "v1/sha256/e0/e000feaa913d7a72dc86b576b35e363fd7de835c1d8ae1f08ee67c130d3fa417",
+      "storage_key": "v1/sha256/e0/e000feaa913d7a72dc86b576b35e363fd7de835c1d8ae1f08ee67c130d3fa417",
       "sha256": "e000feaa913d7a72dc86b576b35e363fd7de835c1d8ae1f08ee67c130d3fa417",
       "size_bytes": 25784,
       "media_type": "image/png",
@@ -894,7 +894,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.red-brick-03/roughness.png",
-      "object_key": "v1/sha256/2b/2bf88d95b910a76c96fdcda658fd26dc81937d2a25127f84a56d05ad2e1ce480",
+      "storage_key": "v1/sha256/2b/2bf88d95b910a76c96fdcda658fd26dc81937d2a25127f84a56d05ad2e1ce480",
       "sha256": "2bf88d95b910a76c96fdcda658fd26dc81937d2a25127f84a56d05ad2e1ce480",
       "size_bytes": 14041,
       "media_type": "image/png",
@@ -909,7 +909,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.roof-slates-02/diffuse.png",
-      "object_key": "v1/sha256/80/8037bcb7eb9a7149d2398c012ecf559cc6d70cc8fc27fa3b181909ea8d3f1bc4",
+      "storage_key": "v1/sha256/80/8037bcb7eb9a7149d2398c012ecf559cc6d70cc8fc27fa3b181909ea8d3f1bc4",
       "sha256": "8037bcb7eb9a7149d2398c012ecf559cc6d70cc8fc27fa3b181909ea8d3f1bc4",
       "size_bytes": 33733,
       "media_type": "image/png",
@@ -924,7 +924,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.roof-slates-02/displacement.png",
-      "object_key": "v1/sha256/f3/f34ea3702498093f56c6f18ea7856ccccd3f8705d9e484bee1e6e9191aa6eb4d",
+      "storage_key": "v1/sha256/f3/f34ea3702498093f56c6f18ea7856ccccd3f8705d9e484bee1e6e9191aa6eb4d",
       "sha256": "f34ea3702498093f56c6f18ea7856ccccd3f8705d9e484bee1e6e9191aa6eb4d",
       "size_bytes": 14883,
       "media_type": "image/png",
@@ -939,7 +939,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.roof-slates-02/normal.png",
-      "object_key": "v1/sha256/e5/e5149e86a407ad7c2b1ef5105d100a58c27e81717f45817d705e635f0141ecf1",
+      "storage_key": "v1/sha256/e5/e5149e86a407ad7c2b1ef5105d100a58c27e81717f45817d705e635f0141ecf1",
       "sha256": "e5149e86a407ad7c2b1ef5105d100a58c27e81717f45817d705e635f0141ecf1",
       "size_bytes": 27637,
       "media_type": "image/png",
@@ -954,7 +954,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.roof-slates-02/roughness.png",
-      "object_key": "v1/sha256/83/833837d156cf4d8875580d65097b48837997ea33b07726576549586a031359f8",
+      "storage_key": "v1/sha256/83/833837d156cf4d8875580d65097b48837997ea33b07726576549586a031359f8",
       "sha256": "833837d156cf4d8875580d65097b48837997ea33b07726576549586a031359f8",
       "size_bytes": 14457,
       "media_type": "image/png",
@@ -969,7 +969,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.rustic-stone-wall-02/diffuse.png",
-      "object_key": "v1/sha256/73/73da217cacf92e7d20177d18ebc954ec0a18604edb43d312a73e139d540617a4",
+      "storage_key": "v1/sha256/73/73da217cacf92e7d20177d18ebc954ec0a18604edb43d312a73e139d540617a4",
       "sha256": "73da217cacf92e7d20177d18ebc954ec0a18604edb43d312a73e139d540617a4",
       "size_bytes": 31478,
       "media_type": "image/png",
@@ -984,7 +984,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.rustic-stone-wall-02/displacement.png",
-      "object_key": "v1/sha256/d2/d222cf359a621d5c0df5aa07cd5e54c7752f00adec65d2e59ddc7d23af9bd10d",
+      "storage_key": "v1/sha256/d2/d222cf359a621d5c0df5aa07cd5e54c7752f00adec65d2e59ddc7d23af9bd10d",
       "sha256": "d222cf359a621d5c0df5aa07cd5e54c7752f00adec65d2e59ddc7d23af9bd10d",
       "size_bytes": 17360,
       "media_type": "image/png",
@@ -999,7 +999,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.rustic-stone-wall-02/normal.png",
-      "object_key": "v1/sha256/ba/bae5f8f86cc6e4359e67251c1c8517c73c817b8ade5c16940f2a8bc28509575c",
+      "storage_key": "v1/sha256/ba/bae5f8f86cc6e4359e67251c1c8517c73c817b8ade5c16940f2a8bc28509575c",
       "sha256": "bae5f8f86cc6e4359e67251c1c8517c73c817b8ade5c16940f2a8bc28509575c",
       "size_bytes": 36993,
       "media_type": "image/png",
@@ -1014,7 +1014,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.rustic-stone-wall-02/roughness.png",
-      "object_key": "v1/sha256/75/75126854fac9a67b3a7cef940549290bfb2c45bb0bbdcc7937a08688a772f255",
+      "storage_key": "v1/sha256/75/75126854fac9a67b3a7cef940549290bfb2c45bb0bbdcc7937a08688a772f255",
       "sha256": "75126854fac9a67b3a7cef940549290bfb2c45bb0bbdcc7937a08688a772f255",
       "size_bytes": 14439,
       "media_type": "image/png",
@@ -1029,7 +1029,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.wood-plank-wall/diffuse.png",
-      "object_key": "v1/sha256/34/34d87f518db9d9801f6dcf52c3946b6de07332e34cb3cb06030d2c07d891ba76",
+      "storage_key": "v1/sha256/34/34d87f518db9d9801f6dcf52c3946b6de07332e34cb3cb06030d2c07d891ba76",
       "sha256": "34d87f518db9d9801f6dcf52c3946b6de07332e34cb3cb06030d2c07d891ba76",
       "size_bytes": 17945,
       "media_type": "image/png",
@@ -1044,7 +1044,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.wood-plank-wall/displacement.png",
-      "object_key": "v1/sha256/01/01fa419612893fdd49b6783a943f2dec6af43703bf39c5a13bbd83d3bc9e3767",
+      "storage_key": "v1/sha256/01/01fa419612893fdd49b6783a943f2dec6af43703bf39c5a13bbd83d3bc9e3767",
       "sha256": "01fa419612893fdd49b6783a943f2dec6af43703bf39c5a13bbd83d3bc9e3767",
       "size_bytes": 4101,
       "media_type": "image/png",
@@ -1059,7 +1059,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.wood-plank-wall/normal.png",
-      "object_key": "v1/sha256/65/6590cf7b88ac14f03e37e2ac1ada4478ebdb242bcc6cd5b25e20d16ba9dc32e8",
+      "storage_key": "v1/sha256/65/6590cf7b88ac14f03e37e2ac1ada4478ebdb242bcc6cd5b25e20d16ba9dc32e8",
       "sha256": "6590cf7b88ac14f03e37e2ac1ada4478ebdb242bcc6cd5b25e20d16ba9dc32e8",
       "size_bytes": 14146,
       "media_type": "image/png",
@@ -1074,7 +1074,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.wood-plank-wall/roughness.png",
-      "object_key": "v1/sha256/8e/8ec0a1b8f8953477095167507981074490f2de9e3f6f68e39174f58c680babfa",
+      "storage_key": "v1/sha256/8e/8ec0a1b8f8953477095167507981074490f2de9e3f6f68e39174f58c680babfa",
       "sha256": "8ec0a1b8f8953477095167507981074490f2de9e3f6f68e39174f58c680babfa",
       "size_bytes": 7829,
       "media_type": "image/png",
@@ -1089,7 +1089,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.wood-planks-grey/diffuse.png",
-      "object_key": "v1/sha256/85/852200c91c09a12b71f267c002062c85f4e8f6dba1e51ad9af5861bb2c1e59c2",
+      "storage_key": "v1/sha256/85/852200c91c09a12b71f267c002062c85f4e8f6dba1e51ad9af5861bb2c1e59c2",
       "sha256": "852200c91c09a12b71f267c002062c85f4e8f6dba1e51ad9af5861bb2c1e59c2",
       "size_bytes": 24135,
       "media_type": "image/png",
@@ -1104,7 +1104,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.wood-planks-grey/displacement.png",
-      "object_key": "v1/sha256/85/8598b1025f74046d36a31aa1b4a219fb80273bcac753f26c32536bc103c761fc",
+      "storage_key": "v1/sha256/85/8598b1025f74046d36a31aa1b4a219fb80273bcac753f26c32536bc103c761fc",
       "sha256": "8598b1025f74046d36a31aa1b4a219fb80273bcac753f26c32536bc103c761fc",
       "size_bytes": 5463,
       "media_type": "image/png",
@@ -1119,7 +1119,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.wood-planks-grey/normal.png",
-      "object_key": "v1/sha256/6b/6bbdb4513b071be0411502536e760dfa5f0a38cc70e3f2fe19059ec7565f9962",
+      "storage_key": "v1/sha256/6b/6bbdb4513b071be0411502536e760dfa5f0a38cc70e3f2fe19059ec7565f9962",
       "sha256": "6bbdb4513b071be0411502536e760dfa5f0a38cc70e3f2fe19059ec7565f9962",
       "size_bytes": 16401,
       "media_type": "image/png",
@@ -1134,7 +1134,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/polyhaven.wood-planks-grey/roughness.png",
-      "object_key": "v1/sha256/c6/c6e1fc65585e2e883643d7aa0cbe65d9f1ad6e44c8492eb75d386b08b1a21c6c",
+      "storage_key": "v1/sha256/c6/c6e1fc65585e2e883643d7aa0cbe65d9f1ad6e44c8492eb75d386b08b1a21c6c",
       "sha256": "c6e1fc65585e2e883643d7aa0cbe65d9f1ad6e44c8492eb75d386b08b1a21c6c",
       "size_bytes": 12821,
       "media_type": "image/png",
@@ -1149,7 +1149,7 @@
     },
     {
       "logical_path": "prepared-textures/m8/residential/development-v1/prepared-texture-catalog.json",
-      "object_key": "v1/sha256/08/08837c3978969e399016974f1313a7d5e2b6d2a865a7058edbfc200bbb53c602",
+      "storage_key": "v1/sha256/08/08837c3978969e399016974f1313a7d5e2b6d2a865a7058edbfc200bbb53c602",
       "sha256": "08837c3978969e399016974f1313a7d5e2b6d2a865a7058edbfc200bbb53c602",
       "size_bytes": 44781,
       "media_type": "application/json",

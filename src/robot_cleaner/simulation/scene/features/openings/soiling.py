@@ -1,4 +1,4 @@
-"""Deterministic visual window-soiling proxies and exact pane-local truth."""
+"""Repeatable visual window-soiling proxies and exact pane-local truth."""
 
 from __future__ import annotations
 
@@ -11,11 +11,11 @@ from robot_cleaner.simulation.scene.features.openings.models import (
     PaneSoilingRegion,
     ResidentialPaneSoiling,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 _SOILING_CLASSES = (
@@ -67,11 +67,11 @@ FILM_INSTANCE_COUNT = 10
 def compile_window_soiling(
     objects: list[SceneObject], seed: int
 ) -> tuple[list[SceneObject], tuple[ResidentialPaneSoiling, ...]]:
-    """Add four dirty-window strata while retaining clean negative examples."""
+    """Add four dirty-window severity classes while retaining clean negative examples."""
     cleanable_panes = tuple(
         item
         for item in objects
-        if item.scene_object_kind is SceneObjectKind.PANE
+        if item.scene_object_type is SceneObjectType.PANE
         and item.semantic_id.startswith("house.window.")
         and "cleanable" in item.tags
         and "complex-glazing" not in item.tags
@@ -87,7 +87,7 @@ def compile_window_soiling(
         sorted(
             panes_by_window,
             key=lambda window_id: min(
-                pane.geometry.world_bounds.minimum.z_m
+                pane.geometry.world_frame_bounds.minimum.z_m
                 for pane in panes_by_window[window_id]
             ),
             reverse=True,
@@ -120,7 +120,7 @@ def compile_window_soiling(
             )
             visuals = (
                 tuple(
-                    _adhered_visual_object(pane, region, soiling_class, index)
+                    _adhered_visual_scene_object(pane, region, soiling_class, index)
                     for index, region in enumerate(regions)
                 )
                 if soiling_class is PaneSoilingClass.ADHERED_SPOT
@@ -139,7 +139,7 @@ def compile_window_soiling(
                     extra_scrub_required=(
                         soiling_class is PaneSoilingClass.ADHERED_SPOT
                     ),
-                    visual_object_ids=tuple(visual.semantic_id for visual in visuals),
+                    visual_scene_object_ids=tuple(visual.semantic_id for visual in visuals),
                 )
             )
     return generated_objects, tuple(sorted(assignments, key=lambda item: item.pane_id))
@@ -166,7 +166,7 @@ def _region(
     )
 
 
-def _adhered_visual_object(
+def _adhered_visual_scene_object(
     pane: SceneObject,
     region: PaneSoilingRegion,
     soiling_class: PaneSoilingClass,
@@ -175,13 +175,13 @@ def _adhered_visual_object(
     geometry = pane.geometry
     if not isinstance(geometry, BoxGeometry):
         raise ValueError(f"PANE_SOILING_RECTANGULAR_PANE_REQUIRED:{pane.semantic_id}")
-    facade = _elevation(pane)
+    elevation = _elevation(pane)
     center_u = (region.u_min + region.u_max) / 2.0 - 0.5
     center_v = (region.v_min + region.v_max) / 2.0 - 0.5
     width_fraction = region.u_max - region.u_min
     height_fraction = region.v_max - region.v_min
-    if facade in {"front", "rear"}:
-        outward = -1.0 if facade == "front" else 1.0
+    if elevation in {"front", "rear"}:
+        outward = -1.0 if elevation == "front" else 1.0
         visual_geometry = BoxGeometry(
             center_x_m=geometry.center_x_m + center_u * geometry.size_x_m,
             center_y_m=geometry.center_y_m
@@ -193,7 +193,7 @@ def _adhered_visual_object(
             size_z_m=geometry.size_z_m * height_fraction,
         )
     else:
-        outward = 1.0 if facade == "east" else -1.0
+        outward = 1.0 if elevation == "east" else -1.0
         visual_geometry = BoxGeometry(
             center_x_m=geometry.center_x_m
             + outward
@@ -206,10 +206,10 @@ def _adhered_visual_object(
         )
     return SceneObject(
         semantic_id=f"{pane.semantic_id}.soiling.{region_index}",
-        scene_object_kind=SceneObjectKind.PANE_SOILING,
+        scene_object_type=SceneObjectType.PANE_SOILING,
         interaction_role=InteractionRole.KINEMATIC_VISUAL,
-        geometry=_adhered_spot_geometry(visual_geometry, facade),
-        material=SurfaceMaterial.SOIL,
+        geometry=_adhered_spot_geometry(visual_geometry, elevation),
+        material=MountingSurfaceMaterial.SOIL,
         owner=pane.owner,
         parent_id=pane.semantic_id,
         protected=True,
@@ -225,13 +225,13 @@ def _adhered_visual_object(
 def _film_visual_objects(
     pane: SceneObject, soiling_class: PaneSoilingClass
 ) -> tuple[SceneObject, ...]:
-    """Overlay one film whose runtime mesh owns ten removable texture cells."""
+    """Place one film whose runtime mesh owns ten removable texture cells."""
     geometry = pane.geometry
     if not isinstance(geometry, BoxGeometry):
         raise ValueError(f"PANE_SOILING_RECTANGULAR_PANE_REQUIRED:{pane.semantic_id}")
-    facade = _elevation(pane)
-    if facade in {"front", "rear"}:
-        outward = -1.0 if facade == "front" else 1.0
+    elevation = _elevation(pane)
+    if elevation in {"front", "rear"}:
+        outward = -1.0 if elevation == "front" else 1.0
         visual_geometry = BoxGeometry(
             center_x_m=geometry.center_x_m,
             center_y_m=geometry.center_y_m
@@ -243,7 +243,7 @@ def _film_visual_objects(
             size_z_m=geometry.size_z_m,
         )
     else:
-        outward = 1.0 if facade == "east" else -1.0
+        outward = 1.0 if elevation == "east" else -1.0
         visual_geometry = BoxGeometry(
             center_x_m=geometry.center_x_m
             + outward
@@ -257,10 +257,10 @@ def _film_visual_objects(
     return (
         SceneObject(
             semantic_id=f"{pane.semantic_id}.soiling.film",
-            scene_object_kind=SceneObjectKind.PANE_SOILING,
+            scene_object_type=SceneObjectType.PANE_SOILING,
             interaction_role=InteractionRole.KINEMATIC_VISUAL,
             geometry=visual_geometry,
-            material=SurfaceMaterial.SOIL,
+            material=MountingSurfaceMaterial.SOIL,
             owner=pane.owner,
             parent_id=pane.semantic_id,
             protected=True,
@@ -281,9 +281,9 @@ def _window_id(pane_id: str) -> str:
     return pane_id.split(".pane", maxsplit=1)[0]
 
 
-def _adhered_spot_geometry(bounds: BoxGeometry, facade: str) -> PolygonPaneGeometry:
+def _adhered_spot_geometry(bounds: BoxGeometry, elevation: str) -> PolygonPaneGeometry:
     """Turn the truth box into a recognisable irregular visual deposit proxy."""
-    width_m = bounds.size_y_m if facade in {"east", "west"} else bounds.size_x_m
+    width_m = bounds.size_y_m if elevation in {"east", "west"} else bounds.size_x_m
     height_m = bounds.size_z_m
     return PolygonPaneGeometry(
         center_x_m=bounds.center_x_m,
@@ -300,14 +300,14 @@ def _adhered_spot_geometry(bounds: BoxGeometry, facade: str) -> PolygonPaneGeome
             (-0.48 * width_m, 0.05 * height_m),
         ),
         thickness_m=_VISUAL_THICKNESS_M,
-        yaw_deg={"front": 0.0, "rear": 180.0, "east": 90.0, "west": -90.0}[facade],
+        yaw_deg={"front": 0.0, "rear": 180.0, "east": 90.0, "west": -90.0}[elevation],
     )
 
 
 def removed_soiling_visual_ids(
     assignment: ResidentialPaneSoiling, *, completed_passes: int, total_passes: int
 ) -> frozenset[str]:
-    """Return the film strips cleared by deterministic left-to-right passes."""
+    """Return the film strips cleared by repeatable left-to-right passes."""
     if total_passes <= 0:
         raise ValueError("PANE_SOILING_TOTAL_PASSES_INVALID")
     if not 0 <= completed_passes <= total_passes:
@@ -331,8 +331,8 @@ def removed_soiling_instance_ids(
 def soiling_instance_ids(assignment: ResidentialPaneSoiling) -> tuple[str, ...]:
     """Return stable sub-entity removal IDs without inflating the scene graph."""
     if assignment.soiling_class is PaneSoilingClass.ADHERED_SPOT:
-        return assignment.visual_object_ids
-    visual_id = assignment.visual_object_ids[0]
+        return assignment.visual_scene_object_ids
+    visual_id = assignment.visual_scene_object_ids[0]
     return tuple(
         f"{visual_id}.instance.{index}" for index in range(FILM_INSTANCE_COUNT)
     )

@@ -16,7 +16,7 @@ from robot_cleaner.simulation.scene.infrastructure.geometry import (
     TriangleMeshGeometry,
     _bounds_from_array,
     _oriented_box_bounds_array,
-    world_bounds,
+    world_frame_bounds,
 )
 
 if TYPE_CHECKING:
@@ -69,7 +69,7 @@ class BoxGeometry(BaseModel):
         )
 
     @property
-    def world_bounds(self) -> Bounds3D:
+    def world_frame_bounds(self) -> Bounds3D:
         """Return centrally-derived bounds rather than a semantic-specific cache."""
         return _bounds_from_array(
             _oriented_box_bounds_array(
@@ -93,7 +93,7 @@ class BoxGeometry(BaseModel):
 
 
 class GablePrismGeometry(BaseModel):
-    """Watertight triangular-prism attic/gable geometry in the site frame."""
+    """Watertight triangular-prism attic/gable geometry in the job-site frame."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -144,11 +144,11 @@ class GablePrismGeometry(BaseModel):
         )
 
     @property
-    def world_bounds(self) -> Bounds3D:
+    def world_frame_bounds(self) -> Bounds3D:
         """Return the centrally-derived envelope used by later generic queries."""
-        bounds = world_bounds(self.shared_geometry)
+        bounds = world_frame_bounds(self.shared_geometry)
         if bounds is None:
-            raise RuntimeError("gable triangle mesh must define world bounds")
+            raise RuntimeError("gable triangle mesh must define world frame bounds")
         return bounds
 
     def overlaps_xy(

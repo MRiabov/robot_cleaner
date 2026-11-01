@@ -22,7 +22,7 @@ def main(arguments: list[str] | None = None) -> int:
     parser.add_argument(
         "--acceptance",
         action="store_true",
-        help="allow complete accepted evidence to pass instead of fixture-only mode",
+        help="allow complete accepted data to pass instead of fixture-only mode",
     )
     options = parser.parse_args(arguments)
     source_catalog = DataSourceCatalog.model_validate_json(

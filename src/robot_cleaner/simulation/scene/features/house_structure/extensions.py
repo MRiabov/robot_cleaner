@@ -1,10 +1,10 @@
-"""Extension-wall geometry and customer-object translation helpers."""
+"""Extension-wall geometry and property-owner scene object translation helpers."""
 
 from collections.abc import Callable
 
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 from robot_cleaner.simulation.scene.features.openings.door_profiles import (
-    extension_door_leaf_arrangement,
+    extension_door_opening_panel_arrangement,
 )
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
@@ -14,11 +14,11 @@ from robot_cleaner.simulation.scene.infrastructure.construction.profiles import 
     ExtensionWallSpec,
     ExtensionWindowSpec,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 _DEFAULT_EXTENSION_WALL_HEIGHT_M = 3.0
@@ -27,7 +27,7 @@ _ROOF_ASSEMBLY_ABOVE_WALL_M = 0.23
 _UPPER_WINDOW_CLEARANCE_M = 0.15
 
 
-def _shared_extension_boundary_walls(
+def _shared_extension_garden_walls(
     objects: list[SceneObject],
     centre_x_m: float,
     centre_y_m: float,
@@ -43,11 +43,11 @@ def _shared_extension_boundary_walls(
     ):
         for item in objects:
             if (
-                item.scene_object_kind is not SceneObjectKind.WALL
-                or "boundary" not in item.tags
+                item.scene_object_type is not SceneObjectType.WALL
+                or "job_site_edge" not in item.tags
             ):
                 continue
-            bounds = item.geometry.world_bounds
+            bounds = item.geometry.world_frame_bounds
             overlaps_y = (
                 bounds.minimum.y_m < centre_y_m + depth_m / 2.0
                 and bounds.maximum.y_m > centre_y_m - depth_m / 2.0
@@ -70,7 +70,7 @@ def _house_finished_floor_z_m(objects: list[SceneObject]) -> float:
     )
     if foundation is None:
         raise ValueError("O2_EXTENSION_MISSING_HOUSE_FOUNDATION")
-    return foundation.geometry.world_bounds.maximum.z_m
+    return foundation.geometry.world_frame_bounds.maximum.z_m
 
 
 def _rear_extension_wall_height_m(
@@ -84,12 +84,12 @@ def _rear_extension_wall_height_m(
     minimum_x_m = centre_x_m - width_m / 2.0
     maximum_x_m = centre_x_m + width_m / 2.0
     upper_sills = [
-        item.geometry.world_bounds
+        item.geometry.world_frame_bounds
         for item in objects
         if item.semantic_id.startswith("house.window.rear.upper.")
         and item.semantic_id.endswith(".sill")
-        and item.geometry.world_bounds.minimum.x_m < maximum_x_m
-        and item.geometry.world_bounds.maximum.x_m > minimum_x_m
+        and item.geometry.world_frame_bounds.minimum.x_m < maximum_x_m
+        and item.geometry.world_frame_bounds.maximum.x_m > minimum_x_m
     ]
     if not upper_sills:
         return _DEFAULT_EXTENSION_WALL_HEIGHT_M
@@ -116,7 +116,7 @@ def extension_wall_window_ids(spec: ExtensionWallSpec) -> tuple[str, ...]:
 def extension_wall_specs(
     features: tuple[str, ...], *, width_m: float, depth_m: float
 ) -> tuple[ExtensionWallSpec, ...]:
-    """Choose a coherent, profile-sensitive opening layout for a rear extension."""
+    """Choose a coherent, profile-sensitive opening arrangement for a rear extension."""
     side_window = ExtensionWindowSpec(
         depth_m / 2.0, 0.95, 0.85, 1.25, columns=1, rows=2
     )
@@ -228,8 +228,8 @@ def _append_extension_wall(
         z_m: float,
         width_m: float,
         height_m: float,
-        material: SurfaceMaterial,
-        kind: SceneObjectKind,
+        material: MountingSurfaceMaterial,
+        type: SceneObjectType,
         tags: tuple[str, ...],
         *,
         depth_m: float = thickness_m,
@@ -238,7 +238,7 @@ def _append_extension_wall(
         objects.append(
             _scene_object(
                 identifier,
-                kind,
+                type,
                 InteractionRole.STATIC_COLLIDABLE,
                 lateral_m if along_x else x_m + outward_sign * outward_offset_m,
                 y_m + outward_sign * outward_offset_m if along_x else lateral_m,
@@ -247,7 +247,7 @@ def _append_extension_wall(
                 depth_m if along_x else width_m,
                 height_m,
                 material,
-                "customer",
+                "property_owner",
                 parent_id="rear.extension",
                 tags=tags,
             )
@@ -284,8 +284,8 @@ def _append_extension_wall(
                     (low_m + high_m) / 2.0,
                     start_m - cursor_m,
                     high_m - low_m,
-                    SurfaceMaterial.BRICK,
-                    SceneObjectKind.ELEVATION_WALL,
+                    MountingSurfaceMaterial.BRICK,
+                    SceneObjectType.ELEVATION_WALL,
                     ("rear-extension", "structural-wall", spec.local_wall_id),
                 )
             cursor_m = end_m
@@ -296,8 +296,8 @@ def _append_extension_wall(
                 (low_m + high_m) / 2.0,
                 length_m - cursor_m,
                 high_m - low_m,
-                SurfaceMaterial.BRICK,
-                SceneObjectKind.ELEVATION_WALL,
+                MountingSurfaceMaterial.BRICK,
+                SceneObjectType.ELEVATION_WALL,
                 ("rear-extension", "structural-wall", spec.local_wall_id),
             )
     for index, window in enumerate(spec.windows, start=1):
@@ -319,8 +319,8 @@ def _append_extension_wall(
                 window.sill_m + window.height_m / 2.0,
                 frame_width_m,
                 window.height_m,
-                SurfaceMaterial.UPVC,
-                SceneObjectKind.WINDOW_FRAME,
+                MountingSurfaceMaterial.UPVC,
+                SceneObjectType.WINDOW_FRAME,
                 (
                     "rear-extension",
                     "window-frame",
@@ -340,8 +340,8 @@ def _append_extension_wall(
                 z_m,
                 window.width_m,
                 frame_width_m,
-                SurfaceMaterial.UPVC,
-                SceneObjectKind.WINDOW_FRAME,
+                MountingSurfaceMaterial.UPVC,
+                SceneObjectType.WINDOW_FRAME,
                 (
                     "rear-extension",
                     "window-frame",
@@ -370,8 +370,8 @@ def _append_extension_wall(
                 window.sill_m + window.height_m / 2.0,
                 split_width_m,
                 clear_height_m,
-                SurfaceMaterial.UPVC,
-                SceneObjectKind.WINDOW_FRAME,
+                MountingSurfaceMaterial.UPVC,
+                SceneObjectType.WINDOW_FRAME,
                 (
                     "rear-extension",
                     "window-mullion",
@@ -391,8 +391,8 @@ def _append_extension_wall(
                 - split_width_m / 2.0,
                 clear_width_m,
                 split_width_m,
-                SurfaceMaterial.UPVC,
-                SceneObjectKind.WINDOW_FRAME,
+                MountingSurfaceMaterial.UPVC,
+                SceneObjectType.WINDOW_FRAME,
                 (
                     "rear-extension",
                     "window-transom",
@@ -416,8 +416,8 @@ def _append_extension_wall(
                     + row * (pane_height_m + split_width_m),
                     pane_width_m,
                     pane_height_m,
-                    SurfaceMaterial.GLASS,
-                    SceneObjectKind.PANE,
+                    MountingSurfaceMaterial.GLASS,
+                    SceneObjectType.PANE,
                     (
                         "rear-extension",
                         "cleanable",
@@ -436,8 +436,8 @@ def _append_extension_wall(
                 window.sill_m + window.height_m / 2.0,
                 0.05,
                 window.height_m,
-                SurfaceMaterial.RENDER,
-                SceneObjectKind.ELEVATION_WALL,
+                MountingSurfaceMaterial.RENDER,
+                SceneObjectType.ELEVATION_WALL,
                 ("rear-extension", "window-reveal", "recessed-opening"),
                 depth_m=reveal_depth_m,
                 outward_offset_m=reveal_offset_m,
@@ -448,8 +448,8 @@ def _append_extension_wall(
             window.sill_m - 0.055,
             window.width_m + 0.18,
             0.11,
-            SurfaceMaterial.STONE,
-            SceneObjectKind.WINDOW_SILL,
+            MountingSurfaceMaterial.STONE,
+            SceneObjectType.WINDOW_SILL,
             ("rear-extension", "projecting-sill", spec.local_wall_id),
             depth_m=0.28,
             outward_offset_m=0.06,
@@ -485,8 +485,8 @@ def _append_extension_door(
             door.height_m / 2.0,
             frame_width_m,
             door.height_m,
-            SurfaceMaterial.UPVC,
-            SceneObjectKind.WINDOW_FRAME,
+            MountingSurfaceMaterial.UPVC,
+            SceneObjectType.WINDOW_FRAME,
             ("rear-extension", "door-frame", spec.local_wall_id),
             depth_m=0.12,
             outward_offset_m=0.04,
@@ -497,68 +497,68 @@ def _append_extension_door(
         door.height_m - frame_width_m / 2.0,
         door.width_m,
         frame_width_m,
-        SurfaceMaterial.UPVC,
-        SceneObjectKind.WINDOW_FRAME,
+        MountingSurfaceMaterial.UPVC,
+        SceneObjectType.WINDOW_FRAME,
         ("rear-extension", "door-frame", spec.local_wall_id),
         depth_m=0.12,
         outward_offset_m=0.04,
     )
-    leaf_width_m = door.width_m - 2.0 * frame_width_m
-    leaf_height_m = door.height_m - frame_width_m
-    leaf_bottom_m = frame_width_m / 2.0
+    opening_panel_width_m = door.width_m - 2.0 * frame_width_m
+    opening_panel_height_m = door.height_m - frame_width_m
+    opening_panel_bottom_m = frame_width_m / 2.0
     if door.glazed:
-        arrangement = extension_door_leaf_arrangement(door.arrangement)
-        for leaf in arrangement.leaves:
+        arrangement = extension_door_opening_panel_arrangement(door.arrangement)
+        for opening_panel in arrangement.leaves:
             for part in arrangement.profile.parts:
                 is_glazing = part.role == "glazing"
-                part_suffix = leaf.part_suffix(part.suffix)
+                part_suffix = opening_panel.part_suffix(part.suffix)
                 add_member(
                     root if not part_suffix else f"{root}.{part_suffix}",
                     centre_m
                     + (
-                        leaf.centre_u_fraction
-                        + part.centre_u_fraction * leaf.width_fraction
+                        opening_panel.centre_u_fraction
+                        + part.centre_u_fraction * opening_panel.width_fraction
                     )
-                    * leaf_width_m,
-                    leaf_bottom_m
+                    * opening_panel_width_m,
+                    opening_panel_bottom_m
                     + (part.bottom_v_fraction + part.height_fraction / 2.0)
-                    * leaf_height_m,
-                    part.width_fraction * leaf.width_fraction * leaf_width_m,
-                    part.height_fraction * leaf_height_m,
+                    * opening_panel_height_m,
+                    part.width_fraction * opening_panel.width_fraction * opening_panel_width_m,
+                    part.height_fraction * opening_panel_height_m,
                     part.material,
-                    SceneObjectKind.PANE
+                    SceneObjectType.PANE
                     if is_glazing
                     else (
-                        SceneObjectKind.DOOR
+                        SceneObjectType.DOOR
                         if not part_suffix
-                        else SceneObjectKind.WINDOW_FRAME
+                        else SceneObjectType.WINDOW_FRAME
                     ),
                     (
                         "rear-extension",
-                        "door-glazing" if is_glazing else "door-leaf-member",
-                        "non-target" if is_glazing else "protected-door-leaf",
+                        "door-glazing" if is_glazing else "door-opening-panel-member",
+                        "non-target" if is_glazing else "protected-door-opening-panel",
                         f"door-profile:{arrangement.profile.profile_id}",
                         f"door-arrangement:{arrangement.arrangement_id}",
                         spec.local_wall_id,
                     ),
                     depth_m=0.025 if is_glazing else 0.08,
                     outward_offset_m=(0.04 if is_glazing else -0.01)
-                    + leaf.outward_offset_m,
+                    + opening_panel.outward_offset_m,
                 )
         if arrangement.arrangement_id == "sliding-patio":
             for track, outward_offset_m in (("inner", 0.005), ("outer", 0.075)):
                 for edge, centre_z_m in (
-                    ("bottom", leaf_bottom_m + 0.035),
-                    ("top", leaf_bottom_m + leaf_height_m - 0.035),
+                    ("bottom", opening_panel_bottom_m + 0.035),
+                    ("top", opening_panel_bottom_m + opening_panel_height_m - 0.035),
                 ):
                     add_member(
                         f"{root}.track.{track}.{edge}",
                         centre_m,
                         centre_z_m,
-                        leaf_width_m,
+                        opening_panel_width_m,
                         0.035,
-                        SurfaceMaterial.UPVC,
-                        SceneObjectKind.WINDOW_FRAME,
+                        MountingSurfaceMaterial.UPVC,
+                        SceneObjectType.WINDOW_FRAME,
                         (
                             "rear-extension",
                             "sliding-patio-track",
@@ -571,7 +571,7 @@ def _append_extension_door(
             _append_door_handle(
                 add_member,
                 root,
-                centre_m + leaf_width_m * 0.055,
+                centre_m + opening_panel_width_m * 0.055,
                 door.height_m * 0.52,
                 spec.local_wall_id,
                 suffix="sliding",
@@ -582,7 +582,7 @@ def _append_extension_door(
                 _append_door_handle(
                     add_member,
                     root,
-                    centre_m + direction * leaf_width_m * 0.045,
+                    centre_m + direction * opening_panel_width_m * 0.045,
                     door.height_m * 0.51,
                     spec.local_wall_id,
                     suffix=side,
@@ -593,10 +593,10 @@ def _append_extension_door(
             root,
             centre_m,
             door.height_m / 2.0,
-            leaf_width_m,
-            leaf_height_m,
-            SurfaceMaterial.TIMBER,
-            SceneObjectKind.DOOR,
+            opening_panel_width_m,
+            opening_panel_height_m,
+            MountingSurfaceMaterial.TIMBER,
+            SceneObjectType.DOOR,
             ("rear-extension", "garden-access", spec.local_wall_id),
             depth_m=0.08,
             outward_offset_m=-0.01,
@@ -607,8 +607,8 @@ def _append_extension_door(
         0.06,
         door.width_m + 0.2,
         0.12,
-        SurfaceMaterial.STONE,
-        SceneObjectKind.STEP,
+        MountingSurfaceMaterial.STONE,
+        SceneObjectType.STEP,
         ("rear-extension", "door-threshold", spec.local_wall_id),
         depth_m=0.34,
         outward_offset_m=thickness_m / 2.0 + 0.1,
@@ -632,8 +632,8 @@ def _append_door_handle(
         centre_z_m,
         0.025,
         height_m,
-        SurfaceMaterial.METAL,
-        SceneObjectKind.WINDOW_FRAME,
+        MountingSurfaceMaterial.METAL,
+        SceneObjectType.WINDOW_FRAME,
         ("rear-extension", "door-handle", "protected-door-hardware", local_wall_id),
         depth_m=0.035,
         outward_offset_m=0.095,
@@ -650,13 +650,13 @@ def _fallback_house_form(profile_id: str) -> str:
     return "detached"
 
 
-def _translate_customer_objects(
+def _translate_property_owner_scene_objects(
     objects: list[SceneObject], translation: Point2D
 ) -> list[SceneObject]:
-    """Apply sampled house placement to customer-owned neutral geometry only."""
+    """Apply sampled house placement to neutral geometry the property owner owns."""
     translated: list[SceneObject] = []
     for item in objects:
-        if item.owner != "customer" and not item.semantic_id.startswith("house."):
+        if item.owner != "property_owner" and not item.semantic_id.startswith("house."):
             translated.append(item)
             continue
         geometry = item.geometry.model_copy(

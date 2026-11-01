@@ -31,7 +31,7 @@ class GeometryValidationReason(StrEnum):
 
 
 class GeometryValidationError(ValueError):
-    """Structured geometry rejection retained by pre-materialization validation."""
+    """Structured geometry rejection kept before any scene object is created."""
 
     def __init__(self, reason: GeometryValidationReason) -> None:
         self.reason = reason
@@ -77,7 +77,7 @@ class HeightFieldReference(BaseModel):
 
 
 class TriangleMeshReference(BaseModel):
-    """A normalized imported mesh reference with explicit local bounds."""
+    """A combined imported mesh reference with explicit local bounds."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -161,7 +161,7 @@ def _segments_intersect(
     return first * second <= 0.0 and third * fourth <= 0.0
 
 
-def world_vertices(geometry: SceneGeometry) -> tuple[Vec3, ...] | None:
+def world_frame_vertices(geometry: SceneGeometry) -> tuple[Vec3, ...] | None:
     """Return exact transformed vertices where the supported form defines them."""
     if isinstance(geometry, OrientedBox):
         half = (
@@ -195,9 +195,9 @@ def world_vertices(geometry: SceneGeometry) -> tuple[Vec3, ...] | None:
     return None
 
 
-def world_bounds(geometry: SceneGeometry) -> Bounds3D | None:
-    """Derive axis-aligned site bounds exclusively from supported geometry and transforms."""
-    bounds = world_bounds_array(geometry)
+def world_frame_bounds(geometry: SceneGeometry) -> Bounds3D | None:
+    """Derive axis-aligned job site bounds exclusively from supported geometry and transforms."""
+    bounds = world_frame_bounds_array(geometry)
     if bounds is None:
         return None
     return _bounds_from_array(bounds)
@@ -219,8 +219,8 @@ def _bounds_from_array(bounds: np.ndarray) -> Bounds3D:
     )
 
 
-def world_bounds_array(geometry: SceneGeometry) -> np.ndarray | None:
-    """Return one numeric ``[minimum, maximum]`` AABB without model allocation."""
+def world_frame_bounds_array(geometry: SceneGeometry) -> np.ndarray | None:
+    """Return one numeric ``[minimum, maximum]`` AABB without allocating geometry."""
     if isinstance(geometry, HeightFieldReference):
         return None
     transform = geometry.transform

@@ -1,4 +1,4 @@
-"""Resolve semantic runtime identifiers against the Genesis robot model."""
+"""Resolve semantic runtime identifiers against the Genesis mechanism description."""
 
 from typing import cast
 
@@ -12,9 +12,9 @@ from robot_cleaner.simulation.models import ActuatorId, SensorId
 
 MAST_EXTENSION_JOINTS: tuple[str, ...] = (
     "mast_extension",
-    "mast_extension_stage_2",
-    "mast_extension_stage_3",
-    "mast_extension_stage_4",
+    "mast_extension_tube_2",
+    "mast_extension_tube_3",
+    "mast_extension_tube_4",
 )
 
 
@@ -37,7 +37,7 @@ def resolve_joint_bindings(
             joint is None or len(joint.dofs_idx_local) != 1 for joint in physical_joints
         ):
             raise ValueError(
-                "Genesis model contract missing single-DOF joint(s) "
+                "Genesis mechanism description missing single-DOF joint(s) "
                 + ",".join(physical_joint_names)
             )
         resolved_joints = cast(tuple[_GenesisJoint, ...], physical_joints)
@@ -73,7 +73,7 @@ def resolve_contact_link_indices(
         SensorId.WHEEL_REAR_RIGHT_CONTACT: "wheel_rear_right",
         SensorId.CHASSIS_CONTACT: "chassis",
     }
-    model_links = {*required.values(), *required_frames.values()}
-    if any(link_name not in links for link_name in model_links):
-        raise ValueError("Genesis model contract missing required semantic links")
+    required_links = {*required.values(), *required_frames.values()}
+    if any(link_name not in links for link_name in required_links):
+        raise ValueError("Genesis mechanism description missing required semantic links")
     return {sensor_id: links[link_name] for sensor_id, link_name in required.items()}

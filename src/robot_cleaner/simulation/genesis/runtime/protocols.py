@@ -1,4 +1,4 @@
-"""Structural typing contracts for the Genesis runtime boundary."""
+"""Structural typing contracts for the Genesis runtime edge."""
 
 from collections.abc import Sequence
 from typing import Protocol

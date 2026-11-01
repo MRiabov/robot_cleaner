@@ -1,4 +1,4 @@
-"""Central surface/elevation/support queries with deterministic evidence."""
+"""Central support and elevation queries with repeatable results."""
 
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ from robot_cleaner.simulation.scene.features.terrain.models import HeightFieldTe
 from robot_cleaner.simulation.scene.infrastructure.geometry import SceneGeometry
 
 
-class SurfaceReason(StrEnum):
-    """Stable evidence outcomes for central support and clearance queries."""
+class SupportReason(StrEnum):
+    """Stable outcomes for central support and clearance queries."""
 
     SUPPORTED = "SUPPORTED"
     UNSUPPORTED = "UNSUPPORTED"
@@ -23,8 +23,8 @@ class SurfaceReason(StrEnum):
     OUTSIDE_TERRAIN = "OUTSIDE_TERRAIN"
 
 
-class SurfaceEntry(BaseModel):
-    """A geometry-only candidate surface; semantic kinds are absent by design."""
+class SupportCandidate(BaseModel):
+    """A geometry-only support candidate; semantic types are absent by design."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -32,8 +32,8 @@ class SurfaceEntry(BaseModel):
     geometry: SceneGeometry
 
 
-class SurfaceEvidence(BaseModel):
-    """One queried supporting surface and all numeric evidence used to select it."""
+class SupportQueryResult(BaseModel):
+    """One queried supporting geometry and every numeric measurement used to select it."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -44,21 +44,21 @@ class SurfaceEvidence(BaseModel):
     grade_rad: float | None = None
     clearance_m: float | None = None
     tolerance_m: float = Field(gt=0.0)
-    reason: SurfaceReason
+    reason: SupportReason
 
 
-class SurfaceQueryEngine:
-    """Choose highest supporting geometry or terrain below a site-frame point."""
+class SupportQuery:
+    """Choose the highest supporting geometry or terrain below a job site frame point."""
 
     def __init__(
-        self, entries: Iterable[SurfaceEntry], terrain: HeightFieldTerrain | None = None
+        self, entries: Iterable[SupportCandidate], terrain: HeightFieldTerrain | None = None
     ) -> None:
         self._entries = tuple(entries)
         self._terrain = terrain
 
-    def query(self, coordinate: Vec3, tolerance_m: float = 0.02) -> SurfaceEvidence:
-        """Return owning surface, height/normal/grade, and clearance evidence."""
-        candidates = [self._box_surface(entry, coordinate) for entry in self._entries]
+    def query(self, coordinate: Vec3, tolerance_m: float = 0.02) -> SupportQueryResult:
+        """Return the owning geometry, height/normal/grade, and clearance measurement."""
+        candidates = [self._box_support_candidate(entry, coordinate) for entry in self._entries]
         usable = [candidate for candidate in candidates if candidate is not None]
         if self._terrain is not None and self._inside_terrain(coordinate):
             usable.append(
@@ -69,10 +69,10 @@ class SurfaceQueryEngine:
                 )
             )
         if not usable:
-            return SurfaceEvidence(
+            return SupportQueryResult(
                 coordinate=coordinate,
                 tolerance_m=tolerance_m,
-                reason=SurfaceReason.UNSUPPORTED,
+                reason=SupportReason.UNSUPPORTED,
             )
         below = [
             candidate
@@ -85,12 +85,12 @@ class SurfaceQueryEngine:
             else min(usable, key=lambda item: item[1])
         )
         clearance = coordinate.z_m - height_m
-        reason = SurfaceReason.SUPPORTED
+        reason = SupportReason.SUPPORTED
         if clearance > tolerance_m:
-            reason = SurfaceReason.FLOATING
+            reason = SupportReason.FLOATING
         elif clearance < -tolerance_m:
-            reason = SurfaceReason.EMBEDDED
-        return SurfaceEvidence(
+            reason = SupportReason.EMBEDDED
+        return SupportQueryResult(
             geometry_id=geometry_id,
             coordinate=coordinate,
             height_m=height_m,
@@ -105,8 +105,8 @@ class SurfaceQueryEngine:
 
     def support_footprint(
         self, center: Vec3, radius_m: float, tolerance_m: float = 0.02
-    ) -> tuple[SurfaceEvidence, ...]:
-        """Return conservative center/cardinal support evidence for a circular footprint."""
+    ) -> tuple[SupportQueryResult, ...]:
+        """Return conservative center/cardinal support results for a circular footprint."""
         return tuple(
             self.query(point, tolerance_m)
             for point in (
@@ -118,8 +118,8 @@ class SurfaceQueryEngine:
             )
         )
 
-    def _box_surface(
-        self, entry: SurfaceEntry, coordinate: Vec3
+    def _box_support_candidate(
+        self, entry: SupportCandidate, coordinate: Vec3
     ) -> tuple[str, float, Vec3] | None:
         if not isinstance(entry.geometry, OrientedBox):
             return None

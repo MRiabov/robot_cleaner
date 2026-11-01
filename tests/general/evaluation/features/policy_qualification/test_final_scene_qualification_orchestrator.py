@@ -16,7 +16,7 @@ def test_orchestrator_attempts_all_machine_stages_before_fail_closed_evaluation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls: list[str] = []
-    evidence = tmp_path / "evidence"
+    measurement = tmp_path / "review"
     evaluation = tmp_path / "evaluation"
 
     def neutral(arguments: list[str]) -> int:
@@ -36,8 +36,8 @@ def test_orchestrator_attempts_all_machine_stages_before_fail_closed_evaluation(
         calls.append("populations")
         return 0
 
-    def evaluate(output_dir: Path, *, evidence_dir: Path) -> tuple[object, object]:
-        del output_dir, evidence_dir
+    def evaluate(output_dir: Path, *, scene_artifacts_dir: Path) -> tuple[object, object]:
+        del output_dir, scene_artifacts_dir
         calls.append("evaluate")
         return SimpleNamespace(
             status="M8_INCOMPLETE"
@@ -56,8 +56,8 @@ def test_orchestrator_attempts_all_machine_stages_before_fail_closed_evaluation(
         [
             "--count",
             "1",
-            "--evidence-dir",
-            str(evidence),
+            "--audit-dir",
+            str(measurement),
             "--evaluation-dir",
             str(evaluation),
         ]

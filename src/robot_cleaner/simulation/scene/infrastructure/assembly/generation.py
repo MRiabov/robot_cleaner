@@ -1,4 +1,4 @@
-"""Residential scene-generation orchestration."""
+"""Residential scene build sequence."""
 
 from collections.abc import Callable
 from random import Random
@@ -17,8 +17,8 @@ from robot_cleaner.simulation.scene.features.backyard.side_gate_access import (
 from robot_cleaner.simulation.scene.features.front_garden.front_garden import (
     build_front_garden_objects,
 )
-from robot_cleaner.simulation.scene.features.front_garden.frontage_layout import (
-    build_front_boundary_layout,
+from robot_cleaner.simulation.scene.features.front_garden.frontage_assembly import (
+    build_front_job_site_edge_assembly,
 )
 from robot_cleaner.simulation.scene.features.front_garden.garden import (
     _garden_composition,
@@ -43,14 +43,14 @@ from robot_cleaner.simulation.scene.features.house_structure.extensions import (
     _fallback_house_form,
     _house_finished_floor_z_m,
     _rear_extension_wall_height_m,
-    _shared_extension_boundary_walls,
-    _translate_customer_objects,
+    _shared_extension_garden_walls,
+    _translate_property_owner_scene_objects,
     extension_wall_specs,
 )
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.features.house_structure.shell import (
     build_house_shell,
-    house_rear_structural_boundary_y_m,
+    house_rear_structural_wall_y_m,
 )
 from robot_cleaner.simulation.scene.features.imported_assets.ordinary_objects import (
     build_o8_frontage_objects,
@@ -66,7 +66,7 @@ from robot_cleaner.simulation.scene.features.openings.soiling import (
     compile_window_soiling,
 )
 from robot_cleaner.simulation.scene.features.street_base.neighbourhood import (
-    build_site_neighbourhood_context,
+    build_job_site_neighbourhood_context,
 )
 from robot_cleaner.simulation.scene.features.terrain.models import (
     HeightFieldTerrain,
@@ -85,7 +85,7 @@ from robot_cleaner.simulation.scene.features.vegetation.vegetation import (
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.composition import (
     _compile_generated_objects,
-    _composition_evidence,
+    _composition_contract,
 )
 from robot_cleaner.simulation.scene.infrastructure.construction.frontage_access import (
     _frontage_access_outcomes,
@@ -109,12 +109,12 @@ from robot_cleaner.simulation.scene.infrastructure.construction.profiles import 
     FIXED_PROFILES,
     ResidentialProfile,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.infrastructure.queries.surfaces import (
-    SurfaceQueryEngine,
+    SupportQuery,
 )
 from robot_cleaner.simulation.scene.infrastructure.topology import (
-    ResidentialSiteTopology,
+    ResidentialJobSiteTopology,
     sample_residential_topology,
     settlement_family_for_form,
 )
@@ -123,19 +123,19 @@ from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator im
     select_cleanable_panes,
 )
 from robot_cleaner.simulation.scene.models import (
-    DynamicSiteChange,
-    DynamicSiteResponse,
+    DynamicJobSiteChange,
+    DynamicJobSiteResponse,
     InteractionRole,
     ResidentialSceneSpec,
-    ResidentialTaskTruth,
+    ResidentialJobSpecification,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
     WaterSupplyMode,
 )
 
 GENERATOR_REVISION = "p0-residential-grammar-v13"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v2"
-TASK_TRUTH_REVISION = "m8-residential-task-truth-v2"
+JOB_SPECIFICATION_REVISION = "m8-residential-job-specification-v2"
 
 SceneSupportCompiler = Callable[
     [ResidentialTerrainProfile, tuple[SceneObject, ...]],
@@ -144,7 +144,7 @@ SceneSupportCompiler = Callable[
 
 
 class ResidentialSceneGenerator:
-    """Build deterministic semantic scenes with independently varied grammar elements."""
+    """Build repeatable semantic scenes with independently varied grammar elements."""
 
     def generate(
         self,
@@ -152,7 +152,7 @@ class ResidentialSceneGenerator:
         profile_id: str | ResidentialGenerationProfile,
         *,
         frontage_grade_deg: float | None = None,
-        topology_override: ResidentialSiteTopology | None = None,
+        topology_override: ResidentialJobSiteTopology | None = None,
         support_compiler: SceneSupportCompiler | None = None,
         require_executable_front_route: bool = False,
     ) -> ResidentialSceneSpec:
@@ -162,7 +162,7 @@ class ResidentialSceneGenerator:
             if isinstance(profile_id, str)
             else ResidentialProfile(
                 profile_id=profile_id.profile_id,
-                coverage_tags=("custom-profile", *profile_id.building_forms),
+                feature_tags=("custom-profile", *profile_id.building_forms),
                 difficulty=profile_id.difficulty,
                 source_reference=profile_id.source_reference,
                 generation_profile=profile_id,
@@ -195,11 +195,11 @@ class ResidentialSceneGenerator:
                 topology,
                 profile_id=profile.profile_id,
                 features=(
-                    recipe.features if recipe is not None else profile.coverage_tags
+                    recipe.features if recipe is not None else profile.feature_tags
                 ),
             )
         terrain_case = _terrain_case(seed)
-        # A fixed reference owns its observed site morphology.  Sampling a
+        # A fixed reference owns its observed job site morphology.  Sampling a
         # second, unrelated frontage grade can turn a level reference into a
         # steep terrain problem (and previously put generic hillside stairs in
         # front of the Reference 12 villa).  Explicit grade overrides remain
@@ -236,19 +236,19 @@ class ResidentialSceneGenerator:
             "NONE": (5.45, 1.1),
         }[topology.drive_variant]
         has_driveway = topology.drive_variant != "NONE"
-        driveway_world_x_m = driveway_center_x_m + topology.house_translation.x_m
+        driveway_world_frame_x_m = driveway_center_x_m + topology.house_translation.x_m
         street_left_x_m = topology.lot_origin.x_m - 1.0
         street_right_x_m = topology.lot_origin.x_m + topology.lot_width_m + 1.0
-        crossing_left_x_m = driveway_world_x_m - driveway_width_m / 2.0
-        crossing_right_x_m = driveway_world_x_m + driveway_width_m / 2.0
+        crossing_left_x_m = driveway_world_frame_x_m - driveway_width_m / 2.0
+        crossing_right_x_m = driveway_world_frame_x_m + driveway_width_m / 2.0
         # Keep the neutral route proxy equal to the acceptance-selected sedan
         # family. Vans are optional development fixtures in the P0 catalog.
         vehicle_family = "sedan"
         vehicle_size = (1.79, 4.38, 1.41)
         add(
             _scene_object(
-                "site.road",
-                SceneObjectKind.ROAD,
+                "job_site.road",
+                SceneObjectType.ROAD,
                 InteractionRole.KINEMATIC_VISUAL,
                 topology.lot_origin.x_m + topology.lot_width_m / 2.0,
                 topology.lot_origin.y_m
@@ -260,7 +260,7 @@ class ResidentialSceneGenerator:
                 topology.lot_width_m + 20.0,
                 topology.road_width_m,
                 0.1,
-                SurfaceMaterial.TARMAC,
+                MountingSurfaceMaterial.TARMAC,
                 "public",
                 tags=("public", "street"),
             )
@@ -293,7 +293,7 @@ class ResidentialSceneGenerator:
                 )
             else:
                 kerb_segments.append((".east", crossing_right_x_m, street_right_x_m))
-        frontage_surface_segments = (
+        frontage_span_segments = (
             (
                 ("", street_left_x_m, crossing_left_x_m),
                 (".east", crossing_right_x_m, street_right_x_m),
@@ -304,8 +304,8 @@ class ResidentialSceneGenerator:
         for suffix, left_x_m, right_x_m in kerb_segments:
             add(
                 _scene_object(
-                    f"site.kerb{suffix}",
-                    SceneObjectKind.FOOTPATH,
+                    f"job_site.kerb{suffix}",
+                    SceneObjectType.FOOTPATH,
                     InteractionRole.STATIC_COLLIDABLE,
                     (left_x_m + right_x_m) / 2.0,
                     topology.lot_origin.y_m
@@ -316,17 +316,17 @@ class ResidentialSceneGenerator:
                     right_x_m - left_x_m,
                     topology.kerb_width_m,
                     0.16,
-                    SurfaceMaterial.STONE,
+                    MountingSurfaceMaterial.STONE,
                     "public",
                     tags=("public", "kerb"),
                 )
             )
         if topology.verge_width_m > 0.0:
-            for suffix, left_x_m, right_x_m in frontage_surface_segments:
+            for suffix, left_x_m, right_x_m in frontage_span_segments:
                 add(
                     _scene_object(
-                        f"site.verge{suffix}",
-                        SceneObjectKind.LAWN,
+                        f"job_site.verge{suffix}",
+                        SceneObjectType.LAWN,
                         InteractionRole.STATIC_COLLIDABLE,
                         (left_x_m + right_x_m) / 2.0,
                         topology.lot_origin.y_m
@@ -336,16 +336,16 @@ class ResidentialSceneGenerator:
                         right_x_m - left_x_m,
                         topology.verge_width_m,
                         0.06,
-                        SurfaceMaterial.GRASS,
+                        MountingSurfaceMaterial.GRASS,
                         "public",
                         tags=("public", "verge"),
                     )
                 )
-        for suffix, left_x_m, right_x_m in frontage_surface_segments:
+        for suffix, left_x_m, right_x_m in frontage_span_segments:
             add(
                 _scene_object(
-                    f"site.footpath{suffix}",
-                    SceneObjectKind.FOOTPATH,
+                    f"job_site.footpath{suffix}",
+                    SceneObjectType.FOOTPATH,
                     InteractionRole.STATIC_COLLIDABLE,
                     (left_x_m + right_x_m) / 2.0,
                     topology.lot_origin.y_m - topology.footpath_width_m / 2.0,
@@ -353,16 +353,16 @@ class ResidentialSceneGenerator:
                     right_x_m - left_x_m,
                     topology.footpath_width_m,
                     0.1,
-                    SurfaceMaterial.PAVING,
+                    MountingSurfaceMaterial.PAVING,
                     "public",
-                    tags=("public", "boundary"),
+                    tags=("public", "job_site_edge"),
                 )
             )
         if seed % 2 == 0:
             add(
                 _scene_object(
-                    "site.drain.frontage",
-                    SceneObjectKind.DRAIN,
+                    "job-job_site.drain.frontage",
+                    SceneObjectType.DRAIN,
                     InteractionRole.STATIC_COLLIDABLE,
                     drain_center_x_m,
                     topology.lot_origin.y_m
@@ -373,14 +373,14 @@ class ResidentialSceneGenerator:
                     0.48,
                     topology.kerb_width_m * 1.15,
                     0.03,
-                    SurfaceMaterial.METAL,
+                    MountingSurfaceMaterial.METAL,
                     "public",
                     tags=("public", "drain", "street-drainage", "kerb-recess"),
                 )
             )
         rear_extension_depth_m = 2.0
         rear_extension_front_y_m = (
-            house_rear_structural_boundary_y_m(
+            house_rear_structural_wall_y_m(
                 profile.profile_id, seed, house_form=shell_form
             )
             - 0.12
@@ -391,9 +391,9 @@ class ResidentialSceneGenerator:
         rear_extension_rear_y_m = rear_extension_front_y_m + rear_extension_depth_m
         # Reference recipes previously represented these conditions with a
         # large opaque box and free-standing pane slabs across the front
-        # facade. Compile the extension below as genuine rear structure; the
-        # house shell owns every facade opening through its wall-local 2D
-        # aperture layout, so reference-only glazing proxies are not emitted.
+        # front elevation. Compile the extension below as genuine rear structure; the
+        # house shell owns every elevation opening through its wall-local 2D
+        # aperture arrangement, so reference-only glazing proxies are not emitted.
         rear_extension_width_m = (
             8.4
             if recipe is not None and "full-width-extension" in recipe.features
@@ -417,24 +417,24 @@ class ResidentialSceneGenerator:
                 and not item.semantic_id.startswith("reference.extension.glazing.")
             )
         driveway_material = (
-            SurfaceMaterial.CONCRETE
+            MountingSurfaceMaterial.CONCRETE
             if random.random() < 0.5
-            else SurfaceMaterial.PAVING
+            else MountingSurfaceMaterial.PAVING
         )
-        # The old one-piece driveway crossed the active-lot boundary while
-        # retaining customer ownership.  Keep the driveway physically joined,
-        # but compile the public crossing and customer drive as separate
+        # The old one-piece driveway crossed the active-lot edge while
+        # retaining property owner attribution.  Keep the driveway physically joined,
+        # but compile the public crossing and property owner drive as separate
         # surfaces so ownership remains true for their complete bounds.
-        customer_drive_end_y_m = 3.15 + 7.8 / 2.0 + topology.house_translation.y_m
-        customer_drive_start_y_m = topology.lot_origin.y_m
-        customer_drive_length_m = customer_drive_end_y_m - customer_drive_start_y_m
+        property_owner_drive_end_y_m = 3.15 + 7.8 / 2.0 + topology.house_translation.y_m
+        property_owner_drive_start_y_m = topology.lot_origin.y_m
+        property_owner_drive_length_m = property_owner_drive_end_y_m - property_owner_drive_start_y_m
         if has_driveway:
             add(
                 _scene_object(
-                    "site.driveway.crossing",
-                    SceneObjectKind.DRIVEWAY,
+                    "job_site.driveway.crossing",
+                    SceneObjectType.DRIVEWAY,
                     InteractionRole.STATIC_COLLIDABLE,
-                    driveway_world_x_m,
+                    driveway_world_frame_x_m,
                     topology.lot_origin.y_m
                     - (
                         topology.kerb_width_m
@@ -456,17 +456,17 @@ class ResidentialSceneGenerator:
             add(
                 _scene_object(
                     "terrain.driveway",
-                    SceneObjectKind.DRIVEWAY,
+                    SceneObjectType.DRIVEWAY,
                     InteractionRole.STATIC_COLLIDABLE,
                     driveway_center_x_m,
-                    (customer_drive_start_y_m + customer_drive_end_y_m) / 2.0
+                    (property_owner_drive_start_y_m + property_owner_drive_end_y_m) / 2.0
                     - topology.house_translation.y_m,
                     0.05,
                     driveway_width_m,
-                    customer_drive_length_m,
+                    property_owner_drive_length_m,
                     0.1,
                     driveway_material,
-                    "customer",
+                    "property_owner",
                     tags=("traversable", f"drive-form:{topology.drive_variant}"),
                 )
             )
@@ -479,20 +479,20 @@ class ResidentialSceneGenerator:
             None,
         )
         if foundation is None:
-            raise ValueError("O1_MISSING_FOUNDATION_SUPPORT_BOUNDARY")
+            raise ValueError("O1_MISSING_FOUNDATION_SUPPORT_EDGE")
         front_door = next(
             (item for item in objects if item.semantic_id == "house.door.front"),
             None,
         )
-        foundation_front_y_m = foundation.geometry.world_bounds.minimum.y_m
-        drive_end_y_m = customer_drive_end_y_m - topology.house_translation.y_m
+        foundation_front_y_m = foundation.geometry.world_frame_bounds.minimum.y_m
+        drive_end_y_m = property_owner_drive_end_y_m - topology.house_translation.y_m
         entrance_path_length_m = foundation_front_y_m - drive_end_y_m
         if entrance_path_length_m <= 0.0:
             raise ValueError("O1_ENTRANCE_PATH_NO_CLEAR_FOUNDATION_JOIN")
         add(
             _scene_object(
                 "terrain.entrance-path",
-                SceneObjectKind.PATH,
+                SceneObjectType.PATH,
                 InteractionRole.STATIC_COLLIDABLE,
                 (
                     front_door.geometry.center_x_m
@@ -504,8 +504,8 @@ class ResidentialSceneGenerator:
                 1.1,
                 entrance_path_length_m,
                 0.1,
-                SurfaceMaterial.PAVING,
-                "customer",
+                MountingSurfaceMaterial.PAVING,
+                "property_owner",
                 tags=("traversable", "door-connection"),
             )
         )
@@ -522,7 +522,7 @@ class ResidentialSceneGenerator:
         add(
             _scene_object(
                 "garden.bed",
-                SceneObjectKind.SOIL_BED,
+                SceneObjectType.SOIL_BED,
                 InteractionRole.STATIC_COLLIDABLE,
                 9.8,
                 5.4,
@@ -531,14 +531,14 @@ class ResidentialSceneGenerator:
                 2.0,
                 0.06,
                 bed_material,
-                "customer",
+                "property_owner",
                 tags=("garden-region", "bed"),
             )
         )
         add(
             _scene_object(
                 "garden.deck",
-                SceneObjectKind.PATIO,
+                SceneObjectType.PATIO,
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_access_x_m,
                 rear_threshold_y_m + rear_landing_depth_m + rear_deck_depth_m / 2.0,
@@ -547,14 +547,14 @@ class ResidentialSceneGenerator:
                 rear_deck_depth_m,
                 0.08,
                 deck_material,
-                "customer",
+                "property_owner",
                 tags=("garden-region", "deck-or-patio"),
             )
         )
         add(
             _scene_object(
                 "access.rear-door-landing",
-                SceneObjectKind.PATH,
+                SceneObjectType.PATH,
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_access_x_m,
                 rear_threshold_y_m + rear_landing_depth_m / 2.0,
@@ -562,15 +562,15 @@ class ResidentialSceneGenerator:
                 rear_landing_width_m,
                 rear_landing_depth_m,
                 0.08,
-                SurfaceMaterial.PAVING,
-                "customer",
+                MountingSurfaceMaterial.PAVING,
+                "property_owner",
                 tags=("rear-access", "door-connection", "traversable"),
             )
         )
         add(
             _scene_object(
                 "garden.rear-ground",
-                SceneObjectKind.GRAVEL,
+                SceneObjectType.GRAVEL,
                 InteractionRole.STATIC_COLLIDABLE,
                 5.8,
                 16.0,
@@ -579,14 +579,14 @@ class ResidentialSceneGenerator:
                 4.0,
                 0.06,
                 rear_material,
-                "customer",
+                "property_owner",
                 tags=("garden-region", "rear-ground"),
             )
         )
         add(
             _scene_object(
                 "garden.retaining-edge",
-                SceneObjectKind.WALL,
+                SceneObjectType.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m,
                 13.45,
@@ -594,15 +594,15 @@ class ResidentialSceneGenerator:
                 10.4,
                 0.18,
                 0.5,
-                SurfaceMaterial.STONE,
-                "customer",
+                MountingSurfaceMaterial.STONE,
+                "property_owner",
                 tags=("garden-region", "retaining"),
             )
         )
         add(
             _scene_object(
                 "garden.water-exclusion",
-                SceneObjectKind.WATER_EXCLUSION,
+                SceneObjectType.WATER_EXCLUSION,
                 InteractionRole.STATIC_COLLIDABLE,
                 10.1,
                 15.3,
@@ -611,15 +611,15 @@ class ResidentialSceneGenerator:
                 1.8,
                 0.04,
                 grass_material,
-                "customer",
+                "property_owner",
                 protected=True,
                 tags=("garden-region", "water-exclusion"),
             )
         )
-        frontage_layout = build_front_boundary_layout(
+        frontage_assembly = build_front_job_site_edge_assembly(
             seed=seed,
             profile_id=profile.profile_id,
-            features=(recipe.features if recipe is not None else profile.coverage_tags),
+            features=(recipe.features if recipe is not None else profile.feature_tags),
             topology=topology,
             foundation=foundation,
             front_door=front_door,
@@ -630,9 +630,9 @@ class ResidentialSceneGenerator:
             vehicle_family=vehicle_family,
             vehicle_size=vehicle_size,
         )
-        objects.extend(frontage_layout.objects)
-        front_gate_x_m = frontage_layout.front_gate_x_m
-        lot_front_local_y_m = frontage_layout.lot_front_local_y_m
+        objects.extend(frontage_assembly.objects)
+        front_gate_x_m = frontage_assembly.front_gate_x_m
+        lot_front_local_y_m = frontage_assembly.lot_front_local_y_m
         lot_right_local_x_m = (
             topology.lot_origin.x_m
             + topology.lot_width_m
@@ -645,7 +645,7 @@ class ResidentialSceneGenerator:
             width_m=rear_extension_width_m,
             floor_z_m=extension_floor_z_m,
         )
-        shared_extension_walls = _shared_extension_boundary_walls(
+        shared_extension_walls = _shared_extension_garden_walls(
             objects,
             rear_extension_centre_x_m,
             rear_extension_centre_y_m,
@@ -656,7 +656,7 @@ class ResidentialSceneGenerator:
         add(
             _scene_object(
                 "rear.extension",
-                SceneObjectKind.EXTENSION,
+                SceneObjectType.EXTENSION,
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m,
                 rear_extension_centre_y_m,
@@ -664,8 +664,8 @@ class ResidentialSceneGenerator:
                 rear_extension_width_m,
                 rear_extension_depth_m,
                 extension_floor_z_m,
-                SurfaceMaterial.CONCRETE,
-                "customer",
+                MountingSurfaceMaterial.CONCRETE,
+                "property_owner",
                 parent_id="house.main",
                 tags=(
                     "rear-extension",
@@ -684,10 +684,10 @@ class ResidentialSceneGenerator:
             )
         }
         # Names are house-local: while facing the entrance, left/right do not
-        # change if a generated property is rotated in a future site layout.
+        # change if a generated property is rotated in a future job site topology.
         for side, direction in (("front-left", -1.0), ("front-right", 1.0)):
             if side in shared_extension_walls:
-                boundary = next(
+                job_site_edge = next(
                     item
                     for item in objects
                     if item.semantic_id == shared_extension_walls[side]
@@ -696,26 +696,26 @@ class ResidentialSceneGenerator:
                     rear_extension_width_m / 2.0
                 )
                 join_width_m = (
-                    abs(boundary.geometry.center_x_m - extension_side_x_m) + 0.24
+                    abs(job_site_edge.geometry.center_x_m - extension_side_x_m) + 0.24
                 )
                 add(
                     _scene_object(
                         f"rear.extension.wall.{side}.boundary-join",
-                        SceneObjectKind.ELEVATION_WALL,
+                        SceneObjectType.ELEVATION_WALL,
                         InteractionRole.STATIC_COLLIDABLE,
-                        (boundary.geometry.center_x_m + extension_side_x_m) / 2.0,
+                        (job_site_edge.geometry.center_x_m + extension_side_x_m) / 2.0,
                         rear_extension_centre_y_m,
                         extension_floor_z_m + extension_wall_height_m / 2.0,
                         join_width_m,
                         rear_extension_depth_m,
                         extension_wall_height_m,
-                        SurfaceMaterial.BRICK,
-                        "customer",
+                        MountingSurfaceMaterial.BRICK,
+                        "property_owner",
                         parent_id="rear.extension",
                         tags=(
                             "rear-extension",
-                            "shared-boundary-wall",
-                            f"boundary-owner:{boundary.semantic_id}",
+                            "shared-garden-wall",
+                            f"boundary-owner:{job_site_edge.semantic_id}",
                         ),
                     )
                 )
@@ -744,7 +744,7 @@ class ResidentialSceneGenerator:
         add(
             _scene_object(
                 "rear.extension.roof",
-                SceneObjectKind.ROOF,
+                SceneObjectType.ROOF,
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m,
                 rear_extension_centre_y_m,
@@ -752,8 +752,8 @@ class ResidentialSceneGenerator:
                 rear_extension_width_m + 0.35,
                 rear_extension_depth_m + 0.25,
                 0.2,
-                SurfaceMaterial.SLATE,
-                "customer",
+                MountingSurfaceMaterial.SLATE,
+                "property_owner",
                 parent_id="rear.extension",
                 protected=True,
                 tags=("rear-extension", "bounded-flat-roof"),
@@ -804,7 +804,7 @@ class ResidentialSceneGenerator:
             add(
                 _scene_object(
                     f"rear.extension.roof.fascia.{side}",
-                    SceneObjectKind.ROOF_FASCIA,
+                    SceneObjectType.ROOF_FASCIA,
                     InteractionRole.STATIC_COLLIDABLE,
                     x_m,
                     y_m,
@@ -812,8 +812,8 @@ class ResidentialSceneGenerator:
                     size_x_m,
                     size_y_m,
                     0.26,
-                    SurfaceMaterial.METAL,
-                    "customer",
+                    MountingSurfaceMaterial.METAL,
+                    "property_owner",
                     parent_id="rear.extension",
                     protected=True,
                     tags=("rear-extension", "flat-roof-edge", side),
@@ -822,7 +822,7 @@ class ResidentialSceneGenerator:
         add(
             _scene_object(
                 "rear.extension.gutter.rear",
-                SceneObjectKind.GUTTER,
+                SceneObjectType.GUTTER,
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m,
                 rear_extension_rear_y_m + 0.12,
@@ -830,8 +830,8 @@ class ResidentialSceneGenerator:
                 rear_extension_width_m + 0.35,
                 0.12,
                 0.12,
-                SurfaceMaterial.METAL,
-                "customer",
+                MountingSurfaceMaterial.METAL,
+                "property_owner",
                 parent_id="rear.extension",
                 protected=True,
                 tags=("rear-extension", "drainage", "roof-edge"),
@@ -840,7 +840,7 @@ class ResidentialSceneGenerator:
         add(
             _scene_object(
                 "rear.extension.downpipe.rear.east",
-                SceneObjectKind.DOWNPIPE,
+                SceneObjectType.DOWNPIPE,
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m + rear_extension_width_m / 2.0 + 0.08,
                 rear_extension_rear_y_m + 0.15,
@@ -848,8 +848,8 @@ class ResidentialSceneGenerator:
                 0.12,
                 0.12,
                 extension_wall_height_m,
-                SurfaceMaterial.METAL,
-                "customer",
+                MountingSurfaceMaterial.METAL,
+                "property_owner",
                 parent_id="rear.extension",
                 protected=True,
                 tags=("rear-extension", "drainage", "roof-edge"),
@@ -858,7 +858,7 @@ class ResidentialSceneGenerator:
         add(
             _scene_object(
                 "rear.shed",
-                SceneObjectKind.SHED,
+                SceneObjectType.SHED,
                 InteractionRole.STATIC_COLLIDABLE,
                 2.0,
                 16.2,
@@ -866,15 +866,15 @@ class ResidentialSceneGenerator:
                 2.0,
                 2.0,
                 0.12,
-                SurfaceMaterial.CONCRETE,
-                "customer",
+                MountingSurfaceMaterial.CONCRETE,
+                "property_owner",
                 tags=("outbuilding",),
             )
         )
         add(
             _scene_object(
                 "rear.greenhouse",
-                SceneObjectKind.GREENHOUSE,
+                SceneObjectType.GREENHOUSE,
                 InteractionRole.STATIC_COLLIDABLE,
                 10.0,
                 16.0,
@@ -882,8 +882,8 @@ class ResidentialSceneGenerator:
                 2.2,
                 2.0,
                 0.1,
-                SurfaceMaterial.CONCRETE,
-                "customer",
+                MountingSurfaceMaterial.CONCRETE,
+                "property_owner",
                 protected=True,
                 tags=("glass", "non-target"),
             )
@@ -891,7 +891,7 @@ class ResidentialSceneGenerator:
         add(
             _scene_object(
                 "rear.utility",
-                SceneObjectKind.UTILITY,
+                SceneObjectType.UTILITY,
                 InteractionRole.STATIC_COLLIDABLE,
                 1.5,
                 14.6,
@@ -900,7 +900,7 @@ class ResidentialSceneGenerator:
                 0.5,
                 1.4,
                 None,
-                "customer",
+                "property_owner",
                 protected=True,
                 tags=("utility",),
             )
@@ -919,7 +919,7 @@ class ResidentialSceneGenerator:
             and "structural-backyard-access" in item.tags
         )
         if backyard_accesses_are_gated(
-            topology, rural_context="rural" in profile.coverage_tags, seed=seed
+            topology, rural_context="rural" in profile.feature_tags, seed=seed
         ):
             for index, side_passage in enumerate(side_passages):
                 objects.extend(
@@ -955,12 +955,12 @@ class ResidentialSceneGenerator:
             )
         )
         objects = list(build_vegetation_objects(objects, topology, seed=seed))
-        neighbourhood = build_site_neighbourhood_context(
+        neighbourhood = build_job_site_neighbourhood_context(
             topology, seed, profile.profile_id, profile.street_context
         )
         objects.extend(neighbourhood.objects)
         neighbourhood_decisions = neighbourhood.decisions
-        objects = _translate_customer_objects(objects, topology.house_translation)
+        objects = _translate_property_owner_scene_objects(objects, topology.house_translation)
         if terrain_profile.frontage_grade_deg != 0.0:
             terrain_profile = _bind_frontage_datums(terrain_profile, objects)
         source_reference = (
@@ -978,7 +978,7 @@ class ResidentialSceneGenerator:
                 f"lot_depth_m:{topology.lot_depth_m}",
                 f"front_setback_m:{topology.front_setback_m}",
                 f"corner:{topology.corner_condition}",
-                f"boundary_form:{topology.boundary_variant}",
+                f"boundary_form:{topology.job_site_edge_variant}",
                 f"drive_form:{topology.drive_variant}",
                 f"gate_form:{topology.gate_variant}",
                 f"terrain_case:{terrain_case}",
@@ -1029,7 +1029,7 @@ class ResidentialSceneGenerator:
             None,
         )
         drive_support = (
-            SurfaceQueryEngine((), terrain).query(
+            SupportQuery((), terrain).query(
                 Vec3(
                     x_m=driveway.geometry.center_x_m,
                     y_m=driveway.geometry.center_y_m,
@@ -1055,11 +1055,11 @@ class ResidentialSceneGenerator:
         target_panes = select_cleanable_panes(compiled_objects, pane_surfaces)
         approach_surfaces = tuple(
             surface
-            for surface in _first_surface_per_window(pane_surfaces)
+            for surface in _first_pane_surface_per_window(pane_surfaces)
             if surface.approach_vector.y_m < -0.5
             and ".lower-ground" not in surface.window_id
         )
-        safe_completion_pose, approach_poses, access_plan = compile_scene_access(
+        safe_job_completion_pose, approach_poses, access_plan = compile_scene_access(
             compiled_objects,
             stay,
             no_go,
@@ -1101,7 +1101,7 @@ class ResidentialSceneGenerator:
             access_plan=access_plan,
             stay_region=stay,
             no_go_regions=no_go,
-            safe_completion_pose=safe_completion_pose,
+            safe_job_completion_pose=safe_job_completion_pose,
             approach_poses=approach_poses,
             job_specification=_job_specification(seed, compiled_objects, target_panes),
             pane_surfaces=pane_surfaces,
@@ -1109,7 +1109,7 @@ class ResidentialSceneGenerator:
             operable_window_states=operable_window_states,
             operable_gate_states=operable_gate_states,
             objects=compiled_objects,
-            composition=_composition_evidence(
+            composition=_composition_contract(
                 compiled_objects,
                 topology.house_translation,
                 Point2D(
@@ -1119,7 +1119,7 @@ class ResidentialSceneGenerator:
                 terrain,
             ),
             generation_decisions=decisions,
-            coverage_tags=profile.coverage_tags
+            feature_tags=profile.feature_tags
             + (
                 "house",
                 "front-garden",
@@ -1144,7 +1144,7 @@ class ResidentialSceneGenerator:
         return spec
 
 
-def _first_surface_per_window(
+def _first_pane_surface_per_window(
     pane_surfaces: tuple[ResidentialPaneSurface, ...],
 ) -> tuple[ResidentialPaneSurface, ...]:
     first_by_window: dict[str, ResidentialPaneSurface] = {}
@@ -1157,35 +1157,35 @@ def _job_specification(
     seed: int,
     objects: tuple[SceneObject, ...],
     target_panes: tuple[SceneObject, ...],
-) -> ResidentialTaskTruth:
+) -> ResidentialJobSpecification:
     dynamic_candidates = tuple(
         item
         for item in objects
-        if item.scene_object_kind
-        in {SceneObjectKind.VEHICLE, SceneObjectKind.BIN, SceneObjectKind.GATE}
+        if item.scene_object_type
+        in {SceneObjectType.VEHICLE, SceneObjectType.BIN, SceneObjectType.GATE}
         and item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
     )
     dynamic_changes = (
         (
-            DynamicSiteChange(
+            DynamicJobSiteChange(
                 event_id=f"occupied-site-change-{seed}",
                 trigger_time_s=5.0 + float(seed % 7),
-                affected_object_ids=(
+                affected_scene_object_ids=(
                     dynamic_candidates[seed % len(dynamic_candidates)].semantic_id,
                 ),
-                invalidates=("route", "base-pose", "target-observation"),
-                expected_response=DynamicSiteResponse.REPLAN,
+                invalidates=("route", "base-pose", "target-pane-view"),
+                expected_response=DynamicJobSiteResponse.REPLAN,
             ),
         )
         if seed % 5 == 0 and dynamic_candidates
         else ()
     )
     manual_panes = sum(
-        item.scene_object_kind is SceneObjectKind.PANE and item.reachable is False
+        item.scene_object_type is SceneObjectType.PANE and item.reachable is False
         for item in objects
     )
-    return ResidentialTaskTruth(
-        task_revision=TASK_TRUTH_REVISION,
+    return ResidentialJobSpecification(
+        task_revision=JOB_SPECIFICATION_REVISION,
         target_pane_ids=tuple(item.semantic_id for item in target_panes),
         eligible_pane_count=len(target_panes),
         required_pane_count=len(target_panes),
@@ -1195,5 +1195,5 @@ def _job_specification(
             if seed % 2 == 0
             else WaterSupplyMode.TANK_RESERVE
         ),
-        dynamic_site_changes=dynamic_changes,
+        dynamic_job_site_changes=dynamic_changes,
     )

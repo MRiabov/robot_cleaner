@@ -65,7 +65,7 @@ def rectangular_window_grid(
 
 
 def window_grid_weights(variant: str) -> tuple[tuple[float, ...], tuple[float, ...]]:
-    """Return bounded compositional weights for one generated layout family."""
+    """Return bounded compositional weights for one scene arrangement family."""
     layouts = {
         "two-over-two": ((1.0, 1.0), (1.0, 1.0)),
         "three-light": ((1.0, 1.0, 1.0), (1.0,)),

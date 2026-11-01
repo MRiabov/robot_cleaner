@@ -17,7 +17,7 @@ from robot_cleaner.simulation.scene.infrastructure.construction.frontages import
     REFERENCE_FRONTAGES,
 )
 from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
-    EnvironmentDifficulty,
+    SceneDifficulty,
     ResidentialGenerationProfile,
 )
 from robot_cleaner.simulation.scene.infrastructure.construction.profiles import (
@@ -25,7 +25,7 @@ from robot_cleaner.simulation.scene.infrastructure.construction.profiles import 
 )
 from robot_cleaner.simulation.scene.infrastructure.review.procedural_review import (
     render_scene_overview,
-    write_coverage_report,
+    write_feature_tag_report,
 )
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     sample_residential_topology,
@@ -38,7 +38,7 @@ from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     ResidentialSceneSpec,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 
@@ -67,10 +67,10 @@ def test_same_seed_and_profile_produce_identical_ordered_scene_manifest() -> Non
 def test_selected_street_drain_is_physical_owned_geometry_not_a_coverage_tag() -> None:
     scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
     drain = next(
-        item for item in scene.objects if item.semantic_id == "site.drain.frontage"
+        item for item in scene.objects if item.semantic_id == "job-job_site.drain.frontage"
     )
 
-    assert drain.scene_object_kind is SceneObjectKind.DRAIN
+    assert drain.scene_object_type is SceneObjectType.DRAIN
     assert drain.owner == "public"
     assert drain.interaction_role is InteractionRole.STATIC_COLLIDABLE
     assert drain.geometry.size_z_m > 0.0
@@ -115,7 +115,7 @@ def test_o1_fixed_terrain_cases_change_real_height_field_samples() -> None:
 def test_fixed_profiles_cover_dublin_tralee_and_owner_declared_backyard_families() -> (
     None
 ):
-    tags = {tag for profile in FIXED_PROFILES for tag in profile.coverage_tags}
+    tags = {tag for profile in FIXED_PROFILES for tag in profile.feature_tags}
 
     assert {"dublin", "tralee", "backyard", "stairs", "tree", "vehicle"} <= tags
     assert {"reverse-retreat", "split-level", "conservatory", "utility"} <= tags
@@ -144,35 +144,35 @@ def test_every_supplied_frontage_has_a_deterministic_source_derived_profile() ->
         ]
 
         assert SceneValidator().validate(scene).valid
-        assert reference.source_reference in scene.coverage_tags
+        assert reference.source_reference in scene.feature_tags
         assert (
             f"source_reference:{reference.source_reference}"
             in scene.generation_decisions
         )
         assert reference_objects
         assert any(
-            item.scene_object_kind is SceneObjectKind.HOUSE for item in scene.objects
+            item.scene_object_type is SceneObjectType.HOUSE for item in scene.objects
         )
 
 
 def test_reference_profiles_exercise_their_distinguishing_3d_constraints() -> None:
     generator = ResidentialSceneGenerator()
     required_kinds = {
-        "dublin-reference-06": {SceneObjectKind.STEP, SceneObjectKind.RAILING},
-        "dublin-reference-08": {SceneObjectKind.BICYCLE, SceneObjectKind.UTILITY},
-        "dublin-reference-09": {SceneObjectKind.WALL, SceneObjectKind.GATE},
-        "dublin-reference-10": {SceneObjectKind.STEP, SceneObjectKind.WALL},
-        "dublin-reference-13": {SceneObjectKind.BAY, SceneObjectKind.RAILING},
-        "tralee-reference-03": {SceneObjectKind.TREE_TRUNK, SceneObjectKind.VEHICLE},
-        "tralee-reference-08": {SceneObjectKind.OVERHEAD_WIRE, SceneObjectKind.UTILITY},
-        "tralee-reference-09": {SceneObjectKind.BAY, SceneObjectKind.FENCE},
-        "tralee-reference-10": {SceneObjectKind.PANE, SceneObjectKind.HEDGE},
-        "tralee-reference-12": {SceneObjectKind.SHRUB, SceneObjectKind.HEDGE},
+        "dublin-reference-06": {SceneObjectType.STEP, SceneObjectType.RAILING},
+        "dublin-reference-08": {SceneObjectType.BICYCLE, SceneObjectType.UTILITY},
+        "dublin-reference-09": {SceneObjectType.WALL, SceneObjectType.GATE},
+        "dublin-reference-10": {SceneObjectType.STEP, SceneObjectType.WALL},
+        "dublin-reference-13": {SceneObjectType.BAY, SceneObjectType.RAILING},
+        "tralee-reference-03": {SceneObjectType.TREE_TRUNK, SceneObjectType.VEHICLE},
+        "tralee-reference-08": {SceneObjectType.OVERHEAD_WIRE, SceneObjectType.UTILITY},
+        "tralee-reference-09": {SceneObjectType.BAY, SceneObjectType.FENCE},
+        "tralee-reference-10": {SceneObjectType.PANE, SceneObjectType.HEDGE},
+        "tralee-reference-12": {SceneObjectType.SHRUB, SceneObjectType.HEDGE},
     }
 
     for profile_id, kinds in required_kinds.items():
         generated_kinds = {
-            item.scene_object_kind
+            item.scene_object_type
             for item in generator.generate(701, profile_id).objects
         }
         assert kinds <= generated_kinds
@@ -197,11 +197,11 @@ def test_fixed_reference_grade_is_not_resampled_from_an_unrelated_seed() -> None
 
     assert villa.terrain_profile.frontage_grade_deg == 0.0
     assert not any(
-        item.semantic_id.startswith("site.grade.stair.") for item in villa.objects
+        item.semantic_id.startswith("job_site.grade.stair.") for item in villa.objects
     )
     assert explicit_grade.terrain_profile.frontage_grade_deg == 12.0
     assert any(
-        item.semantic_id.startswith("site.grade.entrance-step.")
+        item.semantic_id.startswith("job_site.grade.entrance-step.")
         for item in explicit_grade.objects
     )
 
@@ -215,8 +215,8 @@ def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
 
     assert scene.terrain_profile.frontage_grade_deg == 0.0
     assert all(tread.geometry.size_x_m == pytest.approx(3.0) for tread in treads)
-    assert treads[-1].geometry.world_bounds.maximum.z_m == pytest.approx(2.8)
-    assert by_id["house.door.front"].geometry.world_bounds.minimum.z_m == pytest.approx(
+    assert treads[-1].geometry.world_frame_bounds.maximum.z_m == pytest.approx(2.8)
+    assert by_id["house.door.front"].geometry.world_frame_bounds.minimum.z_m == pytest.approx(
         2.84
     )
     assert {
@@ -248,28 +248,28 @@ def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
         _box_geometry(by_id[f"house.entry.extension.handrail.{side}.rail"])
         for side in ("west", "east")
     )
-    assert lower_room_floor.geometry.world_bounds.minimum.z_m == pytest.approx(0.0)
-    assert front_door_pier.geometry.world_bounds.minimum.z_m == pytest.approx(0.0)
-    assert rear_door_pier.geometry.world_bounds.minimum.z_m == pytest.approx(0.0)
-    assert lower_door.geometry.world_bounds.minimum.z_m == pytest.approx(0.0)
-    assert door_header.geometry.world_bounds.minimum.z_m == pytest.approx(
-        lower_door.geometry.world_bounds.maximum.z_m
+    assert lower_room_floor.geometry.world_frame_bounds.minimum.z_m == pytest.approx(0.0)
+    assert front_door_pier.geometry.world_frame_bounds.minimum.z_m == pytest.approx(0.0)
+    assert rear_door_pier.geometry.world_frame_bounds.minimum.z_m == pytest.approx(0.0)
+    assert lower_door.geometry.world_frame_bounds.minimum.z_m == pytest.approx(0.0)
+    assert door_header.geometry.world_frame_bounds.minimum.z_m == pytest.approx(
+        lower_door.geometry.world_frame_bounds.maximum.z_m
     )
-    assert lower_door.geometry.world_bounds.maximum.z_m < (
-        upper_tread.geometry.world_bounds.minimum.z_m
+    assert lower_door.geometry.world_frame_bounds.maximum.z_m < (
+        upper_tread.geometry.world_frame_bounds.minimum.z_m
     )
-    assert basement_pane.geometry.world_bounds.minimum.z_m > 0.4
+    assert basement_pane.geometry.world_frame_bounds.minimum.z_m > 0.4
     assert (
-        by_id["house.window.front.lower-ground.sill"].geometry.world_bounds.minimum.z_m
+        by_id["house.window.front.lower-ground.sill"].geometry.world_frame_bounds.minimum.z_m
         > 0.2
     )
     assert "enclosed-under-stair-room" in by_id["house.entry.extension.riser.08"].tags
     assert "house.door.side.east" not in by_id
-    assert by_id["house.foundation.plinth"].geometry.world_bounds.maximum.z_m == (
+    assert by_id["house.foundation.plinth"].geometry.world_frame_bounds.maximum.z_m == (
         pytest.approx(0.1)
     )
     for semantic_id in ("house.party-wall.west", "house.adjoining.west.outer-wall"):
-        assert by_id[semantic_id].geometry.world_bounds.minimum.z_m == pytest.approx(
+        assert by_id[semantic_id].geometry.world_frame_bounds.minimum.z_m == pytest.approx(
             0.1
         )
     assert not any(
@@ -305,8 +305,8 @@ def test_corner_side_road_starts_beyond_lot_and_public_realm(
     )
     scene = ResidentialSceneGenerator().generate(seed, profile_id)
     objects = {item.semantic_id: item for item in scene.objects}
-    road = objects["reference.street.side-road"].geometry.world_bounds
-    house = objects["house.main"].geometry.world_bounds
+    road = objects["reference.street.side-road"].geometry.world_frame_bounds
+    house = objects["house.main"].geometry.world_frame_bounds
     public_realm_width_m = (
         topology.kerb_width_m + topology.verge_width_m + topology.footpath_width_m
     )
@@ -322,50 +322,50 @@ def test_corner_side_road_starts_beyond_lot_and_public_realm(
 
 _MIXED_PROFILE_EXPECTATIONS = (
     (0, "villa", "dense-topiary|hedge|low-wall|side-drive"),
-    (1, "villa", "low-wall|near-facade-vehicle|overhead-wire"),
+    (1, "villa", "low-wall|near-front-elevation-vehicle|overhead-wire"),
     (2, "large-semi", "dense-topiary|low-wall|side-drive"),
     (
         3,
         "large-semi",
-        "glazed-porch|low-wall|near-facade-vehicle|overhead-wire|side-drive",
+        "glazed-porch|low-wall|near-front-elevation-vehicle|overhead-wire|side-drive",
     ),
     (4, "glazed-bungalow", "dense-topiary|hedge|low-wall|overhead-wire|wide-gate"),
     (5, "villa", "low-wall|side-drive|wide-gate"),
     (6, "large-semi", "dense-topiary|glazed-porch|low-wall"),
-    (7, "villa", "hedge|low-wall|near-facade-vehicle|overhead-wire|wide-gate"),
+    (7, "villa", "hedge|low-wall|near-front-elevation-vehicle|overhead-wire|wide-gate"),
     (
         8,
         "large-semi",
-        "dense-topiary|low-wall|near-facade-vehicle|overhead-wire|side-drive",
+        "dense-topiary|low-wall|near-front-elevation-vehicle|overhead-wire|side-drive",
     ),
     (9, "detached", "low-wall|overhead-wire|side-drive|wide-gate"),
-    (10, "villa", "low-wall|near-facade-vehicle|overhead-wire|side-drive|wide-gate"),
-    (11, "large-semi", "dense-topiary|low-wall|near-facade-vehicle"),
-    (12, "villa", "dense-topiary|hedge|low-wall|near-facade-vehicle|side-drive"),
+    (10, "villa", "low-wall|near-front-elevation-vehicle|overhead-wire|side-drive|wide-gate"),
+    (11, "large-semi", "dense-topiary|low-wall|near-front-elevation-vehicle"),
+    (12, "villa", "dense-topiary|hedge|low-wall|near-front-elevation-vehicle|side-drive"),
     (13, "glazed-bungalow", "low-wall|side-drive|wide-gate"),
-    (14, "large-semi", "hedge|low-wall|near-facade-vehicle|overhead-wire"),
+    (14, "large-semi", "hedge|low-wall|near-front-elevation-vehicle|overhead-wire"),
     (15, "glazed-bungalow", "low-wall|side-drive|wide-gate"),
     (16, "detached", "dense-topiary|glazed-porch|hedge|low-wall|side-drive"),
     (17, "glazed-bungalow", "dense-topiary|low-wall|wide-gate"),
-    (18, "glazed-bungalow", "hedge|low-wall|near-facade-vehicle"),
+    (18, "glazed-bungalow", "hedge|low-wall|near-front-elevation-vehicle"),
     (19, "large-semi", "dense-topiary|low-wall|overhead-wire|wide-gate"),
-    (20, "villa", "dense-topiary|low-wall|near-facade-vehicle"),
-    (21, "detached", "glazed-porch|hedge|low-wall|near-facade-vehicle|wide-gate"),
-    (22, "villa", "low-wall|near-facade-vehicle|overhead-wire|side-drive|wide-gate"),
+    (20, "villa", "dense-topiary|low-wall|near-front-elevation-vehicle"),
+    (21, "detached", "glazed-porch|hedge|low-wall|near-front-elevation-vehicle|wide-gate"),
+    (22, "villa", "low-wall|near-front-elevation-vehicle|overhead-wire|side-drive|wide-gate"),
     (23, "detached", "dense-topiary|low-wall|side-drive"),
-    (24, "glazed-bungalow", "dense-topiary|hedge|low-wall|near-facade-vehicle"),
+    (24, "glazed-bungalow", "dense-topiary|hedge|low-wall|near-front-elevation-vehicle"),
     (
         25,
         "large-semi",
-        "dense-topiary|glazed-porch|low-wall|near-facade-vehicle|overhead-wire",
+        "dense-topiary|glazed-porch|low-wall|near-front-elevation-vehicle|overhead-wire",
     ),
     (26, "detached", "hedge|low-wall|side-drive"),
     (
         27,
         "glazed-bungalow",
-        "glazed-porch|hedge|low-wall|near-facade-vehicle|side-drive",
+        "glazed-porch|hedge|low-wall|near-front-elevation-vehicle|side-drive",
     ),
-    (28, "glazed-bungalow", "glazed-porch|low-wall|near-facade-vehicle|wide-gate"),
+    (28, "glazed-bungalow", "glazed-porch|low-wall|near-front-elevation-vehicle|wide-gate"),
     (29, "detached", "glazed-porch|low-wall|side-drive"),
     (30, "glazed-bungalow", "low-wall|side-drive|wide-gate"),
     (31, "large-semi", "dense-topiary|low-wall|wide-gate"),
@@ -381,14 +381,14 @@ def _mixed_evaluation_profile() -> ResidentialGenerationProfile:
             "hedge",
             "dense-topiary",
             "overhead-wire",
-            "near-facade-vehicle",
+            "near-front-elevation-vehicle",
             "wide-gate",
             "glazed-porch",
             "side-drive",
         ),
         min_optional_features=2,
         max_optional_features=4,
-        difficulty=EnvironmentDifficulty(terrain=2, access=2, occlusion=2),
+        difficulty=SceneDifficulty(terrain=2, access=2, occlusion=2),
     )
 
 
@@ -435,7 +435,7 @@ def test_visual_context_inside_task_envelope_is_rejected_with_stable_reason() ->
     vehicle_index = next(
         index
         for index, item in enumerate(scene.objects)
-        if item.semantic_id == "vehicle.customer"
+        if item.semantic_id == "vehicle.property-owner"
     )
     invalid_object = scene.objects[vehicle_index].model_copy(
         update={"interaction_role": InteractionRole.KINEMATIC_VISUAL}
@@ -467,7 +467,7 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
         left_pane.geometry.center_y_m
     )
     assert any(
-        item.scene_object_kind is SceneObjectKind.ROOF
+        item.scene_object_type is SceneObjectType.ROOF
         and item.geometry.pitch_deg != 0.0
         for item in scene.objects
     )
@@ -527,8 +527,8 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
         )
 
     assert not any(
-        item.scene_object_kind is SceneObjectKind.ELEVATION_WALL
-        and "front-facade" in item.tags
+        item.scene_object_type is SceneObjectType.ELEVATION_WALL
+        and "front-elevation" in item.tags
         and "structural-wall" in item.tags
         and isinstance(item.geometry, BoxGeometry)
         and isinstance(left_pane.geometry, BoxGeometry)
@@ -536,8 +536,8 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
         for item in scene.objects
     )
     assert not any(
-        item.scene_object_kind is SceneObjectKind.ELEVATION_WALL
-        and "front-facade" in item.tags
+        item.scene_object_type is SceneObjectType.ELEVATION_WALL
+        and "front-elevation" in item.tags
         and "structural-wall" in item.tags
         and isinstance(item.geometry, BoxGeometry)
         and isinstance(upper_left_pane.geometry, BoxGeometry)
@@ -554,33 +554,33 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
     driveway = by_id["terrain.driveway"]
     entrance_path = by_id["terrain.entrance-path"]
     front_door = by_id["house.door.front"]
-    crossing = by_id["site.driveway.crossing"]
+    crossing = by_id["job_site.driveway.crossing"]
     foundation = by_id["house.foundation.plinth"]
 
-    assert scene.terrain.semantic_id == "terrain.site.heightfield"
+    assert scene.terrain.semantic_id == "terrain.job-job_site.heightfield"
     assert scene.terrain.height_at_m(3.0, 3.75) == 0.0
     assert scene.terrain.height_at_m(6.0, 10.0) == 0.0
     assert max(max(row) for row in scene.terrain.height_samples) > 0
     assert foundation.geometry.center_z_m - foundation.geometry.size_z_m / 2.0 == 0.0
-    assert not crossing.geometry.overlaps_xy(by_id["site.footpath"].geometry)
-    assert not crossing.geometry.overlaps_xy(by_id["site.footpath.east"].geometry)
+    assert not crossing.geometry.overlaps_xy(by_id["job_site.footpath"].geometry)
+    assert not crossing.geometry.overlaps_xy(by_id["job_site.footpath.east"].geometry)
     assert all(
         not crossing.geometry.overlaps_xy(item.geometry)
         for semantic_id, item in by_id.items()
-        if semantic_id.startswith("site.kerb")
+        if semantic_id.startswith("job_site.kerb")
     )
     assert (
-        crossing.geometry.world_bounds.maximum.y_m
-        == driveway.geometry.world_bounds.minimum.y_m
+        crossing.geometry.world_frame_bounds.maximum.y_m
+        == driveway.geometry.world_frame_bounds.minimum.y_m
     )
     assert (
-        driveway.geometry.world_bounds.maximum.y_m
-        == entrance_path.geometry.world_bounds.minimum.y_m
+        driveway.geometry.world_frame_bounds.maximum.y_m
+        == entrance_path.geometry.world_frame_bounds.minimum.y_m
     )
     assert (
         abs(
-            entrance_path.geometry.world_bounds.maximum.y_m
-            - foundation.geometry.world_bounds.minimum.y_m
+            entrance_path.geometry.world_frame_bounds.maximum.y_m
+            - foundation.geometry.world_frame_bounds.minimum.y_m
         )
         <= 1e-6
     )
@@ -592,12 +592,12 @@ def test_side_boundaries_constrain_the_lot_but_leave_the_declared_gate_clear() -
     by_id = {item.semantic_id: item for item in scene.objects}
     gate = by_id["access.side-gate"]
     side_walls = (
-        by_id["boundary.west.front-wall"],
-        by_id["boundary.west.rear-wall"],
-        by_id["boundary.east.wall"],
+        by_id["job_site_edge.west.front-wall"],
+        by_id["job_site_edge.west.rear-wall"],
+        by_id["job_site_edge.east.wall"],
     )
 
-    assert all(item.scene_object_kind is SceneObjectKind.WALL for item in side_walls)
+    assert all(item.scene_object_type is SceneObjectType.WALL for item in side_walls)
     assert all("side-wall" in item.tags for item in side_walls)
     assert not any(item.geometry.overlaps_xy(gate.geometry) for item in side_walls)
 
@@ -639,7 +639,7 @@ def test_profiles_change_actual_house_topology_and_keep_rear_objects_behind_shel
         item
         for item in dublin.objects
         if item.semantic_id.startswith("neighbour.house.")
-        and item.scene_object_kind is SceneObjectKind.ROOF
+        and item.scene_object_type is SceneObjectType.ROOF
     ]
     assert len(neighbour_roofs) == 4
     assert all(
@@ -663,7 +663,7 @@ def test_profiles_change_actual_house_topology_and_keep_rear_objects_behind_shel
 def test_review_artifacts_and_cli_are_reproducible(tmp_path: Path) -> None:
     scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
     overview = render_scene_overview(scene, tmp_path / "overview.png")
-    coverage = write_coverage_report(tmp_path / "coverage.csv")
+    pane_coverage = write_feature_tag_report(tmp_path / "coverage.csv")
     with Image.open(overview) as image:
         assert image.size == (1200, 800)
-    assert "rear-family-clutter" in coverage.read_text(encoding="utf-8")
+    assert "rear-family-clutter" in pane_coverage.read_text(encoding="utf-8")

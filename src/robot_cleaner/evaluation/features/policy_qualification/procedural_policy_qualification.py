@@ -1,8 +1,8 @@
-"""Versioned evidence contracts for Milestone 8 environment qualification.
+"""Versioned contracts for Milestone 8 scene policy qualification.
 
-The qualification layer is deliberately simulator-neutral.  It consumes an
-immutable compiled scene and records why a capability predicate passed, failed,
-or could not be evaluated; requested profile tags are never evidence.
+The policy qualification layer is deliberately simulator-neutral.  It reads
+a kept compiled scene and states why a capability predicate passed, failed,
+or could not be evaluated; requested profile tags are never a measurement.
 """
 
 from __future__ import annotations
@@ -16,8 +16,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.simulation.scene.models import (
     ResidentialSceneSpec,
-    SceneObjectKind,
-    SurfaceMaterial,
+    SceneObjectType,
+    MountingSurfaceMaterial,
 )
 
 
@@ -34,7 +34,7 @@ class CapabilityCategory(StrEnum):
     COMPLEXITY_BOUND = "complexity_bound"
 
 
-class CapabilityState(StrEnum):
+class CapabilitySupportStatus(StrEnum):
     """Whether a manifest entry is currently supported by the delivered system."""
 
     SUPPORTED = "SUPPORTED"
@@ -42,7 +42,7 @@ class CapabilityState(StrEnum):
 
 
 class PolicyQualificationStatus(StrEnum):
-    """A capability outcome; only PASS contributes to qualifying coverage."""
+    """A capability outcome; only PASS contributes to qualifying pane coverage."""
 
     PASS = "PASS"
     FAIL = "FAIL"
@@ -57,7 +57,7 @@ class CapabilityDefinition(BaseModel):
 
     capability_id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_.-]*$")]
     category: CapabilityCategory
-    capability_state: CapabilityState
+    capability_support_status: CapabilitySupportStatus
     description: Annotated[str, Field(min_length=1)]
     limits: tuple[Annotated[str, Field(min_length=1)], ...] = ()
 
@@ -69,7 +69,7 @@ class CompatibleCapabilityPair(BaseModel):
 
     first_capability_id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_.-]*$")]
     second_capability_id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_.-]*$")]
-    capability_state: CapabilityState
+    capability_support_status: CapabilitySupportStatus
     rationale: Annotated[str, Field(min_length=1)]
 
     @model_validator(mode="after")
@@ -116,36 +116,36 @@ class CapabilityManifest(BaseModel):
 
     @property
     def digest(self) -> str:
-        """Return a stable digest of every manifest input that changes qualification."""
+        """Return a stable digest of every manifest input that changes policy qualification."""
         return _digest(self.model_dump(mode="json"))
 
     def capability(self, capability_id: str) -> CapabilityDefinition:
-        """Look up one declared capability or fail closed for unknown identifiers."""
+        """Look up one declared capability or refuse an unknown identifier with a reason."""
         for capability in self.capabilities:
             if capability.capability_id == capability_id:
                 return capability
         raise ValueError(f"unknown capability ID: {capability_id}")
 
 
-class CoveragePredicate(BaseModel):
-    """A typed request for concrete compiled-scene evidence.
+class PaneCoveragePredicate(BaseModel):
+    """A typed request for concrete compiled-scene facts.
 
     All declared filters must match.  `required_semantic_ids` prevents a broad
-    kind/material match from hiding the absence of a required compiled object.
+    type/material match from hiding the absence of a required compiled scene object.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     predicate_id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_.-]*$")]
     capability_id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_.-]*$")]
-    required_kinds: tuple[SceneObjectKind, ...] = ()
-    required_materials: tuple[SurfaceMaterial, ...] = ()
+    required_kinds: tuple[SceneObjectType, ...] = ()
+    required_materials: tuple[MountingSurfaceMaterial, ...] = ()
     required_semantic_ids: tuple[Annotated[str, Field(min_length=1)], ...] = ()
     require_approach_pose: bool = False
 
     @model_validator(mode="after")
-    def validate_evidence_requirement(self) -> "CoveragePredicate":
-        """Prevent a predicate from passing without inspecting scene evidence."""
+    def validate_scene_fact_requirement(self) -> "PaneCoveragePredicate":
+        """Prevent a predicate from passing without inspecting compiled scene facts."""
         if not (
             self.required_kinds
             or self.required_materials
@@ -153,7 +153,7 @@ class CoveragePredicate(BaseModel):
             or self.require_approach_pose
         ):
             raise ValueError(
-                "coverage predicates require at least one evidence condition"
+                "pane coverage predicates require at least one compiled-scene condition"
             )
         if len(self.required_semantic_ids) != len(set(self.required_semantic_ids)):
             raise ValueError("required semantic IDs must be unique")
@@ -161,7 +161,7 @@ class CoveragePredicate(BaseModel):
 
 
 class DeferredApproval(BaseModel):
-    """The traceable authorization required for a deferred qualification outcome."""
+    """The traceable authorization required for a deferred policy qualification outcome."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -170,8 +170,8 @@ class DeferredApproval(BaseModel):
     approving_reference: Annotated[str, Field(min_length=1)]
 
 
-class CoveragePredicateResult(BaseModel):
-    """One replayable predicate result with its exact matching scene evidence."""
+class PaneCoveragePredicateResult(BaseModel):
+    """One replayable predicate result with its exact matching compiled scene facts."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -187,7 +187,7 @@ class CoveragePredicateResult(BaseModel):
     detail: Annotated[str, Field(min_length=1)]
 
     @model_validator(mode="after")
-    def validate_status_metadata(self) -> "CoveragePredicateResult":
+    def validate_status_metadata(self) -> "PaneCoveragePredicateResult":
         """Keep deferred and unsupported outcomes distinguishable from a pass."""
         if (
             self.status is PolicyQualificationStatus.DEFERRED
@@ -204,7 +204,7 @@ class CoveragePredicateResult(BaseModel):
             and not self.matching_semantic_ids
         ):
             raise ValueError(
-                "passing results require matching compiled semantic evidence"
+                "passing results require matching compiled semantic identifiers"
             )
         return self
 
@@ -221,13 +221,13 @@ class PolicyQualificationSummary(BaseModel):
 
 
 class PolicyQualificationResult(BaseModel):
-    """A deterministic evidence bundle for one scene and predicate set."""
+    """A repeatable policy qualification result for one scene and predicate set."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     policy_qualification_revision: Annotated[str, Field(min_length=1)]
     input_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-    results: tuple[CoveragePredicateResult, ...]
+    results: tuple[PaneCoveragePredicateResult, ...]
     summary: PolicyQualificationSummary
 
     @model_validator(mode="after")
@@ -244,38 +244,38 @@ class PolicyQualificationResult(BaseModel):
             deferred=counts[PolicyQualificationStatus.DEFERRED],
         )
         if self.summary != expected:
-            raise ValueError("qualification summary does not match result statuses")
+            raise ValueError("policy qualification summary does not match result statuses")
         return self
 
 
-class ArtifactEntry(BaseModel):
-    """A content-addressed qualification artifact retained for later runners."""
+class SceneArtifactsEntry(BaseModel):
+    """An entry of the scene artifacts, addressed by content and kept for later runners."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    artifact_id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_.-]*$")]
+    artifact_reference_id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_.-]*$")]
     relative_path: Annotated[str, Field(min_length=1)]
     digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     media_type: Annotated[str, Field(min_length=1)]
 
 
-class ArtifactIndex(BaseModel):
-    """The stable index of artifacts emitted by a qualification execution."""
+class SceneArtifactsIndex(BaseModel):
+    """The stable index of the scene artifacts emitted by a policy qualification run."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     schema_version: Annotated[int, Field(ge=1)]
     policy_qualification_input_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-    artifacts: tuple[ArtifactEntry, ...]
+    artifacts: tuple[SceneArtifactsEntry, ...]
 
     @model_validator(mode="after")
-    def validate_artifact_order(self) -> "ArtifactIndex":
-        """Keep artifact indexes stable across filesystem iteration order."""
-        artifact_ids = tuple(item.artifact_id for item in self.artifacts)
-        if artifact_ids != tuple(sorted(artifact_ids)):
-            raise ValueError("artifacts must be ordered by artifact ID")
-        if len(artifact_ids) != len(set(artifact_ids)):
-            raise ValueError("artifact IDs must be unique")
+    def validate_artifact_reference_order(self) -> "SceneArtifactsIndex":
+        """Keep the index of scene artifacts stable across filesystem iteration order."""
+        artifact_reference_ids = tuple(item.artifact_reference_id for item in self.artifacts)
+        if artifact_reference_ids != tuple(sorted(artifact_reference_ids)):
+            raise ValueError("scene artifacts must be ordered by artifact-reference ID")
+        if len(artifact_reference_ids) != len(set(artifact_reference_ids)):
+            raise ValueError("artifact-reference IDs must be unique")
         return self
 
     @property
@@ -284,19 +284,19 @@ class ArtifactIndex(BaseModel):
         return _digest(self.model_dump(mode="json"))
 
 
-def evaluate_coverage_predicate(
+def evaluate_pane_coverage_predicate(
     scene: ResidentialSceneSpec,
     manifest: CapabilityManifest,
-    predicate: CoveragePredicate,
-) -> CoveragePredicateResult:
-    """Evaluate one predicate only from compiled scene facts and manifest state."""
+    predicate: PaneCoveragePredicate,
+) -> PaneCoveragePredicateResult:
+    """Evaluate one predicate only from compiled scene facts and the capability manifest."""
     capability = manifest.capability(predicate.capability_id)
     matching_objects = tuple(
         item
         for item in scene.objects
         if (
             not predicate.required_kinds
-            or item.scene_object_kind in predicate.required_kinds
+            or item.scene_object_type in predicate.required_kinds
         )
         and (
             not predicate.required_materials
@@ -312,7 +312,7 @@ def evaluate_coverage_predicate(
     approach_present = not predicate.require_approach_pose or bool(scene.approach_poses)
     status = (
         PolicyQualificationStatus.UNSUPPORTED
-        if capability.capability_state is CapabilityState.UNSUPPORTED
+        if capability.capability_support_status is CapabilitySupportStatus.UNSUPPORTED
         else PolicyQualificationStatus.PASS
         if matching_ids and required_ids_present and approach_present
         else PolicyQualificationStatus.FAIL
@@ -320,11 +320,11 @@ def evaluate_coverage_predicate(
     detail = (
         "manifest declares this capability unsupported"
         if status is PolicyQualificationStatus.UNSUPPORTED
-        else "compiled scene evidence satisfies every predicate condition"
+        else "compiled scene facts satisfy every predicate condition"
         if status is PolicyQualificationStatus.PASS
-        else "compiled scene evidence does not satisfy every predicate condition"
+        else "compiled scene facts do not satisfy every predicate condition"
     )
-    return CoveragePredicateResult(
+    return PaneCoveragePredicateResult(
         predicate_id=predicate.predicate_id,
         capability_id=predicate.capability_id,
         status=status,
@@ -340,15 +340,15 @@ def evaluate_coverage_predicate(
 def qualify_scene(
     scene: ResidentialSceneSpec,
     manifest: CapabilityManifest,
-    predicates: tuple[CoveragePredicate, ...],
-    qualification_revision: str,
+    predicates: tuple[PaneCoveragePredicate, ...],
+    policy_qualification_revision: str,
 ) -> PolicyQualificationResult:
-    """Evaluate a deterministic set of coverage predicates and preserve its digest."""
+    """Evaluate a repeatable set of pane coverage predicates and preserve its digest."""
     input_digest = policy_qualification_input_digest(
-        scene, manifest, predicates, qualification_revision
+        scene, manifest, predicates, policy_qualification_revision
     )
     results = tuple(
-        evaluate_coverage_predicate(scene, manifest, predicate)
+        evaluate_pane_coverage_predicate(scene, manifest, predicate)
         for predicate in predicates
     )
     counts = {
@@ -356,7 +356,7 @@ def qualify_scene(
         for status in PolicyQualificationStatus
     }
     return PolicyQualificationResult(
-        policy_qualification_revision=qualification_revision,
+        policy_qualification_revision=policy_qualification_revision,
         input_digest=input_digest,
         results=results,
         summary=PolicyQualificationSummary(
@@ -371,16 +371,16 @@ def qualify_scene(
 def policy_qualification_input_digest(
     scene: ResidentialSceneSpec,
     manifest: CapabilityManifest,
-    predicates: tuple[CoveragePredicate, ...],
-    qualification_revision: str,
+    predicates: tuple[PaneCoveragePredicate, ...],
+    policy_qualification_revision: str,
 ) -> str:
-    """Digest all inputs that can alter scene truth or qualification expectations."""
+    """Digest all inputs that can alter scene truth or policy qualification expectations."""
     return _digest(
         {
             "scene": scene.model_dump(mode="json"),
             "capability_manifest": manifest.model_dump(mode="json"),
             "predicates": [item.model_dump(mode="json") for item in predicates],
-            "qualification_revision": qualification_revision,
+            "policy_qualification_revision": policy_qualification_revision,
         }
     )
 

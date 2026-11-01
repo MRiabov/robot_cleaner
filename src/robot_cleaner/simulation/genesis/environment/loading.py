@@ -28,9 +28,9 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
 from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
     STATIC_COLLIDABLE_AGGREGATE_NAME,
 )
-from robot_cleaner.simulation.genesis.robot.reset import register_initial_robot_state
+from robot_cleaner.simulation.genesis.robot.reset import register_initial_robot_pose
 from robot_cleaner.simulation.genesis.runtime.adapter import (
-    GenesisEnvironment,
+    GenesisBackend,
     GenesisPrebuiltAssembly,
     get_genesis_module,
     robot_description_path,
@@ -39,28 +39,28 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_sce
 from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     GenesisExecutionProfile,
 )
-from robot_cleaner.simulation.infrastructure.bindings.observation_binding import (
-    ObservationBindingContext,
+from robot_cleaner.simulation.infrastructure.bindings.policy_observation_binding import (
+    PolicyObservationBindingContext,
 )
 from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
-    O6_TERRAIN_BOUND_SURFACE_IDS,
+    O6_NATIVE_TERRAIN_REGION_IDS,
 )
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    UsdStageSidecar,
+    UsdSidecar,
 )
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     RobotSpawnCandidate,
 )
-from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
     canonical_json_sha256,
 )
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
-    ResidentialEnvironmentRegistrationManifest,
+    ResidentialSceneRegistrationManifest,
     load_residential_registration_manifest,
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
-    EnvironmentFactoryRequest,
-    canonical_model_digest,
+    SceneFactoryRequest,
+    canonical_data_model_digest,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole, ResidentialSceneSpec
 
@@ -97,7 +97,7 @@ class _Scene(Protocol):
 
     def get_state(self) -> object: ...
 
-    def reset(self, state: object | None = None) -> None: ...
+    def reset(self, run_state: object | None = None) -> None: ...
 
     def destroy(self) -> None: ...
 
@@ -112,7 +112,7 @@ class ResidentialRuntimeBinding:
     interaction_role: InteractionRole
     source_runtime_locator: str
     runtime_entity_name: str
-    runtime_entity_kind: str
+    runtime_entity_type: str
     runtime_locator: str
 
 
@@ -125,14 +125,14 @@ class ResidentialLoadResult:
     robot: object
     bindings: tuple[ResidentialRuntimeBinding, ...]
     spawn_candidate_id: str
-    initial_state_digest: str
+    initial_pose_digest: str
     terrain_heightmap_digest: str
     terrain_entity_name: str
     robot_entity_name: str
-    robot_entity_kind: str
+    robot_entity_type: str
     seed: int
-    environment_configuration_digest: str
-    stage_inventory_digest: str
+    scene_configuration_digest: str
+    openusd_stage_inventory_digest: str
     sidecar_inventory_digest: str
     runtime_mapping_revision: str
     runtime_mapping_digest: str
@@ -145,7 +145,7 @@ class ResidentialLoadResult:
 
 @dataclass(frozen=True)
 class ResidentialResetAblationLoadResult:
-    """Diagnostic partial-collider assembly; never valid as LOAD evidence."""
+    """Diagnostic partial-collider assembly; never a valid LOAD measurement."""
 
     scene: object
     terrain: object
@@ -155,13 +155,13 @@ class ResidentialResetAblationLoadResult:
     seed: int
 
 
-def load_registered_residential_bundle(
+def load_registered_residential_scene_artifacts(
     registration_path: Path,
     resolved_spawn_candidate_id: str,
     *,
     sensor_rig: RobotMountedSensorRig | None = None,
 ) -> ResidentialLoadResult:
-    """Materialize an admitted source without re-export, repair, or relocation."""
+    """Build an admitted source without re-export, repair, or relocation."""
     source = load_residential_registration_manifest(registration_path)
     specification = _load_specification(source)
     candidate = _resolved_candidate(
@@ -170,7 +170,7 @@ def load_registered_residential_bundle(
         resolved_spawn_candidate_id,
     )
     artifacts = source.registration.artifacts
-    sidecar = UsdStageSidecar.model_validate_json(
+    sidecar = UsdSidecar.model_validate_json(
         Path(artifacts.sidecar.location).read_text(encoding="utf-8")
     )
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
@@ -195,7 +195,7 @@ def load_registered_residential_bundle(
         rigid_sdf_resolution=_RIGID_SDF_RESOLUTION,
         native_terrain_semantic_id=specification.terrain.semantic_id,
         runtime_entities=runtime_entities,
-        terrain_bound_semantic_ids=O6_TERRAIN_BOUND_SURFACE_IDS.intersection(
+        terrain_bound_semantic_ids=O6_NATIVE_TERRAIN_REGION_IDS.intersection(
             entry.semantic_id for entry in sidecar.entries
         ),
         aggregate_static_collidables=True,
@@ -204,8 +204,8 @@ def load_registered_residential_bundle(
     try:
         bindings = _validated_bindings(sidecar, mapping, runtime_entities)
         robot = add_residential_runtime_robot(typed_scene, specification, candidate)
-        if _runtime_entity_kind(robot) != "RigidEntity":
-            raise RuntimeError("LOAD_ROBOT_ENTITY_KIND_MISMATCH")
+        if _runtime_entity_type(robot) != "RigidEntity":
+            raise RuntimeError("LOAD_ROBOT_ENTITY_TYPE_MISMATCH")
         sensor_cameras: dict[CameraRole, object] | None = None
         if sensor_rig is not None:
             if source.revisions.sensor_rig_revision != sensor_rig.revision:
@@ -221,10 +221,10 @@ def load_registered_residential_bundle(
                 add_robot_mounted_cameras(cast(object, typed_scene), sensor_rig),
             )
         build_genesis_scene(typed_scene)
-        register_initial_robot_state(
+        register_initial_robot_pose(
             typed_scene,
             cast(_Robot, robot),
-            candidate.initial_state,
+            candidate.initial_pose,
         )
         sensor_calibrations: dict[CameraRole, CameraCalibration] | None = None
         if sensor_rig is not None and sensor_cameras is not None:
@@ -241,7 +241,7 @@ def load_registered_residential_bundle(
         runtime_mapping_digest = canonical_json_sha256(
             [asdict(item) for item in bindings]
         )
-        request = EnvironmentFactoryRequest(
+        request = SceneFactoryRequest(
             request_id="residential-load-identity",
             simulation_seed=specification.seed,
             artifacts=artifacts,
@@ -254,14 +254,14 @@ def load_registered_residential_bundle(
             robot=robot,
             bindings=bindings,
             spawn_candidate_id=candidate.candidate_id,
-            initial_state_digest=canonical_model_digest(candidate.initial_state),
-            terrain_heightmap_digest=canonical_model_digest(specification.terrain),
+            initial_pose_digest=canonical_data_model_digest(candidate.initial_pose),
+            terrain_heightmap_digest=canonical_data_model_digest(specification.terrain),
             terrain_entity_name=terrain.name,
             robot_entity_name=str(getattr(robot, "name", "")),
-            robot_entity_kind=_runtime_entity_kind(robot),
+            robot_entity_type=_runtime_entity_type(robot),
             seed=specification.seed,
-            environment_configuration_digest=(request.environment_configuration_digest),
-            stage_inventory_digest=artifacts.canonical_stage_inventory_digest,
+            scene_configuration_digest=(request.scene_configuration_digest),
+            openusd_stage_inventory_digest=artifacts.canonical_openusd_stage_inventory_digest,
             sidecar_inventory_digest=sidecar.inventory_digest,
             runtime_mapping_revision=RESIDENTIAL_RUNTIME_MAPPING_REVISION,
             runtime_mapping_digest=runtime_mapping_digest,
@@ -278,10 +278,10 @@ def load_registered_residential_bundle(
 
 def bind_loaded_residential_runtime(
     result: ResidentialLoadResult,
-) -> GenesisEnvironment:
+) -> GenesisBackend:
     """Transfer one built LOAD-1 assembly into the accepted runtime adapter."""
     try:
-        return GenesisEnvironment(
+        return GenesisBackend(
             seed=result.seed,
             execution_profile=GenesisExecutionProfile.PRODUCTION,
             time_step_s=RESIDENTIAL_TIME_STEP_S,
@@ -316,10 +316,10 @@ def load_registered_residential_reset_ablation(
         resolved_spawn_candidate_id,
     )
     artifacts = source.registration.artifacts
-    sidecar = UsdStageSidecar.model_validate_json(
+    sidecar = UsdSidecar.model_validate_json(
         Path(artifacts.sidecar.location).read_text(encoding="utf-8")
     )
-    terrain_ids = O6_TERRAIN_BOUND_SURFACE_IDS.intersection(
+    terrain_ids = O6_NATIVE_TERRAIN_REGION_IDS.intersection(
         entry.semantic_id for entry in sidecar.entries
     )
     available_static_ids = frozenset(
@@ -366,13 +366,13 @@ def load_registered_residential_reset_ablation(
     typed_scene = cast(_Scene, scene)
     try:
         robot = add_residential_runtime_robot(typed_scene, specification, candidate)
-        if _runtime_entity_kind(robot) != "RigidEntity":
-            raise RuntimeError("LOAD_ROBOT_ENTITY_KIND_MISMATCH")
+        if _runtime_entity_type(robot) != "RigidEntity":
+            raise RuntimeError("LOAD_ROBOT_ENTITY_TYPE_MISMATCH")
         build_genesis_scene(typed_scene)
-        register_initial_robot_state(
+        register_initial_robot_pose(
             typed_scene,
             cast(_Robot, robot),
-            candidate.initial_state,
+            candidate.initial_pose,
         )
         return ResidentialResetAblationLoadResult(
             scene=scene,
@@ -389,10 +389,10 @@ def load_registered_residential_reset_ablation(
 
 def bind_loaded_residential_reset_ablation(
     result: ResidentialResetAblationLoadResult,
-) -> GenesisEnvironment:
+) -> GenesisBackend:
     """Transfer a diagnostic partial-collider assembly into the runtime."""
     try:
-        return GenesisEnvironment(
+        return GenesisBackend(
             seed=result.seed,
             time_step_s=RESIDENTIAL_TIME_STEP_S,
             solver_substeps=RESIDENTIAL_SOLVER_SUBSTEPS,
@@ -411,14 +411,14 @@ def bind_loaded_residential_reset_ablation(
         raise
 
 
-def residential_observation_context(
+def residential_policy_observation_context(
     result: ResidentialLoadResult,
     calibration: CameraCalibration,
-) -> ObservationBindingContext:
+) -> PolicyObservationBindingContext:
     """Expose only policy-safe LOAD identities to the OBS-1 binder."""
-    return ObservationBindingContext(
-        environment_configuration_digest=result.environment_configuration_digest,
-        stage_inventory_digest=result.stage_inventory_digest,
+    return PolicyObservationBindingContext(
+        scene_configuration_digest=result.scene_configuration_digest,
+        openusd_stage_inventory_digest=result.openusd_stage_inventory_digest,
         sidecar_inventory_digest=result.sidecar_inventory_digest,
         runtime_mapping_revision=result.runtime_mapping_revision,
         runtime_mapping_digest=result.runtime_mapping_digest,
@@ -429,7 +429,7 @@ def residential_observation_context(
 
 
 def _load_specification(
-    source: ResidentialEnvironmentRegistrationManifest,
+    source: ResidentialSceneRegistrationManifest,
 ) -> ResidentialSceneSpec:
     return ResidentialSceneSpec.model_validate_json(
         Path(source.registration.artifacts.neutral_manifest.location).read_text(
@@ -440,7 +440,7 @@ def _load_specification(
 
 def _resolved_candidate(
     specification: ResidentialSceneSpec,
-    source: ResidentialEnvironmentRegistrationManifest,
+    source: ResidentialSceneRegistrationManifest,
     candidate_id: str,
 ) -> RobotSpawnCandidate:
     if candidate_id not in source.registration.qualified_spawn_candidate_ids:
@@ -465,20 +465,20 @@ def add_residential_runtime_robot(
 ) -> object:
     """Add the canonical articulated robot at one qualified residential spawn."""
     if (
-        candidate.initial_state.robot_revision
+        candidate.initial_pose.robot_revision
         != specification.access_plan.robot_revision
     ):
         raise ValueError("LOAD_ROBOT_REVISION_MISMATCH")
-    state = candidate.initial_state
-    xyzw = state.quaternion_xyzw
+    run_state = candidate.initial_pose
+    xyzw = run_state.quaternion_xyzw
     gs = get_genesis_module(specification.seed)
     return scene.add_entity(
         gs.morphs.URDF(
             file=str(robot_description_path()),
             pos=(
-                state.position_site_m.x_m,
-                state.position_site_m.y_m,
-                state.position_site_m.z_m,
+                run_state.position_job_site_m.x_m,
+                run_state.position_job_site_m.y_m,
+                run_state.position_job_site_m.z_m,
             ),
             quat=(xyzw[3], xyzw[0], xyzw[1], xyzw[2]),
             fixed=False,
@@ -489,13 +489,13 @@ def add_residential_runtime_robot(
 
 
 def _validated_bindings(
-    sidecar: UsdStageSidecar,
+    sidecar: UsdSidecar,
     mapping: dict[str, str],
     entities: dict[str, RuntimeEntityProtocol],
 ) -> tuple[ResidentialRuntimeBinding, ...]:
     expected_ids = {entry.semantic_id for entry in sidecar.entries}
-    terrain_ids = O6_TERRAIN_BOUND_SURFACE_IDS.intersection(expected_ids)
-    expected_entity_ids = expected_ids | {"terrain.site.heightfield"}
+    terrain_ids = O6_NATIVE_TERRAIN_REGION_IDS.intersection(expected_ids)
+    expected_entity_ids = expected_ids | {"terrain.job-job_site.heightfield"}
     if set(mapping) != expected_ids:
         raise RuntimeError("LOAD_RUNTIME_MAPPING_SET_MISMATCH")
     if set(entities) != expected_entity_ids:
@@ -505,7 +505,7 @@ def _validated_bindings(
         entity = entities[entry.semantic_id]
         terrain_bound = entry.semantic_id in terrain_ids
         expected_locator = (
-            "terrain.site.heightfield"
+            "terrain.job-job_site.heightfield"
             if terrain_bound
             else STATIC_COLLIDABLE_AGGREGATE_NAME
             if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
@@ -516,7 +516,7 @@ def _validated_bindings(
                 f"LOAD_RUNTIME_MAPPING_PATH_MISMATCH:{entry.semantic_id}"
             )
         expected_name = (
-            "terrain.site.heightfield"
+            "terrain.job-job_site.heightfield"
             if terrain_bound
             else STATIC_COLLIDABLE_AGGREGATE_NAME
             if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
@@ -524,18 +524,18 @@ def _validated_bindings(
         )
         if entity.name != expected_name:
             raise RuntimeError(f"LOAD_RUNTIME_ENTITY_NAME_MISMATCH:{entry.semantic_id}")
-        expected_kind = (
+        expected_type = (
             "RigidEntity"
             if terrain_bound
             else "KinematicEntity"
             if entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
             else "RigidEntity"
         )
-        actual_kind = _runtime_entity_kind(entity)
-        if actual_kind != expected_kind:
+        actual_type = _runtime_entity_type(entity)
+        if actual_type != expected_type:
             raise RuntimeError(
-                "LOAD_RUNTIME_ENTITY_KIND_MISMATCH:"
-                f"{entry.semantic_id}:{expected_kind}:{actual_kind}"
+                "LOAD_RUNTIME_ENTITY_TYPE_MISMATCH:"
+                f"{entry.semantic_id}:{expected_type}:{actual_type}"
             )
         bindings.append(
             ResidentialRuntimeBinding(
@@ -545,15 +545,15 @@ def _validated_bindings(
                 interaction_role=entry.interaction_role,
                 source_runtime_locator=entry.entity_locator,
                 runtime_entity_name=entity.name,
-                runtime_entity_kind=actual_kind,
+                runtime_entity_type=actual_type,
                 runtime_locator=expected_locator,
             )
         )
     return tuple(bindings)
 
 
-def _runtime_entity_kind(entity: object) -> str:
-    declared = getattr(entity, "genesis_entity_kind", None)
+def _runtime_entity_type(entity: object) -> str:
+    declared = getattr(entity, "genesis_entity_type", None)
     if isinstance(declared, str):
         return declared
     from genesis.engine.entities import KinematicEntity, RigidEntity

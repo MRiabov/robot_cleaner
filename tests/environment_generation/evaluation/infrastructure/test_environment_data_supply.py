@@ -1,7 +1,7 @@
 """M8 generator registration at the M9 data-supply boundary."""
 
 from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation import (
-    PopulationSplit,
+    SeedSplit,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.data_adequacy import (
     DataSourceMaturity,
@@ -24,20 +24,20 @@ def test_residential_generator_registers_measured_unaccepted_supply() -> None:
         generator.generate(202, "dublin-raised-basement-terrace"),
     )
 
-    source = residential_scene_source_manifest(scenes, split=PopulationSplit.SYNTHESIS)
+    source = residential_scene_source_manifest(scenes, split=SeedSplit.SYNTHESIS)
 
     assert source.maturity is DataSourceMaturity.IMPLEMENTED_UNACCEPTED
     assert source.generator_revision == scenes[0].generator_revision
     assert len(source.unit_ids) == 2
-    assert set(source.stratum_unit_ids) == set(scenes[0].coverage_tags) | set(
-        scenes[1].coverage_tags
+    assert set(source.job_condition_quota_unit_ids) == set(scenes[0].feature_tags) | set(
+        scenes[1].feature_tags
     )
 
 
 def test_unaccepted_residential_supply_cannot_close_a_downstream_gate() -> None:
     scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
     source = residential_scene_source_manifest(
-        (scene,), split=PopulationSplit.SYNTHESIS
+        (scene,), split=SeedSplit.SYNTHESIS
     )
 
     report = audit_downstream_data_supply(
@@ -45,7 +45,7 @@ def test_unaccepted_residential_supply_cannot_close_a_downstream_gate() -> None:
     )
     dqa_16 = next(
         entry
-        for entry in report.requirement_coverage
+        for entry in report.requirement_pane_coverage
         if entry.consumer_gate.value == "DQA-16"
     )
 

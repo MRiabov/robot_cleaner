@@ -11,7 +11,7 @@ from robot_cleaner.simulation.scene.models import InteractionRole
 
 
 class GardenRegion(BaseModel):
-    """A region in the rooted garden/site containment tree."""
+    """A region in the rooted garden/job-site containment tree."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -22,7 +22,7 @@ class GardenRegion(BaseModel):
 
 
 class GardenAggregateInput(BaseModel):
-    """Rooted containment tree for a garden or site area."""
+    """Rooted containment tree for a garden or job-site area."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 

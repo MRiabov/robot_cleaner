@@ -21,13 +21,13 @@ MANUAL_VIEWER_RESOLUTION = (960, 540)
 
 
 class ViewerKeybindRegistry(Protocol):
-    """The narrow Genesis viewer surface used to reserve keyboard controls."""
+    """The narrow Genesis viewer interface used to reserve keyboard controls."""
 
     def register_keybinds(self, *keybinds: Keybind, overwrite: bool) -> None: ...
 
 
 class _ViewerWindow(Protocol):
-    """Pinned Genesis pyrender window surface used for startup presentation."""
+    """Pinned Genesis pyrender window handle used for startup presentation."""
 
     def set_visible(self, visible: bool) -> None: ...
 
@@ -75,8 +75,8 @@ def set_manual_viewer_visible(viewer: object, *, visible: bool) -> None:
     """Set OS-window visibility through Genesis 1.2.2's pinned viewer backend.
 
     Genesis does not yet expose delayed presentation on its public Viewer API.
-    Keep this compatibility bridge at the simulator boundary so callers never
-    depend on the private backend shape. Fail closed if the pinned contract
+    Keep this compatibility bridge at the simulator edge so callers never
+    depend on the private backend shape. Refuse with a reason if the pinned contract
     changes instead of presenting an incompletely reset manual scene.
     """
     window = getattr(viewer, "_pyrender_viewer", None)
@@ -86,14 +86,14 @@ def set_manual_viewer_visible(viewer: object, *, visible: bool) -> None:
     cast_window.set_visible(visible)
 
 
-def register_environment_manual_viewer_controls(
+def register_scene_manual_viewer_controls(
     viewer: ViewerKeybindRegistry,
     on_event: Callable[[ManualInputEvent], None],
     *,
     enabled: bool,
     show_viewer: bool,
 ) -> None:
-    """Validate environment configuration before registering viewer controls."""
+    """Validate scene configuration before registering viewer controls."""
     logger.debug(
         "simulation.manual_viewer_controls_registration_requested",
         manual_viewer_controls=enabled,
@@ -105,7 +105,7 @@ def register_environment_manual_viewer_controls(
             reason="MANUAL_VIEWER_CONTROLS_DISABLED",
             show_viewer=show_viewer,
         )
-        raise RuntimeError("environment was not built for manual viewer controls")
+        raise RuntimeError("scene was not built for manual viewer controls")
     register_manual_viewer_controls(viewer, on_event)
 
 
@@ -115,11 +115,11 @@ def register_manual_viewer_controls(
     """Register queued press/release robot actions with the built viewer.
 
     Genesis owns focused-window event dispatch. Callbacks only report semantic
-    events from its viewer thread; runtime commands remain on the simulation
-    loop. Press and release edges update held-key state directly from the viewer
+    events from its viewer thread; runtime actuator commands remain on the simulation
+    loop. Press and release edges update the held-key snapshot directly from the viewer
     thread, so input latency does not depend on visual scene synchronization.
     The viewer is created without Genesis's default keybind plugin, while
-    ``overwrite=True`` protects this boundary if another binding is present.
+    ``overwrite=True`` protects this edge if another binding is present.
     """
     from genesis.vis.keybindings import Key, KeyAction, Keybind
 

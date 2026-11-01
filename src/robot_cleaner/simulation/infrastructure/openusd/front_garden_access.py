@@ -5,18 +5,18 @@ from __future__ import annotations
 from pathlib import Path
 
 from robot_cleaner.simulation.infrastructure.openusd.complex_glazing import (
-    export_o4_complex_glazing_stage,
+    export_o4_complex_glazing_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    UsdStageSidecar,
-    export_geometry_stage,
+    UsdSidecar,
+    export_geometry_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.street_base import (
-    O1_TERRAIN_BOUND_SURFACE_IDS,
+    O1_NATIVE_TERRAIN_REGION_IDS,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
-O5_TERRAIN_BOUND_SURFACE_IDS = O1_TERRAIN_BOUND_SURFACE_IDS | frozenset(
+O5_NATIVE_TERRAIN_REGION_IDS = O1_NATIVE_TERRAIN_REGION_IDS | frozenset(
     {
         "garden.bed",
         "garden.lawn.front",
@@ -25,7 +25,7 @@ O5_TERRAIN_BOUND_SURFACE_IDS = O1_TERRAIN_BOUND_SURFACE_IDS | frozenset(
         "terrain.front-gate-path",
     }
 )
-"""Frontage regions whose visible surface is the one native terrain.
+"""Frontage regions whose visible face is the one native terrain.
 
 The neutral boxes retain stable ownership and bounds for compilation, but they
 must not become raised visual slabs or duplicate ground entities in Genesis.
@@ -36,7 +36,7 @@ objects above it.
 
 _O5_PREFIXES = (
     "access.",
-    "boundary.",
+    "job_site_edge.",
     "garden.bed",
     "garden.lawn",
     "garden.lightwell",
@@ -47,8 +47,8 @@ _O5_PREFIXES = (
 _O5_REQUIRED_IDS = frozenset(
     {
         "access.front-gate",
-        "boundary.front-wall",
-        "boundary.west.front-wall",
+        "job_site_edge.front-wall",
+        "job_site_edge.west.front-wall",
         "garden.bed",
         "garden.retaining-edge",
         "terrain.entrance-path",
@@ -57,17 +57,17 @@ _O5_REQUIRED_IDS = frozenset(
 )
 
 
-def export_o5_front_garden_access_stage(
+def export_o5_front_garden_access_openusd_stage(
     specification: ResidentialSceneSpec, output_dir: Path
-) -> UsdStageSidecar:
+) -> UsdSidecar:
     """Export the complete front-access assembly with its O1--O4 context.
 
-    O5 is deliberately an integrated stage: a gate, retaining edge, boundary,
-    path, and driveway are only reviewable when their owning house facade and
-    the public street remain visible.  Rear structures, vegetation, vehicles,
-    and clutter stay out of this selection; those are owned by O6--O8.
+    O5 is deliberately an integrated OpenUSD stage: a gate, retaining edge, job
+    site edge, path, and driveway are only reviewable beside their owning house
+    front elevation and the public street.  Rear structures, vegetation,
+    vehicles, and clutter stay out of this selection; those are owned by O6--O8.
     """
-    o4 = export_o4_complex_glazing_stage(specification, output_dir / "o4-context")
+    o4 = export_o4_complex_glazing_openusd_stage(specification, output_dir / "o4-context")
     by_id = {item.semantic_id: item for item in specification.objects}
     selected_ids = {entry.semantic_id for entry in o4.entries}
     selected_ids.update(
@@ -78,9 +78,9 @@ def export_o5_front_garden_access_stage(
     )
     if missing := _O5_REQUIRED_IDS - selected_ids:
         raise ValueError(
-            "O5_FRONT_GARDEN_ACCESS_STAGE_MISSING_GEOMETRY:" + ",".join(sorted(missing))
+            "O5_FRONT_GARDEN_ACCESS_OPENUSD_STAGE_MISSING_GEOMETRY:" + ",".join(sorted(missing))
         )
-    return export_geometry_stage(
+    return export_geometry_openusd_stage(
         output_dir,
         "o5-front-garden-access.usda",
         {

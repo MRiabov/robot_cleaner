@@ -1,4 +1,4 @@
-"""Coarse two-view MP4 recorder for MuJoCo runs, with a physics-sanity overlay."""
+"""Coarse two-view MP4 recorder for MuJoCo runs, with a physics-sanity annotation layer."""
 
 from __future__ import annotations
 

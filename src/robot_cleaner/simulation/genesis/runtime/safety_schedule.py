@@ -72,7 +72,7 @@ class ElasticSafetySampleScheduler:
         return True
 
     def reset(self) -> None:
-        """Restart the deterministic phase with an immediate first sample."""
+        """Restart the fixed-seed phase with an immediate first sample."""
         rate = (
             self._physics_rate_hz
             if self.sample_rate_hz is None

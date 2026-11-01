@@ -14,7 +14,7 @@ class ElasticMastRepresentation(StrEnum):
 
 
 class ElasticMastFaultCode(StrEnum):
-    """Deterministic failure reasons exposed outside Genesis."""
+    """Repeatable failure reasons exposed outside Genesis."""
 
     EXCESSIVE_DEFLECTION = "excessive_deflection"
     INVALID_MECHANICS = "invalid_mechanics"
@@ -22,7 +22,7 @@ class ElasticMastFaultCode(StrEnum):
 
 
 @dataclass(frozen=True)
-class ElasticMastStageParameters:
+class ElasticMastTubeParameters:
     """One pultruded carbon-fibre telescope tube (P0 estimate)."""
 
     name: str
@@ -68,9 +68,9 @@ class ElasticMastStageParameters:
         return self.area_m2 * self.tube_length_m * self.density_kg_m3
 
 
-def _default_stages() -> tuple[ElasticMastStageParameters, ...]:
+def _default_stages() -> tuple[ElasticMastTubeParameters, ...]:
     return tuple(
-        ElasticMastStageParameters(name=f"stage_{index + 1}", outside_diameter_m=od)
+        ElasticMastTubeParameters(name=f"stage_{index + 1}", outside_diameter_m=od)
         for index, od in enumerate((0.050, 0.044, 0.038, 0.032, 0.026))
     )
 
@@ -88,8 +88,8 @@ class ElasticMastParameters:
     contracted_length_m: float = 1.5
     maximum_extension_m: float = 5.0
     segment_count: int = 26
-    pole_assembly_mass_kg: float = 1.5
-    head_payload_mass_kg: float = 0.5
+    mast_assembly_mass_kg: float = 1.5
+    cleaning_head_mass_kg: float = 0.5
     root_elevation_deg: float = 20.0
     damping_ratio: float = 0.70
     reference_lateral_load_n: float = 5.0
@@ -101,15 +101,15 @@ class ElasticMastParameters:
     settle_time_s: float = 5.0
     load_time_s: float = 5.0
     recovery_time_s: float = 5.0
-    stages: tuple[ElasticMastStageParameters, ...] = _default_stages()
+    stages: tuple[ElasticMastTubeParameters, ...] = _default_stages()
 
     def __post_init__(self) -> None:
         positive = (
             self.timestep_s,
             self.contracted_length_m,
             self.maximum_extension_m,
-            self.pole_assembly_mass_kg,
-            self.head_payload_mass_kg,
+            self.mast_assembly_mass_kg,
+            self.cleaning_head_mass_kg,
             self.damping_ratio,
             self.reference_lateral_load_n,
             self.maximum_validated_load_n,
@@ -129,10 +129,10 @@ class ElasticMastParameters:
             or any(not isfinite(value) or value <= 0.0 for value in positive)
             or self.reference_lateral_load_n > self.maximum_validated_load_n
             or any(
-                abs(stage.tube_length_m - self.contracted_length_m) > 1.0e-9
-                for stage in self.stages
+                abs(openusd_stage.tube_length_m - self.contracted_length_m) > 1.0e-9
+                for openusd_stage in self.stages
             )
-            or self.physical_tube_mass_kg > self.pole_assembly_mass_kg
+            or self.physical_tube_mass_kg > self.mast_assembly_mass_kg
         ):
             raise ValueError("invalid R3E elastic-mast parameters")
 
@@ -142,7 +142,7 @@ class ElasticMastParameters:
 
     @property
     def physical_tube_mass_kg(self) -> float:
-        return sum(stage.mass_kg for stage in self.stages)
+        return sum(openusd_stage.mass_kg for openusd_stage in self.stages)
 
     def validate_extension(self, extension_m: float) -> None:
         if (
@@ -160,13 +160,13 @@ class ElasticMastParameters:
         length = self.contracted_length_m + extension_m
         if not isfinite(axial_position_m) or not 0.0 <= axial_position_m <= length:
             raise ValueError("axial position is outside the represented mast")
-        stage_travel = extension_m / (len(self.stages) - 1)
+        tube_travel = extension_m / (len(self.stages) - 1)
         return tuple(
             index
-            for index, stage in enumerate(self.stages)
-            if index * stage_travel - 1.0e-12
+            for index, openusd_stage in enumerate(self.stages)
+            if index * tube_travel - 1.0e-12
             <= axial_position_m
-            <= index * stage_travel + stage.tube_length_m + 1.0e-12
+            <= index * tube_travel + openusd_stage.tube_length_m + 1.0e-12
         )
 
     def bending_rigidity_at(self, axial_position_m: float, extension_m: float) -> float:
@@ -208,8 +208,8 @@ class ElasticMastLoadCase:
         return (contact_force_x, contact_force_y)
 
 
-class ElasticMastObservation(BaseModel):
-    """Simulator-neutral measured mast state at one evidence boundary."""
+class ElasticMastMeasurement(BaseModel):
+    """Simulator-neutral measured mast values at one measurement step."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -225,7 +225,7 @@ class ElasticMastObservation(BaseModel):
 
 
 class ElasticMastFault(BaseModel):
-    """Structured fail-closed R3E mechanics fault."""
+    """Structured R3E mechanics fault that refuses with a reason."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -238,9 +238,9 @@ def _default_runtime_beam() -> ElasticMastParameters:
     return replace(
         reference,
         revision="m3-r5e-powered-mast-beam-v1",
-        pole_assembly_mass_kg=5.0,
+        mast_assembly_mass_kg=5.0,
         stages=tuple(
-            replace(stage, wall_thickness_m=0.002) for stage in reference.stages
+            replace(openusd_stage, wall_thickness_m=0.002) for openusd_stage in reference.stages
         ),
     )
 
@@ -249,11 +249,11 @@ def _default_runtime_beam() -> ElasticMastParameters:
 class RuntimeElasticMastParameters:
     """R5E static condensation and integrated-runtime parameters."""
 
-    revision: str = "m3-r5e-stage-condensation-v1"
+    revision: str = "m3-r5e-tube-condensation-v1"
     beam: ElasticMastParameters = field(default_factory=_default_runtime_beam)
     timestep_s: float = 0.002
     bend_station_count: int = 5
-    stage_masses_kg: tuple[float, ...] = (2.5, 0.8, 0.7, 0.6, 0.4)
+    tube_masses_kg: tuple[float, ...] = (2.5, 0.8, 0.7, 0.6, 0.4)
     stiffness_table_intervals: int = 100
     stiffness_update_tolerance_m: float = 0.005
     excessive_deflection_confirmation_s: float = 0.25
@@ -264,9 +264,9 @@ class RuntimeElasticMastParameters:
             or not isfinite(self.timestep_s)
             or self.timestep_s <= 0.0
             or self.bend_station_count != len(self.beam.stages)
-            or len(self.stage_masses_kg) != self.bend_station_count
+            or len(self.tube_masses_kg) != self.bend_station_count
             or any(
-                not isfinite(value) or value <= 0.0 for value in self.stage_masses_kg
+                not isfinite(value) or value <= 0.0 for value in self.tube_masses_kg
             )
             or self.stiffness_table_intervals < 10
             or not isfinite(self.stiffness_update_tolerance_m)
@@ -277,8 +277,8 @@ class RuntimeElasticMastParameters:
             raise ValueError("invalid R5E runtime elastic-mast parameters")
 
 
-class RuntimeElasticMastObservation(BaseModel):
-    """Aggregate R5E state with no simulator-local indexes."""
+class RuntimeElasticMastMeasurement(BaseModel):
+    """Aggregate R5E measurement with no simulator-local indexes."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -289,7 +289,7 @@ class RuntimeElasticMastObservation(BaseModel):
     deflection_magnitude_m: float = Field(ge=0.0)
     maximum_reduced_curvature_rad_m: float = Field(ge=0.0)
     estimated_head_speed_m_s: float = Field(ge=0.0)
-    state_valid: bool
+    measurement_valid: bool
     faults: tuple[ElasticMastFaultCode, ...] = ()
 
 
@@ -338,10 +338,10 @@ def runtime_condensed_damping_nms_rad(
     damping: list[float] = []
     for index, stiffness in enumerate(stiffnesses_nm_rad):
         root = index * travel
-        inertia = parameters.beam.head_payload_mass_kg * (length - root) ** 2
+        inertia = parameters.beam.cleaning_head_mass_kg * (length - root) ** 2
         for downstream in range(index, parameters.bend_station_count):
             center = downstream * travel + parameters.beam.contracted_length_m / 2.0
-            inertia += parameters.stage_masses_kg[downstream] * (center - root) ** 2
+            inertia += parameters.tube_masses_kg[downstream] * (center - root) ** 2
         damping.append(
             2.0 * parameters.beam.damping_ratio * (stiffness * inertia) ** 0.5
         )

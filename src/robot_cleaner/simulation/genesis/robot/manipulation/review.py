@@ -1,4 +1,4 @@
-"""Rendered, hash-bound R3 articulation-motion acceptance evidence."""
+"""Rendered, hash-bound R3 articulation-motion acceptance measurement."""
 # pyright: reportMissingTypeStubs=false, reportUnknownArgumentType=false
 
 from collections.abc import Callable
@@ -23,7 +23,7 @@ from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
     roll_pitch_rad,
     run_nominal_sequence,
 )
-from robot_cleaner.simulation.genesis.robot.model.rendering import (
+from robot_cleaner.simulation.genesis.robot.data_model.rendering import (
     ROBOT_INITIAL_HEIGHT_M,
     _pose_robot,
     _write_collision_review_urdf,
@@ -62,8 +62,8 @@ COLLISION_REVIEW_POSES = {
 }
 
 
-class ArticulationCommandEvidence(BaseModel):
-    """Measured terminal outcome for one ordered R3 controller command."""
+class ArticulationActuatorCommandResult(BaseModel):
+    """Measured terminal outcome for one ordered R3 controller actuator command."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -80,21 +80,21 @@ class ArticulationCommandEvidence(BaseModel):
     final_stabilizer_foot_contacts: tuple[bool, bool]
 
 
-class ArticulationFailureEvidence(BaseModel):
-    """Finite held-state evidence for one non-nominal controller outcome."""
+class ArticulationFailureResult(BaseModel):
+    """Finite held-pose measurement for one non-nominal controller outcome."""
 
     model_config = ConfigDict(frozen=True)
 
     status: MotionStatus
     final_position: float
     final_speed: float
-    finite_state: bool
+    values_finite: bool
     commanded_target_count: int
     rejected_reason: str | None
 
 
 class ArticulationMotionReviewManifest(BaseModel):
-    """Pydantic-validated file boundary for the R3 review artifact."""
+    """Pydantic-validated file edge for the R3 review result."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -104,10 +104,10 @@ class ArticulationMotionReviewManifest(BaseModel):
     parameters: dict[str, object]
     genesis_revision: str = "1.2.2"
     physics_backend: str = "Genesis rigid-body dynamics and joint PD controllers"
-    command_source: str = "persistent bounded position targets; no state assignment"
+    actuator_command_source: str = "persistent bounded position targets; no snapshot assignment"
     camera_frames: tuple[str, str, str] = (
-        "fixed world wide articulation sequence",
-        "fixed world support and mast-base detail",
+        "fixed world-frame wide articulation sequence",
+        "fixed world-frame support and mast-base detail",
         "fixed low stabilizer linkage and foot detail",
     )
     robot_description_sha256: str
@@ -115,9 +115,9 @@ class ArticulationMotionReviewManifest(BaseModel):
     maximum_base_drift_m: float
     maximum_abs_roll_rad: float
     maximum_abs_pitch_rad: float
-    suite_numeric_acceptance_pass: bool
-    commands: tuple[ArticulationCommandEvidence, ...]
-    failures: dict[str, ArticulationFailureEvidence]
+    case_set_numeric_acceptance_pass: bool
+    commands: tuple[ArticulationActuatorCommandResult, ...]
+    failures: dict[str, ArticulationFailureResult]
     frames: tuple[str, ...]
     frame_sha256: dict[str, str]
 
@@ -127,7 +127,7 @@ def render_articulation_motion_review(
     *,
     parameters: ArticulationParameters | None = None,
 ) -> Path:
-    """Run R3 once, capture ordered wide/detail frames, and write evidence."""
+    """Run R3 once, capture ordered wide/detail frames, and write the result."""
     selected = parameters or ArticulationParameters()
     output_dir.mkdir(parents=True, exist_ok=True)
     evaluator = GenesisArticulationEvaluator(selected, render_frames=True)
@@ -140,7 +140,7 @@ def render_articulation_motion_review(
         frame_names.append(path.name)
         frame_digests[path.name] = sha256(path.read_bytes()).hexdigest()
 
-    def handler_factory(prefix: str) -> Callable[[str, object], None]:
+    def frame_writer_factory(prefix: str) -> Callable[[str, object], None]:
         def save_frame(phase: str, rgb: object) -> None:
             save_pixels(f"{prefix}-{phase}-wide", rgb)
             needs_detail = (
@@ -177,12 +177,12 @@ def render_articulation_motion_review(
 
     try:
         sequence = run_nominal_sequence(
-            evaluator, frame_handler_factory=handler_factory
+            evaluator, frame_writer_factory=frame_writer_factory
         )
         evaluator.reset()
-        stopped = evaluator.command("yaw", 0.8, stop_after_s=0.25)
-        timed_out = evaluator.command("elevation", 0.3, timeout_s=0.05)
-        rejected = evaluator.command("extension", 5.1)
+        stopped = evaluator.actuator_command("yaw", 0.8, stop_after_s=0.25)
+        timed_out = evaluator.actuator_command("elevation", 0.3, timeout_s=0.05)
+        rejected = evaluator.actuator_command("extension", 5.1)
     finally:
         evaluator.close()
 
@@ -191,28 +191,28 @@ def render_articulation_motion_review(
         frame_digests[collision_path.name] = sha256(
             collision_path.read_bytes()
         ).hexdigest()
-    overlay_sources = {
+    blend_sources = {
         "minimum": "01-stabilizers-start-wide.png",
         "midpoint": "04-extension-midpoint-wide.png",
         "maximum": "04-extension-completed-wide.png",
     }
-    for pose, source_name in overlay_sources.items():
-        overlay_path = output_dir / f"collision-{pose}-overlay.png"
+    for pose, source_name in blend_sources.items():
+        blended_image_path = output_dir / f"collision-{pose}-overlay.png"
         with (
             Image.open(output_dir / source_name) as robot_image,
             Image.open(output_dir / f"collision-{pose}-only.png") as collision_image,
         ):
             Image.blend(
                 robot_image.convert("RGB"), collision_image.convert("RGB"), 0.42
-            ).save(overlay_path)
-        frame_names.append(overlay_path.name)
-        frame_digests[overlay_path.name] = sha256(overlay_path.read_bytes()).hexdigest()
+            ).save(blended_image_path)
+        frame_names.append(blended_image_path.name)
+        frame_digests[blended_image_path.name] = sha256(blended_image_path.read_bytes()).hexdigest()
 
     max_drift, max_roll, max_pitch = _stability_metrics(sequence)
     failures = {
-        "stop": _failure_evidence(stopped),
-        "timeout": _failure_evidence(timed_out),
-        "out_of_limit": _failure_evidence(rejected),
+        "stop": _failure_result(stopped),
+        "timeout": _failure_result(timed_out),
+        "out_of_limit": _failure_result(rejected),
     }
     manifest = ArticulationMotionReviewManifest(
         seed=selected.seed,
@@ -224,16 +224,16 @@ def render_articulation_motion_review(
         maximum_base_drift_m=max_drift,
         maximum_abs_roll_rad=max_roll,
         maximum_abs_pitch_rad=max_pitch,
-        suite_numeric_acceptance_pass=sequence_numeric_passes(sequence, selected)
+        case_set_numeric_acceptance_pass=sequence_numeric_passes(sequence, selected)
         and stopped.status is MotionStatus.STOPPED
         and timed_out.status is MotionStatus.TIMED_OUT
         and rejected.status is MotionStatus.REJECTED
-        and all(item.finite_state for item in failures.values())
+        and all(item.values_finite for item in failures.values())
         and all(
             failure_numeric_passes(result, selected)
             for result in (stopped, timed_out, rejected)
         ),
-        commands=tuple(_command_evidence(item) for item in sequence.commands),
+        commands=tuple(_actuator_command_result(item) for item in sequence.commands),
         failures=failures,
         frames=tuple(frame_names),
         frame_sha256=frame_digests,
@@ -284,7 +284,7 @@ def sequence_numeric_passes(
 def failure_numeric_passes(
     result: ArticulationMotionResult, parameters: ArticulationParameters
 ) -> bool:
-    """Prove a non-nominal command replaced actuation with a finite held pose."""
+    """Prove a non-nominal actuator command replaced actuation with a finite held pose."""
     axis = _axis(parameters, result.axis)
     return (
         result.status
@@ -297,7 +297,7 @@ def failure_numeric_passes(
             for positions in result.terminal_hold_positions.values()
             for value in positions
         )
-        and all(sample.has_finite_state() for sample in result.samples)
+        and all(sample.has_finite_values() for sample in result.samples)
         and result.final_speed <= axis.residual_speed
     )
 
@@ -306,8 +306,8 @@ def _axis(parameters: ArticulationParameters, name: str) -> AxisParameters:
     return next(axis for axis in parameters.axes if axis.name == name)
 
 
-def _command_evidence(result: ArticulationMotionResult) -> ArticulationCommandEvidence:
-    return ArticulationCommandEvidence(
+def _actuator_command_result(result: ArticulationMotionResult) -> ArticulationActuatorCommandResult:
+    return ArticulationActuatorCommandResult(
         axis=result.axis,
         requested_target=result.requested_target,
         status=result.status,
@@ -324,7 +324,7 @@ def _command_evidence(result: ArticulationMotionResult) -> ArticulationCommandEv
     )
 
 
-def _failure_evidence(result: ArticulationMotionResult) -> ArticulationFailureEvidence:
+def _failure_result(result: ArticulationMotionResult) -> ArticulationFailureResult:
     final = result.samples[-1]
     values = (
         *final.base_position_m,
@@ -333,11 +333,11 @@ def _failure_evidence(result: ArticulationMotionResult) -> ArticulationFailureEv
         *final.semantic_positions.values(),
         *final.semantic_speeds.values(),
     )
-    return ArticulationFailureEvidence(
+    return ArticulationFailureResult(
         status=result.status,
         final_position=result.final_position,
         final_speed=result.final_speed,
-        finite_state=all(isfinite(value) for value in values),
+        values_finite=all(isfinite(value) for value in values),
         commanded_target_count=len(result.commanded_targets),
         rejected_reason=result.rejected_reason,
     )

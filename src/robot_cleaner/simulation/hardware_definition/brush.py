@@ -6,7 +6,7 @@ from math import isfinite
 
 
 class BrushCapabilityMode(StrEnum):
-    """Whether an environment carries cleaning-contact physics."""
+    """Whether a scene carries cleaning-contact physics."""
 
     VISUAL_ONLY = "visual_only"
     SOFT_CONTACT = "soft_contact"

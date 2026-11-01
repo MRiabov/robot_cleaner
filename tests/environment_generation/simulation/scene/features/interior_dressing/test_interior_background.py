@@ -6,7 +6,7 @@ from typing import cast
 import pytest
 
 from robot_cleaner.simulation.infrastructure.openusd.building_structure import (
-    export_o2_house_structural_stage,
+    export_o2_house_structural_openusd_stage,
 )
 from robot_cleaner.simulation.scene.features.interior_dressing.interior_background import (
     INTERIOR_BACKGROUND_REVISION,
@@ -26,7 +26,7 @@ from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator im
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 
@@ -34,11 +34,11 @@ def test_generated_house_has_full_depth_kinematic_rooms_for_head_camera() -> Non
     scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
     background = _background(scene.objects)
 
-    assert {item.scene_object_kind for item in background} == {
-        SceneObjectKind.INTERIOR_BACKDROP,
-        SceneObjectKind.CURTAIN,
-        SceneObjectKind.LAMP,
-        SceneObjectKind.INTERIOR_DECOR,
+    assert {item.scene_object_type for item in background} == {
+        SceneObjectType.INTERIOR_BACKDROP,
+        SceneObjectType.CURTAIN,
+        SceneObjectType.LAMP,
+        SceneObjectType.INTERIOR_DECOR,
     }
     assert all(
         item.interaction_role is InteractionRole.KINEMATIC_VISUAL for item in background
@@ -86,8 +86,8 @@ def test_wide_profile_interior_plant_clears_the_side_window_sill() -> None:
     foliage = objects["house.interior.storey.0.room.front.plant.foliage"]
     sill = objects["house.window.side.east.front.sill"]
 
-    assert foliage.geometry.world_bounds.maximum.x_m < (
-        sill.geometry.world_bounds.minimum.x_m
+    assert foliage.geometry.world_frame_bounds.maximum.x_m < (
+        sill.geometry.world_frame_bounds.minimum.x_m
     )
     validate_interior_background(scene.objects)
 
@@ -102,11 +102,11 @@ def test_background_is_deterministic_but_seeded_curtain_selection_changes() -> N
     assert {
         (item.semantic_id, item.tags)
         for item in _background(first.objects)
-        if item.scene_object_kind is SceneObjectKind.CURTAIN
+        if item.scene_object_type is SceneObjectType.CURTAIN
     } != {
         (item.semantic_id, item.tags)
         for item in _background(changed.objects)
-        if item.scene_object_kind is SceneObjectKind.CURTAIN
+        if item.scene_object_type is SceneObjectType.CURTAIN
     }
     summary = interior_background_summary(first.objects)
     assert summary["revision"] == INTERIOR_BACKGROUND_REVISION
@@ -117,7 +117,7 @@ def test_background_is_deterministic_but_seeded_curtain_selection_changes() -> N
         "partly-drawn",
         "tied",
     }
-    assert summary["changes_exterior_task_truth"] is False
+    assert summary["changes_exterior_job_specification"] is False
 
 
 def test_background_does_not_change_panes_cleanability_or_task_denominator() -> None:
@@ -186,7 +186,7 @@ def test_invalid_background_fails_before_genesis(mutation: str, reason: str) -> 
 
 def test_openusd_stage_preserves_visual_only_room_roles(tmp_path: Path) -> None:
     scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
-    sidecar = export_o2_house_structural_stage(scene, tmp_path)
+    sidecar = export_o2_house_structural_openusd_stage(scene, tmp_path)
     background_entries = tuple(
         entry
         for entry in sidecar.entries

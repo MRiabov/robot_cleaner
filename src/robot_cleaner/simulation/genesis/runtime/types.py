@@ -1,4 +1,4 @@
-"""Small state and binding types shared by the Genesis environment adapter."""
+"""Small snapshot and binding types shared by the Genesis backend adapter."""
 
 from dataclasses import dataclass
 from enum import StrEnum
@@ -25,7 +25,7 @@ class GenesisSimulationClock:
 
 @dataclass(frozen=True)
 class GenesisStaticUrdfAsset:
-    """A fixed static URDF asset owned exclusively by the Genesis boundary."""
+    """A fixed static URDF asset owned exclusively by the Genesis edge."""
 
     path: Path
     position_m: tuple[float, float, float]

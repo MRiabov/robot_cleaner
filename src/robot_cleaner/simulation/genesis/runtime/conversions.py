@@ -1,4 +1,4 @@
-"""Validated conversion helpers at the Genesis tensor boundary."""
+"""Validated conversion helpers at the Genesis tensor edge."""
 
 from collections.abc import Sequence
 from typing import cast

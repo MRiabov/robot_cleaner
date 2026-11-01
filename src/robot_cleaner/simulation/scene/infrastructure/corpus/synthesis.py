@@ -8,7 +8,7 @@ from typing import cast
 
 from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     ENV_012_REQUIRED_COUNT,
-    ENV_012_STRATUM_MINIMA,
+    ENV_012_JOB_CONDITION_QUOTA_MINIMA,
     StructuralDiversitySignature,
     SynthesisCorpusReport,
     SynthesisPlan,
@@ -21,11 +21,11 @@ from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D, Polygo
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator import (
     SceneValidator,
 )
-from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectKind
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectType
 
 _REPORT_REVISION = "m8-env012-neutral-corpus-v1"
 
@@ -80,10 +80,10 @@ def generate_synthesis_corpus(
                     manifest_relative_path=relative_path.as_posix(),
                     manifest_digest=manifest_digest,
                     structural_signature=structural_diversity_signature(scene),
-                    derived_strata=derive_synthesis_strata(scene),
+                    derived_job_condition_quotas=derive_synthesis_job_condition_quotas(scene),
                 )
             )
-        except Exception as error:  # noqa: BLE001 - failures are corpus evidence
+        except Exception as error:  # noqa: BLE001 - failures are recorded in the corpus report
             results.append(
                 _failed_result(
                     entry.ordinal,
@@ -101,8 +101,8 @@ def generate_synthesis_corpus(
     return report
 
 
-def derive_synthesis_strata(scene: ResidentialSceneSpec) -> tuple[str, ...]:
-    """Derive only strata evidenced by compiled topology, geometry, and materials."""
+def derive_synthesis_job_condition_quotas(scene: ResidentialSceneSpec) -> tuple[str, ...]:
+    """Derive only job condition quotas shown by compiled topology, geometry, and materials."""
     job_condition_quotas: set[str] = set()
     topology = scene.topology
     if topology is not None:
@@ -115,14 +115,14 @@ def derive_synthesis_strata(scene: ResidentialSceneSpec) -> tuple[str, ...]:
         if topology.gate_variant in {"FRONT", "WIDE"}:
             job_condition_quotas.add("front-access")
     materials = {item.material for item in scene.objects if item.material is not None}
-    if materials & {SurfaceMaterial.CONCRETE, SurfaceMaterial.TARMAC}:
+    if materials & {MountingSurfaceMaterial.CONCRETE, MountingSurfaceMaterial.TARMAC}:
         job_condition_quotas.add("concrete-asphalt")
-    if SurfaceMaterial.GRASS in materials:
+    if MountingSurfaceMaterial.GRASS in materials:
         job_condition_quotas.add("grass")
     if materials & {
-        SurfaceMaterial.STONE,
-        SurfaceMaterial.GRAVEL_LOOSE,
-        SurfaceMaterial.MUD_RISK,
+        MountingSurfaceMaterial.STONE,
+        MountingSurfaceMaterial.GRAVEL_LOOSE,
+        MountingSurfaceMaterial.MUD_RISK,
     }:
         job_condition_quotas.add("rock-irregular-obstructed-terrain")
     grade = abs(scene.terrain_profile.frontage_grade_deg)
@@ -135,13 +135,13 @@ def derive_synthesis_strata(scene: ResidentialSceneSpec) -> tuple[str, ...]:
         if grade >= 27.0:
             job_condition_quotas.add("positive-grade-27-through-30-degrees")
     if grade > 5.0 or any(
-        item.scene_object_kind is SceneObjectKind.STEP for item in scene.objects
+        item.scene_object_type is SceneObjectType.STEP for item in scene.objects
     ):
         job_condition_quotas.add("raised-or-terraced-frontage")
     pane_centres = [
         item.geometry.center_z_m
         for item in scene.objects
-        if item.scene_object_kind is SceneObjectKind.PANE
+        if item.scene_object_type is SceneObjectType.PANE
     ]
     if pane_centres and max(pane_centres) - min(pane_centres) >= 1.0:
         job_condition_quotas.add("target-height")
@@ -149,8 +149,8 @@ def derive_synthesis_strata(scene: ResidentialSceneSpec) -> tuple[str, ...]:
         job_condition_quotas.add("hose-connected")
     else:
         job_condition_quotas.add("tank-reserve")
-    if scene.job_specification.dynamic_site_changes:
-        job_condition_quotas.add("solvable-dynamic-site-change")
+    if scene.job_specification.dynamic_job_site_changes:
+        job_condition_quotas.add("solvable-dynamic-job-site-change")
     garden = scene.garden
     if garden is not None:
         traversable_regions = tuple(
@@ -164,10 +164,10 @@ def derive_synthesis_strata(scene: ResidentialSceneSpec) -> tuple[str, ...]:
         houses = tuple(
             item
             for item in scene.objects
-            if item.scene_object_kind is SceneObjectKind.HOUSE
+            if item.scene_object_type is SceneObjectType.HOUSE
         )
         if houses:
-            house_bounds = tuple(item.geometry.world_bounds for item in houses)
+            house_bounds = tuple(item.geometry.world_frame_bounds for item in houses)
             if any(
                 max(point.y_m for point in region.polygon.vertices)
                 > max(bounds.maximum.y_m for bounds in house_bounds)
@@ -233,12 +233,12 @@ def _report(
     generated = tuple(
         result for result in results if result.status is SynthesisSceneStatus.GENERATED
     )
-    strata = sorted({item for result in generated for item in result.derived_strata})
-    stratum_counts = {
-        stratum: sum(stratum in result.derived_strata for result in generated)
-        for stratum in strata
+    job_condition_quotas = sorted({item for result in generated for item in result.derived_job_condition_quotas})
+    job_condition_quota_counts = {
+        job_condition_quota: sum(job_condition_quota in result.derived_job_condition_quotas for result in generated)
+        for job_condition_quota in job_condition_quotas
     }
-    required_minima = ENV_012_STRATUM_MINIMA if count == ENV_012_REQUIRED_COUNT else {}
+    required_minima = ENV_012_JOB_CONDITION_QUOTA_MINIMA if count == ENV_012_REQUIRED_COUNT else {}
     return SynthesisCorpusReport(
         report_revision=_REPORT_REVISION,
         plan_revision=plan.plan_revision,
@@ -253,12 +253,12 @@ def _report(
                 for result in generated
             }
         ),
-        stratum_counts=stratum_counts,
-        required_stratum_minima=required_minima,
-        coverage_failures=tuple(
-            f"{stratum}:{stratum_counts.get(stratum, 0)}<{minimum}"
-            for stratum, minimum in sorted(required_minima.items())
-            if stratum_counts.get(stratum, 0) < minimum
+        job_condition_quota_counts=job_condition_quota_counts,
+        required_job_condition_quota_minima=required_minima,
+        pane_coverage_failures=tuple(
+            f"{job_condition_quota}:{job_condition_quota_counts.get(job_condition_quota, 0)}<{minimum}"
+            for job_condition_quota, minimum in sorted(required_minima.items())
+            if job_condition_quota_counts.get(job_condition_quota, 0) < minimum
         ),
         results=results,
     )

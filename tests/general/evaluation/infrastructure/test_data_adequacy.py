@@ -4,10 +4,10 @@ from json import loads
 from pathlib import Path
 
 from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation import (
-    PopulationSplit,
+    SeedSplit,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.data_adequacy import (
-    AuditArtifact,
+    AuditSceneArtifactsEntry,
     ConsumerDataRequirement,
     DataAdequacyFailureCode,
     DataCapability,
@@ -26,10 +26,10 @@ from robot_cleaner.evaluation.infrastructure.corpus.data_supply import (
 from scripts.qualification.audit_downstream_data_supply import main as audit_supply_main
 
 
-def _artifact(**updates: bool) -> AuditArtifact:
+def _capture_file_entry(**updates: bool) -> AuditSceneArtifactsEntry:
     values: dict[str, object] = {
         "requirement_id": "m9.fixture.capture",
-        "artifact_digest": "a" * 64,
+        "artifact_reference_digest": "a" * 64,
         "owner": "M8-P2",
         "frames_valid": True,
         "timestamps_valid": True,
@@ -37,20 +37,20 @@ def _artifact(**updates: bool) -> AuditArtifact:
         "labels_valid": True,
         "visibility_valid": True,
         "temporal_continuity_valid": True,
-        "observation_action_aligned": True,
+        "policy_observation_action_aligned": True,
         "split_isolated": True,
         "diversity_sufficient": True,
         "downstream_derivable": True,
     }
     values.update(updates)
-    return AuditArtifact.model_validate(values)
+    return AuditSceneArtifactsEntry.model_validate(values)
 
 
 def test_fixture_audit_routes_each_failed_invariant_to_earliest_owner() -> None:
     report = audit_fixture_artifacts(
         "dqa-9-fixture-v1",
         (
-            _artifact(
+            _capture_file_entry(
                 frames_valid=False, split_isolated=False, diversity_sufficient=False
             ),
         ),
@@ -68,7 +68,7 @@ def test_fixture_audit_routes_each_failed_invariant_to_earliest_owner() -> None:
 
 
 def test_fixture_audit_retains_empty_failure_set_without_claiming_final_pass() -> None:
-    report = audit_fixture_artifacts("dqa-9-fixture-v1", (_artifact(),))
+    report = audit_fixture_artifacts("dqa-9-fixture-v1", (_capture_file_entry(),))
     assert report.failures == ()
     assert not report.passes
 
@@ -82,18 +82,18 @@ def _consumer_requirement() -> ConsumerDataRequirement:
         required_capabilities=frozenset(
             {
                 DataCapability.SOURCE_ORIGIN,
-                DataCapability.CALIBRATED_OBSERVATION,
+                DataCapability.CALIBRATED_POLICY_OBSERVATION,
                 DataCapability.SEMANTIC_LABELS,
                 DataCapability.SEALED_OUTCOMES,
             }
         ),
         required_splits=frozenset(
-            {PopulationSplit.DEVELOPMENT, PopulationSplit.FUTURE_POLICY_QUALIFICATION}
+            {SeedSplit.DEVELOPMENT, SeedSplit.FUTURE_POLICY_QUALIFICATION}
         ),
         required_views=frozenset({DataView.POLICY, DataView.EVALUATOR}),
-        required_strata=frozenset({"visible", "occluded"}),
+        required_job_condition_quotas=frozenset({"visible", "occluded"}),
         minimum_distinct_units=2,
-        minimum_units_per_stratum=1,
+        minimum_units_per_job_condition_quota=1,
         requires_temporal_continuity=True,
         requires_outcome_sealing=True,
     )
@@ -104,23 +104,23 @@ def _source(**updates: object) -> DataSourceManifest:
         "source_id": "m13.fixture-generator",
         "earliest_owner": "M13-DATA-1",
         "source_revision": "m13-fixture-v1",
-        "evidence_digest": "b" * 64,
+        "source_data_digest": "b" * 64,
         "maturity": DataSourceMaturity.ACCEPTED,
-        "acceptance_evidence_reference": "pr://accepted/m13-fixture-v1",
+        "acceptance_audit_reference": "pr://accepted/m13-fixture-v1",
         "capabilities": frozenset(
             {
                 DataCapability.SOURCE_ORIGIN,
-                DataCapability.CALIBRATED_OBSERVATION,
+                DataCapability.CALIBRATED_POLICY_OBSERVATION,
                 DataCapability.SEMANTIC_LABELS,
                 DataCapability.SEALED_OUTCOMES,
             }
         ),
         "splits": frozenset(
-            {PopulationSplit.DEVELOPMENT, PopulationSplit.FUTURE_POLICY_QUALIFICATION}
+            {SeedSplit.DEVELOPMENT, SeedSplit.FUTURE_POLICY_QUALIFICATION}
         ),
         "views": frozenset({DataView.POLICY, DataView.EVALUATOR}),
         "unit_ids": frozenset({"scene-1", "scene-2"}),
-        "stratum_unit_ids": {
+        "job_condition_quota_unit_ids": {
             "visible": frozenset({"scene-1"}),
             "occluded": frozenset({"scene-2"}),
         },
@@ -147,7 +147,7 @@ def test_accepted_complete_supply_can_pass_without_claiming_fixture_acceptance()
 
     assert accepted.passes
     assert accepted.failures == ()
-    assert accepted.requirement_coverage[0].covered
+    assert accepted.requirement_pane_coverage[0].covered
     assert not fixture.passes
     assert fixture.failures == ()
 
@@ -158,11 +158,11 @@ def test_missing_mapped_source_fails_closed_at_the_requirement_owner() -> None:
     )
 
     assert not report.passes
-    assert report.requirement_coverage[0].missing_source_ids == (
+    assert report.requirement_pane_coverage[0].missing_source_ids == (
         "m13.fixture-generator",
     )
     assert {failure.code for failure in report.failures} >= {
-        DataAdequacyFailureCode.SOURCE_COVERAGE_INADEQUATE
+        DataAdequacyFailureCode.SOURCE_PANE_COVERAGE_INADEQUATE
     }
     assert {failure.earliest_owner for failure in report.failures} == {"M13-DATA-1"}
 
@@ -173,27 +173,27 @@ def test_source_mutations_route_every_supply_insufficiency() -> None:
         (
             {
                 "maturity": DataSourceMaturity.IMPLEMENTED_UNACCEPTED,
-                "acceptance_evidence_reference": None,
+                "acceptance_audit_reference": None,
             },
-            DataAdequacyFailureCode.SOURCE_COVERAGE_INADEQUATE,
+            DataAdequacyFailureCode.SOURCE_PANE_COVERAGE_INADEQUATE,
         ),
         (
             {"capabilities": frozenset({DataCapability.SOURCE_ORIGIN})},
-            DataAdequacyFailureCode.SOURCE_COVERAGE_INADEQUATE,
+            DataAdequacyFailureCode.SOURCE_PANE_COVERAGE_INADEQUATE,
         ),
-        ({"splits": frozenset()}, DataAdequacyFailureCode.SOURCE_COVERAGE_INADEQUATE),
+        ({"splits": frozenset()}, DataAdequacyFailureCode.SOURCE_PANE_COVERAGE_INADEQUATE),
         (
             {"views": frozenset({DataView.TRAINING})},
             DataAdequacyFailureCode.LABEL_OR_TRUTH_INVALID,
         ),
         (
-            {"stratum_unit_ids": {"visible": frozenset({"scene-1"})}},
+            {"job_condition_quota_unit_ids": {"visible": frozenset({"scene-1"})}},
             DataAdequacyFailureCode.DIVERSITY_INADEQUATE,
         ),
         (
             {
                 "unit_ids": frozenset({"scene-1"}),
-                "stratum_unit_ids": {
+                "job_condition_quota_unit_ids": {
                     "visible": frozenset({"scene-1"}),
                     "occluded": frozenset({"scene-1"}),
                 },
@@ -206,7 +206,7 @@ def test_source_mutations_route_every_supply_insufficiency() -> None:
         ),
         (
             {"repeatable_generation": False, "generator_revision": None},
-            DataAdequacyFailureCode.SOURCE_COVERAGE_INADEQUATE,
+            DataAdequacyFailureCode.SOURCE_PANE_COVERAGE_INADEQUATE,
         ),
         (
             {"view_isolation_verified": False},
@@ -223,7 +223,7 @@ def test_source_mutations_route_every_supply_insufficiency() -> None:
             fixture_only=False,
         )
         assert expected in {failure.code for failure in report.failures}
-        assert not report.requirement_coverage[0].covered
+        assert not report.requirement_pane_coverage[0].covered
 
 
 def test_downstream_common_supply_inventory_covers_every_later_gate_once() -> None:
@@ -239,7 +239,7 @@ def test_downstream_common_supply_inventory_covers_every_later_gate_once() -> No
     for gate in (DataConsumerGate.DQA_21, DataConsumerGate.DQA_22):
         requirement = next(item for item in requirements if item.consumer_gate is gate)
         assert requirement.minimum_distinct_units == 100
-        assert requirement.minimum_units_per_stratum == 20
+        assert requirement.minimum_units_per_job_condition_quota == 20
 
 
 def test_supply_counts_unique_units_instead_of_summing_joined_views() -> None:
@@ -249,17 +249,17 @@ def test_supply_counts_unique_units_instead_of_summing_joined_views() -> None:
             "minimum_distinct_units": 3,
         }
     )
-    observation = _source()
+    runtime_snapshot = _source()
     truth = _source(source_id="m13.truth-export")
 
     report = audit_consumer_data_supply(
         "dqa-13-joined-v1",
         (requirement,),
-        (observation, truth),
+        (runtime_snapshot, truth),
         fixture_only=False,
     )
 
-    assert report.requirement_coverage[0].distinct_unit_count == 2
+    assert report.requirement_pane_coverage[0].distinct_unit_count == 2
     assert DataAdequacyFailureCode.STATISTICAL_POWER_INADEQUATE in {
         failure.code for failure in report.failures
     }
@@ -267,7 +267,7 @@ def test_supply_counts_unique_units_instead_of_summing_joined_views() -> None:
 
 def test_supply_enforces_each_stratum_quota_independently() -> None:
     requirement = _consumer_requirement().model_copy(
-        update={"minimum_units_per_stratum": 2}
+        update={"minimum_units_per_job_condition_quota": 2}
     )
 
     report = audit_consumer_data_supply(
@@ -277,26 +277,26 @@ def test_supply_enforces_each_stratum_quota_independently() -> None:
         fixture_only=False,
     )
 
-    coverage = report.requirement_coverage[0]
-    assert coverage.stratum_unit_counts == {"occluded": 1, "visible": 1}
-    assert coverage.missing_strata == ("occluded", "visible")
-    assert DataAdequacyFailureCode.DIVERSITY_INADEQUATE in coverage.failure_codes
+    pane_coverage = report.requirement_pane_coverage[0]
+    assert pane_coverage.job_condition_quota_unit_counts == {"occluded": 1, "visible": 1}
+    assert pane_coverage.missing_job_condition_quotas == ("occluded", "visible")
+    assert DataAdequacyFailureCode.DIVERSITY_INADEQUATE in pane_coverage.failure_codes
 
 
 def test_source_rejects_stratum_membership_for_an_unknown_unit() -> None:
     try:
-        _source(stratum_unit_ids={"visible": frozenset({"unknown-scene"})})
+        _source(job_condition_quota_unit_ids={"visible": frozenset({"unknown-scene"})})
     except ValueError as error:
-        assert "DQA_SOURCE_STRATUM_UNIT_UNKNOWN" in str(error)
+        assert "DQA_SOURCE_JOB_CONDITION_QUOTA_UNIT_UNKNOWN" in str(error)
     else:
         raise AssertionError("expected unknown stratum unit rejection")
 
 
 def test_source_cannot_self_promote_without_acceptance_evidence() -> None:
     try:
-        _source(acceptance_evidence_reference=None)
+        _source(acceptance_audit_reference=None)
     except ValueError as error:
-        assert "DQA_SOURCE_ACCEPTANCE_EVIDENCE_MISSING" in str(error)
+        assert "DQA_SOURCE_ACCEPTANCE_AUDIT_REFERENCE_MISSING" in str(error)
     else:
         raise AssertionError("expected acceptance evidence rejection")
 
@@ -317,7 +317,7 @@ def test_cli_writes_complete_nonpassing_gap_report(tmp_path: Path) -> None:
     report = loads(output.read_text(encoding="utf-8"))
 
     assert exit_code == 1
-    assert len(report["requirement_coverage"]) == len(DataConsumerGate)
+    assert len(report["requirement_pane_coverage"]) == len(DataConsumerGate)
     assert report["fixture_only"] is False
     assert report["failures"]
 
@@ -330,15 +330,15 @@ def test_currently_absent_downstream_sources_remain_machine_visible_blockers() -
     )
 
     assert not report.passes
-    assert len(report.requirement_coverage) == len(DataConsumerGate)
+    assert len(report.requirement_pane_coverage) == len(DataConsumerGate)
     assert all(
         not entry.covered and entry.missing_source_ids
-        for entry in report.requirement_coverage
+        for entry in report.requirement_pane_coverage
     )
     assert {
         failure.requirement_id
         for failure in report.failures
-        if failure.code is DataAdequacyFailureCode.SOURCE_COVERAGE_INADEQUATE
+        if failure.code is DataAdequacyFailureCode.SOURCE_PANE_COVERAGE_INADEQUATE
     } == {
         requirement.requirement_id
         for requirement in downstream_common_data_requirements()
@@ -355,7 +355,7 @@ def test_supply_report_digest_is_byte_stable_and_input_sensitive() -> None:
         (
             _source(
                 unit_ids=frozenset({"scene-1", "scene-2", "scene-3"}),
-                stratum_unit_ids={
+                job_condition_quota_unit_ids={
                     "visible": frozenset({"scene-1", "scene-3"}),
                     "occluded": frozenset({"scene-2"}),
                 },

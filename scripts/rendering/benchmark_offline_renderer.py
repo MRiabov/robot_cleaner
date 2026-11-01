@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the fixed M8 workload through the shared offline renderer boundary."""
+"""Run the fixed M8 workload through the shared offline renderer seam."""
 
 from __future__ import annotations
 
@@ -21,10 +21,10 @@ from robot_cleaner.evaluation.infrastructure.render_benchmark import (
     select_benchmark_scenes,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_visual_specification,
+    create_o1_visual_specification,
 )
 from robot_cleaner.simulation.infrastructure.openusd.neighbourhood_context import (
-    export_o9_neighbourhood_stage,
+    export_o9_neighbourhood_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8CatalogProfile,
@@ -69,7 +69,7 @@ class SampleReport(TypedDict):
     sample_id: str
     camera_id: str
     frame_id: str
-    camera_matrix_world: Matrix4
+    camera_world_frame_matrix: Matrix4
     timings_s: dict[str, float]
     depth_landmarks_m: tuple[float | None, ...]
     semantic_pixel_counts: dict[str, int]
@@ -93,16 +93,16 @@ class ResultSummary(TypedDict):
 
 
 class PrepareReport(TypedDict):
-    """The prepared-scene dumps, which are opaque JSON evidence."""
+    """The prepared-scene dumps, which are opaque JSON data."""
 
     cold: dict[str, Any]
     cached: dict[str, Any]
 
 
 class PackageReport(TypedDict):
-    """The composed render package identity written as evidence."""
+    """The composed render package identity written with the measurements."""
 
-    presentation_stage: dict[str, Any]
+    presentation_openusd_stage: dict[str, Any]
     sidecar: dict[str, Any]
     asset_closure: dict[str, Any] | None
     semantic_count: int
@@ -143,7 +143,7 @@ class ParityReport(TypedDict):
 
     status: str
     rgb_numeric_comparison: str
-    imported_world_bound_max_error_m: float
+    imported_scene_bound_max_error_m: float
     camera_matrix_max_error: float
     depth_landmark_max_error_m: float
     depth_landmark_count: int
@@ -185,7 +185,7 @@ def _peak_rss_bytes(prepared: dict[str, Any]) -> int:
 
 
 def main() -> int:
-    """Materialize, render, validate, and report the requested workload."""
+    """Create, render, validate, and report the requested workload."""
     arguments = _parse_arguments()
     root = repository_root()
     primary = primary_checkout(root)
@@ -226,7 +226,7 @@ def main() -> int:
     )
     report_path = arguments.output_dir / "offline-render-benchmark.json"
     _write_json(report_path, report)
-    print(report_path)  # noqa: T201 - executable command result
+    print(report_path)  # noqa: T201 - executable run output
     return 0
 
 
@@ -246,7 +246,7 @@ def _parse_arguments() -> Namespace:
     parser.add_argument("--texture-catalog", type=Path)
     parser.add_argument("--o7-asset-root", type=Path)
     parser.add_argument("--o8-asset-root", type=Path)
-    parser.add_argument("--sky-environment", type=Path)
+    parser.add_argument("--sky-texture", type=Path)
     parser.add_argument("--blender", default="blender")
     parser.add_argument("--width", type=int, default=960)
     parser.add_argument("--height", type=int, default=540)
@@ -289,13 +289,13 @@ def _benchmark_scene(
 ) -> SceneReport:
     scene_dir = (arguments.output_dir / scene.scene_id).resolve()
     package_dir = scene_dir / "package"
-    specification = materialize_o1_visual_specification(
+    specification = create_o1_visual_specification(
         scene.seed,
         scene.profile_id,
         scene.frontage_grade_deg,
     )
     source_dir = package_dir / "source"
-    export_o9_neighbourhood_stage(
+    export_o9_neighbourhood_openusd_stage(
         specification,
         source_dir,
         o8_asset_root=o8_asset_root,
@@ -304,11 +304,11 @@ def _benchmark_scene(
     )
     package = compose_offline_render_package(
         specification,
-        source_stage_path=source_dir / "o9-neighbourhood.usda",
+        source_openusd_stage_path=source_dir / "o9-neighbourhood.usda",
         source_sidecar_path=source_dir / "o9-neighbourhood.sidecar.json",
         texture_catalog=texture_catalog,
-        sky_environment_path=(
-            arguments.sky_environment
+        sky_texture_path=(
+            arguments.sky_texture
             or root / "assets/environment/irish-overcast-sky-dome-v1.png"
         ),
         output_dir=package_dir / "presentation",
@@ -399,7 +399,7 @@ def _benchmark_scene(
     return {
         "scene": scene.model_dump(mode="json"),
         "package": {
-            "presentation_stage": package.openusd_stage.model_dump(mode="json"),
+            "presentation_openusd_stage": package.openusd_stage.model_dump(mode="json"),
             "sidecar": package.sidecar.model_dump(mode="json"),
             "asset_closure": (
                 package.asset_closure.model_dump(mode="json")
@@ -475,16 +475,16 @@ def _validate_parity(
         package.semantic_bounds_m, prepared.semantic_bounds_m
     )
     if bound_error > 0.002:
-        raise RuntimeError("OFFLINE_RENDER_BENCHMARK_WORLD_BOUND_MISMATCH")
-    semantic_artifact = next(
-        artifact
-        for artifact in actual.successes[0].artifacts
-        if artifact.pass_id is RenderPass.SEMANTIC_ID
+        raise RuntimeError("OFFLINE_RENDER_BENCHMARK_SCENE_BOUND_MISMATCH")
+    semantic_pass_render = next(
+        scene_artifact
+        for scene_artifact in actual.successes[0].artifacts
+        if scene_artifact.pass_id is RenderPass.SEMANTIC_ID
     )
-    if set(semantic_artifact.index.values()) != set(package.semantic_ids):
+    if set(semantic_pass_render.index.values()) != set(package.semantic_ids):
         raise RuntimeError("OFFLINE_RENDER_BENCHMARK_SEMANTIC_PASS_MISMATCH")
-    expected_camera = actual.successes[0].camera_matrix_world
-    actual_camera = reference.successes[0].camera_matrix_world
+    expected_camera = actual.successes[0].camera_world_frame_matrix
+    actual_camera = reference.successes[0].camera_world_frame_matrix
     camera_error = max(
         abs(left - right)
         for left, right in zip(expected_camera, actual_camera, strict=True)
@@ -498,7 +498,7 @@ def _validate_parity(
     return {
         "status": "PASS",
         "rgb_numeric_comparison": "NOT_PERFORMED",
-        "imported_world_bound_max_error_m": bound_error,
+        "imported_scene_bound_max_error_m": bound_error,
         "camera_matrix_max_error": camera_error,
         "depth_landmark_max_error_m": max(depth_errors),
         "depth_landmark_count": len(depth_errors),
@@ -556,13 +556,13 @@ def _result_summary(result: OfflineRenderResult) -> ResultSummary:
                 "sample_id": sample.sample_id,
                 "camera_id": sample.camera_id,
                 "frame_id": sample.frame_id,
-                "camera_matrix_world": sample.camera_matrix_world,
+                "camera_world_frame_matrix": sample.camera_world_frame_matrix,
                 "timings_s": sample.timings_s,
                 "depth_landmarks_m": sample.depth_landmarks_m,
                 "semantic_pixel_counts": sample.semantic_pixel_counts,
                 "material_pixel_counts": sample.material_pixel_counts,
                 "artifacts": [
-                    artifact.model_dump(mode="json") for artifact in sample.artifacts
+                    scene_artifact.model_dump(mode="json") for scene_artifact in sample.artifacts
                 ],
             }
             for sample in result.successes
@@ -582,9 +582,9 @@ def _encode_video(
     if ffmpeg is None:
         raise RuntimeError("OFFLINE_RENDER_BENCHMARK_FFMPEG_MISSING")
     first_rgb = next(
-        artifact.path
-        for artifact in result.successes[0].artifacts
-        if artifact.pass_id is RenderPass.RGB
+        scene_artifact.path
+        for scene_artifact in result.successes[0].artifacts
+        if scene_artifact.pass_id is RenderPass.RGB
     )
     pattern = first_rgb.parent.parent / "video-%04d" / first_rgb.name
     started = perf_counter()
@@ -653,7 +653,7 @@ def _aggregate_report(
     return {
         "schema_revision": REPORT_SCHEMA_REVISION,
         "benchmark_revision": OFFLINE_RENDER_BENCHMARK_REVISION,
-        "claim_boundary": (
+        "claim_limits": (
             "DEVELOPMENT_OFFLINE_RENDER_BENCHMARK_ONLY_NOT_M8_OR_DQA_ACCEPTANCE"
         ),
         "repository_revision": repository_revision,

@@ -11,7 +11,7 @@
       "file_size": 2923029,
       "source_sha256": "a84d9859549f7f6f233fbca2fefa8734a2e65402580971ebb293c66fea45994d",
       "author_name": "Salman Ramezani",
-      "license_slug": "cc_zero",
+      "license_path_label": "cc_zero",
       "decimation_scale_compensation": 1.0
     }
   ]

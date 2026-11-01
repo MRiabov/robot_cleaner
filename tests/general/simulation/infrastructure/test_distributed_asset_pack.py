@@ -9,10 +9,10 @@ from typing import Any, BinaryIO
 from botocore.exceptions import ClientError
 
 from robot_cleaner.simulation.infrastructure.assets.distributed_catalog import (
-    materialize_o8_catalog,
+    create_o8_catalog,
     publish_o8_catalog,
 )
-from robot_cleaner.simulation.infrastructure.assets.store import AssetStoreConfig
+from robot_cleaner.simulation.infrastructure.assets.store import AssetStoreConfiguration
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8AssetFamily,
     O8CatalogProfile,
@@ -29,14 +29,14 @@ class FakeS3Client:
 
     def head_object(self, *, Bucket: str, Key: str) -> dict[str, object]:
         try:
-            payload, metadata, content_type = self.objects[(Bucket, Key)]
+            document, metadata, content_type = self.objects[(Bucket, Key)]
         except KeyError:
             raise ClientError(
                 {"Error": {"Code": "404", "Message": "not found"}},
                 "HeadObject",
             ) from None
         return {
-            "ContentLength": len(payload),
+            "ContentLength": len(document),
             "Metadata": metadata,
             "ContentType": content_type,
         }
@@ -66,7 +66,7 @@ def test_second_o8_invocation_reuses_portable_pack_without_producer(
     producer_root = tmp_path / "producer" / "catalog"
     prepare_o8_local_fixture_catalog(producer_root)
     client = FakeS3Client()
-    store = AssetStoreConfig(bucket="robot-cleaner-development-assets")
+    store = AssetStoreConfiguration(bucket="robot-cleaner-development-assets")
 
     manifest = publish_o8_catalog(
         client=client,
@@ -81,13 +81,13 @@ def test_second_o8_invocation_reuses_portable_pack_without_producer(
         for item in manifest.objects
         if item.logical_path.endswith("sedan.catalog.json")
     )
-    sedan_payload = client.objects[(store.bucket, sedan_entry.object_key)][0]
+    sedan_payload = client.objects[(store.bucket, sedan_entry.storage_key)][0]
     assert str(producer_root).encode() not in sedan_payload
     assert b'"runtime_glb":"prepared/sedan/' in sedan_payload.replace(b" ", b"")
     rmtree(producer_root.parent)
 
     cache_root = tmp_path / "persistent-cache"
-    first_root = materialize_o8_catalog(
+    first_root = create_o8_catalog(
         client=client,
         manifest=manifest,
         output_root=cache_root,
@@ -98,7 +98,7 @@ def test_second_o8_invocation_reuses_portable_pack_without_producer(
         first_root, profile=O8CatalogProfile.CI_FIXTURE
     )
 
-    second_root = materialize_o8_catalog(
+    second_root = create_o8_catalog(
         client=client,
         manifest=manifest,
         output_root=cache_root,

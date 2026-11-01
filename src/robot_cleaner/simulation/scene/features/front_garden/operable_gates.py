@@ -1,4 +1,4 @@
-"""Compile and materialize simulator-neutral hinged residential gates."""
+"""Compile and build simulator-neutral hinged residential gates."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from math import cos, radians, sin
 
 from robot_cleaner.simulation.scene.features.front_garden.operable_gate_models import (
     GateHingeEdge,
-    OperableGateState,
+    OperableGateMotion,
 )
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.models import SceneObject
@@ -17,25 +17,25 @@ _SIDE_GATE_OPENING_DEG = 78.0
 
 def compile_operable_side_gate(
     objects: list[SceneObject], seed: int
-) -> tuple[list[SceneObject], tuple[OperableGateState, ...]]:
-    """Give every usable side leaf a seeded pose and complete hinge contract."""
+) -> tuple[list[SceneObject], tuple[OperableGateMotion, ...]]:
+    """Give every usable side opening panel a seeded pose and hinge contract."""
     gate_ids = tuple(
         gate_id
         for gate_id in ("access.side-gate", "access.side-gate.secondary")
         if any(item.semantic_id == gate_id for item in objects)
     )
     transformed = objects
-    states: list[OperableGateState] = []
+    states: list[OperableGateMotion] = []
     for index, gate_id in enumerate(gate_ids):
-        transformed, state = _compile_one_side_gate(transformed, seed + index, gate_id)
-        if state is not None:
-            states.append(state)
+        transformed, run_state = _compile_one_side_gate(transformed, seed + index, gate_id)
+        if run_state is not None:
+            states.append(run_state)
     return transformed, tuple(states)
 
 
 def _compile_one_side_gate(
     objects: list[SceneObject], seed: int, gate_id: str
-) -> tuple[list[SceneObject], OperableGateState | None]:
+) -> tuple[list[SceneObject], OperableGateMotion | None]:
     by_id = {item.semantic_id: item for item in objects}
     gate = by_id.get(gate_id)
     if gate is None:
@@ -59,7 +59,7 @@ def _compile_one_side_gate(
         )
     )
     opening_angle_deg = _SIDE_GATE_OPENING_DEG if seed % 2 else 0.0
-    transformed = _materialize_members(
+    transformed = _move_members(
         objects,
         moving_ids,
         hinge_edge,
@@ -74,10 +74,10 @@ def _compile_one_side_gate(
             "tags": tuple(
                 tag
                 for tag in root.tags
-                if not tag.startswith(("gate-state:", "opening-angle-deg:"))
+                if not tag.startswith(("gate-position:", "opening-angle-deg:"))
             )
             + (
-                "gate-state:open" if opening_angle_deg else "gate-state:closed",
+                "gate-position:open" if opening_angle_deg else "gate-position:closed",
                 f"opening-angle-deg:{opening_angle_deg:.1f}",
             )
         }
@@ -87,7 +87,7 @@ def _compile_one_side_gate(
         *(_box(by_id[semantic_id]) for semantic_id in moving_ids),
         *(
             _box(item)
-            for item in _materialize_members(
+            for item in _move_members(
                 objects,
                 moving_ids,
                 hinge_edge,
@@ -98,7 +98,7 @@ def _compile_one_side_gate(
             if item.semantic_id in moving_ids
         ),
     )
-    envelope_bounds = tuple(item.world_bounds for item in envelope_members)
+    envelope_bounds = tuple(item.world_frame_bounds for item in envelope_members)
     minimum_x_m = min(item.minimum.x_m for item in envelope_bounds)
     maximum_x_m = max(item.maximum.x_m for item in envelope_bounds)
     minimum_y_m = min(item.minimum.y_m for item in envelope_bounds)
@@ -113,7 +113,7 @@ def _compile_one_side_gate(
         size_y_m=maximum_y_m - minimum_y_m,
         size_z_m=maximum_z_m - minimum_z_m,
     )
-    return transformed, OperableGateState(
+    return transformed, OperableGateMotion(
         gate_id=gate.semantic_id,
         hinge_edge=hinge_edge,
         hinge_x_m=hinge_x_m,
@@ -127,39 +127,39 @@ def _compile_one_side_gate(
 
 def operable_gate_motion_frame_geometries(
     objects: tuple[SceneObject, ...],
-    state: OperableGateState,
+    run_state: OperableGateMotion,
     progress: float,
 ) -> dict[str, BoxGeometry]:
-    """Return the complete leaf assembly at a closed-to-maximum-open progress."""
+    """Return the complete opening panel assembly at a closed-to-maximum-open step."""
     if not 0.0 <= progress <= 1.0:
         raise ValueError("O5_GATE_MOTION_PROGRESS_OUT_OF_RANGE")
     current = {item.semantic_id: item for item in objects}
-    closed = _materialize_members(
+    closed = _move_members(
         list(objects),
-        state.moving_member_ids,
-        state.hinge_edge,
-        state.hinge_x_m,
-        state.hinge_y_m,
-        -state.opening_angle_deg,
+        run_state.moving_member_ids,
+        run_state.hinge_edge,
+        run_state.hinge_x_m,
+        run_state.hinge_y_m,
+        -run_state.opening_angle_deg,
     )
     closed_by_id = {item.semantic_id: item for item in closed}
     restored = [closed_by_id.get(item.semantic_id, item) for item in objects]
-    frame = _materialize_members(
+    frame = _move_members(
         restored,
-        state.moving_member_ids,
-        state.hinge_edge,
-        state.hinge_x_m,
-        state.hinge_y_m,
-        state.maximum_opening_angle_deg * progress,
+        run_state.moving_member_ids,
+        run_state.hinge_edge,
+        run_state.hinge_x_m,
+        run_state.hinge_y_m,
+        run_state.maximum_opening_angle_deg * progress,
     )
     frame_by_id = {item.semantic_id: item for item in frame}
     return {
         semantic_id: _box(frame_by_id.get(semantic_id, current[semantic_id]))
-        for semantic_id in state.moving_member_ids
+        for semantic_id in run_state.moving_member_ids
     }
 
 
-def _materialize_members(
+def _move_members(
     objects: list[SceneObject] | tuple[SceneObject, ...],
     moving_ids: tuple[str, ...],
     hinge_edge: GateHingeEdge,

@@ -1,4 +1,4 @@
-"""Reproducible numeric and visual evidence for the R3E decision."""
+"""Reproducible numeric and visual measurement for the R3E decision."""
 # pyright: reportMissingTypeStubs=false, reportUnknownArgumentType=false
 
 from dataclasses import asdict
@@ -21,7 +21,7 @@ from robot_cleaner.simulation.hardware_definition.elastic_mast import (
 
 
 class ElasticMastReviewManifest(BaseModel):
-    """Hash-bound R3E result at the file boundary."""
+    """Hash-bound R3E result at the file edge."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -32,7 +32,7 @@ class ElasticMastReviewManifest(BaseModel):
         "0.25 m nominal segments (6 contracted, 16 intermediate, 26 full), "
         "two-axis passive reduced rigid beam"
     )
-    elastic_state_source: str = (
+    elastic_measurement_source: str = (
         "gravity and generalized loads through passive Genesis springs/dampers; "
         "no elastic coordinate assignment"
     )
@@ -43,7 +43,7 @@ class ElasticMastReviewManifest(BaseModel):
     frames: tuple[str, ...]
     frame_sha256: dict[str, str]
     visual_review_status: str = "PENDING_VISUAL_INSPECTION"
-    suite_numeric_acceptance_pass: bool
+    case_set_numeric_acceptance_pass: bool
 
 
 def _evaluation_result(result: ElasticMastEvaluation) -> dict[str, object]:
@@ -87,7 +87,7 @@ def render_elastic_mast_review(
             extension_m=extension, load_case=load_case
         )
         evaluations[name] = _evaluation_result(result)
-    full = GenesisElasticMastEvaluator(selected, frame_handler=save_frame).evaluate(
+    full = GenesisElasticMastEvaluator(selected, frame_writer=save_frame).evaluate(
         extension_m=selected.maximum_extension_m, load_case=load_case
     )
     evaluations["full"] = _evaluation_result(full)
@@ -100,7 +100,7 @@ def render_elastic_mast_review(
         rejected_load={"code": rejected.code.value, "detail": rejected.detail},
         candidate_comparison={
             "one_dimensional_beam": (
-                "retained as independent stepped Euler-Bernoulli oracle; it has no "
+                "retained as an independent stepped Euler-Bernoulli oracle reference policy; it has no "
                 "standalone 3D collision body or rigid-head attachment"
             ),
             "reduced_rigid_beam": (
@@ -114,8 +114,8 @@ def render_elastic_mast_review(
         },
         frames=tuple(frame_names),
         frame_sha256=frame_hashes,
-        suite_numeric_acceptance_pass=all(
-            bool(record["accepted"]) for record in evaluations.values()
+        case_set_numeric_acceptance_pass=all(
+            bool(entry["accepted"]) for entry in evaluations.values()
         ),
     )
     path = output_dir / "manifest.json"

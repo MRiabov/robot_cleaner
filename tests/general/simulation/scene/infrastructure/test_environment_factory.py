@@ -10,40 +10,40 @@ from pathlib import Path
 import pytest
 
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    DriveVelocityCommand,
-    WaterSetCommand,
+    DriveVelocityActuatorCommand,
+    WaterSetActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
     ActuatorCommandResult,
-    CommandResult,
+    DriveActuatorCommandResult,
 )
 from robot_cleaner.simulation.models import (
     ActuatorId,
     SensorId,
     SimulationFault,
-    SimulationObservation,
+    SimulationRuntimeStateSnapshot,
 )
-from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
     ASSET_CLOSURE_SCHEMA_REVISION,
     USD_SIDECAR_SCHEMA_REVISION,
-    USD_STAGE_INVENTORY_SCHEMA_REVISION,
+    OPENUSD_STAGE_INVENTORY_SCHEMA_REVISION,
     AssetClosureEntry,
     UsdSidecarEntry,
-    UsdStageSidecar,
+    UsdSidecar,
     canonical_json_sha256,
     write_asset_closure,
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     ArtifactReference,
-    EnvironmentArtifactBundle,
-    EnvironmentFactoryRejected,
-    EnvironmentFactoryRejectionCode,
-    EnvironmentFactoryRequest,
-    EnvironmentPhase,
-    EnvironmentRevisionBundle,
-    EnvironmentStepRequest,
-    RegisteredEnvironmentArtifacts,
-    RegisteredEnvironmentFactory,
+    SceneArtifacts,
+    SceneFactoryRejected,
+    SceneFactoryRejectionCode,
+    SceneFactoryRequest,
+    ScenePhase,
+    SceneRevisions,
+    SceneStepRequest,
+    RegisteredSceneArtifacts,
+    RegisteredSceneFactory,
     canonical_sha256,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole
@@ -63,14 +63,14 @@ class RecordingAdapter:
     def faults(self) -> tuple[SimulationFault, ...]:
         return ()
 
-    def reset(self, seed: int | None = None) -> SimulationObservation:
+    def reset(self, seed: int | None = None) -> SimulationRuntimeStateSnapshot:
         del seed
         self.sequence_id = 0
         self.simulation_time_s = 0.0
         return self.observe()
 
-    def observe(self) -> SimulationObservation:
-        return SimulationObservation(
+    def observe(self) -> SimulationRuntimeStateSnapshot:
+        return SimulationRuntimeStateSnapshot(
             sequence_id=self.sequence_id,
             simulation_time_s=self.simulation_time_s,
             chassis_position_m=(0.0, 0.0, 0.2),
@@ -93,37 +93,37 @@ class RecordingAdapter:
             water_enabled=False,
         )
 
-    def step(self, steps: int = 1) -> SimulationObservation:
+    def step(self, steps: int = 1) -> SimulationRuntimeStateSnapshot:
         self.sequence_id += steps
         self.simulation_time_s += steps * 0.01
         return self.observe()
 
-    def execute_drive(self, command: DriveVelocityCommand) -> CommandResult:
-        self.commands.append(command)
+    def execute_drive(self, actuator_command: DriveVelocityActuatorCommand) -> DriveActuatorCommandResult:
+        self.commands.append(actuator_command)
         self.step()
-        return CommandResult(
-            command_sequence_id=command.sequence_id,
+        return DriveActuatorCommandResult(
+            actuator_command_sequence_id=actuator_command.sequence_id,
             completed_at_s=self.simulation_time_s,
-            applied_linear_velocity_mps=command.linear_velocity_mps,
-            applied_angular_velocity_radps=command.angular_velocity_radps,
+            applied_linear_velocity_mps=actuator_command.linear_velocity_mps,
+            applied_angular_velocity_radps=actuator_command.angular_velocity_radps,
         )
 
-    def execute_mast(self, command: object) -> ActuatorCommandResult:
-        self.commands.append(command)
+    def execute_mast(self, actuator_command: object) -> ActuatorCommandResult:
+        self.commands.append(actuator_command)
         self.step()
         return ActuatorCommandResult(
-            command_sequence_id=1,
+            actuator_command_sequence_id=1,
             completed_at_s=self.simulation_time_s,
-            command_type="mast_position",
+            actuator_command_type="mast_position",
         )
 
-    def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult:
-        self.commands.append(command)
+    def execute_water(self, actuator_command: WaterSetActuatorCommand) -> ActuatorCommandResult:
+        self.commands.append(actuator_command)
         self.sequence_id += 1
         return ActuatorCommandResult(
-            command_sequence_id=command.sequence_id,
+            actuator_command_sequence_id=actuator_command.sequence_id,
             completed_at_s=self.simulation_time_s,
-            command_type="water_set",
+            actuator_command_type="water_set",
         )
 
     def halt_motion(self) -> None:
@@ -138,30 +138,30 @@ class RecordingBuilder:
     """Captures private factory inputs that must not reach a session consumer."""
 
     adapter: RecordingAdapter = field(default_factory=RecordingAdapter)
-    admissions: list[tuple[EnvironmentFactoryRequest, str]] = field(
+    admissions: list[tuple[SceneFactoryRequest, str]] = field(
         default_factory=list
     )
 
     def build(
-        self, request: EnvironmentFactoryRequest, resolved_spawn_candidate_id: str
+        self, request: SceneFactoryRequest, resolved_spawn_candidate_id: str
     ) -> RecordingAdapter:
         self.admissions.append((request, resolved_spawn_candidate_id))
         return self.adapter
 
 
-def _artifact(tmp_path: Path, name: str, content: str) -> ArtifactReference:
+def _capture_file_entry(tmp_path: Path, name: str, content: str) -> ArtifactReference:
     path = tmp_path / name
     path.write_text(content, encoding="utf-8")
     return ArtifactReference(
-        artifact_id=name,
+        artifact_reference_id=name,
         location=str(path),
         sha256=sha256(content.encode("utf-8")).hexdigest(),
     )
 
 
-def artifacts(tmp_path: Path) -> EnvironmentArtifactBundle:
+def artifacts(tmp_path: Path) -> SceneArtifacts:
     """Create a closed, content-addressed M8-like bundle for admission tests."""
-    stage = _artifact(tmp_path, "scene.usda", "openusd-stage-v1")
+    openusd_stage = _capture_file_entry(tmp_path, "scene.usda", "openusd-stage-v1")
     entry = UsdSidecarEntry(
         semantic_id="fixture.wall",
         prim_path="/M8/fixture_wall",
@@ -173,38 +173,38 @@ def artifacts(tmp_path: Path) -> EnvironmentArtifactBundle:
         entity_name="fixture.wall",
         entity_locator="genesis.entity:fixture.wall",
     )
-    stage_inventory_digest = sha256(b"inventory-v1").hexdigest()
-    sidecar_value = UsdStageSidecar(
+    openusd_stage_inventory_digest = sha256(b"inventory-v1").hexdigest()
+    sidecar_value = UsdSidecar(
         export_revision="m8-openusd-exporter-v1",
         inventory_digest=canonical_json_sha256([entry.model_dump(mode="json")]),
-        stage_inventory_digest=stage_inventory_digest,
+        openusd_stage_inventory_digest=openusd_stage_inventory_digest,
         entries=(entry,),
     )
-    sidecar = _artifact(
+    sidecar = _capture_file_entry(
         tmp_path, "scene.sidecar.json", sidecar_value.model_dump_json(indent=2)
     )
-    dependency = _artifact(tmp_path, "wall-layer.usda", "wall-layer-v1")
+    dependency = _capture_file_entry(tmp_path, "wall-layer.usda", "wall-layer-v1")
     closure_path = tmp_path / "assets.json"
     closure = write_asset_closure(
         closure_path,
         (
             AssetClosureEntry(
-                artifact_id=dependency.artifact_id,
+                artifact_reference_id=dependency.artifact_reference_id,
                 authored_reference="./wall-layer.usda",
                 resolved_location=dependency.location,
                 sha256=dependency.sha256,
             ),
         ),
     )
-    return EnvironmentArtifactBundle(
-        neutral_manifest=_artifact(tmp_path, "scene.json", "neutral-scene-v1"),
-        openusd_stage=stage,
-        canonical_stage_inventory_digest=stage_inventory_digest,
-        stage_inventory_schema_revision=USD_STAGE_INVENTORY_SCHEMA_REVISION,
+    return SceneArtifacts(
+        neutral_manifest=_capture_file_entry(tmp_path, "scene.json", "neutral-scene-v1"),
+        openusd_stage=openusd_stage,
+        canonical_openusd_stage_inventory_digest=openusd_stage_inventory_digest,
+        openusd_stage_inventory_schema_revision=OPENUSD_STAGE_INVENTORY_SCHEMA_REVISION,
         sidecar=sidecar,
         sidecar_schema_revision=USD_SIDECAR_SCHEMA_REVISION,
         asset_closure=ArtifactReference(
-            artifact_id=closure_path.name,
+            artifact_reference_id=closure_path.name,
             location=str(closure_path),
             sha256=sha256(closure_path.read_bytes()).hexdigest(),
         ),
@@ -215,8 +215,8 @@ def artifacts(tmp_path: Path) -> EnvironmentArtifactBundle:
     )
 
 
-def revisions() -> EnvironmentRevisionBundle:
-    return EnvironmentRevisionBundle(
+def revisions() -> SceneRevisions:
+    return SceneRevisions(
         generator_revision="m8-generator-v1",
         asset_catalog_revision="m8-assets-v1",
         renderer_revision="m8-renderer-v1",
@@ -233,8 +233,8 @@ def request(
     *,
     request_id: str = "run-001",
     requested_spawn_candidate_id: str | None = None,
-) -> EnvironmentFactoryRequest:
-    return EnvironmentFactoryRequest(
+) -> SceneFactoryRequest:
+    return SceneFactoryRequest(
         request_id=request_id,
         simulation_seed=17,
         artifacts=artifacts(tmp_path),
@@ -244,11 +244,11 @@ def request(
 
 
 def factory(
-    builder: RecordingBuilder, request_value: EnvironmentFactoryRequest
-) -> RegisteredEnvironmentFactory:
-    return RegisteredEnvironmentFactory(
+    builder: RecordingBuilder, request_value: SceneFactoryRequest
+) -> RegisteredSceneFactory:
+    return RegisteredSceneFactory(
         registered_environments=(
-            RegisteredEnvironmentArtifacts(
+            RegisteredSceneArtifacts(
                 artifacts=request_value.artifacts,
                 qualified_spawn_candidate_ids=("spawn.default", "spawn.side"),
                 default_spawn_candidate_id="spawn.default",
@@ -269,36 +269,36 @@ def test_equivalent_configurations_have_one_identity_but_distinct_request_ids(
     session = factory(builder, first_request).create(second_request)
 
     reset = session.reset()
-    command = session.execute(
-        DriveVelocityCommand(
+    actuator_command = session.execute(
+        DriveVelocityActuatorCommand(
             sequence_id=1,
             issued_at_s=0.0,
             linear_velocity_mps=0.2,
             angular_velocity_radps=0.0,
         )
     )
-    stepped = session.step(EnvironmentStepRequest(step_count=3))
+    stepped = session.step(SceneStepRequest(step_count=3))
 
     assert first_request.request_digest != second_request.request_digest
     assert (
-        first_request.environment_configuration_digest
-        == second_request.environment_configuration_digest
+        first_request.scene_configuration_digest
+        == second_request.scene_configuration_digest
     )
     assert builder.admissions == [(second_request, "spawn.default")]
-    assert reset.identity == command.runtime_state_snapshot.identity == stepped.identity
+    assert reset.identity == actuator_command.runtime_state_snapshot.identity == stepped.identity
     assert session.identity.model_dump().keys() == {
         "request_digest",
-        "environment_configuration_digest",
+        "scene_configuration_digest",
     }
     assert not hasattr(session, "request")
-    assert command.runtime_state_snapshot.runtime_state_snapshot.sequence_id == 1
+    assert actuator_command.runtime_state_snapshot.runtime_state_snapshot.sequence_id == 1
     assert stepped.runtime_state_snapshot.sequence_id == 4
 
 
 def test_stage_mismatch_fails_before_builder_initialization(tmp_path: Path) -> None:
     """A different valid USD file cannot substitute for the registered stage."""
     registered_request = request(tmp_path)
-    alternate_stage = _artifact(tmp_path, "alternate.usda", "openusd-stage-v2")
+    alternate_stage = _capture_file_entry(tmp_path, "alternate.usda", "openusd-stage-v2")
     mismatched = registered_request.model_copy(
         update={
             "artifacts": registered_request.artifacts.model_copy(
@@ -308,11 +308,11 @@ def test_stage_mismatch_fails_before_builder_initialization(tmp_path: Path) -> N
     )
     builder = RecordingBuilder()
 
-    with pytest.raises(EnvironmentFactoryRejected) as raised:
+    with pytest.raises(SceneFactoryRejected) as raised:
         factory(builder, registered_request).create(mismatched)
 
     assert raised.value.validation.rejections[0].code is (
-        EnvironmentFactoryRejectionCode.STAGE_ARTIFACT_MISMATCH
+        SceneFactoryRejectionCode.OPENUSD_STAGE_FILE_MISMATCH
     )
     assert builder.admissions == []
 
@@ -325,11 +325,11 @@ def test_stale_asset_bytes_fail_before_builder_initialization(tmp_path: Path) ->
     )
     builder = RecordingBuilder()
 
-    with pytest.raises(EnvironmentFactoryRejected) as raised:
+    with pytest.raises(SceneFactoryRejected) as raised:
         factory(builder, request_value).create(request_value)
 
     assert raised.value.validation.rejections[0].code is (
-        EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH
+        SceneFactoryRejectionCode.ASSET_CLOSURE_MISMATCH
     )
     assert builder.admissions == []
 
@@ -340,11 +340,11 @@ def test_sidecar_inventory_claim_fails_before_builder_initialization(
     """An exact sidecar file cannot contradict the registered stage inventory."""
     request_value = request(tmp_path)
     sidecar_path = Path(request_value.artifacts.sidecar.location)
-    sidecar = UsdStageSidecar.model_validate_json(
+    sidecar = UsdSidecar.model_validate_json(
         sidecar_path.read_text(encoding="utf-8")
     )
     sidecar_path.write_text(
-        sidecar.model_copy(update={"stage_inventory_digest": "0" * 64}).model_dump_json(
+        sidecar.model_copy(update={"openusd_stage_inventory_digest": "0" * 64}).model_dump_json(
             indent=2
         ),
         encoding="utf-8",
@@ -361,11 +361,11 @@ def test_sidecar_inventory_claim_fails_before_builder_initialization(
     )
     builder = RecordingBuilder()
 
-    with pytest.raises(EnvironmentFactoryRejected) as raised:
+    with pytest.raises(SceneFactoryRejected) as raised:
         factory(builder, request_value).create(request_value)
 
     assert raised.value.validation.rejections[0].code is (
-        EnvironmentFactoryRejectionCode.STAGE_INVENTORY_MISMATCH
+        SceneFactoryRejectionCode.OPENUSD_STAGE_INVENTORY_MISMATCH
     )
     assert builder.admissions == []
 
@@ -384,11 +384,11 @@ def test_stale_closure_member_fails_before_builder_initialization(
     member.write_text("wall-layer-v2", encoding="utf-8")
     builder = RecordingBuilder()
 
-    with pytest.raises(EnvironmentFactoryRejected) as raised:
+    with pytest.raises(SceneFactoryRejected) as raised:
         factory(builder, request_value).create(request_value)
 
     assert raised.value.validation.rejections[0].code is (
-        EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH
+        SceneFactoryRejectionCode.ASSET_CLOSURE_MISMATCH
     )
     assert builder.admissions == []
 
@@ -414,11 +414,11 @@ def test_closure_resolver_claim_fails_before_builder_initialization(
     )
     builder = RecordingBuilder()
 
-    with pytest.raises(EnvironmentFactoryRejected) as raised:
+    with pytest.raises(SceneFactoryRejected) as raised:
         factory(builder, request_value).create(request_value)
 
     assert raised.value.validation.rejections[0].code is (
-        EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH
+        SceneFactoryRejectionCode.ASSET_CLOSURE_MISMATCH
     )
     assert builder.admissions == []
 
@@ -427,19 +427,19 @@ def test_closure_resolver_claim_fails_before_builder_initialization(
     ("field", "value", "code"),
     (
         (
-            "stage_inventory_schema_revision",
+            "openusd_stage_inventory_schema_revision",
             "m8-resolved-stage-inventory-v2",
-            EnvironmentFactoryRejectionCode.STAGE_INVENTORY_MISMATCH,
+            SceneFactoryRejectionCode.OPENUSD_STAGE_INVENTORY_MISMATCH,
         ),
         (
             "sidecar_schema_revision",
             "m8-usd-sidecar-v2",
-            EnvironmentFactoryRejectionCode.SIDECAR_MISMATCH,
+            SceneFactoryRejectionCode.SIDECAR_MISMATCH,
         ),
         (
             "asset_closure_schema_revision",
             "m8-asset-closure-v2",
-            EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH,
+            SceneFactoryRejectionCode.ASSET_CLOSURE_MISMATCH,
         ),
     ),
 )
@@ -447,7 +447,7 @@ def test_unregistered_artifact_schema_fails_before_builder_initialization(
     tmp_path: Path,
     field: str,
     value: str,
-    code: EnvironmentFactoryRejectionCode,
+    code: SceneFactoryRejectionCode,
 ) -> None:
     registered_request = request(tmp_path)
     incompatible = registered_request.model_copy(
@@ -457,7 +457,7 @@ def test_unregistered_artifact_schema_fails_before_builder_initialization(
     )
     builder = RecordingBuilder()
 
-    with pytest.raises(EnvironmentFactoryRejected) as raised:
+    with pytest.raises(SceneFactoryRejected) as raised:
         factory(builder, registered_request).create(incompatible)
 
     assert raised.value.validation.rejections[0].code is code
@@ -478,11 +478,11 @@ def test_loader_revision_mismatch_fails_before_builder_initialization(
     )
     builder = RecordingBuilder()
 
-    with pytest.raises(EnvironmentFactoryRejected) as raised:
+    with pytest.raises(SceneFactoryRejected) as raised:
         factory(builder, registered_request).create(incompatible)
 
     assert raised.value.validation.rejections[0].code is (
-        EnvironmentFactoryRejectionCode.LOADER_REVISION_MISMATCH
+        SceneFactoryRejectionCode.LOADER_REVISION_MISMATCH
     )
     assert builder.admissions == []
 
@@ -501,12 +501,12 @@ def test_unknown_spawn_and_incompatible_revisions_fail_structurally(
     )
     builder = RecordingBuilder()
 
-    with pytest.raises(EnvironmentFactoryRejected) as raised:
+    with pytest.raises(SceneFactoryRejected) as raised:
         factory(builder, request_value).create(incompatible)
 
     assert {item.code for item in raised.value.validation.rejections} == {
-        EnvironmentFactoryRejectionCode.UNKNOWN_OR_INCOMPATIBLE_SPAWN,
-        EnvironmentFactoryRejectionCode.UNSUPPORTED_REVISIONS,
+        SceneFactoryRejectionCode.UNKNOWN_OR_INCOMPATIBLE_SPAWN,
+        SceneFactoryRejectionCode.UNSUPPORTED_REVISIONS,
     }
     assert builder.admissions == []
 
@@ -546,10 +546,10 @@ def test_termination_does_not_report_task_outcome(tmp_path: Path) -> None:
 
     outcome = session.terminate()
 
-    assert outcome.phase is EnvironmentPhase.TERMINATED
+    assert outcome.phase is ScenePhase.TERMINATED
     assert outcome.termination_reason == "REQUESTED"
     assert builder.adapter.halt_count == 1
     with pytest.raises(RuntimeError, match="not active"):
-        session.execute(WaterSetCommand(sequence_id=1, issued_at_s=0.0, enabled=False))
-    assert session.close().phase is EnvironmentPhase.CLOSED
+        session.execute(WaterSetActuatorCommand(sequence_id=1, issued_at_s=0.0, enabled=False))
+    assert session.close().phase is ScenePhase.CLOSED
     assert builder.adapter.close_count == 1

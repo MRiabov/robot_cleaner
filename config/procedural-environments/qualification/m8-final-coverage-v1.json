@@ -1,122 +1,462 @@
 {
   "revision": "m8-final-coverage-v1",
   "categorical_minima": [
-    {"bucket_id": "stratum:settlement:terrace", "minimum_count": 200},
-    {"bucket_id": "stratum:settlement:semi_detached", "minimum_count": 200},
-    {"bucket_id": "stratum:settlement:detached", "minimum_count": 200},
-    {"bucket_id": "stratum:settlement:bungalow", "minimum_count": 200},
-    {"bucket_id": "stratum:front-access", "minimum_count": 200},
-    {"bucket_id": "stratum:side-access", "minimum_count": 200},
-    {"bucket_id": "stratum:rear-access", "minimum_count": 200},
-    {"bucket_id": "stratum:target-height", "minimum_count": 100},
-    {"bucket_id": "stratum:concrete-asphalt", "minimum_count": 100},
-    {"bucket_id": "stratum:grass", "minimum_count": 100},
-    {"bucket_id": "stratum:rock-irregular-obstructed-terrain", "minimum_count": 100},
-    {"bucket_id": "stratum:positive-grade-1-through-5-degrees", "minimum_count": 100},
-    {"bucket_id": "stratum:positive-grade-over-5-through-15-degrees", "minimum_count": 100},
-    {"bucket_id": "stratum:positive-grade-over-15-through-30-degrees", "minimum_count": 100},
-    {"bucket_id": "stratum:positive-grade-27-through-30-degrees", "minimum_count": 20},
-    {"bucket_id": "stratum:raised-or-terraced-frontage", "minimum_count": 100},
-    {"bucket_id": "stratum:narrow-access", "minimum_count": 100},
-    {"bucket_id": "stratum:hose-connected", "minimum_count": 100},
-    {"bucket_id": "stratum:tank-reserve", "minimum_count": 100},
-    {"bucket_id": "stratum:solvable-dynamic-site-change", "minimum_count": 100},
-    {"bucket_id": "soiling:CLEAN_CONTROL", "minimum_count": 20},
-    {"bucket_id": "soiling:SOILED", "minimum_count": 20},
-    {"bucket_id": "soiling:LOCALIZED_ADHERED", "minimum_count": 20},
-    {"bucket_id": "soiling-class:LIGHT_FILM", "minimum_count": 20},
-    {"bucket_id": "soiling-class:MODERATE_FILM", "minimum_count": 20},
-    {"bucket_id": "soiling-class:HEAVY_FILM", "minimum_count": 20},
-    {"bucket_id": "soiling-class:ADHERED_SPOT", "minimum_count": 20},
-    {"bucket_id": "soiling-severity:LIGHT", "minimum_count": 20},
-    {"bucket_id": "soiling-severity:MODERATE", "minimum_count": 20},
-    {"bucket_id": "soiling-severity:HEAVY", "minimum_count": 20},
-    {"bucket_id": "settlement:TERRACE", "minimum_count": 20},
-    {"bucket_id": "settlement:SEMI_DETACHED", "minimum_count": 20},
-    {"bucket_id": "settlement:DETACHED", "minimum_count": 20},
-    {"bucket_id": "settlement:BUNGALOW", "minimum_count": 20},
-    {"bucket_id": "boundary:LOW_WALL", "minimum_count": 20},
-    {"bucket_id": "boundary:HEDGE", "minimum_count": 20},
-    {"bucket_id": "boundary:MIXED", "minimum_count": 20},
-    {"bucket_id": "drive:SINGLE", "minimum_count": 20},
-    {"bucket_id": "drive:SHARED", "minimum_count": 20},
-    {"bucket_id": "drive:NONE", "minimum_count": 20},
-    {"bucket_id": "gate:SIDE", "minimum_count": 20},
-    {"bucket_id": "gate:FRONT", "minimum_count": 20},
-    {"bucket_id": "gate:WIDE", "minimum_count": 20},
-    {"bucket_id": "water:HOSE_CONNECTED", "minimum_count": 20},
-    {"bucket_id": "water:TANK_RESERVE", "minimum_count": 20},
-    {"bucket_id": "frontage-transition:level", "minimum_count": 20},
-    {"bucket_id": "frontage-transition:continuous-slope", "minimum_count": 20},
-    {"bucket_id": "frontage-transition:slope-steps-landing", "minimum_count": 20},
-    {"bucket_id": "frontage-transition:terraces-retaining-stairs", "minimum_count": 20},
-    {"bucket_id": "terrain-case:flat", "minimum_count": 20},
-    {"bucket_id": "terrain-case:longitudinal-slope", "minimum_count": 20},
-    {"bucket_id": "terrain-case:cross-slope", "minimum_count": 20},
-    {"bucket_id": "terrain-case:uneven-grass", "minimum_count": 20},
-    {"bucket_id": "terrain-case:gravel-dirt", "minimum_count": 20},
-    {"bucket_id": "terrain-case:cambered-drive", "minimum_count": 20},
-    {"bucket_id": "terrain-case:mixed-edge", "minimum_count": 20}
+    {
+      "bucket_id": "stratum:settlement:terrace",
+      "minimum_count": 200
+    },
+    {
+      "bucket_id": "stratum:settlement:semi_detached",
+      "minimum_count": 200
+    },
+    {
+      "bucket_id": "stratum:settlement:detached",
+      "minimum_count": 200
+    },
+    {
+      "bucket_id": "stratum:settlement:bungalow",
+      "minimum_count": 200
+    },
+    {
+      "bucket_id": "stratum:front-access",
+      "minimum_count": 200
+    },
+    {
+      "bucket_id": "stratum:side-access",
+      "minimum_count": 200
+    },
+    {
+      "bucket_id": "stratum:rear-access",
+      "minimum_count": 200
+    },
+    {
+      "bucket_id": "stratum:target-height",
+      "minimum_count": 100
+    },
+    {
+      "bucket_id": "stratum:concrete-asphalt",
+      "minimum_count": 100
+    },
+    {
+      "bucket_id": "stratum:grass",
+      "minimum_count": 100
+    },
+    {
+      "bucket_id": "stratum:rock-irregular-obstructed-terrain",
+      "minimum_count": 100
+    },
+    {
+      "bucket_id": "stratum:positive-grade-1-through-5-degrees",
+      "minimum_count": 100
+    },
+    {
+      "bucket_id": "stratum:positive-grade-over-5-through-15-degrees",
+      "minimum_count": 100
+    },
+    {
+      "bucket_id": "stratum:positive-grade-over-15-through-30-degrees",
+      "minimum_count": 100
+    },
+    {
+      "bucket_id": "stratum:positive-grade-27-through-30-degrees",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "stratum:raised-or-terraced-frontage",
+      "minimum_count": 100
+    },
+    {
+      "bucket_id": "stratum:narrow-access",
+      "minimum_count": 100
+    },
+    {
+      "bucket_id": "stratum:hose-connected",
+      "minimum_count": 100
+    },
+    {
+      "bucket_id": "stratum:tank-reserve",
+      "minimum_count": 100
+    },
+    {
+      "bucket_id": "stratum:solvable-dynamic-site-change",
+      "minimum_count": 100
+    },
+    {
+      "bucket_id": "soiling:CLEAN_CONTROL",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "soiling:SOILED",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "soiling:LOCALIZED_ADHERED",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "soiling-class:LIGHT_FILM",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "soiling-class:MODERATE_FILM",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "soiling-class:HEAVY_FILM",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "soiling-class:ADHERED_SPOT",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "soiling-severity:LIGHT",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "soiling-severity:MODERATE",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "soiling-severity:HEAVY",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "settlement:TERRACE",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "settlement:SEMI_DETACHED",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "settlement:DETACHED",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "settlement:BUNGALOW",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "boundary:LOW_WALL",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "boundary:HEDGE",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "boundary:MIXED",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "drive:SINGLE",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "drive:SHARED",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "drive:NONE",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "gate:SIDE",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "gate:FRONT",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "gate:WIDE",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "water:HOSE_CONNECTED",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "water:TANK_RESERVE",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "frontage-transition:level",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "frontage-transition:continuous-slope",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "frontage-transition:slope-steps-landing",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "frontage-transition:terraces-retaining-stairs",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "terrain-case:flat",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "terrain-case:longitudinal-slope",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "terrain-case:cross-slope",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "terrain-case:uneven-grass",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "terrain-case:gravel-dirt",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "terrain-case:cambered-drive",
+      "minimum_count": 20
+    },
+    {
+      "bucket_id": "terrain-case:mixed-edge",
+      "minimum_count": 20
+    }
   ],
   "compatible_pair_minima": [
-    {"first_bucket_id": "settlement:BUNGALOW", "second_bucket_id": "water:HOSE_CONNECTED", "minimum_count": 5},
-    {"first_bucket_id": "settlement:BUNGALOW", "second_bucket_id": "water:TANK_RESERVE", "minimum_count": 5},
-    {"first_bucket_id": "settlement:DETACHED", "second_bucket_id": "water:HOSE_CONNECTED", "minimum_count": 5},
-    {"first_bucket_id": "settlement:DETACHED", "second_bucket_id": "water:TANK_RESERVE", "minimum_count": 5},
-    {"first_bucket_id": "settlement:SEMI_DETACHED", "second_bucket_id": "water:HOSE_CONNECTED", "minimum_count": 5},
-    {"first_bucket_id": "settlement:SEMI_DETACHED", "second_bucket_id": "water:TANK_RESERVE", "minimum_count": 5},
-    {"first_bucket_id": "settlement:TERRACE", "second_bucket_id": "water:HOSE_CONNECTED", "minimum_count": 5},
-    {"first_bucket_id": "settlement:TERRACE", "second_bucket_id": "water:TANK_RESERVE", "minimum_count": 5}
+    {
+      "first_bucket_id": "settlement:BUNGALOW",
+      "second_bucket_id": "water:HOSE_CONNECTED",
+      "minimum_count": 5
+    },
+    {
+      "first_bucket_id": "settlement:BUNGALOW",
+      "second_bucket_id": "water:TANK_RESERVE",
+      "minimum_count": 5
+    },
+    {
+      "first_bucket_id": "settlement:DETACHED",
+      "second_bucket_id": "water:HOSE_CONNECTED",
+      "minimum_count": 5
+    },
+    {
+      "first_bucket_id": "settlement:DETACHED",
+      "second_bucket_id": "water:TANK_RESERVE",
+      "minimum_count": 5
+    },
+    {
+      "first_bucket_id": "settlement:SEMI_DETACHED",
+      "second_bucket_id": "water:HOSE_CONNECTED",
+      "minimum_count": 5
+    },
+    {
+      "first_bucket_id": "settlement:SEMI_DETACHED",
+      "second_bucket_id": "water:TANK_RESERVE",
+      "minimum_count": 5
+    },
+    {
+      "first_bucket_id": "settlement:TERRACE",
+      "second_bucket_id": "water:HOSE_CONNECTED",
+      "minimum_count": 5
+    },
+    {
+      "first_bucket_id": "settlement:TERRACE",
+      "second_bucket_id": "water:TANK_RESERVE",
+      "minimum_count": 5
+    }
   ],
   "continuous_axes": [
     {
       "axis_id": "absolute-frontage-grade-deg",
       "bins": [
-        {"bin_id": "00-01", "minimum_inclusive": 0.0, "maximum_exclusive": 1.0, "minimum_count": 20},
-        {"bin_id": "01-03", "minimum_inclusive": 1.0, "maximum_exclusive": 3.0, "minimum_count": 20},
-        {"bin_id": "03-05", "minimum_inclusive": 3.0, "maximum_exclusive": 5.0, "minimum_count": 20},
-        {"bin_id": "05-08", "minimum_inclusive": 5.0, "maximum_exclusive": 8.0, "minimum_count": 20},
-        {"bin_id": "08-11", "minimum_inclusive": 8.0, "maximum_exclusive": 11.0, "minimum_count": 20},
-        {"bin_id": "11-15", "minimum_inclusive": 11.0, "maximum_exclusive": 15.0, "minimum_count": 20},
-        {"bin_id": "15-20", "minimum_inclusive": 15.0, "maximum_exclusive": 20.0, "minimum_count": 20},
-        {"bin_id": "20-24", "minimum_inclusive": 20.0, "maximum_exclusive": 24.0, "minimum_count": 20},
-        {"bin_id": "24-27", "minimum_inclusive": 24.0, "maximum_exclusive": 27.0, "minimum_count": 20},
-        {"bin_id": "27-31", "minimum_inclusive": 27.0, "maximum_exclusive": 31.0, "minimum_count": 20}
+        {
+          "bin_id": "00-01",
+          "minimum_inclusive": 0.0,
+          "maximum_exclusive": 1.0,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "01-03",
+          "minimum_inclusive": 1.0,
+          "maximum_exclusive": 3.0,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "03-05",
+          "minimum_inclusive": 3.0,
+          "maximum_exclusive": 5.0,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "05-08",
+          "minimum_inclusive": 5.0,
+          "maximum_exclusive": 8.0,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "08-11",
+          "minimum_inclusive": 8.0,
+          "maximum_exclusive": 11.0,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "11-15",
+          "minimum_inclusive": 11.0,
+          "maximum_exclusive": 15.0,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "15-20",
+          "minimum_inclusive": 15.0,
+          "maximum_exclusive": 20.0,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "20-24",
+          "minimum_inclusive": 20.0,
+          "maximum_exclusive": 24.0,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "24-27",
+          "minimum_inclusive": 24.0,
+          "maximum_exclusive": 27.0,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "27-31",
+          "minimum_inclusive": 27.0,
+          "maximum_exclusive": 31.0,
+          "minimum_count": 20
+        }
       ]
     },
     {
       "axis_id": "lot-width-m",
       "bins": [
-        {"bin_id": "13.0-13.6", "minimum_inclusive": 13.0, "maximum_exclusive": 13.6, "minimum_count": 20},
-        {"bin_id": "13.6-14.0", "minimum_inclusive": 13.6, "maximum_exclusive": 14.0, "minimum_count": 20},
-        {"bin_id": "14.0-14.4", "minimum_inclusive": 14.0, "maximum_exclusive": 14.4, "minimum_count": 20},
-        {"bin_id": "14.4-14.7", "minimum_inclusive": 14.4, "maximum_exclusive": 14.7, "minimum_count": 20},
-        {"bin_id": "14.7-15.0", "minimum_inclusive": 14.7, "maximum_exclusive": 15.0, "minimum_count": 20},
-        {"bin_id": "15.0-15.3", "minimum_inclusive": 15.0, "maximum_exclusive": 15.3, "minimum_count": 20},
-        {"bin_id": "15.3-15.6", "minimum_inclusive": 15.3, "maximum_exclusive": 15.6, "minimum_count": 20},
-        {"bin_id": "15.6-15.9", "minimum_inclusive": 15.6, "maximum_exclusive": 15.9, "minimum_count": 20},
-        {"bin_id": "15.9-16.2", "minimum_inclusive": 15.9, "maximum_exclusive": 16.2, "minimum_count": 20},
-        {"bin_id": "16.2-16.5", "minimum_inclusive": 16.2, "maximum_exclusive": 16.5, "minimum_count": 20}
+        {
+          "bin_id": "13.0-13.6",
+          "minimum_inclusive": 13.0,
+          "maximum_exclusive": 13.6,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "13.6-14.0",
+          "minimum_inclusive": 13.6,
+          "maximum_exclusive": 14.0,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "14.0-14.4",
+          "minimum_inclusive": 14.0,
+          "maximum_exclusive": 14.4,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "14.4-14.7",
+          "minimum_inclusive": 14.4,
+          "maximum_exclusive": 14.7,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "14.7-15.0",
+          "minimum_inclusive": 14.7,
+          "maximum_exclusive": 15.0,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "15.0-15.3",
+          "minimum_inclusive": 15.0,
+          "maximum_exclusive": 15.3,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "15.3-15.6",
+          "minimum_inclusive": 15.3,
+          "maximum_exclusive": 15.6,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "15.6-15.9",
+          "minimum_inclusive": 15.6,
+          "maximum_exclusive": 15.9,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "15.9-16.2",
+          "minimum_inclusive": 15.9,
+          "maximum_exclusive": 16.2,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "16.2-16.5",
+          "minimum_inclusive": 16.2,
+          "maximum_exclusive": 16.5,
+          "minimum_count": 20
+        }
       ]
     },
     {
       "axis_id": "lot-depth-m",
       "fewer_bins_justification": "The generator intentionally exposes four whole-metre lot-depth choices.",
       "bins": [
-        {"bin_id": "19", "minimum_inclusive": 18.5, "maximum_exclusive": 19.5, "minimum_count": 20},
-        {"bin_id": "20", "minimum_inclusive": 19.5, "maximum_exclusive": 20.5, "minimum_count": 20},
-        {"bin_id": "21", "minimum_inclusive": 20.5, "maximum_exclusive": 21.5, "minimum_count": 20},
-        {"bin_id": "22", "minimum_inclusive": 21.5, "maximum_exclusive": 22.5, "minimum_count": 20}
+        {
+          "bin_id": "19",
+          "minimum_inclusive": 18.5,
+          "maximum_exclusive": 19.5,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "20",
+          "minimum_inclusive": 19.5,
+          "maximum_exclusive": 20.5,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "21",
+          "minimum_inclusive": 20.5,
+          "maximum_exclusive": 21.5,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "22",
+          "minimum_inclusive": 21.5,
+          "maximum_exclusive": 22.5,
+          "minimum_count": 20
+        }
       ]
     },
     {
       "axis_id": "front-setback-m",
       "fewer_bins_justification": "The generator intentionally exposes four 0.4-m setback choices.",
       "bins": [
-        {"bin_id": "6.8", "minimum_inclusive": 6.6, "maximum_exclusive": 7.0, "minimum_count": 20},
-        {"bin_id": "7.2", "minimum_inclusive": 7.0, "maximum_exclusive": 7.4, "minimum_count": 20},
-        {"bin_id": "7.6", "minimum_inclusive": 7.4, "maximum_exclusive": 7.8, "minimum_count": 20},
-        {"bin_id": "8.0", "minimum_inclusive": 7.8, "maximum_exclusive": 8.2, "minimum_count": 20}
+        {
+          "bin_id": "6.8",
+          "minimum_inclusive": 6.6,
+          "maximum_exclusive": 7.0,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "7.2",
+          "minimum_inclusive": 7.0,
+          "maximum_exclusive": 7.4,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "7.6",
+          "minimum_inclusive": 7.4,
+          "maximum_exclusive": 7.8,
+          "minimum_count": 20
+        },
+        {
+          "bin_id": "8.0",
+          "minimum_inclusive": 7.8,
+          "maximum_exclusive": 8.2,
+          "minimum_count": 20
+        }
       ]
     }
   ],

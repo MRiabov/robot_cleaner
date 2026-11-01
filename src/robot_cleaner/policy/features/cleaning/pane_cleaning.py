@@ -1,4 +1,4 @@
-"""Runtime-authorized deterministic workflow for cleaning one oracle pane."""
+"""Runtime-authorized repeatable workflow for cleaning one pane from oracle truth."""
 
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -8,16 +8,16 @@ from robot_cleaner.policy.features.cleaning.models import (
     MastTargetPose,
     PaneTarget,
 )
-from robot_cleaner.policy.features.cleaning.oracle_reference import PaneTargetProvider
+from robot_cleaner.policy.features.cleaning.oracle_reference_policy import PaneTargetSource
 from robot_cleaner.policy.features.cleaning.planning import VerticalPassPlanner
 from robot_cleaner.policy.features.cleaning.safety import CleaningSafetyGate
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    CommandAuthority,
-    MastPositionCommand,
-    WaterSetCommand,
+    ActuatorCommandAuthority,
+    MastPositionActuatorCommand,
+    WaterSetActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.faults import (
     CleaningFault,
@@ -28,7 +28,7 @@ from robot_cleaner.runtime.features.command_authorization.models.faults import (
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
     ActuatorCommandResult,
-    CommandResultStatus,
+    ActuatorCommandResultStatus,
 )
 from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
     PhysicalMode,
@@ -55,8 +55,8 @@ class PaneCleaningPhase(StrEnum):
     COMPLETED = "COMPLETED"
 
 
-class WaterState(StrEnum):
-    """Water availability distinct from a commanded water valve state."""
+class WaterAvailability(StrEnum):
+    """Water availability distinct from a commanded water valve channel state."""
 
     AVAILABLE = "AVAILABLE"
     LOW = "LOW"
@@ -65,13 +65,13 @@ class WaterState(StrEnum):
 
 @dataclass(frozen=True)
 class PaneCleaningResult:
-    """Deterministic completion evidence for one pane-cleaning attempt."""
+    """Repeatable pane-completion result for one pane-cleaning attempt."""
 
     pane_id: str
-    coverage_ratio: float
+    pane_coverage_ratio: float
     completed_passes: int
     edge_or_rinse_completed: bool
-    water_state: WaterState
+    water_availability: WaterAvailability
 
 
 @dataclass
@@ -79,39 +79,39 @@ class PaneCleaningWorkflow:
     """Coordinates one pane while delegating all actuator authority to runtime."""
 
     runtime: RuntimeController
-    pane_provider: PaneTargetProvider
+    pane_target_source: PaneTargetSource
     safety_gate: CleaningSafetyGate
     planner: VerticalPassPlanner
     phase: PaneCleaningPhase = PaneCleaningPhase.IDLE
-    water_state: WaterState = WaterState.AVAILABLE
+    water_availability: WaterAvailability = WaterAvailability.AVAILABLE
     target: PaneTarget | None = field(default=None, init=False)
     plan: CleaningPathPlan | None = field(default=None, init=False)
     completed_passes: int = field(default=0, init=False)
     completed_edge_or_rinse_points: int = field(default=0, init=False)
     _next_sequence_id: int = field(default=1, init=False)
     _resume_phase: PaneCleaningPhase | None = field(default=None, init=False)
-    _resume_runtime_state: WorkflowState | None = field(default=None, init=False)
+    _resume_workflow_state: WorkflowState | None = field(default=None, init=False)
 
     def __post_init__(self) -> None:
         self._next_sequence_id = self.runtime.safety_gate.last_accepted_sequence_id + 1
 
     def start(self, pane_id: str) -> None:
-        """Load an oracle target after the caller has entered assisted stabilization."""
+        """Load an oracle-truth target after the caller has entered assisted stabilization."""
         if self.phase is not PaneCleaningPhase.IDLE:
             raise ValueError("pane-cleaning workflow is already active")
         if self.runtime.workflow_state is not WorkflowState.ASSISTED:
             raise ValueError("pane cleaning requires ASSISTED runtime workflow state")
         if self.runtime.physical_mode is not PhysicalMode.STABILIZING:
             raise ValueError("pane cleaning requires STABILIZING physical mode")
-        self.target = self.pane_provider.target_for(pane_id)
+        self.target = self.pane_target_source.target_for(pane_id)
         self.plan = self.planner.plan(self.target.geometry)
         if not self.plan.path_within_pane:
             raise ValueError("planner produced a path outside the target pane")
-        self.runtime.select_control_source(CommandAuthority.AUTONOMY)
+        self.runtime.select_control_source(ActuatorCommandAuthority.AUTONOMY)
         self._transition(PaneCleaningPhase.STABILIZING)
 
     def advance(self) -> PaneCleaningPhase:
-        """Execute exactly one deterministic workflow action using simulation time."""
+        """Execute exactly one repeatable workflow action using simulation time."""
         if self.runtime.workflow_state is WorkflowState.E_STOP:
             self._transition(PaneCleaningPhase.E_STOPPED)
             return self.phase
@@ -141,22 +141,22 @@ class PaneCleaningWorkflow:
         }:
             raise ValueError("pause is not valid in the current pane-cleaning phase")
         self._resume_phase = self.phase
-        self._resume_runtime_state = self.runtime.workflow_state
-        self.runtime.pause(CommandAuthority.AUTONOMY)
+        self._resume_workflow_state = self.runtime.workflow_state
+        self.runtime.pause(ActuatorCommandAuthority.AUTONOMY)
         self._transition(PaneCleaningPhase.PAUSED)
 
     def resume(self) -> None:
         """Resume with water off, then reauthorize it before the next cleaning pass."""
         if self.phase is not PaneCleaningPhase.PAUSED or self._resume_phase is None:
             raise ValueError("resume requires a paused pane-cleaning workflow")
-        if self._resume_runtime_state is WorkflowState.ASSISTED:
-            self.runtime.resume(WorkflowState.MANUAL, CommandAuthority.AUTONOMY)
+        if self._resume_workflow_state is WorkflowState.ASSISTED:
+            self.runtime.resume(WorkflowState.MANUAL, ActuatorCommandAuthority.AUTONOMY)
             self.runtime.transition_workflow(WorkflowState.ASSISTED)
         else:
-            self.runtime.resume(WorkflowState.READY_TO_CLEAN, CommandAuthority.AUTONOMY)
+            self.runtime.resume(WorkflowState.READY_TO_CLEAN, ActuatorCommandAuthority.AUTONOMY)
         resumed_phase = self._resume_phase
         self._resume_phase = None
-        self._resume_runtime_state = None
+        self._resume_workflow_state = None
         if resumed_phase in {
             PaneCleaningPhase.ENABLING_WATER,
             PaneCleaningPhase.CLEANING,
@@ -174,7 +174,7 @@ class PaneCleaningWorkflow:
             PaneCleaningPhase.FAULTED,
         }:
             raise ValueError("abort is not valid in the current pane-cleaning phase")
-        self.runtime.abort(CommandAuthority.AUTONOMY)
+        self.runtime.abort(ActuatorCommandAuthority.AUTONOMY)
         self._transition(PaneCleaningPhase.ABORTED)
 
     def inject_fault(self, fault: CleaningFault) -> None:
@@ -186,7 +186,7 @@ class PaneCleaningWorkflow:
             return
         if fault.code in {CleaningFaultCode.CONTACT_LOSS, CleaningFaultCode.LOW_WATER}:
             if fault.code is CleaningFaultCode.LOW_WATER:
-                self.water_state = WaterState.LOW
+                self.water_availability = WaterAvailability.LOW
             self._emit_fault(fault)
             self._pause_for_intervention()
             return
@@ -202,19 +202,19 @@ class PaneCleaningWorkflow:
         self._transition(PaneCleaningPhase.FAULTED)
 
     def result(self) -> PaneCleaningResult:
-        """Return completion evidence only after every pass and retraction succeeds."""
+        """Return the pane-completion result only after every pass and retraction succeeds."""
         if self.phase is not PaneCleaningPhase.COMPLETED:
-            raise ValueError("pane-cleaning result is unavailable before completion")
+            raise ValueError("pane-cleaning result is unavailable before pane completion")
         plan = self._required_plan()
         return PaneCleaningResult(
             pane_id=plan.pane_id,
-            coverage_ratio=plan.coverage_ratio,
+            pane_coverage_ratio=plan.pane_coverage_ratio,
             completed_passes=self.completed_passes,
             edge_or_rinse_completed=(
                 bool(plan.edge_or_rinse_path)
                 and self.completed_edge_or_rinse_points == len(plan.edge_or_rinse_path)
             ),
-            water_state=self.water_state,
+            water_availability=self.water_availability,
         )
 
     def _enter_mast_operation(self) -> None:
@@ -235,7 +235,7 @@ class PaneCleaningWorkflow:
 
     def _enable_water(self) -> None:
         target = self._required_target()
-        if self.water_state is not WaterState.AVAILABLE:
+        if self.water_availability is not WaterAvailability.AVAILABLE:
             self.inject_fault(
                 CleaningFault(
                     code=CleaningFaultCode.LOW_WATER,
@@ -248,14 +248,14 @@ class PaneCleaningWorkflow:
             return
         self.runtime.transition_workflow(WorkflowState.CLEANING)
         result = self.runtime.execute_water(
-            WaterSetCommand(
+            WaterSetActuatorCommand(
                 sequence_id=self._sequence_id(),
                 issued_at_s=self.runtime.clock.now_s,
-                authority=CommandAuthority.AUTONOMY,
+                authority=ActuatorCommandAuthority.AUTONOMY,
                 enabled=True,
             )
         )
-        if not self._command_succeeded(result):
+        if not self._actuator_command_succeeded(result):
             self._pause_for_intervention()
             return
         self._transition(PaneCleaningPhase.CLEANING)
@@ -265,7 +265,7 @@ class PaneCleaningWorkflow:
         if self.completed_passes < len(plan.passes):
             cleaning_pass = plan.passes[self.completed_passes]
             target = self._required_target()
-            target_pose = self.pane_provider.mast_target_for(target, cleaning_pass.end)
+            target_pose = self.pane_target_source.mast_target_for(target, cleaning_pass.end)
             if not self._safe_to_clean(target_pose):
                 return
             if not self._execute_mast(target_pose):
@@ -275,7 +275,7 @@ class PaneCleaningWorkflow:
         if self.completed_edge_or_rinse_points < len(plan.edge_or_rinse_path):
             target = self._required_target()
             point = plan.edge_or_rinse_path[self.completed_edge_or_rinse_points]
-            target_pose = self.pane_provider.mast_target_for(target, point)
+            target_pose = self.pane_target_source.mast_target_for(target, point)
             if not self._safe_to_clean(target_pose):
                 return
             if not self._execute_mast(target_pose):
@@ -287,14 +287,14 @@ class PaneCleaningWorkflow:
 
     def _disable_water(self) -> None:
         result = self.runtime.execute_water(
-            WaterSetCommand(
+            WaterSetActuatorCommand(
                 sequence_id=self._sequence_id(),
                 issued_at_s=self.runtime.clock.now_s,
-                authority=CommandAuthority.AUTONOMY,
+                authority=ActuatorCommandAuthority.AUTONOMY,
                 enabled=False,
             )
         )
-        if not self._command_succeeded(result):
+        if not self._actuator_command_succeeded(result):
             self._pause_for_intervention()
             return
         self.runtime.transition_workflow(WorkflowState.READY_TO_CLEAN)
@@ -311,10 +311,10 @@ class PaneCleaningWorkflow:
             self.runtime.clock.now_s,
             {
                 "pane_id": result.pane_id,
-                "coverage_ratio": result.coverage_ratio,
+                "pane_coverage_ratio": result.pane_coverage_ratio,
                 "completed_passes": result.completed_passes,
                 "edge_or_rinse_completed": result.edge_or_rinse_completed,
-                "water_state": result.water_state,
+                "water_availability": result.water_availability,
             },
         )
 
@@ -357,40 +357,40 @@ class PaneCleaningWorkflow:
 
     def _execute_mast(self, target_pose: MastTargetPose) -> bool:
         result = self.runtime.execute_mast(
-            MastPositionCommand(
+            MastPositionActuatorCommand(
                 sequence_id=self._sequence_id(),
                 issued_at_s=self.runtime.clock.now_s,
-                authority=CommandAuthority.AUTONOMY,
+                authority=ActuatorCommandAuthority.AUTONOMY,
                 yaw_rad=target_pose.yaw_rad,
                 elevation_rad=target_pose.elevation_rad,
                 extension_m=target_pose.extension_m,
             )
         )
-        if self._command_succeeded(result):
+        if self._actuator_command_succeeded(result):
             return True
         self.inject_fault(
             CleaningFault(
                 code=CleaningFaultCode.ACTUATOR_LIMIT,
                 occurred_at_s=self.runtime.clock.now_s,
-                detail="mast command was rejected by the runtime or environment",
+                detail="mast actuator command was rejected by the runtime or simulator backend",
             )
         )
         return False
 
     @staticmethod
-    def _command_succeeded(
+    def _actuator_command_succeeded(
         result: ActuatorCommandResult | CommandRejectionReason,
     ) -> bool:
         return isinstance(result, ActuatorCommandResult) and (
-            result.status is CommandResultStatus.SUCCEEDED
+            result.status is ActuatorCommandResultStatus.SUCCEEDED
         )
 
     def _pause_for_intervention(self) -> None:
         if self.phase is PaneCleaningPhase.PAUSED:
             return
         self._resume_phase = self.phase
-        self._resume_runtime_state = self.runtime.workflow_state
-        self.runtime.pause(CommandAuthority.AUTONOMY)
+        self._resume_workflow_state = self.runtime.workflow_state
+        self.runtime.pause(ActuatorCommandAuthority.AUTONOMY)
         self._transition(PaneCleaningPhase.PAUSED)
 
     def _transition(self, target: PaneCleaningPhase) -> None:

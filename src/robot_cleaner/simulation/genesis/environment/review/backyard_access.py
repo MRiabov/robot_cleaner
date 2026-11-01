@@ -12,11 +12,11 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from robot_cleaner.simulation.genesis.environment.review.front_garden_access import (
-    _surface_colour,
+    _material_colour,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     O1ReviewScene,
-    materialize_o1_runtime_specification,
+    build_o1_runtime_scene_specification,
     o1_digest_file,
     o1_edge_rgb,
     o1_normal_rgb,
@@ -28,18 +28,18 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
-    export_o6_backyard_access_stage,
+    export_o6_backyard_access_openusd_stage,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 O6_RUNTIME_REVIEW_REVISION = "m8-o6-runtime-review-v3"
 O6_RUNTIME_VIEW_IDS = (
-    "site-overview",
+    "job-site-overview",
     "side-access",
     "side-access-west-entry",
     "side-access-east-entry",
     "backyard-oblique",
-    "rear-facade",
+    "rear-elevation",
     "robot-height",
     "overhead",
 )
@@ -56,13 +56,13 @@ def render_o6_backyard_access_review(
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O6_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
     started = perf_counter()
-    specification = materialize_o1_runtime_specification(seed, profile_id)
+    specification = build_o1_runtime_scene_specification(seed, profile_id)
     output_dir.mkdir(parents=True, exist_ok=True)
-    stage_dir = output_dir / "stage"
-    sidecar = export_o6_backyard_access_stage(specification, stage_dir)
+    openusd_stage_dir = output_dir / "openusd-stage"
+    sidecar = export_o6_backyard_access_openusd_stage(specification, openusd_stage_dir)
     materials = {item.semantic_id: item.material for item in specification.objects}
     colours = {
-        entry.semantic_id: _o6_surface_colour(
+        entry.semantic_id: _o6_material_colour(
             entry.semantic_id, materials[entry.semantic_id]
         )
         for entry in sidecar.entries
@@ -71,10 +71,10 @@ def render_o6_backyard_access_review(
     digests: dict[str, str] = {}
     release_genesis_review_runtime()
     scene, mapping = build_usd_fixture_scene(
-        stage_dir / "o6-backyard-access.usda",
+        openusd_stage_dir / "o6-backyard-access.usda",
         sidecar,
         build=False,
-        surface_colours=colours,
+        material_colours=colours,
         terrain_height_field=np.asarray(
             specification.terrain.height_samples, dtype=np.int16
         ),
@@ -135,14 +135,14 @@ def render_o6_backyard_access_review(
         "scene_spec_digest": sha256(
             dumps(specification.model_dump(mode="json"), sort_keys=True).encode()
         ).hexdigest(),
-        "stage_inventory_digest": sidecar.stage_inventory_digest,
+        "openusd_stage_inventory_digest": sidecar.openusd_stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "views": tuple(poses),
         "passes": ("shaded", "normal", "edge"),
         "runtime_mapping": mapping,
-        "artifact_digests": digests,
-        "render_materialization": {
-            "entity_kind": "KINEMATIC_VISUAL",
+        "artifact_reference_digests": digests,
+        "render_build": {
+            "entity_type": "KINEMATIC_VISUAL",
             "collision_enabled": False,
             "mapped_entity_count": len(mapping),
             "rigid_entity_count_from_context": 0,
@@ -152,7 +152,7 @@ def render_o6_backyard_access_review(
             "render_all_views": render_duration_s,
             "total": perf_counter() - started,
         },
-        "claim_boundary": (
+        "claim_limits": (
             "Visual geometry, transforms, materials, visibility, composition, and "
             "camera framing only. Collision, contact, support, stability, navigation, "
             "dynamics, and policy behavior are NOT_EVALUATED."
@@ -175,9 +175,9 @@ def _poses(
     ],
 ]:
     by_id = {item.semantic_id: item for item in specification.objects}
-    house = by_id["house.main"].geometry.world_bounds
-    passage = by_id["access.side-passage"].geometry.world_bounds
-    rear = by_id["garden.rear-ground"].geometry.world_bounds
+    house = by_id["house.main"].geometry.world_frame_bounds
+    passage = by_id["access.side-passage"].geometry.world_frame_bounds
+    rear = by_id["garden.rear-ground"].geometry.world_frame_bounds
     target = (
         (rear.minimum.x_m + rear.maximum.x_m) / 2.0,
         (rear.minimum.y_m + rear.maximum.y_m) / 2.0,
@@ -192,7 +192,7 @@ def _poses(
     plan_x_m = passage_target[0]
     side_access_up = (0.0, 1.0, 0.0)
     if passage_width_m < 0.20:
-        # A blocked-strip proxy lies almost exactly on its boundary wall.  Do
+        # A blocked-strip proxy lies almost exactly on its edge wall.  Do
         # not place the camera inside that wall or the flush house.  Use a high
         # exterior oblique so their adjacency remains visible without relying
         # on Genesis's singular straight-down camera orientation.
@@ -209,7 +209,7 @@ def _poses(
             passage.minimum.z_m + 1.0,
         )
         side_access_up = (0.0, 0.0, 1.0)
-    # Any oblique is occluded by either the house or the outer boundary on a
+    # Any oblique is occluded by either the house or the outer edge on a
     # genuinely narrow passage.  A passage-local plan view is the only camera
     # that exposes the complete gate-to-rear strip, protrusions, and terminal
     # steps consistently across ordinary and party-wall topologies.
@@ -226,13 +226,13 @@ def _poses(
         )
     garden_door_prefix = "rear.extension.wall.garden-facing.door.1"
     rear_access_members = tuple(
-        item.geometry.world_bounds
+        item.geometry.world_frame_bounds
         for item in specification.objects
         if item.semantic_id.startswith(garden_door_prefix)
     )
     if not rear_access_members:
-        rear_access_members = (by_id["house.door.rear"].geometry.world_bounds,)
-    rear_facade_target = (
+        rear_access_members = (by_id["house.door.rear"].geometry.world_frame_bounds,)
+    rear_elevation_target = (
         (
             min(bounds.minimum.x_m for bounds in rear_access_members)
             + max(bounds.maximum.x_m for bounds in rear_access_members)
@@ -246,7 +246,7 @@ def _poses(
         / 2.0,
     )
     poses = {
-        "site-overview": (
+        "job-site-overview": (
             (target[0] - 13.0, target[1] + 16.0, 12.0),
             target,
             (0.0, 0.0, 1.0),
@@ -261,24 +261,24 @@ def _poses(
             target,
             (0.0, 0.0, 1.0),
         ),
-        "rear-facade": (
+        "rear-elevation": (
             (
-                rear_facade_target[0] - 3.0,
+                rear_elevation_target[0] - 3.0,
                 rear.maximum.y_m + 0.20,
-                rear_facade_target[2] + 2.4,
+                rear_elevation_target[2] + 2.4,
             ),
-            rear_facade_target,
+            rear_elevation_target,
             (0.0, 0.0, 1.0),
         ),
         "robot-height": (
             (
-                rear_facade_target[0] - 1.0,
+                rear_elevation_target[0] - 1.0,
                 rear.maximum.y_m - 0.35,
                 rear.minimum.z_m + 1.1,
             ),
             (
-                rear_facade_target[0],
-                rear_facade_target[1],
+                rear_elevation_target[0],
+                rear_elevation_target[1],
                 rear.minimum.z_m + 0.8,
             ),
             (0.0, 0.0, 1.0),
@@ -290,7 +290,7 @@ def _poses(
         ),
     }
     for access in specification.access_plan.backyard_accesses:
-        access_passage = by_id[access.passage_id].geometry.world_bounds
+        access_passage = by_id[access.passage_id].geometry.world_frame_bounds
         entry_target = (
             (access_passage.minimum.x_m + access_passage.maximum.x_m) / 2.0,
             access_passage.minimum.y_m + 0.55,
@@ -309,7 +309,7 @@ def _camera_fov(view_id: str) -> float:
         return 35.0
     if view_id == "robot-height":
         return 52.0
-    if view_id == "rear-facade":
+    if view_id == "rear-elevation":
         return 55.0
     if view_id == "side-access":
         return 38.0
@@ -318,7 +318,7 @@ def _camera_fov(view_id: str) -> float:
     return 44.0
 
 
-def _o6_surface_colour(
+def _o6_material_colour(
     semantic_id: str, material: object
 ) -> tuple[float, float, float]:
     """Give visually distinct finishes to the dense O6 fixture portfolio."""
@@ -352,7 +352,7 @@ def _o6_surface_colour(
         return (0.34, 0.38, 0.40)
     if semantic_id.startswith("garden.deck.paving"):
         return (0.48, 0.46, 0.42)
-    return _surface_colour(material)
+    return _material_colour(material)
 
 
 def _save(pixels: np.ndarray, path: Path, view_id: str, pass_id: str) -> None:

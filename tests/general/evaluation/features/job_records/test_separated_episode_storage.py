@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from robot_cleaner.evaluation.features.job_records.episode_storage import (
     AuthorizedEvaluationReader,
     AuthorizedTrainingReader,
-    EpisodeStorageLayout,
+    EpisodeStorageRoots,
     SeparatedEpisodeStores,
     StoredContentReference,
 )
@@ -19,15 +19,15 @@ from robot_cleaner.evaluation.features.job_records.trace import (
 )
 from robot_cleaner.evaluation.features.job_records.truth import (
     EvaluatorTruth,
-    ObservationJoinKey,
+    PolicyObservationJoinKey,
     PolicyObservationRecord,
     TrainingTruth,
 )
 
 
-def _key(sequence_id: int = 1) -> ObservationJoinKey:
-    return ObservationJoinKey(
-        environment_configuration_digest="a" * 64,
+def _key(sequence_id: int = 1) -> PolicyObservationJoinKey:
+    return PolicyObservationJoinKey(
+        scene_configuration_digest="a" * 64,
         scene_id="residential:fixture",
         sensor_id="camera.front",
         sensor_frame_id="robot.camera.front",
@@ -39,7 +39,7 @@ def _key(sequence_id: int = 1) -> ObservationJoinKey:
 def _policy(sequence_id: int = 1) -> PolicyObservationRecord:
     return PolicyObservationRecord(
         join_key=_key(sequence_id),
-        policy_payload_reference=f"artifact:policy:{sequence_id}",
+        policy_observation_record_reference=f"artifact:policy:{sequence_id}",
         localization_reference=f"artifact:localization:{sequence_id}",
     )
 
@@ -47,8 +47,8 @@ def _policy(sequence_id: int = 1) -> PolicyObservationRecord:
 def _training(sequence_id: int = 1) -> TrainingTruth:
     return TrainingTruth(
         join_key=_key(sequence_id),
-        exact_site_from_sensor_translation_m=(1.0, 2.0, 0.5),
-        exact_site_from_sensor_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
+        exact_job_site_from_sensor_translation_m=(1.0, 2.0, 0.5),
+        exact_job_site_from_sensor_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
         semantic_labels_reference=f"artifact:labels:{sequence_id}",
     )
 
@@ -57,17 +57,17 @@ def _evaluator(sequence_id: int = 1) -> EvaluatorTruth:
     return EvaluatorTruth(
         join_key=_key(sequence_id),
         spawn_qualified=True,
-        task_truth_reference="artifact:private-task",
+        job_specification_reference="artifact:private-task",
         expected_outcome_reference="artifact:private-outcome",
-        completion_denominator_id="denominator:fixture",
+        job_completion_counted_attempts_id="denominator:fixture",
     )
 
 
 def _trace_record(sequence_id: int, time_s: float) -> RawTraceEntry:
     return RawTraceEntry(
         identity=TraceIdentity(
-            environment_configuration_digest="a" * 64,
-            stage_inventory_digest="b" * 64,
+            scene_configuration_digest="a" * 64,
+            openusd_stage_inventory_digest="b" * 64,
             sidecar_inventory_digest="c" * 64,
             runtime_mapping_revision="m9-load-fixture-v1",
             runtime_mapping_digest="d" * 64,
@@ -75,17 +75,17 @@ def _trace_record(sequence_id: int, time_s: float) -> RawTraceEntry:
             scene_id="residential:fixture",
             sensor_id="camera.front",
             sensor_frame_id="robot.camera.front",
-            frame_id="site.local",
+            frame_id="job_site.local",
         ),
         sequence_id=sequence_id,
         simulation_time_s=time_s,
-        observation_reference=f"artifact:observation:{sequence_id}",
+        policy_observation_reference=f"artifact:observation:{sequence_id}",
     )
 
 
 def _stores(tmp_path: Path) -> SeparatedEpisodeStores:
     return SeparatedEpisodeStores(
-        EpisodeStorageLayout(
+        EpisodeStorageRoots(
             policy_root=tmp_path / "policy",
             training_root=tmp_path / "training",
             evaluator_root=tmp_path / "evaluator",
@@ -96,7 +96,7 @@ def _stores(tmp_path: Path) -> SeparatedEpisodeStores:
 
 def test_layout_rejects_shared_physical_roots(tmp_path: Path) -> None:
     with pytest.raises(ValidationError, match="ROOTS_NOT_PHYSICALLY_SEPARATE"):
-        EpisodeStorageLayout(
+        EpisodeStorageRoots(
             policy_root=tmp_path / "shared",
             training_root=tmp_path / "shared",
             evaluator_root=tmp_path / "evaluator",
@@ -139,7 +139,7 @@ def test_type_specific_store_rejects_a_cross_namespace_reference(
         namespace="policy",
         sha256=truth_reference.sha256,
     )
-    with pytest.raises(ValueError, match="RECORD_UNAVAILABLE"):
+    with pytest.raises(ValueError, match="ENTRY_UNAVAILABLE"):
         stores.policy.read(fabricated)
 
 
@@ -212,11 +212,11 @@ def test_trace_replay_rejects_valid_json_with_modified_record(tmp_path: Path) ->
     stores = _stores(tmp_path)
     stores.trace.append("episode-1", _trace_record(1, 0.1))
     trace_file = next((tmp_path / "trace" / "traces").glob("*/records.jsonl"))
-    payload = trace_file.read_text(encoding="utf-8").replace(
+    document = trace_file.read_text(encoding="utf-8").replace(
         "artifact:observation:1",
         "artifact:observation:modified",
     )
-    trace_file.write_text(payload, encoding="utf-8")
+    trace_file.write_text(document, encoding="utf-8")
 
     with pytest.raises(ValueError, match="TRACE_STORAGE_CORRUPT"):
         stores.trace.episode_replay("episode-1")

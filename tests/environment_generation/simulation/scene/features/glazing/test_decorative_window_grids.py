@@ -3,7 +3,7 @@
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.models import InteractionRole, SceneObjectKind
+from robot_cleaner.simulation.scene.models import InteractionRole, SceneObjectType
 
 
 def test_o4_georgian_grids_are_between_glass_visual_members() -> None:
@@ -14,7 +14,7 @@ def test_o4_georgian_grids_are_between_glass_visual_members() -> None:
     assert bars
     assert all(
         item.semantic_id.startswith("house.window.front.centre-west.pane")
-        and item.scene_object_kind is SceneObjectKind.WINDOW_FRAME
+        and item.scene_object_type is SceneObjectType.WINDOW_FRAME
         and item.interaction_role is InteractionRole.KINEMATIC_VISUAL
         and not item.protected
         and item.parent_id is not None
@@ -22,8 +22,8 @@ def test_o4_georgian_grids_are_between_glass_visual_members() -> None:
         for item in bars
     )
     assert all(
-        item.geometry.world_bounds.maximum.y_m
-        < by_id[item.parent_id].geometry.world_bounds.minimum.y_m
+        item.geometry.world_frame_bounds.maximum.y_m
+        < by_id[item.parent_id].geometry.world_frame_bounds.minimum.y_m
         for item in bars
         if item.parent_id is not None
     )
@@ -49,7 +49,7 @@ def test_o4_georgian_grids_do_not_split_cleanable_pane_truth() -> None:
     structural_panes = tuple(
         item
         for item in scene.objects
-        if item.scene_object_kind is SceneObjectKind.PANE
+        if item.scene_object_type is SceneObjectType.PANE
         and item.semantic_id.startswith("house.window.front.centre-west.pane")
     )
 

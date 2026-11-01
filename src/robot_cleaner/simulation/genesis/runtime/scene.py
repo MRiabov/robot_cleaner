@@ -1,4 +1,4 @@
-"""Materialize the Genesis scene owned by the runtime adapter."""
+"""Build the Genesis scene owned by the runtime adapter."""
 
 from dataclasses import dataclass
 
@@ -40,8 +40,8 @@ class GenesisPrebuiltAssembly:
 
 
 @dataclass(frozen=True)
-class GenesisRuntimeSceneConfig:
-    """Immutable inputs required to materialize one owned runtime scene."""
+class GenesisRuntimeSceneConfiguration:
+    """Kept inputs required to build one owned runtime scene."""
 
     time_step_s: float
     solver_substeps: int
@@ -68,14 +68,14 @@ class GenesisBuiltRuntimeScene:
 
 
 def build_runtime_scene(
-    genesis: _GenesisModule, config: GenesisRuntimeSceneConfig
+    genesis: _GenesisModule, configuration: GenesisRuntimeSceneConfiguration
 ) -> GenesisBuiltRuntimeScene:
-    """Build one complete runtime scene without binding command behavior."""
+    """Build one complete runtime scene without binding actuator command behavior."""
     scene = create_genesis_scene(
         genesis,
         sim_options=genesis.options.SimOptions(
-            dt=config.time_step_s,
-            substeps=config.solver_substeps,
+            dt=configuration.time_step_s,
+            substeps=configuration.solver_substeps,
             gravity=(0.0, 0.0, -9.81),
         ),
         rigid_options=genesis.options.RigidOptions(
@@ -83,22 +83,22 @@ def build_runtime_scene(
             enable_self_collision=False,
             **(
                 {}
-                if config.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
+                if configuration.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
                 else {"integrator": genesis.integrator.implicitfast}
             ),
         ),
         pbd_options=(
             genesis.options.PBDOptions(
-                dt=config.time_step_s / config.solver_substeps,
+                dt=configuration.time_step_s / configuration.solver_substeps,
                 gravity=(0.0, 0.0, -9.81),
-                particle_size=config.brush_parameters.particle_size_m,
-                max_stretch_solver_iterations=config.brush_parameters.stretch_iterations,
-                max_bending_solver_iterations=config.brush_parameters.bending_iterations,
-                max_volume_solver_iterations=config.brush_parameters.volume_iterations,
+                particle_size=configuration.brush_parameters.particle_size_m,
+                max_stretch_solver_iterations=configuration.brush_parameters.stretch_iterations,
+                max_bending_solver_iterations=configuration.brush_parameters.bending_iterations,
+                max_volume_solver_iterations=configuration.brush_parameters.volume_iterations,
                 lower_bound=(-20.0, -20.0, 0.0),
                 upper_bound=(20.0, 20.0, 12.0),
             )
-            if config.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
+            if configuration.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
             else None
         ),
         vis_options=genesis.options.VisOptions(
@@ -109,10 +109,10 @@ def build_runtime_scene(
         ),
         viewer_options=(
             genesis.options.ViewerOptions(**manual_viewer_options())
-            if config.manual_viewer_controls
+            if configuration.manual_viewer_controls
             else None
         ),
-        show_viewer=config.show_viewer,
+        show_viewer=configuration.show_viewer,
     )
     ground = scene.add_entity(
         genesis.morphs.Box(
@@ -124,7 +124,7 @@ def build_runtime_scene(
         surface=genesis.surfaces.Rough(color=(0.34, 0.40, 0.47)),
         name="ground",
     )
-    for asset in config.static_urdf_assets:
+    for asset in configuration.static_urdf_assets:
         scene.add_entity(
             genesis.morphs.URDF(
                 file=str(asset.path),
@@ -149,14 +149,14 @@ def build_runtime_scene(
         add_runtime_brush(
             genesis,
             scene,
-            config.brush_parameters,
-            include_contact_fixture=config.include_r4_contact_fixture,
+            configuration.brush_parameters,
+            include_contact_fixture=configuration.include_r4_contact_fixture,
         )
-        if config.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
+        if configuration.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
         else None
     )
-    camera = _add_shared_camera(scene, config.camera_resolution)
-    review_cameras = _add_review_cameras(scene) if config.render_review_frames else {}
+    camera = _add_shared_camera(scene, configuration.camera_resolution)
+    review_cameras = _add_review_cameras(scene) if configuration.render_review_frames else {}
     build_genesis_scene(scene)
     return GenesisBuiltRuntimeScene(
         scene=scene,

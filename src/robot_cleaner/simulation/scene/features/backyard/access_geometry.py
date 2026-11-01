@@ -69,7 +69,7 @@ def point_in_polygon(
     *,
     bounds: tuple[float, float, float, float] | None = None,
 ) -> bool:
-    """Return whether a point is inside or on the polygon boundary."""
+    """Return whether a point is inside or on the polygon edge."""
     minimum_x_m, maximum_x_m, minimum_y_m, maximum_y_m = (
         polygon_bounds(polygon) if bounds is None else bounds
     )
@@ -86,7 +86,7 @@ def point_in_polygon(
         for vertex in polygon.vertices
     ):
         return True
-    if _point_to_polygon_boundary_distance(point, polygon) <= 1.0e-9:
+    if _point_to_polygon_edge_distance(point, polygon) <= 1.0e-9:
         return True
     inside = False
     vertices = polygon.vertices
@@ -125,10 +125,10 @@ def route_centerline_is_valid(
     ):
         return False
     for start, end in zip(points, points[1:]):
-        if _segment_intersects_polygon_boundary(start, end, stay_region):
+        if _segment_intersects_polygon_edge(start, end, stay_region):
             return False
         if any(
-            _segment_intersects_polygon_boundary(start, end, region)
+            _segment_intersects_polygon_edge(start, end, region)
             for region in no_go_regions
         ):
             return False
@@ -140,8 +140,8 @@ def point_region_clearance(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
 ) -> float:
-    """Measure from a point to the closest stay/no-go boundary."""
-    clearance_m = _point_to_polygon_boundary_distance(point, stay_region)
+    """Measure from a point to the closest stay/no-go region edge."""
+    clearance_m = _point_to_polygon_edge_distance(point, stay_region)
     for region in no_go_regions:
         minimum_x_m, maximum_x_m, minimum_y_m, maximum_y_m = polygon_bounds(region)
         x_gap_m = max(minimum_x_m - point.x_m, 0.0, point.x_m - maximum_x_m)
@@ -149,7 +149,7 @@ def point_region_clearance(
         if hypot(x_gap_m, y_gap_m) >= clearance_m:
             continue
         clearance_m = min(
-            clearance_m, _point_to_polygon_boundary_distance(point, region)
+            clearance_m, _point_to_polygon_edge_distance(point, region)
         )
     return clearance_m
 
@@ -159,10 +159,10 @@ def route_region_clearance(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
 ) -> float:
-    """Measure the complete polyline against every stay/no-go boundary."""
+    """Measure the complete polyline against every stay/no-go region edge."""
     segments = tuple(zip(points, points[1:]))
     clearance_m = min(
-        _segment_to_polygon_boundary_distance(start, end, stay_region)
+        _segment_to_polygon_edge_distance(start, end, stay_region)
         for start, end in segments
     )
     for start, end in segments:
@@ -186,19 +186,19 @@ def route_region_clearance(
                 continue
             clearance_m = min(
                 clearance_m,
-                _segment_to_polygon_boundary_distance(start, end, region),
+                _segment_to_polygon_edge_distance(start, end, region),
             )
     return clearance_m
 
 
-def _point_to_polygon_boundary_distance(point: Point2D, polygon: Polygon2D) -> float:
+def _point_to_polygon_edge_distance(point: Point2D, polygon: Polygon2D) -> float:
     return min(
         _point_to_segment_distance(point, start, end)
         for start, end in _polygon_edges(polygon)
     )
 
 
-def _segment_intersects_polygon_boundary(
+def _segment_intersects_polygon_edge(
     start: Point2D, end: Point2D, polygon: Polygon2D
 ) -> bool:
     return any(
@@ -207,7 +207,7 @@ def _segment_intersects_polygon_boundary(
     )
 
 
-def _segment_to_polygon_boundary_distance(
+def _segment_to_polygon_edge_distance(
     start: Point2D, end: Point2D, polygon: Polygon2D
 ) -> float:
     return min(

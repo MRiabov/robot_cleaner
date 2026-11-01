@@ -13,8 +13,8 @@ from PIL import Image, ImageDraw
 
 from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
 from robot_cleaner.simulation.genesis.environment.review.contracts import (
-    RuntimeReviewEvidence,
-    RuntimeReviewEvidenceKind,
+    RuntimeReviewResult,
+    ReviewImageSource,
     neutral_fixture_checks,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import (
@@ -23,7 +23,7 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    export_fixture_stage,
+    export_fixture_openusd_stage,
 )
 from robot_cleaner.simulation.scene.infrastructure.fixture_geometry import (
     P1_NATIVE_TERRAIN_SEMANTIC_ID,
@@ -34,7 +34,7 @@ from robot_cleaner.simulation.scene.infrastructure.fixture_geometry import (
 )
 from robot_cleaner.simulation.scene.infrastructure.geometry import (
     SceneGeometry,
-    world_bounds,
+    world_frame_bounds,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole
 
@@ -113,8 +113,8 @@ def render_runtime_fixture_review(
         raise ValueError("RUNTIME_REVIEW_UNKNOWN_SCENE")
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
-    stage_dir = output_dir / "stage"
-    sidecar = export_fixture_stage(stage_dir)
+    openusd_stage_dir = output_dir / "openusd-stage"
+    sidecar = export_fixture_openusd_stage(openusd_stage_dir)
     geometry = p1_fixture_geometry()
     terrain = p1_native_terrain_spec()
     fixture_bounds = {
@@ -124,27 +124,27 @@ def render_runtime_fixture_review(
     runtime_manifest: dict[str, object] = {
         "review_revision": RUNTIME_REVIEW_REVISION,
         "scene_id": scene_id,
-        "stage_inventory_digest": sidecar.stage_inventory_digest,
+        "openusd_stage_inventory_digest": sidecar.openusd_stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "views": RUNTIME_VIEW_IDS,
         "passes": (
             "shaded",
             "semantic-id",
-            "world-bounds",
+            "world-frame-bounds",
             "collision",
             "normal",
             "edge",
         ),
         "fixture_geometry_digest": p1_fixture_geometry_digest(geometry),
         "native_terrain_digest": p1_native_terrain_digest(),
-        "world_bounds": {
+        "world_frame_bounds": {
             semantic_id: bounds.model_dump(mode="json")
             for semantic_id, bounds in fixture_bounds.items()
         },
         "overlays": {
             "scale": "1 m reference bar rendered into every pass",
             "semantic_member": "runtime semantic-ID colour plus in-image legend",
-            "world_bounds": "compiled P1 world bounds listed in each shaded overlay",
+            "world_frame_bounds": "compiled P1 world-frame bounds listed in each shaded pass",
             "collision": "active runtime collision role colour rendered over the mesh",
             "anchors_support": "NOT_APPLICABLE: the P1 geometry fixture has no anchors or task contact region",
         },
@@ -171,13 +171,13 @@ def render_runtime_fixture_review(
             for entry in sidecar.entries
         },
     }
-    artifact_digests: dict[str, str] = {}
+    artifact_reference_digests: dict[str, str] = {}
     for pass_id, colours in passes.items():
         runtime_entities: dict[str, RuntimeEntityProtocol] = {}
         scene, mapping = build_usd_fixture_scene(
-            stage_dir / "p1-fixture.usda",
+            openusd_stage_dir / "p1-fixture.usda",
             sidecar,
-            surface_colours=colours,
+            material_colours=colours,
             build=False,
             terrain_height_field=np.asarray(terrain.height_field, dtype=np.int16),
             terrain_horizontal_scale_m=terrain.horizontal_scale_m,
@@ -188,8 +188,8 @@ def render_runtime_fixture_review(
                 terrain.position_m.z_m,
             ),
             native_terrain_semantic_id=terrain.semantic_id,
-            # Every P1 pass is camera evidence. The collision pass colours
-            # declared roles; it does not exercise contacts or rigid state.
+            # Every P1 pass is a camera render. The collision pass colours
+            # declared roles; it does not exercise contacts or rigid bodies.
             visual_only=True,
             runtime_entities=runtime_entities,
             gravity=(0.0, 0.0, 0.0),
@@ -239,48 +239,48 @@ def render_runtime_fixture_review(
                     if pass_id == "semantic-id"
                     else None,
                 )
-                artifact_digests[image_path.name] = _digest_file(image_path)
+                artifact_reference_digests[image_path.name] = _digest_file(image_path)
                 if pass_id == "shaded":
                     if normal is None:
                         raise RuntimeError("GENESIS_RUNTIME_REVIEW_NO_NORMAL_PASS")
                     normal_path = output_dir / f"{view_id}-normal.png"
                     _save_normal(np.asarray(normal), normal_path, view_id)
-                    artifact_digests[normal_path.name] = _digest_file(normal_path)
+                    artifact_reference_digests[normal_path.name] = _digest_file(normal_path)
                     edge_path = output_dir / f"{view_id}-edge.png"
                     _save_edge(np.asarray(normal), edge_path, view_id)
-                    artifact_digests[edge_path.name] = _digest_file(edge_path)
-                    bounds_path = output_dir / f"{view_id}-world-bounds.png"
-                    _save_bounds_overlay(
+                    artifact_reference_digests[edge_path.name] = _digest_file(edge_path)
+                    bounds_path = output_dir / f"{view_id}-world-frame-bounds.png"
+                    _save_bounds_pass(
                         np.asarray(rgb), bounds_path, view_id, fixture_bounds
                     )
-                    artifact_digests[bounds_path.name] = _digest_file(bounds_path)
+                    artifact_reference_digests[bounds_path.name] = _digest_file(bounds_path)
         finally:
             scene.destroy()
     runtime_manifest["semantic_colours"] = semantic_colours
     runtime_manifest["camera_calibrations"] = {
         view_id: asdict(camera) for view_id, camera in _camera_poses().items()
     }
-    runtime_manifest["artifact_digests"] = artifact_digests
-    evidence = RuntimeReviewEvidence(
+    runtime_manifest["artifact_reference_digests"] = artifact_reference_digests
+    measurement = RuntimeReviewResult(
         review_revision=RUNTIME_REVIEW_REVISION,
         scene_id=scene_id,
-        evidence_kind=RuntimeReviewEvidenceKind.GENESIS_CAMERA,
-        runtime_scene_digest=_digest_payload(
+        image_source=ReviewImageSource.GENESIS_CAMERA,
+        runtime_scene_digest=_digest_document(
             {
                 "fixture_geometry_digest": runtime_manifest["fixture_geometry_digest"],
                 "native_terrain_digest": runtime_manifest["native_terrain_digest"],
-                "stage_inventory_digest": runtime_manifest["stage_inventory_digest"],
+                "openusd_stage_inventory_digest": runtime_manifest["openusd_stage_inventory_digest"],
                 "sidecar_inventory_digest": runtime_manifest[
                     "sidecar_inventory_digest"
                 ],
             }
         ),
-        runtime_mapping_digest=_digest_payload(runtime_manifest["runtime_mapping"]),
-        artifact_digests=artifact_digests,
+        runtime_mapping_digest=_digest_document(runtime_manifest["runtime_mapping"]),
+        artifact_reference_digests=artifact_reference_digests,
         checks=neutral_fixture_checks(),
     )
-    runtime_manifest["evidence"] = evidence.model_dump(mode="json")
-    runtime_manifest["evidence_digest"] = evidence.digest
+    runtime_manifest["review"] = measurement.model_dump(mode="json")
+    runtime_manifest["review_digest"] = measurement.digest
     manifest_path = output_dir / "runtime-review-manifest.json"
     manifest_path.write_text(dumps(runtime_manifest, indent=2, sort_keys=True) + "\n")
     return manifest_path
@@ -290,7 +290,7 @@ def _camera_poses() -> dict[str, RuntimeReviewCamera]:
     """Return six calibrated orthographic-equivalent and two perspective views.
 
     Genesis 1.2.2 supplies pinhole/thin-lens/fisheye cameras, not a true
-    orthographic model.  The six canonical elevation views therefore use a
+    orthographic camera.  The six canonical elevation views therefore use a
     pinhole camera 2 km from the fixture with a narrow field of view.  The
     maximum 12 m depth extent gives at most 0.61% scale variation, retaining a
     real Genesis camera render while making dimensions reviewable.
@@ -423,7 +423,7 @@ def save_rgb_with_scale(
     rendered.save(path)
 
 
-def _save_bounds_overlay(
+def _save_bounds_pass(
     image: np.ndarray,
     path: Path,
     view_id: str,
@@ -431,9 +431,9 @@ def _save_bounds_overlay(
 ) -> None:
     rendered = Image.fromarray(image.astype(np.uint8)).convert("RGB")
     draw = ImageDraw.Draw(rendered)
-    _draw_review_header(draw, view_id, "world-bounds")
+    _draw_review_header(draw, view_id, "world-frame-bounds")
     draw.rectangle((16, 50, 575, 50 + 22 * len(bounds_by_id) + 12), fill=(0, 0, 0))
-    draw.text((22, 56), "Compiled world AABB (m): min -> max", fill="white")
+    draw.text((22, 56), "Compiled world-frame AABB (m): min -> max", fill="white")
     for index, (semantic_id, bounds) in enumerate(bounds_by_id.items(), start=1):
         draw.text(
             (22, 56 + index * 22),
@@ -504,7 +504,7 @@ def _normal_rgb(normal: np.ndarray) -> np.ndarray:
 
 
 def _required_bounds(geometry: SceneGeometry) -> Bounds3D:
-    bounds = world_bounds(geometry)
+    bounds = world_frame_bounds(geometry)
     if bounds is None:
         raise RuntimeError("RUNTIME_REVIEW_FIXTURE_GEOMETRY_HAS_NO_BOUNDS")
     return bounds
@@ -593,7 +593,7 @@ def _digest_file(path: Path) -> str:
     return sha256(path.read_bytes()).hexdigest()
 
 
-def _digest_payload(payload: object) -> str:
+def _digest_document(document: object) -> str:
     return sha256(
-        dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        dumps(document, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()

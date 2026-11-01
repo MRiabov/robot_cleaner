@@ -70,29 +70,29 @@ class RenderFailureCode(StrEnum):
     TIMEOUT = "TIMEOUT"
 
 
-class ArtifactIdentity(BaseModel):
-    """One exact local artifact with a stable logical identity."""
+class ArtifactReferenceIdentity(BaseModel):
+    """One exact local output with a stable logical identity."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    artifact_id: str = Field(min_length=1)
+    artifact_reference_id: str = Field(min_length=1)
     path: Path
     sha256: str = Field(pattern=SHA256_PATTERN)
 
     def content_digest(self) -> dict[str, str]:
-        """Return the location-independent record used by package identities."""
-        return {"artifact_id": self.artifact_id, "sha256": self.sha256}
+        """Return the location-independent entry used by package identities."""
+        return {"artifact_reference_id": self.artifact_reference_id, "sha256": self.sha256}
 
 
 class RenderLighting(BaseModel):
-    """Deterministic presentation lighting, separate from scene truth."""
+    """Repeatable presentation lighting, separate from scene truth."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     lighting_id: str = Field(min_length=1)
-    environment_map: ArtifactIdentity
-    environment_strength: float = Field(gt=0.0)
-    environment_rotation_deg: float
+    sky_map: ArtifactReferenceIdentity
+    sky_strength: float = Field(gt=0.0)
+    sky_rotation_deg: float
     sun_rotation_deg: tuple[float, float, float]
     sun_energy: float = Field(ge=0.0)
     sun_angle_deg: float = Field(gt=0.0, le=180.0)
@@ -105,8 +105,8 @@ class RenderLighting(BaseModel):
         """Identify the complete lighting presentation without local paths."""
         return canonical_digest(
             {
-                **self.model_dump(mode="json", exclude={"environment_map"}),
-                "environment_map": self.environment_map.content_digest(),
+                **self.model_dump(mode="json", exclude={"sky_map"}),
+                "sky_map": self.sky_map.content_digest(),
             }
         )
 
@@ -117,14 +117,14 @@ class RenderMaterial(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     material_id: str = Field(pattern=r"^[a-z][a-z0-9_.-]*$")
-    surface_material: str = Field(min_length=1)
+    mounting_surface_material: str = Field(min_length=1)
     base_colour: tuple[float, float, float]
     opacity: float = Field(ge=0.0, le=1.0)
     roughness: float = Field(ge=0.0, le=1.0)
     metallic: float = Field(ge=0.0, le=1.0)
     emission_strength: float = Field(ge=0.0)
     visual_size_m: tuple[float, float]
-    textures: dict[RenderTextureChannel, ArtifactIdentity] = Field(default_factory=dict)
+    textures: dict[RenderTextureChannel, ArtifactReferenceIdentity] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def validate_material(self) -> Self:
@@ -142,8 +142,8 @@ class RenderMaterial(BaseModel):
         return {
             **self.model_dump(mode="json", exclude={"textures"}),
             "textures": {
-                channel.value: artifact.content_digest()
-                for channel, artifact in sorted(
+                channel.value: scene_artifact.content_digest()
+                for channel, scene_artifact in sorted(
                     self.textures.items(), key=lambda item: item[0].value
                 )
             },
@@ -159,11 +159,11 @@ class RenderScenePackage(BaseModel):
         OFFLINE_RENDER_SCHEMA_REVISION
     )
     package_revision: str = Field(min_length=1)
-    openusd_stage: ArtifactIdentity
-    sidecar: ArtifactIdentity
-    asset_closure: ArtifactIdentity | None = None
-    source_artifacts: tuple[ArtifactIdentity, ...]
-    presentation_layers: tuple[ArtifactIdentity, ...]
+    openusd_stage: ArtifactReferenceIdentity
+    sidecar: ArtifactReferenceIdentity
+    asset_closure: ArtifactReferenceIdentity | None = None
+    source_artifacts: tuple[ArtifactReferenceIdentity, ...]
+    presentation_layers: tuple[ArtifactReferenceIdentity, ...]
     semantic_ids: tuple[str, ...] = Field(min_length=1)
     semantic_prim_paths: dict[str, str]
     semantic_bounds_m: dict[str, Bounds3]
@@ -172,7 +172,7 @@ class RenderScenePackage(BaseModel):
     render_profile: str = Field(min_length=1)
     lighting: RenderLighting
     include_robot: bool = False
-    claim_boundary: str = Field(min_length=1)
+    claim_limits: str = Field(min_length=1)
     package_digest: str = Field(pattern=SHA256_PATTERN)
 
     @model_validator(mode="after")
@@ -202,14 +202,14 @@ class RenderScenePackage(BaseModel):
             *(self.presentation_layers),
             *((self.asset_closure,) if self.asset_closure is not None else ()),
             *(
-                artifact
+                scene_artifact
                 for material in self.materials
-                for artifact in material.textures.values()
+                for scene_artifact in material.textures.values()
             ),
         )
-        artifact_ids = tuple(item.artifact_id for item in artifacts)
-        if len(artifact_ids) != len(set(artifact_ids)):
-            raise ValueError("RENDER_PACKAGE_ARTIFACT_ID_COLLISION")
+        artifact_reference_ids = tuple(item.artifact_reference_id for item in artifacts)
+        if len(artifact_reference_ids) != len(set(artifact_reference_ids)):
+            raise ValueError("RENDER_PACKAGE_ARTIFACT_REFERENCE_ID_COLLISION")
         for minimum, maximum in self.semantic_bounds_m.values():
             if any(low > high for low, high in zip(minimum, maximum, strict=True)):
                 raise ValueError("RENDER_PACKAGE_BOUNDS_INVALID")
@@ -245,13 +245,13 @@ class RenderScenePackage(BaseModel):
                 "render_profile": self.render_profile,
                 "lighting_digest": self.lighting.digest,
                 "include_robot": self.include_robot,
-                "claim_boundary": self.claim_boundary,
+                "claim_limits": self.claim_limits,
             }
         )
 
 
 class RenderCamera(BaseModel):
-    """One calibrated camera expressed as a Blender-compatible world matrix."""
+    """One calibrated camera expressed as a Blender-compatible world frame matrix."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -294,7 +294,7 @@ class RenderCamera(BaseModel):
         """Build a camera using local minus-Z forward and plus-Y up."""
         return cls(
             camera_id=camera_id,
-            matrix_world=camera_matrix_world(position_m, look_at_m, up),
+            matrix_world=camera_world_frame_matrix(position_m, look_at_m, up),
             resolution_px=resolution_px,
             vertical_fov_deg=vertical_fov_deg,
             near_plane_m=near_plane_m,
@@ -302,8 +302,8 @@ class RenderCamera(BaseModel):
         )
 
 
-class RenderFrameState(BaseModel):
-    """One deterministic transform/visibility state applied before rendering."""
+class RenderFrameSnapshot(BaseModel):
+    """One repeatable transform/visibility override applied before rendering."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -325,7 +325,7 @@ class RenderSampleRequest(BaseModel):
 
 
 class PreparedRenderScene(BaseModel):
-    """Content-addressed backend state reusable across requests."""
+    """Content-addressed backend data reusable across requests."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -370,7 +370,7 @@ class OfflineRenderRequest(BaseModel):
     prepared_scene_id: str = Field(pattern=SHA256_PATTERN)
     package_digest: str = Field(pattern=SHA256_PATTERN)
     cameras: tuple[RenderCamera, ...] = Field(min_length=1)
-    frames: tuple[RenderFrameState, ...] = Field(min_length=1)
+    frames: tuple[RenderFrameSnapshot, ...] = Field(min_length=1)
     samples: tuple[RenderSampleRequest, ...] = Field(min_length=1)
     passes: tuple[RenderPass, ...] = Field(min_length=1)
     samples_per_pixel: int = Field(ge=1, le=4096)
@@ -399,8 +399,8 @@ class OfflineRenderRequest(BaseModel):
         return self
 
 
-class RenderArtifact(BaseModel):
-    """One emitted pass artifact."""
+class RenderPassOutput(BaseModel):
+    """One emitted pass output."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -416,16 +416,16 @@ class RenderArtifact(BaseModel):
     def validate_shape(self) -> Self:
         """Reject zero-sized or incompletely indexed artifacts."""
         if any(value <= 0 for value in self.shape):
-            raise ValueError("RENDER_ARTIFACT_SHAPE_INVALID")
+            raise ValueError("RENDER_ARTIFACT_REFERENCE_SHAPE_INVALID")
         indexed = self.pass_id in {RenderPass.SEMANTIC_ID, RenderPass.MATERIAL_ID}
         if indexed != bool(self.index):
-            raise ValueError("RENDER_ARTIFACT_INDEX_MAPPING_INVALID")
+            raise ValueError("RENDER_ARTIFACT_REFERENCE_INDEX_MAPPING_INVALID")
         if self.index and (
             any(key <= 0 for key in self.index)
             or tuple(self.index) != tuple(sorted(self.index))
             or len(set(self.index.values())) != len(self.index)
         ):
-            raise ValueError("RENDER_ARTIFACT_INDEX_NONCANONICAL")
+            raise ValueError("RENDER_ARTIFACT_REFERENCE_INDEX_NONCANONICAL")
         return self
 
 
@@ -437,8 +437,8 @@ class RenderSampleSuccess(BaseModel):
     sample_id: str = Field(min_length=1)
     camera_id: str = Field(min_length=1)
     frame_id: str = Field(min_length=1)
-    camera_matrix_world: Matrix4
-    artifacts: tuple[RenderArtifact, ...] = Field(min_length=1)
+    camera_world_frame_matrix: Matrix4
+    artifacts: tuple[RenderPassOutput, ...] = Field(min_length=1)
     timings_s: dict[str, float]
     depth_landmarks_m: tuple[float | None, ...]
     semantic_pixel_counts: dict[str, int] = Field(default_factory=dict)
@@ -451,16 +451,16 @@ class RenderSampleSuccess(BaseModel):
             RenderPass.SEMANTIC_ID: self.semantic_pixel_counts,
             RenderPass.MATERIAL_ID: self.material_pixel_counts,
         }
-        artifacts = {artifact.pass_id: artifact for artifact in self.artifacts}
+        artifacts = {scene_artifact.pass_id: scene_artifact for scene_artifact in self.artifacts}
         for pass_id, counts in indexed_counts.items():
-            artifact = artifacts.get(pass_id)
-            if artifact is None:
+            scene_artifact = artifacts.get(pass_id)
+            if scene_artifact is None:
                 if counts:
-                    raise ValueError("RENDER_SAMPLE_INDEX_COUNTS_WITHOUT_ARTIFACT")
+                    raise ValueError("RENDER_SAMPLE_INDEX_COUNTS_WITHOUT_ARTIFACT_REFERENCE")
                 continue
             if not counts or any(value <= 0 for value in counts.values()):
                 raise ValueError("RENDER_SAMPLE_INDEX_PASS_BLANK")
-            if not set(counts).issubset(artifact.index.values()):
+            if not set(counts).issubset(scene_artifact.index.values()):
                 raise ValueError("RENDER_SAMPLE_INDEX_COUNTS_UNKNOWN")
         return self
 
@@ -546,12 +546,12 @@ class OfflineRenderer(Protocol):
 
     @property
     def capabilities(self) -> RendererCapabilities:
-        """Return immutable backend capabilities."""
+        """Return never-overwritten backend capabilities."""
 
     def prepare(
         self, package: RenderScenePackage, work_dir: Path
     ) -> PreparedRenderScene:
-        """Prepare and cache one immutable scene package."""
+        """Prepare and cache one never-overwritten scene package."""
 
     def render(
         self, prepared: PreparedRenderScene, request: OfflineRenderRequest
@@ -559,15 +559,15 @@ class OfflineRenderer(Protocol):
         """Render explicit samples from one prepared scene."""
 
     def release(self, prepared: PreparedRenderScene) -> None:
-        """Release transient backend state without deleting shared caches."""
+        """Release transient backend data without deleting shared caches."""
 
 
-def camera_matrix_world(
+def camera_world_frame_matrix(
     position: tuple[float, float, float],
     look_at: tuple[float, float, float],
     up: tuple[float, float, float],
 ) -> Matrix4:
-    """Return camera-to-world using Blender's local minus-Z and plus-Y axes."""
+    """Return the camera world frame transform using Blender's local minus-Z and plus-Y axes."""
     backward = _unit_vector(
         (
             position[0] - look_at[0],
