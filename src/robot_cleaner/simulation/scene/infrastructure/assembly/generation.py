@@ -79,6 +79,7 @@ from robot_cleaner.simulation.scene.features.terrain.terrain import (
 from robot_cleaner.simulation.scene.features.vegetation.vegetation import (
     build_vegetation_objects,
     ground_vegetation,
+    relocate_distant_tree,
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.composition import (
     _compile_generated_objects,
@@ -964,6 +965,7 @@ class ResidentialSceneGenerator:
             topology, seed, profile.profile_id, profile.street_context
         )
         objects.extend(neighbourhood.objects)
+        objects = relocate_distant_tree(objects)
         neighbourhood_decisions = neighbourhood.decisions
         objects = _translate_property_owner_scene_objects(
             objects, topology.house_translation
@@ -1010,10 +1012,10 @@ class ResidentialSceneGenerator:
                 else ()
             )
         )
-        terrain = _generate_terrain(
-            seed, profile.difficulty, topology.house_translation, terrain_case
+        terrain, frontage = _generate_terrain(
+            seed, profile.difficulty, topology, terrain_case, objects, terrain_profile
         )
-        objects = _apply_frontage_grade(objects, terrain_profile)
+        objects = _apply_frontage_grade(objects, terrain_profile, frontage, terrain)
         objects = list(ground_vegetation(tuple(objects), terrain))
         objects = compile_between_glass_window_grids(objects, profile.profile_id)
         objects, operable_window_states = compile_operable_window_examples(

@@ -25,16 +25,19 @@ def _target_and_kinematics(
 ) -> tuple[WindowTargetBundle, MastKinematics]:
     """Return the window target and the measured mast at the approach pose."""
     target = build_window_target(scene, scene.approach_poses[0].window_id)
+    # This is a parking-policy test, not a frontage test: it holds one level
+    # ground at the street datum so the sampled frontage grade does not set the
+    # mast geometry. The window still comes from the generated scene.
     spawn = MuJoCoSpawn.in_front_of_window(
         x_m=target.approach_x_m,
         y_m=target.approach_y_m,
-        ground_z_m=scene.terrain.height_at_m(target.approach_x_m, target.approach_y_m),
+        ground_z_m=0.0,
         heading_rad=target.heading_rad,
         standoff_m=0.0,
         mast_extension_m=0.0,
         mast_elevation_rad=0.1,
     ).model_copy(update={"stabilizer_m": 0.0})
-    environment = build_mujoco_environment(scene=scene, spawn=spawn, seed=scene.seed)
+    environment = build_mujoco_environment(spawn=spawn, seed=scene.seed)
     try:
         return target, measure_mast_kinematics(environment)
     finally:

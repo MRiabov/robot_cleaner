@@ -2,7 +2,10 @@
 
 import numpy as np
 
-from robot_cleaner.shared.geometry.primitives.primitives import Point2D
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D, Point2D
+from robot_cleaner.simulation.scene.features.terrain.models import (
+    FrontageGroundProfile,
+)
 from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
     SceneDifficulty,
 )
@@ -14,15 +17,6 @@ _TERRAIN_SAMPLE_COUNT = 101
 _FLAT_RELIEF_CASES = frozenset(
     {"flat", "longitudinal-slope", "cross-slope", "cambered-drive"}
 )
-_SUPPORTED_RECTANGLES = np.asarray(
-    (
-        (-100.0, -100.0, 100.0, 0.6),
-        (0.8, 0.4, 5.2, 7.1),
-        (4.8, 6.4, 6.1, 8.1),
-        (0.8, 7.5, 11.2, 13.5),
-    ),
-    dtype=float,
-)
 
 
 def terrain_height_samples(
@@ -30,8 +24,19 @@ def terrain_height_samples(
     difficulty: SceneDifficulty,
     house_translation: Point2D,
     terrain_case: str,
+    *,
+    frontage: FrontageGroundProfile | None = None,
+    lot: Bounds3D | None = None,
+    flat_footprints: tuple[Bounds3D, ...] = (),
 ) -> tuple[tuple[int, ...], ...]:
-    """Evaluate the complete terrain lattice in contiguous numeric buffers."""
+    """Evaluate the complete terrain lattice in contiguous numeric buffers.
+
+    The lattice holds one continuous ground: the frontage ground rises from
+    the road to the house pad everywhere inside the active lot, and soft relief
+    is added only inside that lot and outside the hard footprints the scene
+    declares. Every consumer reads the same samples, so the house, the
+    hardscape, and the robot cannot be left on different datums.
+    """
     axis_m = TERRAIN_ORIGIN_M + TERRAIN_HORIZONTAL_SCALE_M * np.arange(
         _TERRAIN_SAMPLE_COUNT, dtype=float
     )
@@ -39,38 +44,9 @@ def terrain_height_samples(
     local_x_m = x_m - house_translation.x_m
     local_y_m = y_m - house_translation.y_m
 
-    rectangles = _SUPPORTED_RECTANGLES[:, :, None, None]
-    outside_x_m = np.maximum(
-        np.maximum(rectangles[:, 0] - local_x_m, 0.0),
-        local_x_m - rectangles[:, 2],
-    )
-    outside_y_m = np.maximum(
-        np.maximum(rectangles[:, 1] - local_y_m, 0.0),
-        local_y_m - rectangles[:, 3],
-    )
-    distance_m = np.min(np.hypot(outside_x_m, outside_y_m), axis=0)
+    ground_m = _frontage_ground_array(frontage, x_m, y_m)
+    flat_supported, distance_m = _supported_ground_arrays(x_m, y_m, flat_footprints)
     soft_ground_fade = np.minimum(distance_m / 5.0, 1.0)
-    flat_supported = (
-        (local_y_m <= 0.6)
-        | (
-            (0.8 <= local_x_m)
-            & (local_x_m <= 5.2)
-            & (0.4 <= local_y_m)
-            & (local_y_m <= 7.1)
-        )
-        | (
-            (4.8 <= local_x_m)
-            & (local_x_m <= 6.1)
-            & (6.4 <= local_y_m)
-            & (local_y_m <= 8.1)
-        )
-        | (
-            (0.8 <= local_x_m)
-            & (local_x_m <= 11.2)
-            & (7.5 <= local_y_m)
-            & (local_y_m <= 13.5)
-        )
-    )
 
     relief_m = np.zeros_like(x_m)
     if terrain_case not in _FLAT_RELIEF_CASES:
@@ -83,13 +59,102 @@ def terrain_height_samples(
     terrain_case_height_m = _terrain_case_height_array(
         terrain_case, local_x_m, local_y_m, difficulty.terrain
     )
+    inside_lot_m = _inside_lot_scale(lot, x_m, y_m)
     height_m = np.where(
         flat_supported,
-        0.0,
-        (relief_m + terrain_case_height_m) * soft_ground_fade,
+        ground_m,
+        ground_m + (relief_m + terrain_case_height_m) * soft_ground_fade * inside_lot_m,
     )
     quantized = np.rint(height_m / TERRAIN_VERTICAL_SCALE_M).astype(np.int64)
     return tuple(tuple(row) for row in quantized.tolist())
+
+
+def _frontage_ground_array(
+    frontage: FrontageGroundProfile | None,
+    x_m: np.ndarray,
+    y_m: np.ndarray,
+) -> np.ndarray:
+    """Return the road-to-pad ground height for every lattice sample."""
+    if frontage is None:
+        return np.zeros_like(x_m)
+    road_surface_m = np.where(
+        y_m <= frontage.road_upper_edge_y_m, 0.0, frontage.road_surface_height_m
+    )
+    ramp_end_m = np.full_like(x_m, frontage.pad_apron_y_m)
+    if frontage.entrance_corridor_x_min_m is not None:
+        ramp_end_m = np.where(
+            (x_m >= frontage.entrance_corridor_x_min_m)
+            & (x_m <= frontage.entrance_corridor_x_max_m),
+            frontage.house_pad_y_m,
+            ramp_end_m,
+        )
+    fraction = np.clip(
+        (y_m - frontage.apron_end_y_m) / (ramp_end_m - frontage.apron_end_y_m),
+        0.0,
+        1.0,
+    )
+    ramped_m = frontage.road_surface_height_m + fraction * (
+        frontage.house_pad_height_m - frontage.road_surface_height_m
+    )
+    inside_lot = (x_m >= frontage.lot_minimum_x_m) & (x_m <= frontage.lot_maximum_x_m)
+    return np.where(
+        inside_lot,
+        np.where(y_m <= frontage.apron_end_y_m, road_surface_m, ramped_m),
+        0.0,
+    )
+
+
+def _inside_lot_scale(
+    lot: Bounds3D | None, x_m: np.ndarray, y_m: np.ndarray
+) -> np.ndarray:
+    """Return one inside the active lot and zero on the surrounding context.
+
+    The job site's relief is the property owner's ground; the street and the
+    neighbours stay on the street datum. Letting relief run into their lots
+    buried the visual context shells and trees that are placed at that datum.
+    """
+    if lot is None:
+        return np.ones_like(x_m)
+    return (
+        (x_m >= lot.minimum.x_m)
+        & (x_m <= lot.maximum.x_m)
+        & (y_m >= lot.minimum.y_m)
+        & (y_m <= lot.maximum.y_m)
+    ).astype(float)
+
+
+def _supported_ground_arrays(
+    x_m: np.ndarray,
+    y_m: np.ndarray,
+    footprints: tuple[Bounds3D, ...],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the flat hard-footprint mask and distance to the nearest one."""
+    if not footprints:
+        return np.zeros_like(x_m, dtype=bool), np.full_like(x_m, np.inf)
+    # One lattice cell of margin: a query interpolates the four surrounding
+    # samples, so a sample just outside a footprint would otherwise pull relief
+    # through the wall it belongs to.
+    margin_m = TERRAIN_HORIZONTAL_SCALE_M
+    outside_x_m = np.stack(
+        tuple(
+            np.maximum(
+                np.maximum(item.minimum.x_m - margin_m - x_m, 0.0),
+                x_m - (item.maximum.x_m + margin_m),
+            )
+            for item in footprints
+        )
+    )
+    outside_y_m = np.stack(
+        tuple(
+            np.maximum(
+                np.maximum(item.minimum.y_m - margin_m - y_m, 0.0),
+                y_m - (item.maximum.y_m + margin_m),
+            )
+            for item in footprints
+        )
+    )
+    distance_m = np.min(np.hypot(outside_x_m, outside_y_m), axis=0)
+    return distance_m <= 0.0, distance_m
 
 
 def _terrain_case_height_array(

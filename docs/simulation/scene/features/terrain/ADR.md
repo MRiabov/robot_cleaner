@@ -55,6 +55,26 @@ test, which keeps the authority outside the scene.
 
 2026-10-31
 
+### 04. The height map carries the frontage grade, and the house is placed on it
+
+**Decided:** a graded scene samples one `FrontageGroundProfile` into the height
+map — level apron, then the recorded climb to the house pad, then the flat pad —
+and the house, the hardscape, and the garden components read that same profile.
+A severe request uses a shortened structural run so the stairs and terraces, not
+a driveable ramp, carry the difference and level ground remains on both sides.
+
+**Why:** the height map is the only ground the backend collides with and the
+robot supports on. Grading every scene object while leaving the samples on the
+job-site datum put the house either above the ground it should rest on or below
+the height map; a draw was accepted because no check compared the two.
+
+**Rejected:** keeping the frontage grade out of the samples and translating the
+scene above them, which makes the manifest and the physics disagree, and keeping
+the old house-local flat rectangles, which matched one profile's shell and drive
+and let relief rise through every other house wall.
+
+2026-11-01
+
 ## Open questions
 
 - [01](#01-the-frontage-run-snaps-to-the-terrain-grid-in-the-scene-compiler)

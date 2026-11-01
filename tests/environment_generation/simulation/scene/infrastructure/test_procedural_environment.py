@@ -1,6 +1,6 @@
 """M8 deterministic scene grammar, validation, and visual-review acceptance."""
 
-from math import cos, isclose, radians
+from math import atan2, cos, degrees, isclose, radians
 from pathlib import Path
 
 import pytest
@@ -613,6 +613,93 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
         <= 1e-6
     )
     assert entrance_path.geometry.overlaps_xy(front_door.geometry)
+
+
+@pytest.mark.parametrize(
+    ("seed", "profile_id"),
+    (
+        (1944685605, "tralee-multi-glazed-bungalow"),
+        (151461, "tralee-multi-glazed-bungalow"),
+        (80190, "dublin-zero-setback-bay"),
+        (159380, "tralee-hedge-pedestrian-gate"),
+    ),
+)
+def test_graded_height_map_carries_the_house_pad_and_never_buries_it(
+    seed: int, profile_id: str
+) -> None:
+    """The reported draw: a sampled grade used to leave the house under the map."""
+    scene = ResidentialSceneGenerator().generate(seed, profile_id)
+    by_id = {item.semantic_id: item for item in scene.objects}
+    foundation = by_id.get("house.foundation.plinth") or by_id["house.main"]
+    bounds = foundation.geometry.world_frame_bounds
+    pad_heights_m = tuple(
+        scene.terrain.height_at_m(x_m, y_m)
+        for x_m in (bounds.minimum.x_m, bounds.maximum.x_m)
+        for y_m in (bounds.minimum.y_m, bounds.maximum.y_m)
+    )
+
+    assert scene.terrain_profile.frontage_grade_deg != 0.0
+    assert max(pad_heights_m) - min(pad_heights_m) <= 0.01
+    assert all(abs(height_m - bounds.minimum.z_m) <= 0.01 for height_m in pad_heights_m)
+
+
+def test_boundary_fence_follows_the_sampled_ground() -> None:
+    """A long fence panel must sit on the ground at both ends, not level over it."""
+    scene = ResidentialSceneGenerator().generate(
+        1944685605, "tralee-multi-glazed-bungalow"
+    )
+    panels = tuple(
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("job_site_edge.rear.fence.panel.")
+    )
+
+    assert panels
+    for panel in panels:
+        geometry = _box_geometry(panel)
+        plan_half_run_m = geometry.size_x_m * cos(radians(geometry.pitch_deg)) / 2.0
+        start_m = scene.terrain.height_at_m(
+            geometry.center_x_m - plan_half_run_m, geometry.center_y_m
+        )
+        end_m = scene.terrain.height_at_m(
+            geometry.center_x_m + plan_half_run_m, geometry.center_y_m
+        )
+        ground_angle_deg = degrees(atan2(end_m - start_m, 2.0 * plan_half_run_m))
+        base_center_m = geometry.center_z_m - geometry.size_z_m / (
+            2.0 * cos(radians(geometry.pitch_deg))
+        )
+
+        assert abs(ground_angle_deg - -geometry.pitch_deg) <= 0.5
+        assert abs(base_center_m - (start_m + end_m) / 2.0) <= 0.02
+
+
+def test_vegetation_is_grounded_and_the_context_tree_is_outside_the_neighbour_shell() -> (
+    None
+):
+    """Trees follow the height map, and the distant tree is not inside a house."""
+    scene = ResidentialSceneGenerator().generate(
+        1944685605, "tralee-multi-glazed-bungalow"
+    )
+    by_id = {item.semantic_id: item for item in scene.objects}
+    neighbour = by_id["neighbour.house.east"].geometry.world_frame_bounds
+    distant_trunk = _box_geometry(by_id["vegetation.context.east.tree.trunk"])
+    distant_bounds = distant_trunk.world_frame_bounds
+
+    assert not (
+        distant_bounds.maximum.x_m > neighbour.minimum.x_m
+        and distant_bounds.minimum.x_m < neighbour.maximum.x_m
+        and distant_bounds.maximum.y_m > neighbour.minimum.y_m
+        and distant_bounds.minimum.y_m < neighbour.maximum.y_m
+    )
+    for root in ("tree.front", "tree.rear", "vegetation.context.east.tree"):
+        trunk = _box_geometry(by_id[f"{root}.trunk"])
+        assert (
+            abs(
+                trunk.world_frame_bounds.minimum.z_m
+                - scene.terrain.height_at_m(trunk.center_x_m, trunk.center_y_m)
+            )
+            <= 0.05
+        )
 
 
 def test_side_boundaries_constrain_the_lot_but_leave_the_declared_gate_clear() -> None:
