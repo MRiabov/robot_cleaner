@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from math import cos, radians, tan
 
-from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
+from robot_cleaner.shared.geometry.primitives.primitives import (
+    Bounds3D,
+    Point2D,
+    Polygon2D,
+    Vec3,
+)
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
@@ -26,6 +31,8 @@ _GREENHOUSE_EAVE_HEIGHT_M = 1.75
 _GREENHOUSE_ROOF_PITCH_DEG = 25.0
 _GREENHOUSE_ROOF_OVERHANG_M = 0.06
 _GREENHOUSE_MEMBER_M = 0.07
+_REAR_DRESS_CLEARANCE_M = 0.30
+_REAR_GROUND_EDGE_M = 0.10
 
 
 def build_backyard_objects(
@@ -49,9 +56,10 @@ def build_backyard_objects(
     result.extend(_deck_or_patio(deck, seed))
     result.extend(_shed_assembly(shed))
     result.extend(_greenhouse_assembly(greenhouse))
-    result.extend(_pergola(rear_ground, seed))
+    attachment = _rear_attachment_bounds_m(objects)
+    result.extend(_pergola(rear_ground, seed, attachment))
     result.extend(_raised_beds(rear_ground, seed))
-    result.extend(_clothesline(rear_ground))
+    result.extend(_clothesline(rear_ground, attachment))
     result.extend(_storage_and_compost(rear_ground, seed))
     result.extend(_utility_assembly(utility))
     result.extend(_water_exclusion(water))
@@ -645,12 +653,87 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
     return tuple(result)
 
 
-def _pergola(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
+def _rear_attachment_bounds_m(objects: list[SceneObject]) -> Bounds3D | None:
+    """Return the plan bounds of the rear structures already standing in the garden.
+
+    The rear extension is attached to the house before the garden dress is
+    placed, and a profile may attach a conservatory in front of it. Both stand on
+    the rear ground, so the dress has to know they are there.
+    """
+    members = [
+        item.geometry.world_frame_bounds
+        for item in objects
+        if item.semantic_id in {"rear.extension", "house.conservatory.foundation"}
+    ]
+    if not members:
+        return None
+    return Bounds3D(
+        minimum=Vec3(
+            x_m=min(bounds.minimum.x_m for bounds in members),
+            y_m=min(bounds.minimum.y_m for bounds in members),
+            z_m=min(bounds.minimum.z_m for bounds in members),
+        ),
+        maximum=Vec3(
+            x_m=max(bounds.maximum.x_m for bounds in members),
+            y_m=max(bounds.maximum.y_m for bounds in members),
+            z_m=max(bounds.maximum.z_m for bounds in members),
+        ),
+    )
+
+
+def _dress_centre_y_m(
+    rear_ground: BoxGeometry,
+    attachment: Bounds3D | None,
+    *,
+    minimum_x_m: float,
+    maximum_x_m: float,
+    depth_m: float,
+    default_centre_y_m: float,
+    clearance_m: float = _REAR_DRESS_CLEARANCE_M,
+) -> float | None:
+    """Return where a rear dress assembly can stand, or None when it cannot fit.
+
+    An assembly that reaches the attachment's lateral span moves out past it
+    with a clearance; the garden's own edge bounds how far it may go. Plain
+    offset placement put the pergola half inside the rear extension and its
+    rafters, and the clothesline's wires, straight through a glazed
+    conservatory's walls.
+    """
+    if (
+        attachment is None
+        or maximum_x_m <= attachment.minimum.x_m
+        or minimum_x_m >= attachment.maximum.x_m
+    ):
+        return default_centre_y_m
+    band_start_m = attachment.maximum.y_m + clearance_m + depth_m / 2.0
+    if (
+        band_start_m + depth_m / 2.0
+        > rear_ground.world_frame_bounds.maximum.y_m - _REAR_GROUND_EDGE_M
+    ):
+        return None
+    return band_start_m
+
+
+def _pergola(
+    rear_ground: BoxGeometry,
+    seed: int,
+    attachment: Bounds3D | None,
+) -> tuple[SceneObject, ...]:
     centre_x_m = rear_ground.center_x_m + 0.1
-    centre_y_m = rear_ground.world_frame_bounds.minimum.y_m + 1.15
     width_m = 2.8 + (seed % 2) * 0.5
     depth_m = 1.8
     height_m = 2.25
+    placed_y_m = _dress_centre_y_m(
+        rear_ground,
+        attachment,
+        minimum_x_m=centre_x_m - width_m / 2.0,
+        maximum_x_m=centre_x_m + width_m / 2.0,
+        depth_m=depth_m + 0.25,
+        default_centre_y_m=rear_ground.world_frame_bounds.minimum.y_m + 1.15,
+    )
+    if placed_y_m is None:
+        return ()
+    centre_y_m = placed_y_m
     result: list[SceneObject] = []
     for name, x_sign, y_sign in (
         ("south-west", -1.0, -1.0),
@@ -746,10 +829,25 @@ def _raised_beds(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]
     return tuple(result)
 
 
-def _clothesline(rear_ground: BoxGeometry) -> tuple[SceneObject, ...]:
+def _clothesline(
+    rear_ground: BoxGeometry,
+    attachment: Bounds3D | None,
+) -> tuple[SceneObject, ...]:
     x_west_m = rear_ground.center_x_m - 2.1
     x_east_m = rear_ground.center_x_m + 2.1
-    y_m = rear_ground.center_y_m + 0.25
+    placed_y_m = _dress_centre_y_m(
+        rear_ground,
+        attachment,
+        minimum_x_m=x_west_m,
+        maximum_x_m=x_east_m,
+        depth_m=0.30,
+        default_centre_y_m=rear_ground.center_y_m + 0.25,
+        # A line you can walk up to, not one hung against the glass.
+        clearance_m=_REAR_DRESS_CLEARANCE_M * 2.0,
+    )
+    if placed_y_m is None:
+        return ()
+    y_m = placed_y_m
     result: list[SceneObject] = []
     for side, x_m in (("west", x_west_m), ("east", x_east_m)):
         result.append(

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from math import radians, sin
+
 import pytest
 
 from robot_cleaner.shared.geometry.primitives.primitives import (
@@ -14,6 +16,9 @@ from robot_cleaner.simulation.scene.features.backyard.access_models import (
     AccessRouteReason,
     BackyardAccessProtection,
     BackyardAccessSide,
+)
+from robot_cleaner.simulation.scene.features.house_structure.models import (
+    BoxGeometry,
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
@@ -91,7 +96,50 @@ def test_o6_greenhouse_glazing_is_framed_from_base_to_ridge() -> None:
     assert ridge.minimum.x_m <= roof[0].maximum.x_m + 0.05
     assert roof[1].minimum.x_m <= ridge.maximum.x_m + 0.05
     assert ridge.maximum.z_m >= max(roof_pane.maximum.z_m for roof_pane in roof)
+    # The roof rises to the ridge: the end nearest the centre is the high one.
+    ridge_centre_x_m = (ridge.minimum.x_m + ridge.maximum.x_m) / 2.0
+    for side in ("west", "east"):
+        geometry = by_id[f"rear.greenhouse.roof.{side}"].geometry
+        assert isinstance(geometry, BoxGeometry)
+        outer_end = -1.0 if geometry.center_x_m < ridge_centre_x_m else 1.0
+        inner_z_m = geometry.center_z_m - (-outer_end) * geometry.size_x_m / 2.0 * sin(
+            radians(geometry.pitch_deg)
+        )
+        outer_z_m = geometry.center_z_m - outer_end * geometry.size_x_m / 2.0 * sin(
+            radians(geometry.pitch_deg)
+        )
+        assert inner_z_m > outer_z_m
     assert "greenhouse-frame" in by_id["rear.greenhouse.frame.ridge"].tags
+
+
+def test_o6_rear_garden_dress_stands_clear_of_the_attached_structures() -> None:
+    """The pergola and clothesline are placed in the garden after the extension."""
+    for seed, profile_id in (
+        (1944685605, "tralee-multi-glazed-bungalow"),
+        (2, "dublin-raised-basement-terrace"),
+    ):
+        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        reserved = [
+            item.geometry.world_frame_bounds
+            for item in scene.objects
+            if item.semantic_id in {"rear.extension", "house.conservatory.foundation"}
+        ]
+        dress = [
+            item
+            for item in scene.objects
+            if item.semantic_id.startswith(("rear.pergola.", "rear.clothesline."))
+        ]
+
+        assert reserved and dress
+        for item in dress:
+            bounds = item.geometry.world_frame_bounds
+            for zone in reserved:
+                assert not (
+                    min(bounds.maximum.x_m, zone.maximum.x_m)
+                    > max(bounds.minimum.x_m, zone.minimum.x_m)
+                    and min(bounds.maximum.y_m, zone.maximum.y_m)
+                    > max(bounds.minimum.y_m, zone.minimum.y_m)
+                ), f"{item.semantic_id} stands inside the rear attachment"
 
 
 def test_o6_rear_door_connects_to_deck_and_closed_rear_boundary() -> None:
