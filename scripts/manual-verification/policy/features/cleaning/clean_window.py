@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 from argparse import ArgumentParser, Namespace
+from dataclasses import replace
 from math import cos, sin
 from pathlib import Path
 
@@ -26,6 +27,7 @@ from robot_cleaner.policy.features.cleaning.window.cleaning import (
     plan_window_parking,
     prepare_window_cleaning,
     reachable_lower_y_m,
+    reachable_upper_y_m,
 )
 from robot_cleaner.policy.features.cleaning.window.models import RegionContactDepths
 from robot_cleaner.policy.features.cleaning.window.planning import TopFirstWindowPlanner
@@ -93,7 +95,24 @@ def main() -> int:
         kinematics,
         obstacles=target.approach_obstacles,
     )
-    plan = planner.plan(target.geometry, reachable_lower_y_m=lower_y_m)
+    upper_y_m = reachable_upper_y_m(
+        target.frame,
+        target.geometry,
+        kinematics,
+        obstacles=target.approach_obstacles,
+    )
+    top_frame_y_m = target.geometry.top_frame_contact_y_m
+    planner = replace(
+        planner,
+        sweep_top_frame=(
+            top_frame_y_m is not None and upper_y_m + 1.0e-9 >= top_frame_y_m
+        ),
+    )
+    plan = planner.plan(
+        target.geometry,
+        reachable_lower_y_m=lower_y_m,
+        reachable_upper_y_m=min(upper_y_m, target.geometry.height_m),
+    )
     if arguments.max_strokes:
         plan = plan.model_copy(
             update={"strokes": plan.strokes[: arguments.max_strokes]}
@@ -101,6 +120,7 @@ def main() -> int:
     print(
         f"Planned {len(plan.strokes)} strokes for {window_id}: "
         f"top pass {plan.top_sweep_count}, reachable floor {lower_y_m:.3f} m, "
+        f"reachable head {upper_y_m:.3f} m, "
         f"planned pane coverage {plan.planned_pane_coverage_ratio:.3f}."
     )
     recorder = None
@@ -149,6 +169,7 @@ def main() -> int:
         "standoff_m": standoff_m,
         "parking": None if parking is None else parking.model_dump(mode="json"),
         "reachable_lower_y_m": lower_y_m,
+        "reachable_upper_y_m": upper_y_m,
         "scene": backend.scene_stats.model_dump(mode="json"),
         "plan": plan.model_dump(mode="json"),
         "result": result.model_dump(mode="json"),

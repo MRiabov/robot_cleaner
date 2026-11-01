@@ -276,6 +276,28 @@ def test_a_zero_mast_velocity_holds_the_commanded_pose() -> None:
     backend.close()
 
 
+def test_the_brush_tips_lie_on_the_quarter_cylinder() -> None:
+    """Hardware ADR 12: tips at 0.127 m about one centre, tufts on both sides."""
+    backend = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
+    )
+    samples = backend._tuft_samples()  # noqa: SLF001 - measures the built bed
+    assert len(samples) == 40
+    head = backend.binding.cleaning_head_body_id
+    rotation = np.asarray(backend.data.xmat[head], dtype=float).reshape(3, 3)
+    centre = np.asarray(backend.data.xpos[head], dtype=float) + rotation[:, 0] * (
+        0.10 - 0.127
+    )
+    for position, _ in samples:
+        assert 0.0500 <= float(np.linalg.norm(position - centre)) <= 0.2350
+    assert backend.engaged_tip_count() == 0
+    assert backend.contact_center_world_frame() == pytest.approx(
+        backend.brush_center_world_frame()
+    )
+    backend.close()
+
+
 def test_scene_appearance_comes_from_the_declared_material(
     scene_801: ResidentialSceneSpec,
 ) -> None:

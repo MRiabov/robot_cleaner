@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from enum import StrEnum
-from math import isfinite
+from math import isfinite, sqrt
 
 
 class BrushCapabilityMode(StrEnum):
@@ -52,6 +52,30 @@ class BrushParameters:
     maximum_particles: int = 500
     maximum_base_drift_m: float = 0.02
     maximum_tilt_rad: float = 0.08726646259971647
+    # The convex bed. The tips lie on a quarter cylinder of `tip_radius_m`
+    # centred behind the head face, standing `bristle_length_m` radially off a
+    # `root_radius_m` carrier, with tufts on the curved face and both flat
+    # sides (hardware ADR 12). `brush_face_standoff_m` keeps a tip at the head
+    # face where earlier mechanism measurements found it.
+    tip_radius_m: float = 0.127
+    root_radius_m: float = 0.0508
+    bristle_length_m: float = 0.0762
+    carrier_arc_deg: float = 90.0
+    brush_face_standoff_m: float = 0.10
+    tuft_slide_travel_m: float = 0.030
+    tuft_sphere_radius_m: float = 0.006
+
+    def engaged_band_m(self, compression_m: float) -> float:
+        """Return the pane band the bed engages at a compression.
+
+        The tips lie on an arc of radius `tip_radius_m`, so a flat pane meets
+        them over `2*sqrt(2*R*delta)` — the chord of the arc within `delta` of
+        the tangent plane. It is the swath a pane-coverage plan may credit, and
+        it is not the carrier's nominal size.
+        """
+        if compression_m <= 0.0:
+            return 0.0
+        return 2.0 * sqrt(2.0 * self.tip_radius_m * compression_m)
 
     def __post_init__(self) -> None:
         positive = (
@@ -82,6 +106,13 @@ class BrushParameters:
             self.maximum_attachment_error_m,
             self.maximum_base_drift_m,
             self.maximum_tilt_rad,
+            self.tip_radius_m,
+            self.root_radius_m,
+            self.bristle_length_m,
+            self.carrier_arc_deg,
+            self.brush_face_standoff_m,
+            self.tuft_slide_travel_m,
+            self.tuft_sphere_radius_m,
         )
         if (
             self.seed < 0
@@ -91,6 +122,10 @@ class BrushParameters:
             or not 0.0 <= self.rest_elevation_rad < self.contact_elevation_rad <= 1.047
             or self.minimum_compression_m >= self.maximum_compression_m
             or self.maximum_particles <= 0
+            or abs(self.root_radius_m + self.bristle_length_m - self.tip_radius_m)
+            > 1.0e-9
+            or not 0.0 < self.carrier_arc_deg <= 180.0
+            or self.tuft_slide_travel_m >= self.bristle_length_m
             or min(
                 self.stretch_iterations,
                 self.bending_iterations,

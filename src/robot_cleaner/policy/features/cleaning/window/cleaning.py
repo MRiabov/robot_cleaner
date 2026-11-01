@@ -171,6 +171,10 @@ class MeasuredMastBackend(Protocol):
 
     def brush_center_world_frame(self) -> Vec3Tuple: ...
 
+    def contact_center_world_frame(self) -> Vec3Tuple: ...
+
+    def engaged_tip_count(self) -> int: ...
+
 
 def prepare_window_cleaning(
     machine: MeasuredMastBackend, runtime: RuntimeController
@@ -278,13 +282,23 @@ class WindowCleaningExecutor:
     # Most ticks one waypoint may spend settling. The boom is four metres long
     # and heavily loaded, so a waypoint step that is not waited out is a lag,
     # not a miss, and must never be folded back into the target depth.
-    ticks_per_waypoint: int = 40
+    ticks_per_waypoint: int = 200
     waypoint_spacing_m: float = 0.16
-    waypoint_corrections: int = 2
+    waypoint_corrections: int = 6
     position_tolerance_m: float = 0.010
     settle_stall_ticks: int = 8
     settle_improvement_m: float = 0.001
     maximum_correction_m: float = 0.5
+    # A pose the mast cannot reach is a plan outside its reach, not a tracking
+    # error: chasing it walks the target away and reports a sweep that never
+    # happened.
+    reach_tolerance_m: float = 0.02
+    # A convex bed has to be pressed onto the glass before any tip reports
+    # compression; the approach is measured, not assumed
+    # (cleaning ADR 03).
+    press_step_m: float = 0.005
+    compression_corrections: int = 8
+    correction_gain: float = 0.7
     minimum_contact_compression_m: float = 0.0015
     # The URDF outriggers are under-modelled for a measured 50 N preload per
     # side; the support interlock is therefore fed a declared oracle truth and
@@ -323,34 +337,13 @@ class WindowCleaningExecutor:
                 target = np.asarray(
                     self.frame.to_world_frame(u_m, v_m, depth_m), dtype=float
                 )
-                mast_target = target
+                self._reach_waypoint(target)
                 observed = self.machine.observe()
-                for _ in range(self.waypoint_corrections):
-                    yaw, elevation, extension = self.kinematics.solve(
-                        (
-                            float(mast_target[0]),
-                            float(mast_target[1]),
-                            float(mast_target[2]),
-                        ),
-                        initial=None,
-                    )
-                    self._require_mast(yaw, elevation, extension)
-                    self._settle(mast_target)
-                    observed = self.machine.observe()
-                    actual = np.asarray(self.machine.brush_center_world_frame())
-                    error = target - actual
-                    if float(np.linalg.norm(error)) <= self.position_tolerance_m:
-                        break
-                    if float(np.linalg.norm(error)) > self.maximum_correction_m:
-                        # A large miss is a reach problem, not a tracking error;
-                        # adding it would drive the mast into its limits.
-                        break
-                    mast_target = target + self._lateral(error)
                 compression = observed.brush_compression_m or 0.0
                 self._compression_samples.append(compression)
-                if compression >= self.minimum_contact_compression_m:
+                if self.machine.engaged_tip_count() > 0:
                     projected = self.frame.project(
-                        self.machine.brush_center_world_frame()
+                        self.machine.contact_center_world_frame()
                     )
                     contact_points.append(PanePoint(x_m=projected[0], y_m=projected[1]))
             executed += 1
@@ -375,6 +368,66 @@ class WindowCleaningExecutor:
             minimum_measured_support_load_n=min(loads, default=0.0),
             maximum_measured_support_load_n=max(loads, default=0.0),
         )
+
+    def _reach_waypoint(self, target: np.ndarray) -> None:
+        """Press the bed onto one pane point and hold the contact there.
+
+        A convex bed has no contact until it is pressed onto the glass, and its
+        mean tip sits behind the tangent point, so the closed loop is on the
+        engaged tips: press along the pane normal until a tip reports
+        compression, then correct the measured contact onto the planned point.
+        A pose outside the stroke envelope stops the press instead of failing
+        the pass; the shortfall is what the pane-coverage number reports.
+        """
+        normal = np.asarray(self.frame.normal, dtype=float)
+        pose_target = np.asarray(target, dtype=float)
+        # The kinematics is rigid and the loaded mast is not: under gravity the
+        # boom sags, so the commanded point and the measured tip differ by more
+        # than the tracking tolerance. Close the loop on the measured envelope
+        # first, which absorbs the sag, and only then correct the contact
+        # patch onto the planned point.
+        for _ in range(self.waypoint_corrections):
+            if not self._apply_pose(pose_target):
+                return
+            mean = np.asarray(self.machine.brush_center_world_frame())
+            error = target - mean
+            if float(np.linalg.norm(error)) <= self.position_tolerance_m:
+                break
+            if float(np.linalg.norm(error)) > self.maximum_correction_m:
+                break
+            pose_target = pose_target + self.correction_gain * error
+        for _ in range(self.compression_corrections):
+            if self.machine.engaged_tip_count() == 0:
+                pose_target = pose_target - normal * self.press_step_m
+                if not self._apply_pose(pose_target):
+                    return
+                continue
+            contact = np.asarray(self.machine.contact_center_world_frame())
+            error = target - contact
+            if float(np.linalg.norm(error)) <= self.position_tolerance_m:
+                return
+            if float(np.linalg.norm(error)) > self.maximum_correction_m:
+                return
+            pose_target = pose_target + self.correction_gain * error
+            if not self._apply_pose(pose_target):
+                return
+
+    def _apply_pose(self, pose_target: np.ndarray) -> bool:
+        """Solve and execute one pose; false when the envelope refuses it."""
+        point = (
+            float(pose_target[0]),
+            float(pose_target[1]),
+            float(pose_target[2]),
+        )
+        yaw, elevation, extension = self.kinematics.solve(point, initial=None)
+        if not self.envelope.permits(elevation, extension):
+            return False
+        reached = self.kinematics.brush_point(yaw, elevation, extension)
+        if float(np.linalg.norm(reached - np.asarray(point))) > self.reach_tolerance_m:
+            return False
+        self._require_mast(yaw, elevation, extension)
+        self._settle(pose_target)
+        return True
 
     def _waypoints(
         self, start: PanePoint, end: PanePoint
@@ -472,15 +525,6 @@ class WindowCleaningExecutor:
             stalled += 1
             if stalled >= self.settle_stall_ticks:
                 return
-
-    def _lateral(self, error: np.ndarray) -> np.ndarray:
-        """Keep only the in-plane part of a correction.
-
-        The depth belongs to the planned pane surface: correcting along the normal
-        turns a tracking lag into an aim behind the glass, and every
-        repetition of that aim is another centimetre through the window.
-        """
-        return lateral_correction(error, self.frame.normal, self.maximum_correction_m)
 
     def _mast_safety_inputs(self) -> SafetyInputs:
         snapshot = self.machine.observe()
@@ -886,6 +930,52 @@ def reachable_lower_y_m(
             continue
         return v_m
     return geometry.height_m
+
+
+def reachable_upper_y_m(
+    frame: WindowFrame,
+    geometry: WindowGeometry,
+    kinematics: MastKinematics,
+    *,
+    obstacles: Sequence[WindowApproachObstacle] = (),
+    envelope: MastStrokeEnvelope = P0_MAST_STROKE_ENVELOPE,
+    clearance_m: float = BOOM_CLEARANCE_M,
+    sample_step_m: float = 0.02,
+    tolerance_m: float = 0.02,
+    above_pane_m: float = 0.10,
+) -> float:
+    """Return the highest point the mast can actually seat against.
+
+    The mirror of `reachable_lower_y_m`: an opening under an eave or a lintel is
+    bounded from above, and so is a pane the stroke envelope cannot hold at the
+    elevation it needs. It samples a little above the glass because the
+    top-frame pass sits there, and it reports the pane height when the whole
+    window is reachable. A caller compares the result with the top-frame contact
+    height to decide whether that pass can run at all.
+    """
+    u_m = frame.width_m / 2.0
+    ceiling_m = geometry.height_m + above_pane_m
+    steps = max(1, int(ceiling_m / sample_step_m))
+    for index in range(steps, -1, -1):
+        v_m = ceiling_m * index / steps
+        target = frame.to_world_frame(u_m, v_m, frame.glass_depth_m)
+        yaw, elevation, extension = kinematics.solve(target)
+        if not envelope.permits(elevation, extension):
+            continue
+        if (
+            float(
+                np.linalg.norm(
+                    kinematics.brush_point(yaw, elevation, extension)
+                    - np.asarray(target)
+                )
+            )
+            > tolerance_m
+        ):
+            continue
+        if not _boom_clears(frame, kinematics, target, obstacles, clearance_m):
+            continue
+        return v_m
+    return 0.0
 
 
 def _boom_clears(

@@ -549,21 +549,61 @@ class MuJoCoBackend:
     def observe_brush_compression(self) -> float | None:
         return self.observe().brush_compression_m
 
-    def brush_center_world_frame(self) -> tuple[float, float, float]:
-        """Return the mean brush-face position in the world frame."""
-        positions = [
-            np.asarray(self._data.geom_xpos[index], dtype=float)
-            for index in range(int(self._mechanism.ngeom))
-            if (
+    def _tuft_samples(self) -> list[tuple[np.ndarray, float]]:
+        """Return each tuft's tip position and its compression.
+
+        Position and compression are read from the same body, by name, so the
+        pairing cannot depend on the order two independent lists were built in.
+        """
+        samples: list[tuple[np.ndarray, float]] = []
+        for index in range(int(self._mechanism.ngeom)):
+            name = (
                 self._mechanism.body(int(self._mechanism.geom_bodyid[index])).name or ""
-            ).startswith("tuft_")
-        ]
+            )
+            if not name.startswith("tuft_"):
+                continue
+            joint = self._mechanism.joint(name)
+            compression = max(0.0, -float(self._data.qpos[int(joint.qposadr[0])]))
+            samples.append(
+                (np.asarray(self._data.geom_xpos[index], dtype=float), compression)
+            )
+        return samples
+
+    def brush_center_world_frame(self) -> tuple[float, float, float]:
+        """Return the mean tip position: the bed's geometric envelope centre."""
+        positions = [position for position, _ in self._tuft_samples()]
         if not positions:
             head = np.asarray(
                 self._data.xpos[self.binding.cleaning_head_body_id], dtype=float
             )
             return (float(head[0]), float(head[1]), float(head[2]))
         mean = np.mean(positions, axis=0)
+        return (float(mean[0]), float(mean[1]), float(mean[2]))
+
+    def engaged_tip_count(self) -> int:
+        """Return how many tips carry compression."""
+        threshold = self.brush_parameters.minimum_compression_m
+        return sum(
+            1 for _, compression in self._tuft_samples() if compression >= threshold
+        )
+
+    def contact_center_world_frame(self) -> tuple[float, float, float]:
+        """Return the centroid of the tips carrying compression.
+
+        The bed is convex, so its mean tip sits behind the tangent point and a
+        measure over the whole bed aims behind the glass. When nothing is
+        engaged there is no contact point, and the envelope centre stands in so
+        a caller still has a finite position to converge on.
+        """
+        threshold = self.brush_parameters.minimum_compression_m
+        engaged = [
+            position
+            for position, compression in self._tuft_samples()
+            if compression >= threshold
+        ]
+        if not engaged:
+            return self.brush_center_world_frame()
+        mean = np.mean(engaged, axis=0)
         return (float(mean[0]), float(mean[1]), float(mean[2]))
 
     def support_loads_n(self) -> tuple[float, float]:

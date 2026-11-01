@@ -8,8 +8,10 @@ brush, cameras, collision filtering) is added here at build time.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import cos, radians, sin
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import numpy as np
 
@@ -297,54 +299,101 @@ def _round_wheel_contacts(spec: ModuleType) -> None:
 
 
 def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
-    """Add a bounded compliant tuft array under the cleaning head.
+    """Add the compliant bed the brush requirements bound.
 
-    Three rows by eight columns of spring-mounted spheres stand in for the
-    bristle mat. The measured compression is the mean slide displacement, which
-    is the quantity the brush requirement bounds; individual bristles are out of
-    scope.
+    The tips lie on a quarter cylinder: a `90` degree sector of radius
+    `0.127 m` centred behind the head face, with the tufts standing `0.0762 m`
+    radially off a `0.0508 m` carrier. Both flat sides of the sector carry tufts
+    as well, so the tangent point stays on the bed as the mast pitches.
+    Individual bristles are out of scope; one spring-mounted sphere stands for a
+    tuft cluster, and its slide displacement is the compression
+    ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
     """
     mujoco = native_mujoco()
     head = spec.body("cleaning_head")
     stiffness = 100.0
     tuft_mass = 0.005
-    rows = 3
-    columns = 8
-    for row, z_offset in enumerate((-0.04, 0.0, 0.04)):
-        for column, y_offset in enumerate(np.linspace(-0.175, 0.175, columns)):
-            body = head.add_body(
-                name=f"tuft_{row}_{column}", pos=[0.10, float(y_offset), z_offset]
-            )
-            body.mass = tuft_mass
-            body.inertia = [1.0e-7, 1.0e-7, 1.0e-7]
-            joint = body.add_joint(
+    # A tip at the head face keeps the reach the mechanism was measured with.
+    tip_radius_m = parameters.tip_radius_m
+    centre_x_m = parameters.brush_face_standoff_m - tip_radius_m
+    rows = 5
+    columns = 6
+    half_angle_rad = radians(parameters.carrier_arc_deg) / 2.0
+    tufts = 0
+    for row, angle in enumerate(np.linspace(-half_angle_rad, half_angle_rad, rows)):
+        radial = (cos(float(angle)), 0.0, sin(float(angle)))
+        for column, y_m in enumerate(np.linspace(-0.18, 0.18, columns)):
+            tufts += _add_tuft(
+                head,
+                mujoco=mujoco,
                 name=f"tuft_{row}_{column}",
-                type=mujoco.mjtJoint.mjJNT_SLIDE,
-                axis=[1, 0, 0],
-            )
-            joint.range = [-0.03, 0.0]
-            joint.limited = 1
-            joint.stiffness = [stiffness, 0.0, 0.0]
-            joint.damping = [
-                2.0 * 0.5 * float(np.sqrt(stiffness * tuft_mass)),
-                0.0,
-                0.0,
-            ]
-            joint.armature = 1.0e-4
-            body.add_geom(
-                type=mujoco.mjtGeom.mjGEOM_SPHERE,
-                size=[float(parameters.particle_size_m / 4.0), 0.0, 0.0],
-                pos=[0.058, 0.0, 0.0],
-                contype=ROBOT_CONTYPE,
-                conaffinity=ROBOT_CONAFFINITY,
-                friction=[
-                    parameters.static_friction,
-                    0.01,
-                    0.001,
+                tip=[
+                    centre_x_m + tip_radius_m * radial[0],
+                    float(y_m),
+                    tip_radius_m * radial[2],
                 ],
-                solref=[-5000.0, -5.0],
+                axis=list(radial),
+                parameters=parameters,
+                stiffness=stiffness,
+                mass=tuft_mass,
             )
-    return rows * columns
+    # Each flat side of the sector carries a row that points along its own
+    # normal, so a pane more than 45 degrees off the face still meets bristles.
+    for side, sign in (("upper", 1.0), ("lower", -1.0)):
+        angle = sign * half_angle_rad
+        radial = (cos(angle), 0.0, sin(angle))
+        normal = (-sin(angle) * sign, 0.0, cos(angle) * sign)
+        for column, y_m in enumerate(np.linspace(-0.18, 0.18, rows)):
+            tufts += _add_tuft(
+                head,
+                mujoco=mujoco,
+                name=f"tuft_side_{side}_{column}",
+                tip=[
+                    centre_x_m
+                    + tip_radius_m * radial[0]
+                    + parameters.bristle_length_m * normal[0],
+                    float(y_m),
+                    tip_radius_m * radial[2] + parameters.bristle_length_m * normal[2],
+                ],
+                axis=list(normal),
+                parameters=parameters,
+                stiffness=stiffness,
+                mass=tuft_mass,
+            )
+    return tufts
+
+
+def _add_tuft(
+    head: Any,
+    *,
+    mujoco: ModuleType,
+    name: str,
+    tip: list[float],
+    axis: list[float],
+    parameters: BrushParameters,
+    stiffness: float,
+    mass: float,
+) -> int:
+    """Add one spring-mounted tuft whose rest position is its tip."""
+    body = head.add_body(name=name, pos=tip)
+    body.mass = mass
+    body.inertia = [1.0e-7, 1.0e-7, 1.0e-7]
+    joint = body.add_joint(name=name, type=mujoco.mjtJoint.mjJNT_SLIDE, axis=axis)
+    joint.range = [-parameters.tuft_slide_travel_m, 0.0]
+    joint.limited = 1
+    joint.stiffness = [stiffness, 0.0, 0.0]
+    joint.damping = [2.0 * 0.5 * float(np.sqrt(stiffness * mass)), 0.0, 0.0]
+    joint.armature = 1.0e-4
+    body.add_geom(
+        type=mujoco.mjtGeom.mjGEOM_SPHERE,
+        size=[parameters.tuft_sphere_radius_m, 0.0, 0.0],
+        pos=[0.0, 0.0, 0.0],
+        contype=ROBOT_CONTYPE,
+        conaffinity=ROBOT_CONAFFINITY,
+        friction=[parameters.static_friction, 0.01, 0.001],
+        solref=[-5000.0, -5.0],
+    )
+    return 1
 
 
 def _add_actuators(spec: ModuleType, settings: RobotBuildOptions) -> None:
