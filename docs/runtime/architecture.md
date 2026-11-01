@@ -126,9 +126,13 @@ than one actuator command being dropped.
 
 **Pause, resume, and abort are separate acts.** Pause is valid from `MANUAL`,
 `ASSISTED`, `READY_TO_CLEAN`, and `CLEANING`, and it halts before the workflow
-state changes. Resume requires `PAUSED` and names where to go. Abort pauses
-first when needed and returns to `MANUAL`, which is the workflow state a field
-technician recovers from.
+state changes. Resume requires `PAUSED` and names where to go. A pause holds the
+partial cleaning progress — the passes completed, an approximate pane coverage,
+and the next pass — in memory for the run, and a resume continues from it. The
+job summary and job record carry the same progress. P0 and P1 do not persist it
+across a process restart, and no database is planned. Abort
+pauses first when needed and returns to `MANUAL`, which is the workflow state a
+field technician recovers from.
 
 **An expired input is never stretched.** An actuator command, a safety input,
 and a support-load or wind measurement each carry the simulation time they were

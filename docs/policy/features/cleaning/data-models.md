@@ -57,6 +57,22 @@ The planned pass over one pane.
 The result of a finished pane: `pane_id`, `coverage_ratio`, `completed_passes`,
 `edge_or_rinse_completed`, and `water_state`.
 
+### `PausedPaneProgress`
+
+The partial progress of a pane that paused before its result exists.
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `pane_id` | text | The pane the progress belongs to |
+| `completed_passes` | count, `>= 0` | Passes finished before the pause |
+| `coverage_ratio` | ratio in `[0.0, 1.0]` | Approximate pane coverage so far; it is not a quality claim |
+| `next_pass_index` | index, `>= 0` | The pass a resume starts at |
+| `edge_or_rinse_completed` | boolean | Whether the closed edge and rinse path finished |
+
+The cleaning workflow holds it in memory for the run; it is not a stored result
+and does not survive a process restart. It is carried into the job summary at
+the pause and into the job record when the attempt is evaluated.
+
 ## Enums
 
 ### `PaneCleaningPhase`
@@ -85,7 +101,8 @@ whether the valve is commanded open.
    and inside the current stability envelope's maxima.
 4. `cleaning_start_pose` and `retracted_pose` are the only poses the planner
    needs; every intermediate pose is derived from a `PanePoint` and the target.
-5. A result exists only in the `COMPLETED` phase. Reading it earlier is refused.
+5. A completed result exists only in the `COMPLETED` phase. A pause records
+   `PausedPaneProgress`, not a result; reading the result earlier is refused.
 6. `completed_passes` equals the number of passes in the plan, and
    `edge_or_rinse_completed` is true only when every perimeter point ran.
 7. An exterior member splits the path around it. An internal or printed grid

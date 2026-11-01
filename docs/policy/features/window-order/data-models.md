@@ -52,6 +52,7 @@ The machine-readable account of a job at any point, written by `JobWorkflow` as
 | `completed_panes` | count | Panes in `COMPLETE` |
 | `skipped_panes` | count | Panes in `SKIPPED` |
 | `failed_panes` | count | Panes in `FAILED` |
+| `paused_progress` | pane id to [`PausedPaneProgress`](../cleaning/data-models.md), default empty | The partial progress of a paused pane, written at the pause and cleared when the pane reaches a result |
 | `second_pass_panes` | count | Panes in `SECOND_PASS` |
 | `intervention_count` | count | Skipped, failed, and manually cleaned panes together |
 | `estimated_runtime_s` | seconds | Sum over panes in `COMPLETE` and `MANUAL_CLEANED` |
