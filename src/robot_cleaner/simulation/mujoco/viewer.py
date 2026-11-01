@@ -463,6 +463,46 @@ class MuJoCoViewer:
         )
 
 
+def review_key_callback(glfw: Any, window: Callable[[], Any]) -> Callable[[int], None]:
+    """Answer a review window's keys: `Esc` and `Q` quit, `U` shows the panels.
+
+    The callback is what `launch_passive` takes as `key_callback`, so it reads
+    one translated key code per key-down event; the viewer never hands it a
+    release, a repeat, a scancode, or the GLFW window. The GLFW adapter leaves
+    the code as GLFW's, so it compares against GLFW's constants.
+
+    The window is a `Simulate` GUI that a machine may open without decorations,
+    so there is no close button to click. The callback reads the handle lazily,
+    because `launch_passive` installs it before it returns that handle.
+    """
+
+    def callback(key: int) -> None:
+        target = window()
+        if target is None:
+            return
+        if key in (glfw.KEY_ESCAPE, glfw.KEY_Q):
+            target.close()
+        elif key == glfw.KEY_U:
+            toggle_simulate_panels(target)
+
+    return callback
+
+
+def toggle_simulate_panels(window: Any) -> None:
+    """Show or hide Simulate's option and plotting panels.
+
+    `launch_passive` takes the panel flags once, at launch, and the `Simulate`
+    instance behind the handle holds the only flag that changes them after
+    that. A review window opens clean and lets the reader ask for the panels.
+    """
+    simulate = window._sim()
+    if simulate is None:
+        return
+    shown = 0 if simulate.ui0_enable else 1
+    simulate.ui0_enable = shown
+    simulate.ui1_enable = shown
+
+
 def presenting(
     viewer: MuJoCoViewer,
     then: TickCallback | None = None,

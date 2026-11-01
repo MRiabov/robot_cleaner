@@ -20,6 +20,7 @@ from robot_cleaner.simulation.mujoco.viewer import (
     PresentationCadence,
     ViewerKeyEdges,
     legend_lines,
+    review_key_callback,
     viewer_key_name,
 )
 
@@ -113,3 +114,55 @@ def test_the_legend_starts_expanded_and_toggles() -> None:
     assert not viewer.legend_expanded
     assert viewer.toggle_legend() is True
     assert viewer.legend_expanded
+
+
+class _FakeSimulate:
+    def __init__(self) -> None:
+        self.ui0_enable = 0
+        self.ui1_enable = 0
+
+
+class _FakeWindow:
+    def __init__(self) -> None:
+        self.closed = 0
+        self.simulate = _FakeSimulate()
+
+    def close(self) -> None:
+        self.closed += 1
+
+    def _sim(self) -> _FakeSimulate:
+        return self.simulate
+
+
+class _FakeGlfw:
+    KEY_ESCAPE = 256
+    KEY_Q = 81
+    KEY_U = 85
+
+
+def test_a_review_window_quits_on_escape_and_q() -> None:
+    fake = _FakeWindow()
+    callback = review_key_callback(_FakeGlfw, lambda: fake)
+    callback(_FakeGlfw.KEY_ESCAPE)
+    callback(_FakeGlfw.KEY_Q)
+    assert fake.closed == 2
+
+
+def test_a_review_window_keeps_its_handle_lazy() -> None:
+    fake = _FakeWindow()
+    handle: list[_FakeWindow] = []
+    callback = review_key_callback(_FakeGlfw, lambda: handle[0] if handle else None)
+    callback(_FakeGlfw.KEY_ESCAPE)
+    assert fake.closed == 0
+    handle.append(fake)
+    callback(_FakeGlfw.KEY_ESCAPE)
+    assert fake.closed == 1
+
+
+def test_a_review_window_shows_the_panels_on_u() -> None:
+    fake = _FakeWindow()
+    callback = review_key_callback(_FakeGlfw, lambda: fake)
+    callback(_FakeGlfw.KEY_U)
+    assert (fake.simulate.ui0_enable, fake.simulate.ui1_enable) == (1, 1)
+    callback(_FakeGlfw.KEY_U)
+    assert (fake.simulate.ui0_enable, fake.simulate.ui1_enable) == (0, 0)

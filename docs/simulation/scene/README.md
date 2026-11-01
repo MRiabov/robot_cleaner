@@ -70,4 +70,6 @@ for `10 GiB`, which is separate from the ordinary CI budget.
   data models, decisions, checks, and files.
 - [Reference](reference/README.md): the Dublin and Tralee typology research the
   content answers to; background, never a requirement.
+- [Manual verification](manual-verification.md): the case the owner runs on one
+  randomly generated scene, and the viewer entry point that sets it.
 - [Decisions](ADR.md): the choices this nested epic owns.

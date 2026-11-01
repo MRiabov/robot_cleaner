@@ -14,7 +14,7 @@ feature rather than by one backend. The legacy backend's parameter sets and
 scripts were deleted with that backend. The backend-neutral entry points that
 [testing](testing.md) names do not exist yet; the current interactive entry
 point is
-`scripts/verification/runtime/features/command-authorization/drive_robot.py`.
+`scripts/manual-verification/runtime/features/command-authorization/drive_robot.py`.
 
 Tests:
 `tests/general/simulation/hardware_definition/test_elastic_mast_contract.py`

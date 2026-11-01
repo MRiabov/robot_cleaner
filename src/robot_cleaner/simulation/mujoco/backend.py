@@ -885,7 +885,7 @@ def build_mujoco_environment(
     """Build the robot and, optionally, a generated scene into one environment."""
     robot = build_robot_spec(robot_options, brush=brush)
     spec = robot.spec
-    _add_lighting(spec)
+    add_lighting(spec)
     _add_outrigger_anchor(spec)
     if scene is not None:
         scene_build = add_scene(spec, scene)
@@ -958,7 +958,7 @@ def _add_outrigger_anchor(spec: Any) -> None:
     equality.solimp = [0.9, 0.95, 0.001, 0.5, 2.0]
 
 
-def _add_lighting(spec: Any) -> None:
+def add_lighting(spec: Any) -> None:
     """One directional sun plus a soft headlight, independent of the renderer."""
     sun = spec.worldbody.add_light(
         name="sun",
