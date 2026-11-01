@@ -10,6 +10,7 @@ import pytest
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
     DriveVelocityActuatorCommand,
     MastPositionActuatorCommand,
+    MastVelocityActuatorCommand,
 )
 from robot_cleaner.simulation.infrastructure.rendering.appearance import (
     GLASS_OPACITY,
@@ -153,13 +154,98 @@ def test_mast_reaches_a_window_height_target() -> None:
             extension_m=2.4,
         )
     )
-    observation = backend.step(200)
+    # 2.4 m of telescope at 0.6 m/s takes 4 s, and elevation 0.275 rad at
+    # 0.2 rad/s takes 1.4 s, so the pose is reached on the extension's clock.
+    observation = backend.step(460)
+    assert backend.mast_setpoint_reached()
     assert observation.joint_positions[ActuatorId.MAST_EXTENSION] == pytest.approx(
         2.4, abs=0.12
     )
     head = backend.data.xpos[backend.binding.cleaning_head_body_id]
     assert head[2] > 3.0
     assert abs(observation.chassis_position_m[2] - 0.16) < 0.10
+    backend.close()
+
+
+def test_a_mast_pose_command_is_reached_at_the_axis_rate() -> None:
+    """A position command is a setpoint the joints walk to, not a displacement."""
+    backend = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
+    )
+    started = backend.mast_setpoint()[1]
+    backend.execute_mast(
+        MastPositionActuatorCommand(
+            sequence_id=1,
+            issued_at_s=0.0,
+            yaw_rad=0.0,
+            elevation_rad=0.5,
+            extension_m=0.0,
+        )
+    )
+    # A command advances no time, so installing it moves nothing.
+    assert backend.mast_setpoint()[1] == pytest.approx(started, abs=1.0e-9)
+    backend.step(10)
+    # Ten ticks at 0.20 rad/s is 0.020 rad, not the 0.425 rad to the target.
+    assert backend.mast_setpoint()[1] == pytest.approx(started + 0.020, abs=0.002)
+    assert not backend.mast_setpoint_reached()
+    backend.step(220)
+    assert backend.mast_setpoint_reached()
+    assert backend.observe().joint_positions[ActuatorId.MAST_ELEVATION] == (
+        pytest.approx(0.5, abs=0.03)
+    )
+    backend.close()
+
+
+def test_support_preload_walks_instead_of_jacking_the_mast_up() -> None:
+    """Entering mast operation moves at 0.6 m/s, not in one control tick."""
+    backend = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
+    )
+    backend.prime_support(extension_m=0.8, elevation_rad=0.30)
+    # Installing the setup target moves nothing by itself.
+    assert backend.observe().joint_positions[ActuatorId.MAST_EXTENSION] == (
+        pytest.approx(0.0, abs=0.01)
+    )
+    observation = backend.step(10)
+    assert observation.joint_positions[ActuatorId.MAST_EXTENSION] < 0.08
+    assert not backend.mast_setpoint_reached()
+    backend.step(140)
+    assert backend.mast_setpoint_reached()
+    assert backend.observe().joint_positions[ActuatorId.MAST_EXTENSION] == (
+        pytest.approx(0.8, abs=0.05)
+    )
+    backend.close()
+
+
+def test_a_zero_mast_velocity_holds_the_commanded_pose() -> None:
+    """A held jog keeps the preload pose instead of following the sag."""
+    backend = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
+    )
+    backend.prime_support(extension_m=0.8, elevation_rad=0.30)
+    backend.step(200)
+    held = backend.observe().joint_positions
+    for sequence_id in range(1, 501):
+        backend.execute_mast_velocity(
+            MastVelocityActuatorCommand(
+                sequence_id=sequence_id,
+                issued_at_s=backend.clock.now_s,
+                yaw_velocity_radps=0.0,
+                elevation_velocity_radps=0.0,
+                extension_velocity_mps=0.0,
+            )
+        )
+        backend.step(1)
+    after = backend.observe().joint_positions
+    assert after[ActuatorId.MAST_ELEVATION] == pytest.approx(
+        held[ActuatorId.MAST_ELEVATION], abs=0.02
+    )
+    assert after[ActuatorId.MAST_EXTENSION] == pytest.approx(
+        held[ActuatorId.MAST_EXTENSION], abs=0.02
+    )
     backend.close()
 
 

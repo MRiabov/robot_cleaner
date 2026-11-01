@@ -198,7 +198,12 @@ is what measures whichever drive is in place.
   the recorded bounds.
 - **Stepping.** Simulation time advances only when the caller asks for steps.
   One actuator command does not step the scene by itself, and no wall-clock
-  delay advances a job.
+  delay advances a job. A mast position actuator command installs a setpoint,
+  and each step walks the applied pose toward it at the declared axis rates —
+  `0.30 rad/s` yaw, `0.20 rad/s` elevation, `0.60 m/s` extension — so an
+  actuator command cannot demand a displacement the servo has to deliver in one
+  tick. A zero-velocity jog holds that setpoint; it never adopts the measured
+  pose, because the actuator does not back-drive.
 - **Simulation time.** Every `SimulationRuntimeStateSnapshot` carries the step
   index and the simulation timestamp, and every fault carries the simulation
   time at which it was raised. The two-rate split is in
