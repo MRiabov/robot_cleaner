@@ -116,8 +116,8 @@ not.
 The checks are grouped by subject, and the fan-out limit keeps the grouping
 real: `checks/docs/` holds the ones that read `docs/`, and
 `checks/folder_structure/` the ones that hold the tracked tree's grouping,
-imports, dependencies, file sizes, the code move map, and the fan-out limit
-itself. A check that reads only its own input stays at the root.
+imports, dependencies, file sizes, and the fan-out limit itself. A check that
+reads only its own input stays at the root.
 
 An allowlist (`leftover_*.py`) keeps the check green on the older tree and may
 only shrink. A new gap fails immediately. A stale entry fails with "leftover X
