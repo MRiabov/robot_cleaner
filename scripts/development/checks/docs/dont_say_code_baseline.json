@@ -3,7 +3,7 @@
     "docs/development-context.md": 1,
     "docs/simulation/backend-mujoco.md": 1,
     "docs/simulation/experiments/2026-11-01-mujoco-production-scene.md": 4,
-    "docs/simulation/hardware-definition/manual-verification.md": 3,
+    "docs/simulation/hardware-definition/manual-verification.md": 1,
     "scripts/assets/asset_store.py": 9,
     "scripts/assets/prepare_imported_asset_catalog.py": 8,
     "scripts/assets/prepare_polyhaven_catalog.py": 1,
