@@ -1,7 +1,10 @@
 """Projected bays, conservatories, dormers, and clerestories."""
 
-from math import atan2, degrees, hypot, radians, tan
+from math import atan2, cos, degrees, hypot, radians, tan
 
+from robot_cleaner.simulation.scene.features.glazing.models import (
+    PolygonPaneGeometry,
+)
 from robot_cleaner.simulation.scene.features.house_structure.roofs import (
     _add_picture_surround,
 )
@@ -13,9 +16,24 @@ from robot_cleaner.simulation.scene.infrastructure.construction.shell_common imp
 from robot_cleaner.simulation.scene.infrastructure.materials import (
     MountingSurfaceMaterial,
 )
-from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectType
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    SceneObject,
+    SceneObjectType,
+)
 
 _CANTED_BAY_CONTAINMENT_MARGIN_M = 0.68
+_CONSERVATORY_PROJECTION_M = 1.35
+_CONSERVATORY_BASE_Z_M = 0.20
+_CONSERVATORY_PANE_HEIGHT_M = 2.30
+_CONSERVATORY_HALF_WIDTH_M = 1.48
+_CONSERVATORY_EAVE_HALF_WIDTH_M = 1.53
+_CONSERVATORY_ROOF_PITCH_DEG = 20.0
+_CONSERVATORY_ROOF_OVERHANG_M = 0.05
+_CONSERVATORY_MEMBER_M = 0.07
+# Mullions set the rear elevation's three clear bays; the panes are derived from
+# these so a pane edge cannot drift off a mullion face.
+_CONSERVATORY_MULLIONS_U_M = (-1.45, -0.5, 0.5, 1.45)
 
 
 def _canted_bay_dimensions_m(backing_width_m: float) -> tuple[float, float, float]:
@@ -433,17 +451,34 @@ def _add_canted_bay(
 def _add_rear_conservatory(
     objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
 ) -> None:
-    """Add a genuinely multi-plane rear glazed extension, not a rear flat."""
+    """Add a genuinely multi-plane rear glazed extension, not a rear flat.
+
+    A glazed extension is one assembly, so its parts are placed from the same
+    numbers. The walls run from the base to the eave, the eave rail covers their
+    top edge, and two pitched roof panes rise from that rail to a ridge over the
+    centre line, where a ridge cap closes the joint and a gable pane closes the
+    outer face. Every pane edge therefore lands on a member: an edge left 4 cm
+    short of its mullion, or two roof panes 8 cm apart, shows the sky through a
+    slot that no member covers.
+    """
     if profile.rear_extension_rear_y_m is None:
         raise ValueError("CONSERVATORY_REQUIRES_EXTENSION_REAR_EDGE")
     # This is the named outer edge of the actual rear-extension component,
     # supplied by the job-site compiler; no house-relative placement offset leaks
     # across aggregate compilers.
     attachment_y_m = profile.rear_extension_rear_y_m
-    outer_y_m = attachment_y_m + 1.35
-    base_z_m = 0.20
-    pane_height_m = 2.30
-    pane_center_z_m = base_z_m + pane_height_m / 2.0
+    outer_y_m = attachment_y_m + _CONSERVATORY_PROJECTION_M
+    base_z_m = _CONSERVATORY_BASE_Z_M
+    eave_z_m = base_z_m + _CONSERVATORY_PANE_HEIGHT_M
+    pane_center_z_m = base_z_m + _CONSERVATORY_PANE_HEIGHT_M / 2.0
+    half_width_m = _CONSERVATORY_HALF_WIDTH_M
+    eave_half_width_m = _CONSERVATORY_EAVE_HALF_WIDTH_M
+    pitch_rad = radians(_CONSERVATORY_ROOF_PITCH_DEG)
+    ridge_half_width_m = _CONSERVATORY_MEMBER_M / 2.0
+    slope_run_m = eave_half_width_m - ridge_half_width_m
+    slope_rise_m = slope_run_m * tan(pitch_rad)
+    slope_length_m = slope_run_m / cos(pitch_rad)
+    ridge_z_m = eave_z_m + eave_half_width_m * tan(pitch_rad)
     objects.extend(
         (
             _scene_object(
@@ -452,7 +487,7 @@ def _add_rear_conservatory(
                 centre_x_m,
                 (attachment_y_m + outer_y_m) / 2.0,
                 base_z_m / 2.0,
-                3.10,
+                half_width_m * 2.0 + 0.14,
                 outer_y_m - attachment_y_m,
                 base_z_m,
                 MountingSurfaceMaterial.CONCRETE,
@@ -466,7 +501,7 @@ def _add_rear_conservatory(
                 centre_x_m,
                 outer_y_m + 0.04,
                 base_z_m,
-                3.10,
+                half_width_m * 2.0 + 0.14,
                 0.10,
                 0.12,
                 MountingSurfaceMaterial.UPVC,
@@ -476,34 +511,38 @@ def _add_rear_conservatory(
             ),
         )
     )
-    for index, offset_x_m in enumerate((-1.0, 0.0, 1.0), start=1):
+    # The rear elevation's apertures are the clear gaps between mullions; a pane
+    # sized independently of them leaves a slot beside every mullion.
+    for index in range(len(_CONSERVATORY_MULLIONS_U_M) - 1):
+        left_u_m = _CONSERVATORY_MULLIONS_U_M[index] + _CONSERVATORY_MEMBER_M / 2.0
+        right_u_m = _CONSERVATORY_MULLIONS_U_M[index + 1] - _CONSERVATORY_MEMBER_M / 2.0
         objects.append(
             _scene_object(
-                f"house.conservatory.rear.pane.{index}",
+                f"house.conservatory.rear.pane.{index + 1}",
                 SceneObjectType.PANE,
-                centre_x_m + offset_x_m,
+                centre_x_m + (left_u_m + right_u_m) / 2.0,
                 outer_y_m,
                 pane_center_z_m,
-                0.85,
+                right_u_m - left_u_m,
                 0.035,
-                2.3,
+                _CONSERVATORY_PANE_HEIGHT_M,
                 MountingSurfaceMaterial.GLASS,
                 parent_id="house.main",
                 reachable=False,
                 tags=("conservatory", "non-target", "rear-glazing", "multi-plane"),
             )
         )
-    for index, offset_x_m in enumerate((-1.45, -0.5, 0.5, 1.45), start=1):
+    for index, offset_x_m in enumerate(_CONSERVATORY_MULLIONS_U_M, start=1):
         objects.append(
             _scene_object(
                 f"house.conservatory.rear.mullion.{index}",
                 SceneObjectType.WINDOW_FRAME,
                 centre_x_m + offset_x_m,
                 outer_y_m + 0.04,
-                pane_center_z_m,
-                0.07,
+                base_z_m + (_CONSERVATORY_PANE_HEIGHT_M + 0.04) / 2.0,
+                _CONSERVATORY_MEMBER_M,
                 0.10,
-                2.35,
+                _CONSERVATORY_PANE_HEIGHT_M + 0.04,
                 MountingSurfaceMaterial.UPVC,
                 parent_id="house.main",
                 protected=True,
@@ -516,12 +555,12 @@ def _add_rear_conservatory(
                 _scene_object(
                     f"house.conservatory.side.{side}.pane",
                     SceneObjectType.PANE,
-                    centre_x_m + direction * 1.48,
+                    centre_x_m + direction * half_width_m,
                     (attachment_y_m + outer_y_m) / 2.0,
                     pane_center_z_m,
                     0.035,
-                    1.34,
-                    2.3,
+                    _CONSERVATORY_PROJECTION_M - 0.01,
+                    _CONSERVATORY_PANE_HEIGHT_M,
                     MountingSurfaceMaterial.GLASS,
                     parent_id="house.main",
                     reachable=False,
@@ -535,12 +574,12 @@ def _add_rear_conservatory(
                 _scene_object(
                     f"house.conservatory.corner-post.{side}",
                     SceneObjectType.WINDOW_FRAME,
-                    centre_x_m + direction * 1.48,
+                    centre_x_m + direction * half_width_m,
                     outer_y_m,
-                    pane_center_z_m,
+                    base_z_m + (_CONSERVATORY_PANE_HEIGHT_M + 0.04) / 2.0,
                     0.10,
                     0.10,
-                    2.35,
+                    _CONSERVATORY_PANE_HEIGHT_M + 0.04,
                     MountingSurfaceMaterial.UPVC,
                     parent_id="house.main",
                     protected=True,
@@ -548,30 +587,134 @@ def _add_rear_conservatory(
                 ),
             )
         )
-    for index, offset_x_m in enumerate((-0.73, 0.73), start=1):
+    for member, x_m, y_m, size_x_m, size_y_m in (
+        (
+            "eave.front",
+            centre_x_m,
+            outer_y_m,
+            eave_half_width_m * 2.0 + 0.10,
+            0.10,
+        ),
+        (
+            "eave.west",
+            centre_x_m - eave_half_width_m,
+            (attachment_y_m + outer_y_m) / 2.0,
+            0.10,
+            _CONSERVATORY_PROJECTION_M + 0.04,
+        ),
+        (
+            "eave.east",
+            centre_x_m + eave_half_width_m,
+            (attachment_y_m + outer_y_m) / 2.0,
+            0.10,
+            _CONSERVATORY_PROJECTION_M + 0.04,
+        ),
+    ):
         objects.append(
             _scene_object(
-                f"house.conservatory.roof.pane.{index}",
+                f"house.conservatory.frame.{member}",
+                SceneObjectType.WINDOW_FRAME,
+                x_m,
+                y_m,
+                eave_z_m,
+                size_x_m,
+                size_y_m,
+                0.08,
+                MountingSurfaceMaterial.UPVC,
+                parent_id="house.main",
+                protected=True,
+                tags=("conservatory", "exterior-member", "eave-member"),
+            )
+        )
+    for side, direction in (("west", -1.0), ("east", 1.0)):
+        objects.append(
+            _scene_object(
+                f"house.conservatory.roof.pane.{1 if direction < 0.0 else 2}",
                 SceneObjectType.PANE,
-                centre_x_m + offset_x_m,
+                centre_x_m + direction * (eave_half_width_m + ridge_half_width_m) / 2.0,
                 (attachment_y_m + outer_y_m) / 2.0,
-                2.62,
-                1.38,
-                1.36,
+                eave_z_m + slope_rise_m / 2.0,
+                slope_length_m,
+                _CONSERVATORY_PROJECTION_M + _CONSERVATORY_ROOF_OVERHANG_M * 2.0,
                 0.035,
                 MountingSurfaceMaterial.GLASS,
                 parent_id="house.main",
-                roll_deg=-24.0,
+                protected=True,
                 reachable=False,
                 tags=(
                     "conservatory",
                     "roof-glazing",
-                    "above-extension-glazing",
+                    "pitched-roof",
                     "multi-plane",
                     "non-target",
+                    side,
                 ),
+                pitch_deg=-direction * _CONSERVATORY_ROOF_PITCH_DEG,
             )
         )
+        objects.append(
+            _scene_object(
+                f"house.conservatory.frame.rake.{side}",
+                SceneObjectType.WINDOW_FRAME,
+                centre_x_m + direction * (eave_half_width_m + ridge_half_width_m) / 2.0,
+                outer_y_m,
+                eave_z_m + slope_rise_m / 2.0,
+                slope_length_m + 0.04,
+                0.10,
+                0.08,
+                MountingSurfaceMaterial.UPVC,
+                parent_id="house.main",
+                protected=True,
+                tags=("conservatory", "exterior-member", "gable-member", side),
+                pitch_deg=-direction * _CONSERVATORY_ROOF_PITCH_DEG,
+            )
+        )
+    objects.append(
+        _scene_object(
+            "house.conservatory.frame.ridge",
+            SceneObjectType.WINDOW_FRAME,
+            centre_x_m,
+            (attachment_y_m + outer_y_m) / 2.0,
+            ridge_z_m,
+            _CONSERVATORY_MEMBER_M * 1.6,
+            _CONSERVATORY_PROJECTION_M + _CONSERVATORY_ROOF_OVERHANG_M * 2.0,
+            _CONSERVATORY_MEMBER_M,
+            MountingSurfaceMaterial.UPVC,
+            parent_id="house.main",
+            protected=True,
+            tags=("conservatory", "exterior-member", "ridge-member"),
+        )
+    )
+    objects.append(
+        SceneObject(
+            semantic_id="house.conservatory.gable.front.pane",
+            scene_object_type=SceneObjectType.PANE,
+            interaction_role=InteractionRole.STATIC_COLLIDABLE,
+            geometry=PolygonPaneGeometry(
+                center_x_m=centre_x_m,
+                center_y_m=outer_y_m,
+                center_z_m=eave_z_m,
+                vertices_xz_m=(
+                    (-eave_half_width_m, 0.0),
+                    (eave_half_width_m, 0.0),
+                    (0.0, ridge_z_m - eave_z_m),
+                ),
+                thickness_m=0.035,
+            ),
+            material=MountingSurfaceMaterial.GLASS,
+            owner="property_owner",
+            parent_id="house.main",
+            protected=True,
+            reachable=False,
+            tags=(
+                "conservatory",
+                "gable-glazing",
+                "pitched-roof",
+                "multi-plane",
+                "non-target",
+            ),
+        )
+    )
 
 
 def _add_bow_bay(
