@@ -71,6 +71,15 @@ dev = [
 
 [tool.pyrefly]
 preset = "strict"
+# `checked`, the default, infers a return type by checking the body of every
+# function that declares none. Every function this repository writes declares
+# one (ruff's `ANN` rules hold that), so the work lands on third-party code:
+# deriving `trimesh.creation`'s unannotated numpy bodies cost more CPU than the
+# rest of the check together. `annotated` keeps the inference wherever a
+# function declares anything at all, which keeps a library's annotated API
+# precise: the same diagnostics, in 10 CPU-seconds where `checked` took 144.
+# `never` saves under a second more and gives up that API's return types.
+infer-return-types = "annotated"
 project-includes = ["src", "tests", "scripts"]
 # The legacy Genesis adapter and the OpenUSD exporter consume libraries that
 # publish no type information, so their own diagnostics describe untyped
