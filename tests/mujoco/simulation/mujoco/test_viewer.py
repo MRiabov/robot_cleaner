@@ -101,6 +101,11 @@ def test_collapsed_legend_is_shorter_and_says_how_to_expand() -> None:
     assert "H" in collapsed[0]
 
 
+def test_shadows_are_off_unless_asked_for() -> None:
+    assert MuJoCoViewer(machine=None).shadows is False
+    assert MuJoCoViewer(machine=None, shadows=True).shadows is True
+
+
 def test_the_legend_starts_expanded_and_toggles() -> None:
     viewer = MuJoCoViewer(machine=None)
     assert viewer.legend_expanded

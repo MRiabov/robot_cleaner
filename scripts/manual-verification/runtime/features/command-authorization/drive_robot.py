@@ -122,7 +122,9 @@ def main() -> int:
         else None
     )
     scripted = _scripted_input(arguments) if arguments.scripted else None
-    viewer = MuJoCoViewer(machine) if arguments.viewer else None
+    viewer = (
+        MuJoCoViewer(machine, shadows=arguments.shadows) if arguments.viewer else None
+    )
     printed_at = [-1]
 
     def status(
@@ -259,6 +261,14 @@ def _parser() -> ArgumentParser:
         help=(
             "open the MuJoCo window and take keys from it instead of the "
             "terminal; with --scripted it only watches"
+        ),
+    )
+    parser.add_argument(
+        "--shadows",
+        action="store_true",
+        help=(
+            "draw cast shadows in the window; the terrain heightfield self-shadows "
+            "noisily in the classic renderer, so they are off by default"
         ),
     )
     parser.add_argument(

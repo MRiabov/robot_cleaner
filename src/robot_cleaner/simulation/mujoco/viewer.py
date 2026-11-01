@@ -213,8 +213,10 @@ class MuJoCoViewer:
         height: int = 720,
         control_hz: int = CONTROL_HZ,
         presentation_hz: int = PRESENTATION_HZ,
+        shadows: bool = False,
     ) -> None:
         self._machine = machine
+        self._shadows = shadows
         self._title = title
         self._width = width
         self._height = height
@@ -250,6 +252,11 @@ class MuJoCoViewer:
     @property
     def held(self) -> frozenset[str]:
         return self._keys.held
+
+    @property
+    def shadows(self) -> bool:
+        """Whether the window draws cast shadows."""
+        return self._shadows
 
     @property
     def legend_expanded(self) -> bool:
@@ -397,6 +404,7 @@ class MuJoCoViewer:
             scene,
         )
         width, height = glfw.get_framebuffer_size(window)
+        scene.flags[int(mujoco.mjtRndFlag.mjRND_SHADOW)] = 1 if self._shadows else 0
         mujoco.mjr_render(mujoco.MjrRect(0, 0, width, height), scene, context)
         draw_legend(
             mujoco,

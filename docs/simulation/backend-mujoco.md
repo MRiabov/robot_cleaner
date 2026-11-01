@@ -29,7 +29,10 @@ of every `100` mechanism ticks
 ([timing](simulation-loop/timing.md#two-rates)). The camera tracks the chassis
 from behind its heading; the left button orbits and the wheel zooms. Every frame
 carries a controls legend in the bottom-left corner, and `H` expands or hides
-it, so the window says how to work the machine without reading the script.
+it, so the window says how to work the machine without reading the script. Cast
+shadows are off by default and `--shadows` turns them on: the classic renderer
+self-shadows the terrain heightfield into a fine speckle that reads as a broken
+texture, and shadows are a review aid rather than a simulated quantity.
 Closing the window quits, and `--scripted --viewer` watches the scripted key
 schedule without taking keys from it. Presentation is optional in the strongest
 sense: the simulation, the runtime, and a recording are identical with the
