@@ -37,7 +37,7 @@ def build_job_specification(
     dynamic_changes = (
         (
             DynamicJobSiteChange(
-                event_id=f"occupied-site-change-{seed}",
+                event_id=f"occupied-job-site-change-{seed}",
                 trigger_time_s=5.0 + float(seed % 7),
                 affected_scene_object_ids=(
                     dynamic_candidates[seed % len(dynamic_candidates)].semantic_id,

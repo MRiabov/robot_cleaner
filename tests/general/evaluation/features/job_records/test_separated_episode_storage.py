@@ -116,7 +116,7 @@ def test_each_view_writes_only_to_its_own_content_addressed_root(
     training_files = tuple((tmp_path / "training" / "records").iterdir())
     evaluator_files = tuple((tmp_path / "evaluator" / "records").iterdir())
     assert len(policy_files) == len(training_files) == len(evaluator_files) == 1
-    assert policy_reference.uri.startswith("artifact:m9-policy-record:sha256:")
+    assert policy_reference.uri.startswith("artifact-reference:m9-policy:sha256:")
     assert str(tmp_path) not in policy_reference.uri
     assert b"spawn_qualified" not in policy_files[0].read_bytes()
     assert b"semantic_labels_reference" not in policy_files[0].read_bytes()

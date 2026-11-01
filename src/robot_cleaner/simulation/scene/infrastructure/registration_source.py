@@ -51,7 +51,9 @@ def artifact_reference(path: Path, artifact_reference_id: str) -> ArtifactRefere
     """Address one existing kept file as an artifact reference by exact bytes."""
     resolved = path.resolve()
     if not resolved.is_file():
-        raise ValueError(f"ENVF_SOURCE_ARTIFACT_UNAVAILABLE:{artifact_reference_id}")
+        raise ValueError(
+            f"ENVF_SOURCE_ARTIFACT_REFERENCE_UNAVAILABLE:{artifact_reference_id}"
+        )
     return ArtifactReference(
         artifact_reference_id=artifact_reference_id,
         location=str(resolved),

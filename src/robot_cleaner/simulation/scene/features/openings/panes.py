@@ -193,7 +193,7 @@ def _elevation_from_tags(pane: SceneObject) -> str:
         and tag.removesuffix("-glazing") in {"front", "rear", "east", "west"}
     )
     if len(facades) != 1:
-        raise ValueError(f"O3_PANE_FACADE_OWNERSHIP_INVALID:{pane.semantic_id}")
+        raise ValueError(f"O3_PANE_ELEVATION_OWNERSHIP_INVALID:{pane.semantic_id}")
     return facades[0]
 
 

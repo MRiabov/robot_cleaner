@@ -350,7 +350,7 @@ def _elevation(pane: SceneObject) -> str:
         and tag.removesuffix("-glazing") in {"front", "rear", "east", "west"}
     )
     if len(matches) != 1:
-        raise ValueError(f"PANE_SOILING_FACADE_INVALID:{pane.semantic_id}")
+        raise ValueError(f"PANE_SOILING_ELEVATION_INVALID:{pane.semantic_id}")
     return matches[0]
 
 

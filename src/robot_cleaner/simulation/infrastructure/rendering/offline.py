@@ -147,8 +147,8 @@ class RenderMaterial(BaseModel):
         return {
             **self.model_dump(mode="json", exclude={"textures"}),
             "textures": {
-                channel.value: scene_artifact.content_digest()
-                for channel, scene_artifact in sorted(
+                channel.value: texture.content_digest()
+                for channel, texture in sorted(
                     self.textures.items(), key=lambda item: item[0].value
                 )
             },
@@ -207,9 +207,9 @@ class RenderScenePackage(BaseModel):
             *(self.presentation_layers),
             *((self.asset_closure,) if self.asset_closure is not None else ()),
             *(
-                scene_artifact
+                texture
                 for material in self.materials
-                for scene_artifact in material.textures.values()
+                for texture in material.textures.values()
             ),
         )
         artifact_reference_ids = tuple(item.artifact_reference_id for item in artifacts)
@@ -261,7 +261,7 @@ class RenderCamera(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     camera_id: str = Field(min_length=1)
-    matrix_world: Matrix4
+    world_frame_matrix: Matrix4
     resolution_px: tuple[int, int]
     vertical_fov_deg: float = Field(gt=0.0, lt=180.0)
     near_plane_m: float = Field(gt=0.0)
@@ -277,7 +277,7 @@ class RenderCamera(BaseModel):
         if any(
             abs(actual - expected) > 1e-9
             for actual, expected in zip(
-                self.matrix_world[12:], (0.0, 0.0, 0.0, 1.0), strict=True
+                self.world_frame_matrix[12:], (0.0, 0.0, 0.0, 1.0), strict=True
             )
         ):
             raise ValueError("RENDER_CAMERA_MATRIX_NOT_AFFINE")
@@ -299,7 +299,7 @@ class RenderCamera(BaseModel):
         """Build a camera using local minus-Z forward and plus-Y up."""
         return cls(
             camera_id=camera_id,
-            matrix_world=camera_world_frame_matrix(position_m, look_at_m, up),
+            world_frame_matrix=camera_world_frame_matrix(position_m, look_at_m, up),
             resolution_px=resolution_px,
             vertical_fov_deg=vertical_fov_deg,
             near_plane_m=near_plane_m,
@@ -456,12 +456,10 @@ class RenderSampleSuccess(BaseModel):
             RenderPass.SEMANTIC_ID: self.semantic_pixel_counts,
             RenderPass.MATERIAL_ID: self.material_pixel_counts,
         }
-        artifacts = {
-            scene_artifact.pass_id: scene_artifact for scene_artifact in self.artifacts
-        }
+        artifacts = {render_pass.pass_id: render_pass for render_pass in self.artifacts}
         for pass_id, counts in indexed_counts.items():
-            scene_artifact = artifacts.get(pass_id)
-            if scene_artifact is None:
+            render_pass = artifacts.get(pass_id)
+            if render_pass is None:
                 if counts:
                     raise ValueError(
                         "RENDER_SAMPLE_INDEX_COUNTS_WITHOUT_ARTIFACT_REFERENCE"
@@ -469,7 +467,7 @@ class RenderSampleSuccess(BaseModel):
                 continue
             if not counts or any(value <= 0 for value in counts.values()):
                 raise ValueError("RENDER_SAMPLE_INDEX_PASS_BLANK")
-            if not set(counts).issubset(scene_artifact.index.values()):
+            if not set(counts).issubset(render_pass.index.values()):
                 raise ValueError("RENDER_SAMPLE_INDEX_COUNTS_UNKNOWN")
         return self
 

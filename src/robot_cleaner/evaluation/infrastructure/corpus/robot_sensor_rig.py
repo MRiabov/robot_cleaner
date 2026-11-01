@@ -92,8 +92,8 @@ class RobotMountedCameraCapture(BaseModel):
             raise ValueError("M9_SENSOR_CAPTURE_ROLE_ID_MISMATCH")
         expected = (self.calibration.height_px, self.calibration.width_px)
         if any(
-            scene_artifact.shape[:2] != expected
-            for scene_artifact in (self.rgb, self.depth, self.semantic, self.normal)
+            pass_output.shape[:2] != expected
+            for pass_output in (self.rgb, self.depth, self.semantic, self.normal)
         ):
             raise ValueError("M9_SENSOR_CAPTURE_RESOLUTION_MISMATCH")
         if self.visible_semantic_labels != tuple(

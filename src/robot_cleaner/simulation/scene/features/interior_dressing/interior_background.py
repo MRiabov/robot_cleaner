@@ -292,7 +292,7 @@ def _add_curtain(
         INTERIOR_BACKGROUND_TAG,
         "interior-curtain",
         f"curtain-position:{run_state}",
-        f"facade:{opening.elevation}",
+        f"elevation:{opening.elevation}",
         f"opening:{opening.semantic_stem}",
     )
     members.append(

@@ -89,7 +89,7 @@ def test_prepare_rejects_a_changed_source_artifact(tmp_path: Path) -> None:
         cache_dir=tmp_path / "cache",
     )
 
-    with pytest.raises(BlenderPrepareError, match="ARTIFACT_MISMATCH"):
+    with pytest.raises(BlenderPrepareError, match="RENDER_PASS_MISMATCH"):
         renderer.prepare(package, tmp_path / "work")
 
 

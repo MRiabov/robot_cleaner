@@ -50,7 +50,7 @@ def test_drive_above_the_mechanism_limit_is_rejected() -> None:
         ),
         ActuatorCommandAuthority.LOCAL,
     )
-    assert result is CommandRejectionReason.COMMAND_EXCEEDS_MECHANISM
+    assert result is CommandRejectionReason.ACTUATOR_COMMAND_EXCEEDS_MECHANISM
 
 
 def test_mast_elevation_above_the_mechanism_limit_is_rejected() -> None:
@@ -76,4 +76,4 @@ def test_mast_elevation_above_the_mechanism_limit_is_rejected() -> None:
         ),
         ActuatorCommandAuthority.LOCAL,
     )
-    assert result is CommandRejectionReason.COMMAND_EXCEEDS_MECHANISM
+    assert result is CommandRejectionReason.ACTUATOR_COMMAND_EXCEEDS_MECHANISM

@@ -286,19 +286,19 @@ def _verify_package_files(package: RenderScenePackage) -> None:
         *(package.presentation_layers),
         *((package.asset_closure,) if package.asset_closure is not None else ()),
         *(
-            scene_artifact
+            texture
             for material in package.materials
-            for scene_artifact in material.textures.values()
+            for texture in material.textures.values()
         ),
     )
-    for scene_artifact in artifacts:
-        if not scene_artifact.path.is_file():
+    for texture in artifacts:
+        if not texture.path.is_file():
             raise BlenderPrepareError(
-                f"RENDER_PACKAGE_ARTIFACT_MISSING:{scene_artifact.artifact_reference_id}"
+                f"RENDER_PACKAGE_RENDER_PASS_MISSING:{texture.artifact_reference_id}"
             )
-        if _sha256(scene_artifact.path) != scene_artifact.sha256:
+        if _sha256(texture.path) != texture.sha256:
             raise BlenderPrepareError(
-                f"RENDER_PACKAGE_ARTIFACT_MISMATCH:{scene_artifact.artifact_reference_id}"
+                f"RENDER_PACKAGE_RENDER_PASS_MISMATCH:{texture.artifact_reference_id}"
             )
 
 
@@ -319,7 +319,9 @@ def _validate_result_identity(
         or result.requested_passes != request.passes
     ):
         raise ValueError("BLENDER_RENDER_RESULT_IDENTITY_MISMATCH")
-    expected_cameras = {item.camera_id: item.matrix_world for item in request.cameras}
+    expected_cameras = {
+        item.camera_id: item.world_frame_matrix for item in request.cameras
+    }
     expected_samples = {item.sample_id: item for item in request.samples}
     for success in result.successes:
         sample = expected_samples[success.sample_id]
@@ -344,11 +346,11 @@ def _validate_output_paths(
 ) -> None:
     root = request.output_dir.resolve()
     for success in result.successes:
-        for scene_artifact in success.artifacts:
-            path = scene_artifact.path.resolve()
+        for texture in success.artifacts:
+            path = texture.path.resolve()
             if not path.is_relative_to(root):
                 raise ValueError("BLENDER_RENDER_OUTPUT_ESCAPES_REQUEST")
-            if not path.is_file() or _sha256(path) != scene_artifact.sha256:
+            if not path.is_file() or _sha256(path) != texture.sha256:
                 raise ValueError("BLENDER_RENDER_OUTPUT_MISMATCH")
 
 

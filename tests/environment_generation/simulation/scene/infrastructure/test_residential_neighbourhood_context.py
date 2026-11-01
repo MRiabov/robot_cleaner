@@ -150,7 +150,7 @@ def test_context_lod_has_complete_primary_shells_without_adjoining_fragments() -
         item.scene_object_type is SceneObjectType.WINDOW_SILL for item in context
     )
     for side in ("west", "east"):
-        prefix = f"context.property.customer-row.{side}.1"
+        prefix = f"context.property.neighbour-row.{side}.1"
         wall = next(
             item
             for item in context
@@ -176,12 +176,12 @@ def test_nearest_context_houses_do_not_leave_an_oversized_active_property_gap() 
     west = next(
         item
         for item in scene.objects
-        if item.semantic_id == "context.property.customer-row.west.1.house.main"
+        if item.semantic_id == "context.property.neighbour-row.west.1.house.main"
     )
     east = next(
         item
         for item in scene.objects
-        if item.semantic_id == "context.property.customer-row.east.1.house.main"
+        if item.semantic_id == "context.property.neighbour-row.east.1.house.main"
     )
 
     assert 10.0 <= active.geometry.center_x_m - west.geometry.center_x_m <= 14.5
@@ -195,21 +195,21 @@ def test_inner_urban_context_lots_clear_fixed_task_envelope_for_fixed_seed() -> 
         for item in scene.objects
         if item.semantic_id
         in {
-            "context.property.customer-row.west.1.lot",
-            "context.property.customer-row.east.1.lot",
+            "context.property.neighbour-row.west.1.lot",
+            "context.property.neighbour-row.east.1.lot",
         }
     }
 
     assert len(nearest_lots) == 2
     assert (
         nearest_lots[
-            "context.property.customer-row.west.1.lot"
+            "context.property.neighbour-row.west.1.lot"
         ].geometry.world_frame_bounds.maximum.x_m
         < -0.5
     )
     assert (
         nearest_lots[
-            "context.property.customer-row.east.1.lot"
+            "context.property.neighbour-row.east.1.lot"
         ].geometry.world_frame_bounds.minimum.x_m
         > 12.5
     )

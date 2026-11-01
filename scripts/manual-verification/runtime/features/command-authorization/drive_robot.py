@@ -2,10 +2,10 @@
 """Drive the MuJoCo robot through the runtime authority path with WASD keys.
 
 The loop is the simulator-neutral :class:`ManualDriveLoop`: it owns the control
-tick, refreshes measured safety inputs, sends every command through
+tick, refreshes measured safety inputs, sends every actuator command through
 `RuntimeController`, and steps the machine. `--scripted` replays the same
-key contract on a tick schedule so a recording can be produced without an
-operator.
+key contract on a tick schedule so a recording can be produced without a
+field technician.
 
 Controls (terminal, incremental targets):
   MOBILITY  W/S accelerate, A/D steer, C straighten, Space/X stop, M mast mode
@@ -50,9 +50,9 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
 from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
 from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
 from robot_cleaner.simulation.mujoco.backend import (
-    MuJoCoEnvironment,
+    MuJoCoBackend,
     MuJoCoSpawn,
-    build_mujoco_environment,
+    build_mujoco_backend,
 )
 from robot_cleaner.simulation.mujoco.recording import (
     MuJoCoRecorder,
@@ -82,7 +82,7 @@ def main() -> int:
         if scene is not None
         else "Building the MuJoCo flat-ground scene..."
     )
-    machine = build_mujoco_environment(
+    machine = build_mujoco_backend(
         scene=scene,
         spawn=(None if scene is not None else MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16)),
         seed=arguments.seed,
@@ -100,17 +100,17 @@ def main() -> int:
             Path(arguments.video),
             "MuJoCo DRIVE",
             (
-                lambda observation: follow_camera(
+                lambda snapshot: follow_camera(
                     machine,
-                    observation,
+                    snapshot,
                     distance_m=8.0,
                     azimuth_offset_deg=180.0,
                     elevation_deg=-32.0,
                     height_offset_m=1.0,
                 ),
-                lambda observation: follow_camera(
+                lambda snapshot: follow_camera(
                     machine,
-                    observation,
+                    snapshot,
                     distance_m=3.5,
                     azimuth_offset_deg=-60.0,
                     elevation_deg=-12.0,
@@ -131,19 +131,19 @@ def main() -> int:
         mode: PhysicalMode,
         drive: DriveTarget,
         mast: MastVelocityTarget,
-        observation: SimulationRuntimeStateSnapshot,
+        snapshot: SimulationRuntimeStateSnapshot,
     ) -> None:
-        if arguments.scripted and observation.simulation_time_s - printed_at[0] < 1.0:
+        if arguments.scripted and snapshot.simulation_time_s - printed_at[0] < 1.0:
             return
-        printed_at[0] = int(observation.simulation_time_s)
+        printed_at[0] = int(snapshot.simulation_time_s)
         print(
             "\r"
             f"{mode.value} | v={drive.linear_mps:+.2f} w={drive.angular_radps:+.2f} "
             f"| mast={mast.yaw_radps:+.2f}/{mast.elevation_radps:+.2f}/"
             f"{mast.extension_mps:+.2f} "
-            f"| pose x={observation.chassis_position_m[0]:+.2f} "
-            f"y={observation.chassis_position_m[1]:+.2f} "
-            f"| t={observation.simulation_time_s:5.2f}s",
+            f"| pose x={snapshot.chassis_position_m[0]:+.2f} "
+            f"y={snapshot.chassis_position_m[1]:+.2f} "
+            f"| t={snapshot.simulation_time_s:5.2f}s",
             end="",
             flush=True,
         )
@@ -203,7 +203,7 @@ def main() -> int:
     return 0
 
 
-def _mobility_runtime(machine: MuJoCoEnvironment) -> RuntimeController:
+def _mobility_runtime(machine: MuJoCoBackend) -> RuntimeController:
     runtime = RuntimeController(
         simulator_backend=machine,
         clock=machine.clock,
@@ -273,7 +273,7 @@ def _parser() -> ArgumentParser:
     parser.add_argument(
         "--scripted",
         action="store_true",
-        help="replay a fixed key schedule instead of reading the terminal",
+        help="play back a fixed key schedule instead of reading the terminal",
     )
     parser.add_argument("--max-ticks", type=int, default=None)
     parser.add_argument("--video", default="", help="MP4 output path")

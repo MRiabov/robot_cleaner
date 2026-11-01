@@ -43,7 +43,7 @@ def _planner() -> TopFirstWindowPlanner:
         brush_height_m=0.12,
         overlap_ratio=0.20,
         minimum_pane_coverage_ratio=0.80,
-        coverage_width_fraction=0.90,
+        pane_coverage_width_fraction=0.90,
     )
 
 
@@ -121,7 +121,7 @@ def test_measured_coverage_meets_the_minimum() -> None:
     window = _window()
     planner = _planner()
     plan = planner.plan(window)
-    assert planner.measured_coverage_ratio(window, plan.strokes) >= 0.80
+    assert planner.measured_pane_coverage_ratio(window, plan.strokes) >= 0.80
 
 
 def test_observed_contact_sweeps_the_same_glass() -> None:
@@ -130,7 +130,7 @@ def test_observed_contact_sweeps_the_same_glass() -> None:
     plan = planner.plan(window)
     points: list[PanePoint] = []
     for stroke in plan.strokes:
-        if not stroke.coverage_credit:
+        if not stroke.pane_coverage_credit:
             continue
         for index in range(21):
             points.append(
@@ -142,7 +142,7 @@ def test_observed_contact_sweeps_the_same_glass() -> None:
                 )
             )
     assert (
-        planner.swept_coverage_ratio(
+        planner.swept_pane_coverage_ratio(
             window, tuple(points), samples_across=32, samples_up=32
         )
         >= 0.80

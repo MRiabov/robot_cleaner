@@ -176,7 +176,7 @@ def build_context_property(
             f"street_context_property:{semantic_id}:form={house_form}",
             f"street_context_property:{semantic_id}:canonical_height={canonical_height}",
             f"street_context_property:{semantic_id}:height_m={target_height_m:.3f}",
-            f"street_context_property:{semantic_id}:facade_material={elevation_material}",
+            f"street_context_property:{semantic_id}:elevation_material={elevation_material}",
         ),
     )
 
@@ -305,7 +305,7 @@ def _append_lot_lod(
             ),
             *(
                 _scene_object(
-                    f"{semantic_id}.boundary.{side}",
+                    f"{semantic_id}.job_site_edge.{side}",
                     SceneObjectType.WALL,
                     InteractionRole.KINEMATIC_VISUAL,
                     center_x_m + direction * (lot_width_m / 2.0 - 0.10),

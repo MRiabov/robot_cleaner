@@ -78,9 +78,7 @@ def export_o2_house_structural_openusd_stage(
         "house.roof.west",
     }
     if missing := required - set(selected):
-        raise ValueError(
-            f"O2_STRUCTURAL_STAGE_MISSING_GEOMETRY:{','.join(sorted(missing))}"
-        )
+        raise ValueError(f"O2_STRUCTURE_MISSING_GEOMETRY:{','.join(sorted(missing))}")
     _validate_structural_relationships(selected)
     validate_interior_background(selected.values())
     return export_geometry_openusd_stage(
@@ -103,7 +101,7 @@ def _is_o1_structural_context(item: SceneObject) -> bool:
 
 
 def _validate_structural_relationships(objects: dict[str, SceneObject]) -> None:
-    """Fail closed on O2 attachment geometry before USD or a backend exists."""
+    """Reject on O2 attachment geometry before USD or a backend exists."""
     house = objects["house.main"].geometry.world_frame_bounds
     foundation = objects.get("house.foundation.plinth")
     if foundation is None or not _same_supported_footprint(

@@ -735,7 +735,7 @@ class ResidentialSceneGenerator:
                 )
                 add(
                     _scene_object(
-                        f"rear.extension.wall.{side}.boundary-join",
+                        f"rear.extension.wall.{side}.job_site_edge_join",
                         SceneObjectType.ELEVATION_WALL,
                         InteractionRole.STATIC_COLLIDABLE,
                         (job_site_edge.geometry.center_x_m + extension_side_x_m) / 2.0,
@@ -750,7 +750,7 @@ class ResidentialSceneGenerator:
                         tags=(
                             "rear-extension",
                             "shared-garden-wall",
-                            f"boundary-owner:{job_site_edge.semantic_id}",
+                            f"job-site-edge-owner:{job_site_edge.semantic_id}",
                         ),
                     )
                 )
@@ -1018,7 +1018,7 @@ class ResidentialSceneGenerator:
                 f"lot_depth_m:{topology.lot_depth_m}",
                 f"front_setback_m:{topology.front_setback_m}",
                 f"corner:{topology.corner_condition}",
-                f"boundary_form:{topology.job_site_edge_variant}",
+                f"job_site_edge_form:{topology.job_site_edge_variant}",
                 f"drive_form:{topology.drive_variant}",
                 f"gate_form:{topology.gate_variant}",
                 f"terrain_case:{terrain_case}",
@@ -1094,10 +1094,10 @@ class ResidentialSceneGenerator:
         pane_surfaces = compile_o3_pane_surfaces(compiled_objects)
         target_panes = select_cleanable_panes(compiled_objects, pane_surfaces)
         approach_surfaces = tuple(
-            surface
-            for surface in first_pane_surface_per_window(pane_surfaces)
-            if surface.approach_vector.y_m < -0.5
-            and ".lower-ground" not in surface.window_id
+            pane_surface
+            for pane_surface in first_pane_surface_per_window(pane_surfaces)
+            if pane_surface.approach_vector.y_m < -0.5
+            and ".lower-ground" not in pane_surface.window_id
         )
         safe_job_completion_pose, approach_poses, access_plan = compile_scene_access(
             compiled_objects,
@@ -1112,9 +1112,9 @@ class ResidentialSceneGenerator:
         )
         if access_plan.usable_backyard_access_count == 0:
             rear_pane_ids = {
-                surface.pane_id
-                for surface in pane_surfaces
-                if surface.approach_vector.y_m > 0.5
+                pane_surface.pane_id
+                for pane_surface in pane_surfaces
+                if pane_surface.approach_vector.y_m > 0.5
             }
             target_panes = tuple(
                 pane for pane in target_panes if pane.semantic_id not in rear_pane_ids
@@ -1181,6 +1181,6 @@ class ResidentialSceneGenerator:
         report = SceneValidator().validate(spec)
         if not report.valid:
             raise ValueError(
-                f"generated scene invalid: {report.reasons}; evidence={report.validation_results}"
+                f"generated scene invalid: {report.reasons}; findings={report.validation_results}"
             )
         return spec

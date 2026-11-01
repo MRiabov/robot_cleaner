@@ -166,7 +166,7 @@ class ProbeSample(BaseModel):
         ) != len(set(self.condition_ids)):
             raise ValueError("DQA10_SAMPLE_CONDITIONS_NONCANONICAL")
         artifact_reference_ids = tuple(
-            scene_artifact.artifact_reference_id for scene_artifact in self.artifacts
+            input_file.artifact_reference_id for input_file in self.artifacts
         )
         if artifact_reference_ids != tuple(sorted(artifact_reference_ids)) or len(
             artifact_reference_ids
@@ -493,13 +493,13 @@ def _audit_sample(
     sources: dict[str, DataSourceManifest],
 ) -> list[ProbeAuditFailure]:
     failures: list[ProbeAuditFailure] = []
-    for scene_artifact in sample.artifacts:
-        source = sources.get(scene_artifact.source_id)
+    for input_file in sample.artifacts:
+        source = sources.get(input_file.source_id)
         if source is None:
             continue
         if (
-            scene_artifact.source_revision != source.source_revision
-            or scene_artifact.source_data_digest != source.source_data_digest
+            input_file.source_revision != source.source_revision
+            or input_file.source_data_digest != source.source_data_digest
         ):
             failures.append(
                 _sample_failure(
@@ -507,11 +507,11 @@ def _audit_sample(
                     sample,
                     ProbeAuditFailureCode.SOURCE_REVISION_MISMATCH,
                     "INPUT_FILE_SOURCE_IDENTITY_MISMATCH",
-                    scene_artifact.earliest_owner,
-                    (scene_artifact,),
+                    input_file.earliest_owner,
+                    (input_file,),
                 )
             )
-        if scene_artifact.earliest_owner != source.earliest_owner:
+        if input_file.earliest_owner != source.earliest_owner:
             failures.append(
                 _sample_failure(
                     requirement,
@@ -519,43 +519,43 @@ def _audit_sample(
                     ProbeAuditFailureCode.ORIGIN_INVALID,
                     "INPUT_FILE_OWNER_MISMATCH",
                     source.earliest_owner,
-                    (scene_artifact,),
+                    (input_file,),
                 )
             )
-        if scene_artifact.view not in source.views:
+        if input_file.view not in source.views:
             failures.append(
                 _sample_failure(
                     requirement,
                     sample,
                     ProbeAuditFailureCode.VIEW_ISOLATION_INVALID,
                     "SOURCE_VIEW_NOT_AUTHORIZED",
-                    scene_artifact.earliest_owner,
-                    (scene_artifact,),
+                    input_file.earliest_owner,
+                    (input_file,),
                 )
             )
-        if scene_artifact.split not in source.splits:
+        if input_file.split not in source.splits:
             failures.append(
                 _sample_failure(
                     requirement,
                     sample,
                     ProbeAuditFailureCode.SPLIT_INVALID,
                     "SOURCE_SPLIT_NOT_AUTHORIZED",
-                    scene_artifact.earliest_owner,
-                    (scene_artifact,),
+                    input_file.earliest_owner,
+                    (input_file,),
                 )
             )
     for role_requirement in requirement.role_requirements:
         role_artifacts = tuple(
-            scene_artifact
-            for scene_artifact in sample.artifacts
-            if scene_artifact.role is role_requirement.role
+            input_file
+            for input_file in sample.artifacts
+            if input_file.role is role_requirement.role
         )
         available = tuple(
-            scene_artifact
-            for scene_artifact in role_artifacts
-            if scene_artifact.probe_channel_state is ChannelState.AVAILABLE
-            and scene_artifact.source_id in role_requirement.source_ids
-            and scene_artifact.view is role_requirement.required_view
+            input_file
+            for input_file in role_artifacts
+            if input_file.probe_channel_state is ChannelState.AVAILABLE
+            and input_file.source_id in role_requirement.source_ids
+            and input_file.view is role_requirement.required_view
         )
         if len(available) < role_requirement.minimum_count:
             failures.append(
@@ -568,32 +568,32 @@ def _audit_sample(
                     role_artifacts,
                 )
             )
-        for scene_artifact in role_artifacts:
-            if scene_artifact.probe_channel_state is not ChannelState.AVAILABLE:
+        for input_file in role_artifacts:
+            if input_file.probe_channel_state is not ChannelState.AVAILABLE:
                 failures.append(
                     _sample_failure(
                         requirement,
                         sample,
                         ProbeAuditFailureCode.INPUT_FILE_UNAVAILABLE,
-                        f"ARTIFACT_{scene_artifact.probe_channel_state.value}_{scene_artifact.role.value}",
-                        scene_artifact.earliest_owner,
-                        (scene_artifact,),
+                        f"INPUT_FILE_{input_file.probe_channel_state.value}_{input_file.role.value}",
+                        input_file.earliest_owner,
+                        (input_file,),
                     )
                 )
-            if scene_artifact.view is not role_requirement.required_view:
+            if input_file.view is not role_requirement.required_view:
                 failures.append(
                     _sample_failure(
                         requirement,
                         sample,
                         ProbeAuditFailureCode.VIEW_ISOLATION_INVALID,
-                        f"ROLE_VIEW_INVALID_{scene_artifact.role.value}",
-                        scene_artifact.earliest_owner,
-                        (scene_artifact,),
+                        f"ROLE_VIEW_INVALID_{input_file.role.value}",
+                        input_file.earliest_owner,
+                        (input_file,),
                     )
                 )
-        for scene_artifact in available:
+        for input_file in available:
             missing_identities = role_requirement.required_identities - set(
-                scene_artifact.identity_ids
+                input_file.identity_ids
             )
             if missing_identities:
                 failures.append(
@@ -601,53 +601,52 @@ def _audit_sample(
                         requirement,
                         sample,
                         ProbeAuditFailureCode.IDENTITY_INVALID,
-                        f"ROLE_IDENTITY_MISSING_{scene_artifact.role.value}",
-                        scene_artifact.earliest_owner,
-                        (scene_artifact,),
+                        f"ROLE_IDENTITY_MISSING_{input_file.role.value}",
+                        input_file.earliest_owner,
+                        (input_file,),
                     )
                 )
-            if (
-                role_requirement.requires_frame and scene_artifact.frame_id is None
-            ) or (role_requirement.requires_unit and scene_artifact.unit is None):
+            if (role_requirement.requires_frame and input_file.frame_id is None) or (
+                role_requirement.requires_unit and input_file.unit is None
+            ):
                 failures.append(
                     _sample_failure(
                         requirement,
                         sample,
                         ProbeAuditFailureCode.FRAME_OR_UNIT_INVALID,
-                        f"ROLE_FRAME_OR_UNIT_MISSING_{scene_artifact.role.value}",
-                        scene_artifact.earliest_owner,
-                        (scene_artifact,),
+                        f"ROLE_FRAME_OR_UNIT_MISSING_{input_file.role.value}",
+                        input_file.earliest_owner,
+                        (input_file,),
                     )
                 )
             if (
                 role_requirement.requires_calibration
-                and scene_artifact.calibration_revision is None
+                and input_file.calibration_revision is None
             ):
                 failures.append(
                     _sample_failure(
                         requirement,
                         sample,
                         ProbeAuditFailureCode.CALIBRATION_INVALID,
-                        f"ROLE_CALIBRATION_MISSING_{scene_artifact.role.value}",
-                        scene_artifact.earliest_owner,
-                        (scene_artifact,),
+                        f"ROLE_CALIBRATION_MISSING_{input_file.role.value}",
+                        input_file.earliest_owner,
+                        (input_file,),
                     )
                 )
             if (
-                role_requirement.requires_sequence
-                and scene_artifact.sequence_id is None
+                role_requirement.requires_sequence and input_file.sequence_id is None
             ) or (
                 role_requirement.requires_timestamp
-                and scene_artifact.simulation_time_s is None
+                and input_file.simulation_time_s is None
             ):
                 failures.append(
                     _sample_failure(
                         requirement,
                         sample,
                         ProbeAuditFailureCode.TEMPORAL_ALIGNMENT_INVALID,
-                        f"ROLE_TIME_OR_SEQUENCE_MISSING_{scene_artifact.role.value}",
-                        scene_artifact.earliest_owner,
-                        (scene_artifact,),
+                        f"ROLE_TIME_OR_SEQUENCE_MISSING_{input_file.role.value}",
+                        input_file.earliest_owner,
+                        (input_file,),
                     )
                 )
     failures.extend(_audit_join_identity(requirement, sample))
@@ -661,12 +660,12 @@ def _audit_join_identity(
     requirement: ProbeRequirement, sample: ProbeSample
 ) -> list[ProbeAuditFailure]:
     available = tuple(
-        scene_artifact
-        for scene_artifact in sample.artifacts
-        if scene_artifact.probe_channel_state is ChannelState.AVAILABLE
+        input_file
+        for input_file in sample.artifacts
+        if input_file.probe_channel_state is ChannelState.AVAILABLE
     )
     failures: list[ProbeAuditFailure] = []
-    if len({scene_artifact.seed_unit_id for scene_artifact in available}) > 1:
+    if len({input_file.seed_unit_id for input_file in available}) > 1:
         failures.append(
             _sample_failure(
                 requirement,
@@ -679,9 +678,9 @@ def _audit_join_identity(
         )
     for identity in StableIdentityType:
         values = {
-            scene_artifact.identity_ids[identity]
-            for scene_artifact in available
-            if identity in scene_artifact.identity_ids
+            input_file.identity_ids[identity]
+            for input_file in available
+            if identity in input_file.identity_ids
         }
         if len(values) > 1:
             failures.append(
@@ -703,13 +702,13 @@ def _audit_synchronization(
     failures: list[ProbeAuditFailure] = []
     for roles in requirement.synchronized_role_groups:
         artifacts = tuple(
-            scene_artifact
-            for scene_artifact in sample.artifacts
-            if scene_artifact.role in roles
-            and scene_artifact.probe_channel_state is ChannelState.AVAILABLE
+            input_file
+            for input_file in sample.artifacts
+            if input_file.role in roles
+            and input_file.probe_channel_state is ChannelState.AVAILABLE
         )
-        times = {scene_artifact.simulation_time_s for scene_artifact in artifacts}
-        sequences = {scene_artifact.sequence_id for scene_artifact in artifacts}
+        times = {input_file.simulation_time_s for input_file in artifacts}
+        sequences = {input_file.sequence_id for input_file in artifacts}
         if len(times) > 1 or len(sequences) > 1:
             failures.append(
                 _sample_failure(
@@ -729,10 +728,10 @@ def _audit_action_alignment(
 ) -> list[ProbeAuditFailure]:
     by_role = {
         role: tuple(
-            scene_artifact
-            for scene_artifact in sample.artifacts
-            if scene_artifact.role is role
-            and scene_artifact.probe_channel_state is ChannelState.AVAILABLE
+            input_file
+            for input_file in sample.artifacts
+            if input_file.role is role
+            and input_file.probe_channel_state is ChannelState.AVAILABLE
         )
         for role in (
             ProbeInputRole.ACTUATOR_COMMAND,
@@ -744,32 +743,32 @@ def _audit_action_alignment(
     if not all(by_role.values()):
         return []
     ordered_times = tuple(
-        scene_artifact.simulation_time_s
+        input_file.simulation_time_s
         for values in by_role.values()
-        for scene_artifact in values
+        for input_file in values
     )
     if any(value is None for value in ordered_times):
         return []
     actuator_command_time = min(
-        scene_artifact.simulation_time_s
-        for scene_artifact in by_role[ProbeInputRole.ACTUATOR_COMMAND]
-        if scene_artifact.simulation_time_s is not None
+        input_file.simulation_time_s
+        for input_file in by_role[ProbeInputRole.ACTUATOR_COMMAND]
+        if input_file.simulation_time_s is not None
     )
     result_time = min(
-        scene_artifact.simulation_time_s
-        for scene_artifact in by_role[ProbeInputRole.ACTION_RESULT]
-        if scene_artifact.simulation_time_s is not None
+        input_file.simulation_time_s
+        for input_file in by_role[ProbeInputRole.ACTION_RESULT]
+        if input_file.simulation_time_s is not None
     )
     terminal_time = min(
-        scene_artifact.simulation_time_s
+        input_file.simulation_time_s
         for role in (ProbeInputRole.SAFETY_EVENT, ProbeInputRole.JOB_OUTCOME)
-        for scene_artifact in by_role[role]
-        if scene_artifact.simulation_time_s is not None
+        for input_file in by_role[role]
+        if input_file.simulation_time_s is not None
     )
     if actuator_command_time <= result_time <= terminal_time:
         return []
     artifacts = tuple(
-        scene_artifact for values in by_role.values() for scene_artifact in values
+        input_file for values in by_role.values() for input_file in values
     )
     return [
         _sample_failure(
@@ -815,7 +814,7 @@ def _sample_failure(
         earliest_owner=owner,
         sample_id=sample.sample_id,
         artifact_reference_ids=tuple(
-            sorted(scene_artifact.artifact_reference_id for scene_artifact in artifacts)
+            sorted(input_file.artifact_reference_id for input_file in artifacts)
         ),
         invalidates=requirement.invalidates,
     )

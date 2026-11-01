@@ -2,23 +2,30 @@
 
 from __future__ import annotations
 
+import io
 import re
+import tokenize
 from pathlib import Path
 
 import pytest
 
 from scripts.development.checks.docs.check_dont_say import (
     CODE_BASELINE_PATH,
+    CODE_EXTERNALS_PATH,
     Ban,
+    Externals,
     Hit,
     Phrase,
     PhraseIndex,
     Rules,
+    _assigned,
+    _literal_value,
     _words,
     baseline_document,
     baseline_problems,
     code_limits,
     load_code_baseline,
+    load_externals,
     main,
     parse_rules,
     scan_file,
@@ -65,7 +72,10 @@ def examples() -> list[tuple[str, str, str]]:
 
 @pytest.fixture(scope="module")
 def rules() -> Rules:
-    return parse_rules(GLOSSARY.read_text(encoding="utf-8"))
+    return parse_rules(
+        GLOSSARY.read_text(encoding="utf-8"),
+        load_externals(REPOSITORY_ROOT / CODE_EXTERNALS_PATH),
+    )
 
 
 @pytest.fixture(scope="module")
@@ -95,13 +105,12 @@ def test_permitted_phrases_come_from_says_and_headings(fixture_rules: Rules) -> 
 
 
 def _indexed(index: PhraseIndex) -> tuple[Phrase, ...]:
-    grouped = tuple(
-        phrase for items in index.by_first_word.values() for phrase in items
-    )
-    return index.always + grouped
+    """Return every phrase once, however many lookup keys it is filed under."""
+    grouped = (phrase for items in index.by_key.values() for phrase in items)
+    return tuple(dict.fromkeys(index.always + tuple(grouped)))
 
 
-def test_every_phrase_is_indexed_once_under_the_word_it_starts_with(
+def test_every_phrase_is_indexed_under_each_key_a_scan_looks_it_up_by(
     fixture_rules: Rules,
 ) -> None:
     for index, phrases in (
@@ -109,19 +118,23 @@ def test_every_phrase_is_indexed_once_under_the_word_it_starts_with(
         (fixture_rules.cover_index, list(fixture_rules.permitted)),
     ):
         assert len(_indexed(index)) == len(phrases)
-        assert all(phrase.first_word is None for phrase in index.always)
-        for word, items in index.by_first_word.items():
-            assert all(phrase.first_word == word for phrase in items)
+        assert all(not phrase.keys for phrase in index.always)
+        for phrase in _indexed(index):
+            assert all(key in index.by_key for key in phrase.keys)
+            if phrase not in index.always:
+                assert phrase in {
+                    item for key in phrase.keys for item in index.by_key[key]
+                }
 
 
 def test_an_indexed_pattern_matches_its_own_phrase(fixture_rules: Rules) -> None:
-    """The gate is sound only if a phrase's pattern starts with its first word."""
+    """The gate is sound only if a phrase's pattern starts with one of its keys."""
     for phrase in _indexed(fixture_rules.ban_index) + _indexed(
         fixture_rules.cover_index
     ):
         assert phrase.pattern.search(phrase.text), phrase.text
-        if phrase.first_word is not None:
-            assert phrase.first_word in _words(phrase.text)
+        if phrase.keys:
+            assert any(key in _words(phrase.text) for key in phrase.keys), phrase.text
 
 
 def test_the_index_skips_phrases_a_paragraph_cannot_contain(
@@ -289,7 +302,10 @@ def test_code_limits_count_each_file(tmp_path: Path) -> None:
 
 
 def test_the_checked_in_code_baseline_is_current() -> None:
-    rules = parse_rules(GLOSSARY.read_text(encoding="utf-8"))
+    rules = parse_rules(
+        GLOSSARY.read_text(encoding="utf-8"),
+        load_externals(REPOSITORY_ROOT / CODE_EXTERNALS_PATH),
+    )
     paths = tracked_files(REPOSITORY_ROOT, code=True)
     hits = scan_paths(paths, rules, glossary=GLOSSARY, code=True)
 
@@ -300,3 +316,91 @@ def test_the_checked_in_code_baseline_is_current() -> None:
         )
         == []
     )
+
+
+def test_an_external_name_is_not_judged_and_its_bare_spelling_is(
+    tmp_path: Path,
+) -> None:
+    rules = parse_rules(
+        GLOSSARY.read_text(encoding="utf-8"),
+        Externals(names=frozenset({"surface"})),
+    )
+    module = tmp_path / "module.py"
+    module.write_text("surface = 1\nwidget.surface = 2\n", encoding="utf-8")
+
+    assert [hit.ban.phrase for hit in scan_python(module, rules)] == []
+
+
+def test_an_external_attribute_is_judged_only_after_a_dot(tmp_path: Path) -> None:
+    rules = parse_rules(
+        GLOSSARY.read_text(encoding="utf-8"),
+        Externals(attributes=frozenset({"surface"})),
+    )
+    module = tmp_path / "module.py"
+    module.write_text("widget.surface = 1\nsurface = 2\n", encoding="utf-8")
+
+    assert [hit.line for hit in scan_python(module, rules)] == [2]
+
+
+def test_an_external_literal_is_not_judged(tmp_path: Path) -> None:
+    rules = parse_rules(
+        GLOSSARY.read_text(encoding="utf-8"),
+        Externals(literals=frozenset({"A bare surface"})),
+    )
+    module = tmp_path / "module.py"
+    module.write_text('caption = "A bare surface"\n', encoding="utf-8")
+
+    assert scan_python(module, rules) == ()
+
+
+def test_the_external_list_only_shrinks() -> None:
+    """Every external entry must still occur, so a stale exemption is deleted."""
+    externals = load_externals(REPOSITORY_ROOT / CODE_EXTERNALS_PATH)
+    bare: set[str] = set()
+    attributes: set[str] = set()
+    keywords: set[str] = set()
+    literals: set[str] = set()
+    for path in tracked_files(REPOSITORY_ROOT, code=True):
+        if path.suffix != ".py":
+            continue
+        previous: tokenize.TokenInfo | None = None
+        depth = 0
+        tokens = list(
+            tokenize.generate_tokens(
+                io.StringIO(path.read_text(encoding="utf-8")).readline
+            )
+        )
+        for index, token in enumerate(tokens):
+            after_dot = (
+                previous is not None
+                and previous.type == tokenize.OP
+                and previous.string == "."
+            )
+            if token.type == tokenize.NAME:
+                if after_dot:
+                    attributes.add(token.string)
+                elif depth > 0 and _assigned(tokens, index):
+                    keywords.add(token.string)
+                else:
+                    bare.add(token.string)
+            elif token.type in (tokenize.STRING, tokenize.FSTRING_MIDDLE):
+                literals.add(_literal_value(token.string))
+            if token.type == tokenize.OP and token.string in "([{":
+                depth += 1
+            elif token.type == tokenize.OP and token.string in ")]}":
+                depth = max(0, depth - 1)
+            if token.type not in (
+                tokenize.COMMENT,
+                tokenize.NL,
+                tokenize.NEWLINE,
+                tokenize.INDENT,
+                tokenize.DEDENT,
+                tokenize.ENCODING,
+                tokenize.ENDMARKER,
+            ):
+                previous = token
+
+    assert sorted(externals.names - bare) == []
+    assert sorted(externals.attributes - attributes) == []
+    assert sorted(externals.keywords - keywords) == []
+    assert sorted(externals.literals - literals) == []

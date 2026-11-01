@@ -310,13 +310,13 @@ def audit_fixture_artifacts(
     failures = tuple(
         DataAdequacyFailure(
             code=code,
-            requirement_id=scene_artifact.requirement_id,
-            artifact_reference_digest=scene_artifact.artifact_reference_digest,
-            earliest_owner=scene_artifact.owner,
+            requirement_id=requirement.requirement_id,
+            artifact_reference_digest=requirement.artifact_reference_digest,
+            earliest_owner=requirement.owner,
         )
-        for scene_artifact in artifacts
+        for requirement in artifacts
         for attribute, code in checks
-        if not getattr(scene_artifact, attribute)
+        if not getattr(requirement, attribute)
     )
     return DataAdequacyReport(audit_id=audit_id, failures=failures)
 

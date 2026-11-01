@@ -283,7 +283,7 @@ def main() -> None:
     out["compile_s"] = time.perf_counter() - t0
     m.opt.timestep = a.timestep
     out["scene_counts"] = counts
-    out["model"] = {
+    out["mechanism"] = {
         "nq": m.nq,
         "nv": m.nv,
         "nbody": m.nbody,

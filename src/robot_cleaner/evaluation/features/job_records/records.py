@@ -502,7 +502,7 @@ class JobEvaluation(BaseModel):
 
 # pyrefly 1.4.0 rejects a module constant inside Literal; the alias keeps the line short
 # enough for the ignore comment to sit on it.
-_RECORD_SCHEMA = EXPERIMENT_RECORD_SCHEMA_REVISION
+_JOB_RECORD_SCHEMA = EXPERIMENT_RECORD_SCHEMA_REVISION
 
 
 class ExperimentResultRecord(BaseModel):
@@ -510,7 +510,7 @@ class ExperimentResultRecord(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    schema_revision: Literal[_RECORD_SCHEMA] = _RECORD_SCHEMA  # pyrefly: ignore[not-a-type]
+    schema_revision: Literal[_JOB_RECORD_SCHEMA] = _JOB_RECORD_SCHEMA  # pyrefly: ignore[not-a-type]
     result_id: str = Field(min_length=1)
     experiment_id: str = Field(min_length=1)
     origin: ExperimentContext
@@ -529,9 +529,9 @@ class ExperimentResultRecord(BaseModel):
         if self.invocation.output_artifact_reference is not None:
             persisted_output = next(
                 (
-                    scene_artifact
-                    for scene_artifact in self.artifacts
-                    if scene_artifact.artifact_reference_id
+                    artifact_reference
+                    for artifact_reference in self.artifacts
+                    if artifact_reference.artifact_reference_id
                     == self.invocation.output_artifact_reference.artifact_reference_id
                 ),
                 None,
@@ -652,7 +652,7 @@ def _require_canonical_unique_artifacts(
     artifacts: tuple[ArtifactReferenceIdentity, ...], reason: str
 ) -> None:
     artifact_reference_ids = tuple(
-        scene_artifact.artifact_reference_id for scene_artifact in artifacts
+        artifact_reference.artifact_reference_id for artifact_reference in artifacts
     )
     if artifact_reference_ids != tuple(sorted(artifact_reference_ids)) or len(
         artifact_reference_ids

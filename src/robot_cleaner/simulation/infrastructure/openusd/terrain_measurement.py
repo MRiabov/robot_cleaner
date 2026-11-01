@@ -114,7 +114,7 @@ def collect_o1_terrain_measurement(
         "terrain.entrance-path",
     }
     if missing := required - set(objects):
-        raise ValueError(f"O1_EVIDENCE_MISSING_OBJECTS:{','.join(sorted(missing))}")
+        raise ValueError(f"O1_MEASUREMENT_MISSING_OBJECTS:{','.join(sorted(missing))}")
     if "house.foundation.plinth" not in objects and "house.main" not in objects:
         raise ValueError("O1_AUDIT_MISSING_FOUNDATION_SUPPORT")
     topology = specification.topology
@@ -135,9 +135,9 @@ def collect_o1_terrain_measurement(
     )
     mean = sum(samples_m) / len(samples_m)
     roughness = sqrt(sum((sample - mean) ** 2 for sample in samples_m) / len(samples_m))
-    engine = SupportQuery((), terrain)
+    support = SupportQuery((), terrain)
     probes = tuple(
-        _probe(engine, terrain, probe_id, x_m, y_m)
+        _probe(support, terrain, probe_id, x_m, y_m)
         for probe_id, x_m, y_m in (
             ("soft-ground-south-west", -14.0, -14.0),
             ("soft-ground-north-west", -14.0, 17.0),
@@ -435,7 +435,7 @@ def collect_o1_terrain_measurement(
 
 
 def _probe(
-    engine: SupportQuery,
+    support: SupportQuery,
     terrain: HeightFieldTerrain,
     probe_id: str,
     x_m: float,
@@ -444,7 +444,7 @@ def _probe(
     # The terrain query remains the authority for both terrain height and normal
     # selection; the direct height call supplies a zero-clearance query point.
     height_m = terrain.height_at_m(x_m, y_m)
-    measurement = engine.query(Vec3(x_m=x_m, y_m=y_m, z_m=height_m))
+    measurement = support.query(Vec3(x_m=x_m, y_m=y_m, z_m=height_m))
     if (
         measurement.height_m is None
         or measurement.normal is None
@@ -475,7 +475,7 @@ def _decision(decisions: tuple[str, ...], prefix: str) -> str:
     try:
         return next(decision for decision in decisions if decision.startswith(prefix))
     except StopIteration as error:
-        raise ValueError(f"O1_EVIDENCE_MISSING_DECISION:{prefix}") from error
+        raise ValueError(f"O1_MEASUREMENT_MISSING_DECISION:{prefix}") from error
 
 
 def _foundation_support_bounds(objects: dict[str, SceneObject]) -> Bounds3D:

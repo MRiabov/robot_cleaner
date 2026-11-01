@@ -46,12 +46,17 @@ scan covers document prose and runs in pre-commit and the CI `quality` job.
 Identifiers, docstrings, inline code, and paths join it with the code move: the
 check runs with `--code` against
 `scripts/development/checks/docs/dont_say_code_baseline.json`, which allows each
-file the number of findings it carries. The scan splits identifiers into words,
-so it also reports permitted compounds and prose; the ratchet is what keeps the
-code half from growing without renaming names the whole-name rule allows. A new
+file the number of findings it carries. The scan splits identifiers into words
+and matches every segment, so a permitted phrase passes and a bare word does
+not; the ratchet keeps the code half from growing without a rename. A new
 finding fails, and a file that improved must lower its allowed count, so the
-code half only shrinks. Code restructure PR 12 lowered every file after the
-serialized names landed.
+code half only shrinks. A name, attribute, or literal that a library or a
+protocol declares is exempt through
+`scripts/development/checks/docs/dont_say_code_externals.json`, which names the
+source that owns each entry and may only shrink. The naming sweep in
+[the naming ledger](todo/implementation-naming.md)
+lowered the ratchet to the path segments the tree still spells with a banned
+word.
 
 There is exactly one `glossary.md` in the repository. A second copy is a fork,
 not a glossary.

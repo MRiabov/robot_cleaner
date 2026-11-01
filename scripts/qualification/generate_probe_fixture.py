@@ -41,7 +41,7 @@ def _capture_file_entry(
         artifact_reference_type=type,
         revision="m10-evid1-example-v1",
         sha256=_digest(artifact_reference_id),
-        storage_reference=f"artifact://m10-evid1/{artifact_reference_id}",
+        storage_reference=f"artifact-reference://m10-evid1/{artifact_reference_id}",
     )
 
 
@@ -50,7 +50,7 @@ def _entry(entry_id: str, type: EntryType) -> EntryReference:
         entry_id=entry_id,
         entry_type=type,
         reference_digest=_digest(entry_id),
-        storage_reference=f"evidence://m10-evid1/{entry_id}",
+        storage_reference=f"episode-trace://m10-evid1/{entry_id}",
     )
 
 
@@ -76,7 +76,7 @@ def build_example_experiment_record() -> ExperimentResultRecord:
                 ),
                 model_provider_output,
             ),
-            key=lambda scene_artifact: scene_artifact.artifact_reference_id,
+            key=lambda input_file: input_file.artifact_reference_id,
         )
     )
     return ExperimentResultRecord(

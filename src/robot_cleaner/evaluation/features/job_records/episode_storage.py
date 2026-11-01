@@ -60,7 +60,7 @@ class StoredContentReference(BaseModel):
 
     @property
     def uri(self) -> str:
-        return f"artifact:m9-{self.namespace}-record:sha256:{self.sha256}"
+        return f"artifact-reference:m9-{self.namespace}:sha256:{self.sha256}"
 
 
 class StoredTraceEntryReference(BaseModel):

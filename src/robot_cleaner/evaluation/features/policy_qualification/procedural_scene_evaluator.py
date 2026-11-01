@@ -171,7 +171,7 @@ def evaluate_procedural_environments(
             review_selection,
             review_closure,
         ),
-        M8PolicyQualificationSuiteName.SIMULATOR_POLICY_QUALIFICATION: _simulator_suite(
+        M8PolicyQualificationSuiteName.SIMULATOR_POLICY_QUALIFICATION: _simulator_policy_qualification_suite(
             neutral, execution, scene_artifacts_dir
         ),
         M8PolicyQualificationSuiteName.BUSINESS_JOB: _business_policy_qualification_suite(
@@ -370,7 +370,7 @@ def _selection_reproduces(
         return False
 
 
-def _simulator_suite(
+def _simulator_policy_qualification_suite(
     neutral: SynthesisCorpusReport | None,
     execution: M8CorpusExecutionReport | None,
     scene_artifacts_dir: Path,
@@ -613,9 +613,9 @@ def _write_artifacts(
         ),
     }
     for result in report.policy_qualification_suite_results:
-        artifacts[f"suite-results/{result.policy_qualification_suite.value}.json"] = (
-            result.model_dump_json(indent=2) + "\n"
-        )
+        artifacts[
+            f"policy-qualification-suite-results/{result.policy_qualification_suite.value}.json"
+        ] = result.model_dump_json(indent=2) + "\n"
     for relative_path, contents in artifacts.items():
         target = output_dir / relative_path
         target.parent.mkdir(parents=True, exist_ok=True)

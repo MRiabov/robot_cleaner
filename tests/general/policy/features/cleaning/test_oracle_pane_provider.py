@@ -42,7 +42,7 @@ def test_oracle_rejects_unknown_panes_and_out_of_bounds_path_points() -> None:
     """The ground-truth provider never invents geometry for an unknown target."""
     prediction_origin = OracleTruthPaneTargetSource(target())
 
-    with pytest.raises(KeyError, match="unknown oracle pane"):
+    with pytest.raises(KeyError, match="unknown oracle truth pane"):
         prediction_origin.target_for("pane.unknown")
     with pytest.raises(ValueError, match="outside target geometry"):
         prediction_origin.mast_target_for(target(), PanePoint(x_m=1.3, y_m=0.5))

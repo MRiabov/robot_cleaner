@@ -146,7 +146,8 @@ class SceneValidator:
         if not scene.approach_poses:
             reject(SceneValidationReason.INVALID_APPROACH_POSE)
         elif any(
-            pose.window_id not in {surface.window_id for surface in scene.pane_surfaces}
+            pose.window_id
+            not in {pane_surface.window_id for pane_surface in scene.pane_surfaces}
             for pose in scene.approach_poses
         ):
             reject(SceneValidationReason.MISSING_REFERENCE)
@@ -154,7 +155,7 @@ class SceneValidator:
         if not selectable_panes:
             reject(SceneValidationReason.MISSING_REACHABLE_PANE)
         if (
-            len({surface.window_id for surface in scene.pane_surfaces}) < 2
+            len({pane_surface.window_id for pane_surface in scene.pane_surfaces}) < 2
             or len(selectable_panes) < 4
         ):
             reject(SceneValidationReason.MISSING_REACHABLE_PANE)
@@ -245,10 +246,12 @@ class SceneValidator:
     ) -> None:
         """Require pane truth to be a lossless derivation of O3 geometry."""
         expected = {
-            surface.pane_id: surface
-            for surface in compile_o3_pane_surfaces(scene.objects)
+            pane_surface.pane_id: pane_surface
+            for pane_surface in compile_o3_pane_surfaces(scene.objects)
         }
-        actual = {surface.pane_id: surface for surface in scene.pane_surfaces}
+        actual = {
+            pane_surface.pane_id: pane_surface for pane_surface in scene.pane_surfaces
+        }
         if set(expected) != set(actual):
             reject(
                 SceneValidationReason.INVALID_PANE_OWNERSHIP,
@@ -284,9 +287,9 @@ class SceneValidator:
         }
         if scene.access_plan.usable_backyard_access_count == 0:
             selected_ids -= {
-                surface.pane_id
-                for surface in scene.pane_surfaces
-                if surface.approach_vector.y_m > 0.5
+                pane_surface.pane_id
+                for pane_surface in scene.pane_surfaces
+                if pane_surface.approach_vector.y_m > 0.5
             }
         if selected_ids != set(scene.job_specification.target_pane_ids):
             reject(
@@ -426,7 +429,7 @@ class SceneValidator:
                 SceneValidationReason.INVALID_ACCESS_PLAN,
                 (default.candidate_id,),
             )
-        known_windows = {surface.window_id for surface in scene.pane_surfaces}
+        known_windows = {pane_surface.window_id for pane_surface in scene.pane_surfaces}
         for route in plan.routes:
             if (
                 (
@@ -488,7 +491,7 @@ class SceneValidator:
             bounds = world_frame_bounds(item.geometry.shared_geometry)
             if bounds is None or not _bounds_inside_polygon(bounds, scene.active_lot):
                 reject(SceneValidationReason.LOT_CONTEXT_ESCAPE, (identifier,))
-        surface = SupportQuery((), scene.terrain)
+        pane_surface = SupportQuery((), scene.terrain)
         for requirement in composition.support_expectations:
             if requirement.scene_object_id not in objects:
                 reject(
@@ -496,7 +499,9 @@ class SceneValidator:
                     (requirement.scene_object_id,),
                 )
                 continue
-            result = surface.query(requirement.contact_point, requirement.tolerance_m)
+            result = pane_surface.query(
+                requirement.contact_point, requirement.tolerance_m
+            )
             if (
                 result.reason is SupportReason.UNSUPPORTED
                 or result.geometry_id != requirement.support_geometry_id
@@ -578,9 +583,9 @@ def select_cleanable_panes(
 ) -> tuple[SceneObject, ...]:
     """Select O3 targets from exact compiled pane truth, never legacy flags."""
     cleanable_ids = {
-        surface.pane_id
-        for surface in pane_surfaces
-        if surface.cleanability is PaneCleanability.CLEANABLE
+        pane_surface.pane_id
+        for pane_surface in pane_surfaces
+        if pane_surface.cleanability is PaneCleanability.CLEANABLE
     }
     return tuple(
         sorted(

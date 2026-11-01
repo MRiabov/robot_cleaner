@@ -164,7 +164,7 @@ def entry_problems(
         if entry.path not in entries
     )
     problems.extend(
-        f"{entry.path} is already allowed a larger limit; delete the record"
+        f"{entry.path} is already allowed a larger limit; delete the entry"
         for entry in records
         if is_exempt(entry.path) or entry.path in FEATURE_CONTAINERS
     )

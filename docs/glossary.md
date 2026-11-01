@@ -113,18 +113,22 @@ a class name as much as it harms a sentence.
   rows, ending at the next `##` heading. The table is data: adding a row is a
   content change, and the table only grows. Removing a row is a recorded
   decision, not an edit.
-- **Every row bans the bare term. Policy qualification is the escape.** There
-  are no home markers and no path scoping: a term banned in one document is
-  banned in every document.
+- **Every row bans the bare term; the qualified form it names is the escape.**
+  There are no home markers and no path scoping: a term banned in one document
+  is banned in every document.
 - The qualified forms are the Domain and Internal terms of this file, so the
   file already contains the escape. The table only says which bare word is not
   one of them.
-- **A ban matches the word used as a whole name** — on its own, capitalised, as
-  `pane_surface`, or in `def pane_surface()` — and never a word inside a longer
-  compound, so a qualified compound passes without a per-directory allowlist. In
-  prose the same holds: a permitted phrase does not flag the shorter banned word
-  inside it, so `pane surface` and `mounting surface` pass while the bare noun
-  does not.
+- **A ban matches every word segment.** An identifier is split at its camelCase,
+  snake_case, kebab-case, and dot boundaries, and every segment is matched on
+  its own: `RecordStore` carries the bare `record`, which no permitted phrase
+  covers; `JobRecordStore` carries `Record` with `Job`, which the permitted
+  phrase `job record` covers. A
+  qualified compound passes only when its segments form a permitted phrase from
+  this file — `model provider`, `artifact reference`, `policy qualification` —
+  never because a word is merely attached to the banned one. In prose the same
+  holds: a permitted phrase does not flag the shorter banned word inside it, so
+  `pane surface` and `mounting surface` pass while the bare noun does not.
 - Group synonyms that share one Say on a single comma-separated row.
 
 ## Domain

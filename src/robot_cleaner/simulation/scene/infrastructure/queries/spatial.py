@@ -42,7 +42,9 @@ class SpatialEntry(BaseModel):
     def bounds(self) -> Bounds3D:
         value = world_frame_bounds(self.geometry)
         if value is None:
-            raise ValueError(f"geometry {self.geometry_id} has no finite world bounds")
+            raise ValueError(
+                f"geometry {self.geometry_id} has no finite world-frame bounds"
+            )
         return value
 
 

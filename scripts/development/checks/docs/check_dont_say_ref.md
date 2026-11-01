@@ -15,10 +15,15 @@ which happened.
 
 ## The rules being exercised
 
-- A ban matches the word as a whole name: on its own, capitalised, or as an
-  identifier segment. It does not match inside a longer word.
+- A ban matches every word segment: on its own, capitalised, or as an
+  identifier segment. It never matches a character substring inside a segment.
 - A permitted phrase covers the shorter banned word inside it. Wrapping a
-  paragraph does not split the phrase.
+  paragraph does not split the phrase. The phrase is split the way the text is,
+  so `OpenUSD stage` covers both `OpenUSD stage` and `openusd_stage`.
+- A symbol, attribute, keyword argument, or string literal that a library or a
+  protocol declares is not the repository's vocabulary, and the scan skips it.
+  The exemptions are listed once in
+  [`dont_say_code_externals.json`](dont_say_code_externals.json).
 - Backticked spans are code as it exists today, so prose mode skips them.
   `--inline-code` checks them as identifiers; `--code` applies the same
   segmentation to Python names, strings, and comments.
@@ -39,6 +44,48 @@ The job site is fixed.
 
 ```text pass
 The sitemap is generated.
+```
+
+## Identifiers are segmented
+
+```text fail inline-code
+`RecordStore`
+```
+
+```text pass inline-code
+`JobRecordStore`
+```
+
+```text fail inline-code
+`SimulatorSuite`
+```
+
+```text pass inline-code
+`PolicyQualificationSuite`
+```
+
+## A phrase is split the way the text is
+
+```text pass inline-code
+`openusd_stage`
+```
+
+```text pass inline-code
+`OpenUSD stage`
+```
+
+## A library's names are not ours
+
+```text pass inline-code
+`model_config`
+```
+
+```text pass inline-code
+`scene.world`
+```
+
+```text fail inline-code
+`scene_world`
 ```
 
 ## Inflections are listed, not guessed
@@ -151,6 +198,9 @@ uv run --locked python scripts/development/checks/docs/check_dont_say.py --all-t
 The prose scan runs in pre-commit and the CI `quality` job. Code joins it
 through `--code`; the gate adds `--baseline
 scripts/development/checks/docs/dont_say_code_baseline.json`, a per-file ratchet
-that only falls. The scan splits identifiers into words, so it also reports
-permitted compounds and prose; code restructure PR 12 lowered every file after
-the serialized names landed.
+that only falls, and `--externals
+scripts/development/checks/docs/dont_say_code_externals.json`, the names and
+literals a library or protocol declares. The naming sweep lowered the ratchet
+from 3,077 findings to the path segments the tree still spells with a banned
+word, and the ledger in `docs/todo/implementation-naming.md` carries what is
+left.

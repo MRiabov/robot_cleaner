@@ -19,7 +19,7 @@ from robot_cleaner.simulation.infrastructure.rendering.appearance import (
 from robot_cleaner.simulation.models import ActuatorId, SensorId
 from robot_cleaner.simulation.mujoco.backend import (
     MuJoCoSpawn,
-    build_mujoco_environment,
+    build_mujoco_backend,
 )
 from robot_cleaner.simulation.mujoco.models import (
     CONTROL_TICK_S,
@@ -36,12 +36,12 @@ from robot_cleaner.simulation.scene.models import (
 
 
 def test_flat_scene_resets_settles_and_steps() -> None:
-    environment = build_mujoco_environment(seed=801)
-    observation = environment.observe()
+    backend = build_mujoco_backend(seed=801)
+    observation = backend.observe()
     assert observation.simulation_time_s == 0.0
     assert all(np.isfinite(observation.chassis_position_m))
     assert all(np.isfinite(observation.chassis_velocity))
-    assert environment.substeps_per_tick == SUBSTEPS_PER_TICK
+    assert backend.substeps_per_tick == SUBSTEPS_PER_TICK
     wheel_contacts = [
         observation.contacts[sensor]
         for sensor in (
@@ -52,16 +52,16 @@ def test_flat_scene_resets_settles_and_steps() -> None:
         )
     ]
     assert sum(wheel_contacts) >= 3
-    stepped = environment.step(5)
+    stepped = backend.step(5)
     assert stepped.simulation_time_s == pytest.approx(5 * CONTROL_TICK_S)
     assert stepped.sequence_id > observation.sequence_id
-    environment.close()
+    backend.close()
 
 
 def test_commands_apply_targets_without_advancing_time() -> None:
-    environment = build_mujoco_environment(seed=801)
-    before = environment.observe().simulation_time_s
-    environment.execute_drive(
+    backend = build_mujoco_backend(seed=801)
+    before = backend.observe().simulation_time_s
+    backend.execute_drive(
         DriveVelocityActuatorCommand(
             sequence_id=1,
             issued_at_s=0.0,
@@ -69,7 +69,7 @@ def test_commands_apply_targets_without_advancing_time() -> None:
             angular_velocity_radps=0.0,
         )
     )
-    environment.execute_mast(
+    backend.execute_mast(
         MastPositionActuatorCommand(
             sequence_id=2,
             issued_at_s=0.0,
@@ -78,73 +78,73 @@ def test_commands_apply_targets_without_advancing_time() -> None:
             extension_m=0.3,
         )
     )
-    assert environment.observe().simulation_time_s == before
-    environment.close()
+    assert backend.observe().simulation_time_s == before
+    backend.close()
 
 
 def test_wheel_direction_matches_the_forward_command() -> None:
-    environment = build_mujoco_environment(seed=801)
-    start = np.asarray(environment.observe().chassis_position_m)
+    backend = build_mujoco_backend(seed=801)
+    start = np.asarray(backend.observe().chassis_position_m)
     for sequence_id in range(1, 11):
-        environment.execute_drive(
+        backend.execute_drive(
             DriveVelocityActuatorCommand(
                 sequence_id=sequence_id,
-                issued_at_s=environment.clock.now_s,
+                issued_at_s=backend.clock.now_s,
                 linear_velocity_mps=0.2,
                 angular_velocity_radps=0.0,
             )
         )
-        environment.step(10)
-    moved = np.asarray(environment.observe().chassis_position_m) - start
+        backend.step(10)
+    moved = np.asarray(backend.observe().chassis_position_m) - start
     assert moved[0] == pytest.approx(0.2, abs=0.08)
     assert abs(moved[1]) < 0.05
-    environment.close()
+    backend.close()
 
 
 def test_repeated_reset_reproduces_the_final_pose() -> None:
-    environment = build_mujoco_environment(seed=801)
+    backend = build_mujoco_backend(seed=801)
 
     def run() -> str:
-        environment.reset()
+        backend.reset()
         for _ in range(40):
-            environment.execute_drive(
+            backend.execute_drive(
                 DriveVelocityActuatorCommand(
                     sequence_id=1,
-                    issued_at_s=environment.clock.now_s,
+                    issued_at_s=backend.clock.now_s,
                     linear_velocity_mps=0.05,
                     angular_velocity_radps=0.1,
                 )
             )
-            environment.step(1)
-        return hashlib.sha256(environment.data.qpos.tobytes()).hexdigest()
+            backend.step(1)
+        return hashlib.sha256(backend.data.qpos.tobytes()).hexdigest()
 
     assert run() == run()
-    environment.close()
+    backend.close()
 
 
 def test_generated_scene_has_one_terrain_and_one_entity_per_id(
     scene_801: ResidentialSceneSpec,
 ) -> None:
-    environment = build_mujoco_environment(scene=scene_801)
+    backend = build_mujoco_backend(scene=scene_801)
     regions = {item.semantic_id for item in scene_801.objects if item.terrain_region}
     assert regions
     geoms = {
-        (environment.mj_model.geom(index).name or "")
-        for index in range(environment.mj_model.ngeom)
+        (backend.mechanism.geom(index).name or "")
+        for index in range(backend.mechanism.ngeom)
     }
     assert not regions & geoms, "a terrain region must not become a slab geom"
-    assert environment.scene_stats.terrain_region_count == len(regions)
-    assert environment.scene_stats.degree_of_freedom_count >= 53
-    environment.close()
+    assert backend.scene_stats.terrain_region_count == len(regions)
+    assert backend.scene_stats.degree_of_freedom_count >= 53
+    backend.close()
 
 
 def test_mast_reaches_a_window_height_target() -> None:
-    environment = build_mujoco_environment(
+    backend = build_mujoco_backend(
         seed=801,
         spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
     )
-    environment.set_outrigger_anchor(True)
-    environment.execute_mast(
+    backend.set_outrigger_anchor(True)
+    backend.execute_mast(
         MastPositionActuatorCommand(
             sequence_id=1,
             issued_at_s=0.0,
@@ -153,25 +153,25 @@ def test_mast_reaches_a_window_height_target() -> None:
             extension_m=2.4,
         )
     )
-    observation = environment.step(200)
+    observation = backend.step(200)
     assert observation.joint_positions[ActuatorId.MAST_EXTENSION] == pytest.approx(
         2.4, abs=0.12
     )
-    head = environment.data.xpos[environment.binding.cleaning_head_body_id]
+    head = backend.data.xpos[backend.binding.cleaning_head_body_id]
     assert head[2] > 3.0
     assert abs(observation.chassis_position_m[2] - 0.16) < 0.10
-    environment.close()
+    backend.close()
 
 
 def test_scene_appearance_comes_from_the_declared_material(
     scene_801: ResidentialSceneSpec,
 ) -> None:
     """A timber panel is not glass because "PANE" sits inside "PANEL"."""
-    environment = build_mujoco_environment(scene=scene_801)
-    model = environment.mj_model
+    backend = build_mujoco_backend(scene=scene_801)
+    mechanism = backend.mechanism
 
     def appearance(semantic_id: str) -> tuple[float, ...]:
-        return tuple(float(channel) for channel in model.geom(semantic_id).rgba)
+        return tuple(float(channel) for channel in mechanism.geom(semantic_id).rgba)
 
     glass = next(
         item
@@ -202,4 +202,4 @@ def test_scene_appearance_comes_from_the_declared_material(
     assert appearance(skipped.semantic_id) == pytest.approx(
         (*material_albedo(skipped.material), 1.0)
     )
-    environment.close()
+    backend.close()

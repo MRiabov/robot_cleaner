@@ -425,7 +425,8 @@ def test_o5_reference_family_varies_frontage_without_breaking_compatibility() ->
         )
         side_gate_heights.add(by_id["access.side-gate"].geometry.size_z_m)
         assert (
-            "boundary-family:low-masonry-iron" in by_id["job_site_edge.front-wall"].tags
+            "job-site-edge-family:low-masonry-iron"
+            in by_id["job_site_edge.front-wall"].tags
         )
         assert "pier-family:slim-metal-post" in gate.tags
         assert "opening-arrangement:pedestrian-only" in gate.tags

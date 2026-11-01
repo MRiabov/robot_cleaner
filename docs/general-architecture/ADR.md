@@ -132,6 +132,49 @@ and needs a second directory to be cleaned and explained.
 
 2026-11-01
 
+### 07. A banned word matches every segment of a name
+
+**Decided:** a Don't-say term matches a word segment anywhere in a name, string,
+or comment. Identifiers are split at camelCase, snake_case, kebab-case, and dot
+boundaries, and each segment is judged on its own. A qualified compound passes
+only when its segments form a permitted phrase the glossary names — `model
+provider`, `artifact reference`, `policy qualification` — never because a word
+is attached to the banned one. The move-map rows that kept a finding as
+"compound: the glossary bans a word as a whole name, never inside a longer
+compound" are void and are re-decided under this rule. The `M8*` group is
+separate milestone-coded debt, already listed in the naming ledger, and is
+renamed in the same pass rather than through this ratchet.
+
+**Why:** the whole-name exception left the code ratchet standing after a
+glossary sweep that was meant to remove it. A name can always gain a prefix, so
+an exception
+for the word inside a longer name is not a rule; the glossary already carries
+the permitted phrases that make a qualified compound legible, and those, not the
+compound, are the escape. [The naming ledger](../todo/implementation-naming.md)
+records the rows to re-decide and the ratchet to lower.
+
+**Rejected:** exempting a word inside a longer identifier, which is what the
+previous rule said and what the move map applied 550 times; and renaming every
+compound blindly, which would rename permitted phrases such as `model provider`
+and `artifact reference`.
+
+**Amended 2026-11-01, by the naming sweep:** two rules the sweep needed are now
+part of this decision. A permitted phrase is split the way the text it covers
+is, so `OpenUSD stage` covers `openusd_stage` and its own capitalisation; the
+phrase list and the scanner agree on one key per phrase rather than two
+spellings of the first word. And a symbol, attribute, keyword argument, or
+string literal that another package or a protocol declares is not the
+repository's vocabulary: `model_config`, `model_dump`, or the `User-Agent`
+header is listed once in
+`scripts/development/checks/docs/dont_say_code_externals.json` with the source
+that owns it, and the scan skips it. That list only shrinks, so it is the
+line between our words and a library's, not a second ratchet. Without both,
+the sweep would have had to rename `pydantic`'s API and would have reported
+`OpenUSD stage` as a violation; with them the code ratchet fell from 3,077
+findings to the 43 path segments the ledger names.
+
+2026-11-01
+
 ## Open questions
 
 - [03](#03-pyrefly-checks-type-compatibility) exempts the Genesis adapter and

@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "conventions": [
+    "A name here is a symbol, an attribute, a keyword argument, or a string literal that another package or a protocol declares. The Don't say scan does not judge it: the repository cannot rename it without breaking the interface that owns it.",
+    "The list is grouped by the source that declares the names, and every group carries the reason it is not ours to name.",
+    "`names` are judged wherever they appear; `attributes` are judged only when they follow a dot, and `keywords` only when they are written as `name=value` inside a call, so a library's `scene.world` or `argsort(kind=...)` is exempt while a bare `world` local or a `kind` variable is still ours. A string literal is matched on its content, without the quotes or prefix.",
+    "The list only shrinks. A name that the tree stops using is removed with it, which the unit test that every entry still occurs forces.",
+    "An entry is listed once, in one group. Adding a group or a name is a decision recorded in the pull request that needs it, never a way to silence a name of our own."
+  ],
+  "sources": {
+    "pydantic": {
+      "reason": "The model library's own API: the base and settings classes, the reserved model_config attribute we must assign, the validator decorator, the model_post_init hook we override, and the dump, copy, validate, construct, and rebuild methods.",
+      "names": [
+        "BaseModel",
+        "ConfigDict",
+        "SettingsConfigDict",
+        "model_config",
+        "model_post_init",
+        "model_validator"
+      ],
+      "attributes": [
+        "model_construct",
+        "model_copy",
+        "model_dump",
+        "model_dump_json",
+        "model_rebuild",
+        "model_validate",
+        "model_validate_json"
+      ]
+    },
+    "python": {
+      "reason": "The language's own builtin: object is the root type and the annotation for an untyped value.",
+      "names": [
+        "object"
+      ],
+      "attributes": []
+    },
+    "mujoco": {
+      "reason": "The simulator's compiled mechanism handle and its viewer overlay call.",
+      "names": [],
+      "attributes": [
+        "MjModel",
+        "mjr_overlay"
+      ]
+    },
+    "mujoco.rendering.filament": {
+      "reason": "The offscreen renderer's scene module, scene object, and context configuration, imported only by the render benchmarks.",
+      "names": [
+        "model_scene"
+      ],
+      "attributes": [
+        "ContextConfig",
+        "ModelScene"
+      ]
+    },
+    "pxr": {
+      "reason": "OpenUSD's stage, prim, and transform API, consumed through the exporter.",
+      "names": [],
+      "attributes": [
+        "ComputeLocalToWorldTransform",
+        "ComputeWorldBound",
+        "CreateSurfaceOutput",
+        "Object",
+        "SetStageMetersPerUnit",
+        "SetStageUpAxis",
+        "Stage"
+      ]
+    },
+    "blender": {
+      "reason": "Blender's scene world datablock and its object world-transpose property, which the worker reads and writes under the names Blender gives them.",
+      "names": [],
+      "attributes": [
+        "engine",
+        "matrix_world",
+        "surface_render_method",
+        "world"
+      ]
+    },
+    "boto3": {
+      "reason": "The S3 client's object-metadata call. The asset store's own client protocol declares the same name because it stands in for that client.",
+      "names": [
+        "head_object"
+      ],
+      "attributes": []
+    },
+    "matplotlib": {
+      "reason": "The plotting library's surface and layout calls, and its constrained-layout argument, used by the manual-verification and hardware plots.",
+      "names": [],
+      "attributes": [
+        "plot_surface",
+        "tight_layout"
+      ],
+      "keywords": [
+        "constrained_layout"
+      ]
+    },
+    "trimesh": {
+      "reason": "The mesh library's util submodule, whose concatenate joins the vegetation clusters.",
+      "names": [],
+      "attributes": [
+        "util"
+      ]
+    },
+    "typer": {
+      "reason": "The CLI library's decorator that registers one subcommand on the application object.",
+      "names": [],
+      "attributes": [
+        "command"
+      ]
+    },
+    "numpy": {
+      "reason": "The array library's argument names. `kind` selects the sort algorithm.",
+      "names": [],
+      "attributes": [],
+      "keywords": [
+        "kind"
+      ]
+    }
+  },
+  "literals": {
+    "blender": {
+      "reason": "The renderer's own enum values and socket names: the shader output socket, the shader attribute and texture-coordinate types.",
+      "owner": "Blender",
+      "values": [
+        "OBJECT",
+        "ShaderNodeOutputWorld",
+        "ShaderNodeTexEnvironment",
+        "Surface",
+        "surface_render_method"
+      ]
+    },
+    "openusd": {
+      "reason": "The shader identifiers and output name OpenUSD defines; the preview-surface shader is named by the library, not by the caller.",
+      "owner": "OpenUSD",
+      "values": [
+        "UsdPreviewSurface",
+        "surface"
+      ]
+    },
+    "ietf": {
+      "reason": "The HTTP request header the network protocol defines.",
+      "owner": "RFC 9110",
+      "values": [
+        "User-Agent"
+      ]
+    },
+    "mujoco": {
+      "reason": "The default name MuJoCo gives its world body, which an equality constraint joins the chassis to.",
+      "owner": "MuJoCo",
+      "values": [
+        "world"
+      ]
+    },
+    "pydantic": {
+      "reason": "The class name the scan compares a base-class list against; it names the library's class textually.",
+      "owner": "pydantic",
+      "values": [
+        "BaseModel"
+      ]
+    }
+  }
+}

@@ -186,7 +186,7 @@ def build_neighbourhood_context(
         for index in range(1, 6):
             ordinal += 1
             result = build_context_property(
-                f"context.property.customer-row.{side}.{index}",
+                f"context.property.neighbour-row.{side}.{index}",
                 lot_center_x_m + direction * spacing_m * index,
                 property_owner_row_y_m,
                 faces_positive_y=False,

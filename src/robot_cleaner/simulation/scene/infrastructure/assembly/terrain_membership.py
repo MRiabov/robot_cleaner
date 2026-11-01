@@ -1,8 +1,9 @@
 """Declare which scene objects are regions of the one terrain height field.
 
 [Terrain ADR 03](../../../../../docs/simulation/scene/features/terrain/ADR.md)
-makes the scene the authority: an object says whether its visible top surface is
-a region of the height field, and every consumer reads that field. This module
+makes the scene the authority: a scene object says whether its visible top
+face is a region of the height field, and every consumer reads that field.
+This module
 is the single place the generator applies the rule, so the exporter, the backend
 loader, and the MuJoCo builder cannot drift into three different answers.
 """
@@ -12,9 +13,9 @@ from collections.abc import Iterable
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectType
 
-# Finishes that are painted onto the ground: the terrain sample is their
-# surface. Steps, kerbs, patios, decking, and edging stay solid structures even
-# when their model kind reuses a ground family.
+# Finishes that are painted onto the ground: the terrain sample is their only
+# face. Steps, kerbs, patios, decking, and edging stay solid structures even
+# when their terrain class reuses a ground family.
 TERRAIN_REGION_KINDS = frozenset(
     {
         SceneObjectType.ROAD,
@@ -26,18 +27,18 @@ TERRAIN_REGION_KINDS = frozenset(
     }
 )
 
-# A ground-family kind is not enough: a kerb is a raised edge and a drain is a
+# A ground-family class is not enough: a kerb is a raised edge and a drain is a
 # recessed metal grate. Both keep their own collision volume.
 _STRUCTURAL_TAGS = frozenset(
     {"kerb", "drain", "step", "edging", "railing", "retaining-edge", "paver"}
 )
 
-# A ground-family kind can still name a built element. A paver course, a door
+# A ground-family class can still name a built element. A paver course, a door
 # landing, and a stair tread are structures laid on the ground, not the ground's
-# own surface.
+# own face.
 _STRUCTURAL_ID_PARTS = ("paver", "landing", "step", "stair", "edging")
 
-# Regions the grammar names explicitly, regardless of their kind.
+# Regions the grammar names explicitly, regardless of their class.
 _TERRAIN_REGION_PREFIXES = ("terrain.",)
 _TERRAIN_REGION_IDS = frozenset(
     {
@@ -49,7 +50,7 @@ _TERRAIN_REGION_IDS = frozenset(
 
 
 def is_terrain_region(item: SceneObject) -> bool:
-    """Return whether an object's top surface is the height field itself."""
+    """Return whether a scene object's top face is the height field itself."""
     if item.semantic_id in _TERRAIN_REGION_IDS:
         return True
     if item.semantic_id.startswith(_TERRAIN_REGION_PREFIXES):
@@ -66,9 +67,9 @@ def declare_terrain_membership(
 ) -> tuple[SceneObject, ...]:
     """Return the objects with terrain membership declared once, by the scene.
 
-    The declaration is derived from geometry and kind here rather than from a
+    The declaration is derived from geometry and terrain class here rather than from a
     semantic-id set in an exporter. A region must be a box: the height field is
-    a sampled surface, so a prism or mesh cannot be one.
+    a sampled face, so a prism or mesh cannot be one.
     """
     declared: list[SceneObject] = []
     for item in objects:

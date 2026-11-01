@@ -54,11 +54,27 @@ added with the rule rather than after it.
 | `uv run --locked python scripts/development/checks/docs/check_docs_images.py --all-tracked` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
 
 The Don't say code half runs with a per-file ratchet. The code scan splits an
-identifier into words and also reads strings and comments, so it sees permitted
-compounds and prose as well as bare names; a zero count is not reachable without
-renaming names the whole-name rule allows. Each file's allowed count only falls:
-a finding above it fails, and a stale allowance fails until it is lowered. Code
-restructure PR 12 lowered every file after the serialized names landed.
+identifier into words, matches every segment, and also reads strings and
+comments. A permitted phrase covers a compound only when its words cover the
+compound's segments, and the phrase is split the way the text is, so
+`OpenUSD stage` covers `openusd_stage` as well as its own spelling. The phrases
+are indexed by their first word and a token's answer is memoized: the segment
+rule adds no phrase-by-segment product.
+
+The scan judges the repository's vocabulary, not a library's. A symbol, an
+attribute, a keyword argument, or a string literal that another package or a
+protocol declares — `model_config`, `model_dump`, `scene.world`,
+`User-Agent` — is listed once in
+`scripts/development/checks/docs/dont_say_code_externals.json` beside the
+source that owns it, and the scan skips it. The list only shrinks: a name the
+tree stops using fails the check until its entry is deleted, so the exemption
+cannot become a second ratchet.
+
+Each file's allowed count only falls: a finding above it fails, and a stale
+allowance fails until it is lowered. The naming sweep recorded in
+[the naming ledger](../../todo/implementation-naming.md)
+lowered the ratchet from 3,077 findings to 43; every remaining finding is a
+path segment the tree still spells with a banned word.
 
 **Code and repository.**
 

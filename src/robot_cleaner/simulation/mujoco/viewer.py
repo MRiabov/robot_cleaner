@@ -292,7 +292,7 @@ class MuJoCoViewer:
         glfw.set_mouse_button_callback(window, self._on_mouse_button)
         glfw.set_cursor_pos_callback(window, self._on_cursor)
         glfw.set_scroll_callback(window, self._on_scroll)
-        mj = self._machine.mj_model
+        mj = self._machine.mechanism
         camera = mujoco.MjvCamera()
         mujoco.mjv_defaultFreeCamera(mj, camera)
         self._mj = mj

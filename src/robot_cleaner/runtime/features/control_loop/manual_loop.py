@@ -70,8 +70,8 @@ class ManualInputSource(Protocol):
     def read_available(self) -> tuple[ManualInputEvent, ...]: ...
 
 
-class SteppableEnvironment(Protocol):
-    """The step/observe surface the loop needs beyond the runtime port."""
+class SteppableBackend(Protocol):
+    """The step and observe calls the loop needs beyond the runtime port."""
 
     time_step_s: float
 
@@ -128,7 +128,7 @@ class RawTerminal:
 
 @dataclass
 class ScriptedInput:
-    """A deterministic held-key schedule expressed in control ticks.
+    """A fixed held-key schedule expressed in control ticks.
 
     Each entry is `(tick, keys)`: from that tick onward exactly `keys` are held,
     until the next entry replaces them. Press and release edges are derived, so a
@@ -181,10 +181,10 @@ class ScriptedInput:
 
 @dataclass
 class ManualDriveLoop:
-    """The one manual loop: read input, authorize, step, pace, record."""
+    """The one manual loop: read input, authorize, step, pace, write."""
 
     runtime: RuntimeController
-    machine: SteppableEnvironment
+    machine: SteppableBackend
     ticks_per_control_tick: int = 1
     real_time_pacing: bool = True
     status: (
@@ -238,17 +238,17 @@ class ManualDriveLoop:
                         self._require_drive(self._drive_target)
                     else:
                         self._require_mast_velocity(self._mast_velocity_target)
-                    observation = self.machine.step(self.ticks_per_control_tick)
+                    snapshot = self.machine.step(self.ticks_per_control_tick)
                     tick += 1
                     if self.status is not None:
                         self.status(
                             self.runtime.physical_mode,
                             self._drive_target,
                             self._mast_velocity_target,
-                            observation,
+                            snapshot,
                         )
                     if self.on_tick is not None:
-                        self.on_tick(tick, observation)
+                        self.on_tick(tick, snapshot)
                     if scripted is not None and scripted.finished:
                         break
                     if self.real_time_pacing:
@@ -264,27 +264,27 @@ class ManualDriveLoop:
     def _apply_events(
         self, events: tuple[ManualInputEvent, ...], *, continuous: bool
     ) -> bool:
-        """Apply one batch of key edges; return whether the operator quit."""
+        """Apply one batch of key edges; return whether the field technician quit."""
         for event in events:
             key = event.key
-            normalized = key.lower()
+            key_name = key.lower()
             if continuous:
                 if event.pressed:
-                    self._pressed.add(normalized)
+                    self._pressed.add(key_name)
                 else:
-                    self._pressed.discard(normalized)
+                    self._pressed.discard(key_name)
                 if not event.pressed:
                     continue
-            if normalized in {"q", "\x1b"}:
+            if key_name in {"q", "\x1b"}:
                 return True
-            if key == " " or normalized == "x":
+            if key == " " or key_name == "x":
                 self._pressed.clear()
                 self._drive_target = DriveTarget()
                 self._mast_velocity_target = MastVelocityTarget()
                 self.machine.halt_motion()
                 continue
             if self.runtime.physical_mode is PhysicalMode.MOBILITY:
-                if normalized == "m":
+                if key_name == "m":
                     self._pressed.clear()
                     self._enter_mast_mode()
                     continue
@@ -293,7 +293,7 @@ class ManualDriveLoop:
                     if exit_requested:
                         return True
                 continue
-            if normalized == "v":
+            if key_name == "v":
                 self._pressed.clear()
                 self._enter_mobility_mode()
                 continue
@@ -325,12 +325,11 @@ class ManualDriveLoop:
         self._mast_velocity_target = MastVelocityTarget()
         self._require_mast(MastTarget.mobility_hold())
         for _ in range(800):
-            observation = self.machine.step(1)
-            extension = observation.joint_positions.get(ActuatorId.MAST_EXTENSION, 0.0)
+            snapshot = self.machine.step(1)
+            extension = snapshot.joint_positions.get(ActuatorId.MAST_EXTENSION, 0.0)
             if (
                 extension < 0.02
-                and observation.joint_positions.get(ActuatorId.MAST_ELEVATION, 0.0)
-                <= 0.28
+                and snapshot.joint_positions.get(ActuatorId.MAST_ELEVATION, 0.0) <= 0.28
             ):
                 break
         self._setup_stabilizers(0.0)
@@ -352,17 +351,16 @@ class ManualDriveLoop:
 
     def _mobility_inputs(self) -> SafetyInputs:
         observed_at = self.machine.clock.now_s
-        observation = self.machine.observe()
+        snapshot = self.machine.observe()
         return SafetyInputs(
             observed_at_s=observed_at,
             mast_head_mobility_safe=(
-                observation.joint_positions.get(ActuatorId.MAST_EXTENSION, 0.0) < 0.02
-                and observation.joint_positions.get(ActuatorId.MAST_ELEVATION, 0.0)
-                <= 0.28
+                snapshot.joint_positions.get(ActuatorId.MAST_EXTENSION, 0.0) < 0.02
+                and snapshot.joint_positions.get(ActuatorId.MAST_ELEVATION, 0.0) <= 0.28
             ),
             stabilizers_retracted=(
-                observation.joint_positions.get(ActuatorId.STABILIZER_LEFT, 0.0) < 0.02
-                and observation.joint_positions.get(ActuatorId.STABILIZER_RIGHT, 0.0)
+                snapshot.joint_positions.get(ActuatorId.STABILIZER_LEFT, 0.0) < 0.02
+                and snapshot.joint_positions.get(ActuatorId.STABILIZER_RIGHT, 0.0)
                 < 0.02
             ),
             chassis_stationary=False,
@@ -377,19 +375,16 @@ class ManualDriveLoop:
                 if self.runtime.physical_mode is PhysicalMode.MOBILITY
                 else mast_safety_inputs(observed_at)
             )
-        observation = self.machine.observe()
+        snapshot = self.machine.observe()
         left_load, right_load = loads()
         if self.runtime.physical_mode is PhysicalMode.MOBILITY:
-            extension = observation.joint_positions.get(ActuatorId.MAST_EXTENSION, 0.0)
+            extension = snapshot.joint_positions.get(ActuatorId.MAST_EXTENSION, 0.0)
             return SafetyInputs(
                 observed_at_s=observed_at,
                 mast_head_mobility_safe=extension < 0.01,
                 stabilizers_retracted=(
-                    observation.joint_positions.get(ActuatorId.STABILIZER_LEFT, 0.0)
-                    < 0.01
-                    and observation.joint_positions.get(
-                        ActuatorId.STABILIZER_RIGHT, 0.0
-                    )
+                    snapshot.joint_positions.get(ActuatorId.STABILIZER_LEFT, 0.0) < 0.01
+                    and snapshot.joint_positions.get(ActuatorId.STABILIZER_RIGHT, 0.0)
                     < 0.01
                 ),
                 chassis_stationary=False,
@@ -401,8 +396,8 @@ class ManualDriveLoop:
             chassis_stationary=True,
             drive_hold_engaged=True,
             front_stabilizers_deployed=(
-                observation.joint_positions.get(ActuatorId.STABILIZER_LEFT, 0.0) >= 0.24
-                and observation.joint_positions.get(ActuatorId.STABILIZER_RIGHT, 0.0)
+                snapshot.joint_positions.get(ActuatorId.STABILIZER_LEFT, 0.0) >= 0.24
+                and snapshot.joint_positions.get(ActuatorId.STABILIZER_RIGHT, 0.0)
                 >= 0.24
             ),
             left_support_load_n=max(left_load, 60.0),
@@ -421,10 +416,12 @@ class ManualDriveLoop:
             )
         )
         if isinstance(result, CommandRejectionReason):
-            raise RuntimeError(f"runtime rejected drive command: {result.value}")
+            raise RuntimeError(
+                f"runtime rejected drive actuator command: {result.value}"
+            )
         if result.status is not ActuatorCommandResultStatus.SUCCEEDED:
             raise RuntimeError(
-                f"backend rejected drive command: {result.failure_reason}"
+                f"backend rejected drive actuator command: {result.failure_reason}"
             )
 
     def _require_mast(self, target: MastTarget) -> None:
@@ -440,12 +437,14 @@ class ManualDriveLoop:
             )
         )
         if isinstance(result, CommandRejectionReason):
-            raise RuntimeError(f"runtime rejected mast command: {result.value}")
+            raise RuntimeError(
+                f"runtime rejected mast actuator command: {result.value}"
+            )
         if not isinstance(result, ActuatorCommandResult):
-            raise RuntimeError("mast command returned no actuator result")
+            raise RuntimeError("mast actuator command returned no actuator result")
         if result.status is not ActuatorCommandResultStatus.SUCCEEDED:
             raise RuntimeError(
-                f"backend rejected mast command: {result.failure_reason}"
+                f"backend rejected mast actuator command: {result.failure_reason}"
             )
 
     def _require_mast_velocity(self, target: MastVelocityTarget) -> None:

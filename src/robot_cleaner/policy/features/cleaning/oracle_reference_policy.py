@@ -33,7 +33,7 @@ class OracleTruthPaneTargetSource:
 
     def target_for(self, pane_id: str) -> PaneTarget:
         if pane_id != self.target.geometry.pane_id:
-            raise KeyError(f"unknown oracle pane: {pane_id}")
+            raise KeyError(f"unknown oracle truth pane: {pane_id}")
         return self.target
 
     def mast_target_for(self, target: PaneTarget, point: PanePoint) -> MastTargetPose:

@@ -1,4 +1,4 @@
-"""Deterministic whole-window, top-first N-pattern cleaning geometry."""
+"""Repeatable whole-window, top-first N-pattern cleaning geometry."""
 
 from __future__ import annotations
 
@@ -9,19 +9,19 @@ from robot_cleaner.policy.features.cleaning.models import PanePoint
 from robot_cleaner.policy.features.cleaning.window_models import (
     CleaningStroke,
     CleaningStrokePhase,
-    CleaningStrokeSurface,
+    CleaningStrokeRegion,
     FrameRegion,
-    PanelCoverage,
+    PaneCoverage,
     WindowCleaningPathPlan,
-    WindowCoverageBreakdown,
     WindowGeometry,
+    WindowPaneCoverageBreakdown,
     WindowPanelGeometry,
 )
 
-# Footprint edge that coverage does not credit. Mirrors the executor's
+# Footprint edge that pane coverage does not credit. Mirrors the executor's
 # `CONTACT_TANGENTIAL_TOLERANCE_M`; duplicated rather than imported because
-# `policy` must not depend on `orchestration`.
-_COVERAGE_TRACKING_MARGIN_M = 0.005
+# `policy` must not depend on the package that orders the windows.
+_PANE_COVERAGE_TRACKING_MARGIN_M = 0.005
 # Extra end-to-end passes over the top corner strokes. The corners are the only
 # glass with no neighbouring stroke on one side, so a single tangential pass
 # there is both the least overlapped and the most tracking-sensitive part of the
@@ -52,29 +52,29 @@ class TopFirstWindowPlanner:
     minimum_body_stroke_m: float = 0.50
     maximum_body_stroke_m: float = 0.75
     minimum_pane_coverage_ratio: float = 0.80
-    # Which non-glass surface classes this scene may sweep. Regions are always
+    # Which non-glass region classes this scene may sweep. Regions are always
     # derived from geometry, but whether a class is reachable depends on what
-    # surrounds the opening -- a zero-setback facade puts masonry piers within
-    # the compliant tool envelope of the stiles, reveals, and lintel. Callers
-    # widen this only on measured clearance evidence.
-    frame_surfaces: frozenset[CleaningStrokeSurface] = frozenset()
-    # Footprint edge that coverage does not credit, because the brush cannot be
+    # surrounds the opening -- a zero-setback front elevation puts masonry
+    # piers within the compliant tool envelope of the stiles, reveals, and
+    # lintel. Callers widen this only on measured clearance.
+    frame_surfaces: frozenset[CleaningStrokeRegion] = frozenset()
+    # Footprint edge that pane coverage does not credit, because the brush cannot be
     # relied on to arrive there. Sized to the contract's tangential tolerance:
     # a commanded stroke may sit this far off in the pane plane and still be
-    # accepted, so anything closer than this to the footprint edge is not
-    # evidence of a swept surface. The window's extreme corners are the only
+    # accepted, so anything closer than this to the footprint edge does not
+    # show that the pane surface was swept. The window's extreme corners are only
     # samples with no neighbouring stroke to fall back on, so they are exactly
     # where an over-generous footprint shows up as a real miss.
-    coverage_margin_m: float = _COVERAGE_TRACKING_MARGIN_M
+    pane_coverage_margin_m: float = _PANE_COVERAGE_TRACKING_MARGIN_M
     # Fraction of the brush width that survives the worst mast yaw in this scene.
     # A yawed brush presents a foreshortened face to the glass: at the leftmost
     # column of the exact M8 window the mast yaws 0.567 rad and 350 mm of bristle
-    # covers only 295 mm of pane, so crediting the full width overstates coverage
+    # covers only 295 mm of pane, so crediting the full width overstates pane coverage
     # by 55 mm exactly where the outermost strokes are. The planner cannot compute
     # this -- yaw is mast geometry, which lives outside the policy layer -- so the
     # caller that owns the mapping supplies it. 1.0 keeps the geometric width for
     # scenes that have not measured their own.
-    coverage_width_fraction: float = 1.0
+    pane_coverage_width_fraction: float = 1.0
     # Whether the dedicated top-frame pass is emitted. It sweeps *above* the glass,
     # at `top_frame_contact_y_m`, so on an opening tucked under the eaves it is the
     # one stroke set that cannot clear: at the upper-storey window the pass wants
@@ -92,8 +92,8 @@ class TopFirstWindowPlanner:
     def __post_init__(self) -> None:
         if self.brush_width_m <= 0.0 or self.brush_height_m <= 0.0:
             raise ValueError("brush footprint must be positive")
-        if self.coverage_margin_m < 0.0:
-            raise ValueError("coverage margin must not be negative")
+        if self.pane_coverage_margin_m < 0.0:
+            raise ValueError("pane coverage margin must not be negative")
         if not 0.0 <= self.overlap_ratio < 1.0:
             raise ValueError("overlap ratio must be in [0.0, 1.0)")
         if not 4 <= self.top_sweep_count <= 6:
@@ -105,8 +105,8 @@ class TopFirstWindowPlanner:
         if not 0.50 <= self.minimum_body_stroke_m <= self.maximum_body_stroke_m <= 0.75:
             raise ValueError("body strokes must remain in the 0.50-0.75 m range")
         if not 0.80 <= self.minimum_pane_coverage_ratio <= 1.0:
-            raise ValueError("minimum coverage must be at least 80 percent")
-        if CleaningStrokeSurface.GLASS in self.frame_surfaces:
+            raise ValueError("minimum pane coverage must be at least 80 percent")
+        if CleaningStrokeRegion.GLASS in self.frame_surfaces:
             raise ValueError("glass is covered by bands, not by frame regions")
 
     def plan(
@@ -129,11 +129,11 @@ class TopFirstWindowPlanner:
             window.height_m if reachable_upper_y_m is None else reachable_upper_y_m
         )
         self._validate_window(window, reachable_lower_y_m, ceiling_y_m)
-        planned_coverage_ratio = self._reachable_coverage_ratio(
+        planned_pane_coverage_ratio = self._reachable_pane_coverage_ratio(
             window, reachable_lower_y_m, ceiling_y_m
         )
-        if planned_coverage_ratio + 1.0e-9 < self.minimum_pane_coverage_ratio:
-            raise ValueError("reachable glass coverage is below 80 percent")
+        if planned_pane_coverage_ratio + 1.0e-9 < self.minimum_pane_coverage_ratio:
+            raise ValueError("reachable pane coverage is below 80 percent")
 
         upper_y_m = ceiling_y_m - self.brush_height_m / 2.0
         lower_y_m = reachable_lower_y_m + self.brush_height_m / 2.0
@@ -182,7 +182,7 @@ class TopFirstWindowPlanner:
             window_id=window.window_id,
             strokes=tuple(strokes),
             top_sweep_count=(self.top_sweep_count if self.sweep_top_frame else 0),
-            planned_coverage_ratio=planned_coverage_ratio,
+            planned_pane_coverage_ratio=planned_pane_coverage_ratio,
             minimum_pane_coverage_ratio=self.minimum_pane_coverage_ratio,
             reachable_lower_y_m=reachable_lower_y_m,
             path_within_window=path_within_window,
@@ -229,8 +229,8 @@ class TopFirstWindowPlanner:
                 end,
                 strokes,
                 contact_region_id=window.frame_id,
-                coverage_credit=False,
-                surface_kind=CleaningStrokeSurface.FRAME_TOP,
+                pane_coverage_credit=False,
+                contact_region=CleaningStrokeRegion.FRAME_TOP,
             )
 
     def _add_top_corner_scrubs(
@@ -283,7 +283,7 @@ class TopFirstWindowPlanner:
                     end,
                     strokes,
                     contact_region_id=panel.panel_id,
-                    surface_kind=CleaningStrokeSurface.GLASS,
+                    contact_region=CleaningStrokeRegion.GLASS,
                 )
 
     def _add_frame_region_strokes(
@@ -316,8 +316,8 @@ class TopFirstWindowPlanner:
                     end if stroke_index % 2 == 0 else start,
                     strokes,
                     contact_region_id=region.region_id,
-                    coverage_credit=False,
-                    surface_kind=region.surface_kind,
+                    pane_coverage_credit=False,
+                    contact_region=region.contact_region,
                 )
 
     def _ordered_frame_regions(self, window: WindowGeometry) -> tuple[FrameRegion, ...]:
@@ -327,7 +327,7 @@ class TopFirstWindowPlanner:
                 (
                     region
                     for region in window.frame_regions
-                    if region.surface_kind in self.frame_surfaces
+                    if region.contact_region in self.frame_surfaces
                 ),
                 key=lambda region: (-region.upper_y_m, region.lower_x_m),
             )
@@ -428,11 +428,15 @@ class TopFirstWindowPlanner:
         if len(bounds) == 1:
             return bounds
         left_x_m, right_x_m = bounds
-        maximum_coverage_advance_m = self.brush_width_m * (1.0 - self.overlap_ratio)
+        maximum_pane_coverage_advance_m = self.brush_width_m * (
+            1.0 - self.overlap_ratio
+        )
         nominal_angle_advance_m = stroke_height_m * tan(
             radians(self.nominal_advance_angle_deg)
         )
-        maximum_advance_m = min(maximum_coverage_advance_m, nominal_angle_advance_m)
+        maximum_advance_m = min(
+            maximum_pane_coverage_advance_m, nominal_angle_advance_m
+        )
         count = max(2, ceil((right_x_m - left_x_m) / maximum_advance_m) + 1)
         positions = _sorted_unique_positions(
             (
@@ -496,7 +500,7 @@ class TopFirstWindowPlanner:
                 ),
                 strokes,
                 contact_region_id=panel.panel_id,
-                coverage_credit=False,
+                pane_coverage_credit=False,
                 band_index=band_index,
             )
 
@@ -567,8 +571,8 @@ class TopFirstWindowPlanner:
         strokes: list[CleaningStroke],
         *,
         contact_region_id: str | None = None,
-        coverage_credit: bool = True,
-        surface_kind: CleaningStrokeSurface = CleaningStrokeSurface.GLASS,
+        pane_coverage_credit: bool = True,
+        contact_region: CleaningStrokeRegion = CleaningStrokeRegion.GLASS,
         band_index: int = 0,
         pane_edge_anchor_ids: tuple[str, ...] = (),
     ) -> None:
@@ -580,9 +584,9 @@ class TopFirstWindowPlanner:
                 start=start,
                 end=end,
                 nominal_scale_m=hypot(end.x_m - start.x_m, end.y_m - start.y_m),
-                coverage_credit=coverage_credit,
+                pane_coverage_credit=pane_coverage_credit,
                 band_index=band_index,
-                surface_kind=surface_kind,
+                contact_region=contact_region,
                 intersected_member_ids=self._intersected_member_ids(window, start, end),
                 pane_edge_anchor_ids=pane_edge_anchor_ids,
             )
@@ -609,10 +613,10 @@ class TopFirstWindowPlanner:
         )
 
     def _credited_half_width_m(self) -> float:
-        """Half-width coverage may credit, after yaw foreshortening and margin."""
+        """Half-width pane coverage may credit, after yaw foreshortening and margin."""
         return (
-            self.brush_width_m * self.coverage_width_fraction / 2.0
-            - self.coverage_margin_m
+            self.brush_width_m * self.pane_coverage_width_fraction / 2.0
+            - self.pane_coverage_margin_m
         )
 
     def _panel_is_sweepable(
@@ -630,7 +634,7 @@ class TopFirstWindowPlanner:
         strokes.
 
         Declining the panel keeps the rest of the window cleanable and reports the
-        shortfall through the coverage ratio, which is a truthful partial result
+        shortfall through the pane coverage ratio, which is a truthful partial result
         rather than a whole-window fault. A narrower tool is what would actually
         reach these panels.
         """
@@ -656,7 +660,7 @@ class TopFirstWindowPlanner:
         self, window: WindowGeometry, panel: WindowPanelGeometry
     ) -> tuple[float, ...]:
         window_lower_x_m, window_upper_x_m = self._horizontal_center_bounds(window)
-        # Inset by half the PHYSICAL brush. Coverage is credited over the narrower
+        # Inset by half the PHYSICAL brush. Pane coverage is credited over the narrower
         # foreshortened face, and insetting by that credited half-width instead
         # does spread the columns further out -- but on this window it put two of
         # them at 1.0183 and 0.6792, whose 350 mm footprints straddle the 95 mm
@@ -665,8 +669,8 @@ class TopFirstWindowPlanner:
         # dropped to 21/37 on MOUNTED_OBSTACLE_CLEARANCE.
         #
         # Clamping the columns off the mullion afterwards was tried and is not
-        # worth its complexity: it reintroduces the boundary cases the plain inset
-        # never had, for a few percent of edge coverage. The narrow-panel shortfall
+        # worth its complexity: it reintroduces the edge cases the plain inset
+        # never had, for a few percent of edge pane coverage. The narrow-panel shortfall
         # this was meant to address is real but belongs in stroke *count* or an
         # explicit edge pass, not in moving the outer column onto a member.
         inset_m = self.brush_width_m / 2.0
@@ -710,17 +714,17 @@ class TopFirstWindowPlanner:
     def _stroke_footprint_within_window(
         self, stroke: CleaningStroke, window: WindowGeometry
     ) -> bool:
-        """Confirm a stroke's brush footprint stays inside its own surface bounds.
+        """Confirm a stroke's brush footprint stays inside its own region bounds.
 
         Glass strokes are held to the glass box. Frame-region strokes are held to
         the region that produced them instead, because reveals and the lintel are
         wall returns that legitimately lie outside the glass opening.
         """
         tolerance_m = 1.0e-9
-        match stroke.surface_kind:
-            case CleaningStrokeSurface.GLASS:
+        match stroke.contact_region:
+            case CleaningStrokeRegion.GLASS:
                 bounds = (0.0, window.width_m, 0.0, window.height_m)
-            case CleaningStrokeSurface.FRAME_TOP:
+            case CleaningStrokeRegion.FRAME_TOP:
                 bounds = (
                     0.0,
                     window.width_m,
@@ -775,7 +779,7 @@ class TopFirstWindowPlanner:
             else window.height_m - self.brush_height_m / 2.0
         )
 
-    def _reachable_coverage_ratio(
+    def _reachable_pane_coverage_ratio(
         self,
         window: WindowGeometry,
         reachable_lower_y_m: float,
@@ -785,7 +789,7 @@ class TopFirstWindowPlanner:
 
         This is the *plannable* upper bound, used to reject a window whose glass
         is mostly out of reach before any stroke is emitted. It deliberately does
-        not measure the emitted path; `measured_coverage_ratio` does that, and
+        not measure the emitted path; `measured_pane_coverage_ratio` does that, and
         the two are compared once strokes exist.
 
         A panel the brush cannot seat on counts as uncovered here rather than
@@ -804,7 +808,7 @@ class TopFirstWindowPlanner:
         )
         return min(1.0, covered_area_m2 / window.cleanable_area_m2)
 
-    def swept_coverage_ratio(
+    def swept_pane_coverage_ratio(
         self,
         window: WindowGeometry,
         contact_points: tuple[PanePoint, ...],
@@ -816,8 +820,8 @@ class TopFirstWindowPlanner:
     ) -> float:
         """Measure reachable glass swept by *observed* in-contact brush positions.
 
-        Unlike `measured_coverage_ratio`, which rasterises commanded stroke
-        geometry and so is a deterministic function of the plan, this takes the
+        Unlike `measured_pane_coverage_ratio`, which rasterises commanded stroke
+        geometry and so is a repeatable function of the plan, this takes the
         waypoints at which contact was actually measured and accepted. An
         execution that stops short scores lower even though its plan was complete:
         that distinction is what a 163 mm unswept band needed and did not have.
@@ -858,7 +862,7 @@ class TopFirstWindowPlanner:
             return 0.0
         return covered / total
 
-    def swept_coverage_breakdown(
+    def swept_pane_coverage_breakdown(
         self,
         window: WindowGeometry,
         contact_points: tuple[PanePoint, ...],
@@ -868,10 +872,10 @@ class TopFirstWindowPlanner:
         samples_across: int = 160,
         samples_up: int = 160,
         max_join_m: float = 0.30,
-    ) -> WindowCoverageBreakdown:
+    ) -> WindowPaneCoverageBreakdown:
         """Measure swept glass per panel, and per band within each panel.
 
-        A window-level mean is not evidence that any particular region was
+        A window-level mean does not show that any particular region was
         cleaned. A run scoring 0.827 overall had its right panel at 0.612 with the
         whole bottom third of it never touched: the wide panel's 0.935 carried the
         average over the bar. Averaging is exactly the wrong operation for a
@@ -887,7 +891,7 @@ class TopFirstWindowPlanner:
                 swept.append((start, end))
         swept.extend((point, point) for point in contact_points)
 
-        panels: list[PanelCoverage] = []
+        panels: list[PaneCoverage] = []
         for panel in window.panels:
             lower_y_m = max(panel.lower_y_m, reachable_lower_y_m)
             if lower_y_m >= panel.upper_y_m:
@@ -908,22 +912,22 @@ class TopFirstWindowPlanner:
                         counts[key][1] += 1
                         counts[key][0] += 1 if hit else 0
             panels.append(
-                PanelCoverage(
+                PaneCoverage(
                     panel_id=panel.panel_id,
                     pane_coverage_ratio=_ratio(*counts["all"]),
-                    top_band_coverage_ratio=_ratio(*counts["top"]),
-                    bottom_band_coverage_ratio=_ratio(*counts["bottom"]),
+                    top_band_pane_coverage_ratio=_ratio(*counts["top"]),
+                    bottom_band_pane_coverage_ratio=_ratio(*counts["bottom"]),
                     reachable_lower_y_m=lower_y_m,
                     unreached_lower_band_m=max(0.0, lower_y_m - panel.lower_y_m),
                 )
             )
-        return WindowCoverageBreakdown(
+        return WindowPaneCoverageBreakdown(
             window_id=window.window_id,
             top_band_fraction=top_band_fraction,
             panels=tuple(panels),
         )
 
-    def measured_coverage_ratio(
+    def measured_pane_coverage_ratio(
         self,
         window: WindowGeometry,
         strokes: tuple[CleaningStroke, ...],
@@ -945,8 +949,8 @@ class TopFirstWindowPlanner:
         swept = tuple(
             (stroke.start, stroke.end)
             for stroke in strokes
-            if stroke.coverage_credit
-            and stroke.surface_kind is CleaningStrokeSurface.GLASS
+            if stroke.pane_coverage_credit
+            and stroke.contact_region is CleaningStrokeRegion.GLASS
         )
         for panel in window.panels:
             lower_y_m = max(panel.lower_y_m, reachable_lower_y_m)
@@ -995,9 +999,9 @@ class TopFirstWindowPlanner:
         # A rectangle that the brush must overlap by `effective_margin_m` is the
         # honest footprint.
         usable_half_width_m = self._credited_half_width_m()
-        usable_half_height_m = self.brush_height_m / 2.0 - self.coverage_margin_m
+        usable_half_height_m = self.brush_height_m / 2.0 - self.pane_coverage_margin_m
         if usable_half_width_m <= 0.0 or usable_half_height_m <= 0.0:
-            raise ValueError("coverage margin exceeds the brush footprint")
+            raise ValueError("pane coverage margin exceeds the brush footprint")
         return (
             abs(x_m - nearest_x_m) <= usable_half_width_m + 1.0e-9
             and abs(y_m - nearest_y_m) <= usable_half_height_m + 1.0e-9
@@ -1005,7 +1009,7 @@ class TopFirstWindowPlanner:
 
 
 def _band_phase(band_index: int) -> CleaningStrokePhase:
-    """Name a coverage band; bands past the named three repeat LOWER_BOX."""
+    """Name a pane coverage band; bands past the named three repeat LOWER_BOX."""
     match band_index:
         case 0:
             return CleaningStrokePhase.UPPER_BOX

@@ -74,7 +74,7 @@ CHECKS: tuple[Check, ...] = (
         argv=("-m", "scripts.development.checks.docs.check_glossary"),
     ),
     Check(
-        id="package-layout",
+        id="package-structure",
         name="Package structure",
         argv=(
             "-m",

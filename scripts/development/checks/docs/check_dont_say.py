@@ -13,9 +13,15 @@ names. A block quotation is another author's words, so it is not scanned.
 The prose scan runs in pre-commit and the CI `quality` job. Code joins it
 through `--code`, which reads Python names, strings, and comments under `src/`
 and `scripts/`. A per-file ratchet at `dont_say_code_baseline.json` holds the
-findings the segment scan reports, including permitted compounds and prose: a
-new finding fails, and a file that improved must lower its limit. Code
-restructure PR 12 lowered every file after the serialized names landed.
+findings the segment scan reports: a new finding fails, and a file that improved
+must lower its limit.
+
+The scan judges the repository's vocabulary, not a library's. A symbol or string
+literal that another package or a protocol declares — `BaseModel`, `model_dump`,
+`matrix_world`, the `User-Agent` header — is listed once in
+`dont_say_code_externals.json` beside the source that owns it, and the scan
+skips it. The list only shrinks: a name the tree stops using fails until it is
+deleted, so the exemption cannot quietly grow into a second ratchet.
 
 Standard library only, like the other checks under `scripts/development/`.
 """
@@ -47,6 +53,9 @@ EXCLUDED_MARKDOWN_PREFIXES = ("plans/",)
 GOVERNED_CODE_ROOTS = ("src", "scripts")
 CODE_BASELINE_PATH = (
     Path("scripts") / "development" / "checks" / "docs" / "dont_say_code_baseline.json"
+)
+CODE_EXTERNALS_PATH = (
+    Path("scripts") / "development" / "checks" / "docs" / "dont_say_code_externals.json"
 )
 # The checker and its unit tests quote banned terms on purpose.
 EXCLUDED_CODE_PATHS = ("scripts/development/checks/docs/check_dont_say.py",)
@@ -82,17 +91,20 @@ class Occurrence:
 
 @dataclass(frozen=True)
 class Phrase:
-    """One compiled phrase and the word it starts with.
+    """One compiled phrase and the words a scan may look it up by.
 
-    `first_word` is the paragraph word a scan needs before the phrase can
-    match at all; `None` means the phrase does not start with a plain word, so
-    it always runs. `ban` is set for a phrase from the Don't say table.
+    `keys` is empty when the phrase does not start with a plain word, so it
+    always runs. A phrase is prose and the text it covers is split at camelCase,
+    so `OpenUSD stage` is filed under both `openusd` (the snake_case spelling
+    `openusd_stage`) and `open` (the camelCase spelling `OpenUSD`); `words` is
+    the phrase as written, and one word may cover several text segments.
+    `ban` is set for a phrase from the Don't say table.
     """
 
     text: str
     words: tuple[str, ...]
     pattern: re.Pattern[str]
-    first_word: str | None
+    keys: tuple[str, ...]
     ban: Ban | None = None
 
 
@@ -106,14 +118,43 @@ class PhraseIndex:
     for a scan that finds 2068 uses.
     """
 
-    by_first_word: dict[str, tuple[Phrase, ...]]
+    by_key: dict[str, tuple[Phrase, ...]]
     always: tuple[Phrase, ...]
 
     def candidates(self, words: set[str]) -> tuple[Phrase, ...]:
         """Return the phrases a paragraph made of *words* could contain."""
-        return self.always + tuple(
-            phrase for word in words for phrase in self.by_first_word.get(word, ())
-        )
+        found = {phrase: None for word in words for phrase in self.by_key.get(word, ())}
+        return self.always + tuple(found)
+
+
+@dataclass(frozen=True)
+class Externals:
+    """Names and literals another package or protocol declares, and the scan skips.
+
+    A name is a symbol the library exports or reserves (`model_dump`); an
+    attribute is one it declares on its own objects (`scene.world`), judged only
+    when it follows a dot so our own member of that spelling is still caught; a
+    literal is a string it or its protocol fixes (`User-Agent`). None of them is
+    the repository's to rename, so judging them would only record the library's
+    vocabulary in our ratchet.
+    """
+
+    names: frozenset[str] = frozenset()
+    attributes: frozenset[str] = frozenset()
+    keywords: frozenset[str] = frozenset()
+    literals: frozenset[str] = frozenset()
+
+    def covers(self, text: str) -> bool:
+        """Whether a whole token is one the repository does not get to name."""
+        return text in self.names or _literal_value(text) in self.literals
+
+    def covers_attribute(self, word: str) -> bool:
+        """Whether *word* used after a dot is the library's member, not ours."""
+        return word in self.attributes
+
+    def covers_keyword(self, word: str) -> bool:
+        """Whether *word* written as a keyword argument is the library's name."""
+        return word in self.keywords
 
 
 @dataclass(frozen=True)
@@ -125,9 +166,10 @@ class Rules:
     ban_index: PhraseIndex
     cover_index: PhraseIndex
     table_lines: frozenset[int] = frozenset()
+    externals: Externals = Externals()
     # Code tokens repeat (`self`, `str`, `None`); 214k of them hold 20k distinct
     # strings, so the match is computed once per string and reused.
-    code_memo: dict[str, tuple[tuple[int, int, Ban], ...]] = field(
+    code_memo: dict[tuple[str, bool, bool], tuple[tuple[int, int, Ban], ...]] = field(
         default_factory=dict, compare=False, repr=False
     )
 
@@ -196,10 +238,24 @@ def _split_top_level(cell: str, separators: Sequence[str]) -> tuple[str, ...]:
     return tuple(part.strip() for part in parts if part.strip())
 
 
-def _normalise(text: str) -> str:
+def _clean(text: str) -> str:
+    """Drop markup and bracket notes from a cell, keeping the words as written."""
     text = text.replace("`", "")
     text = re.sub(r"\([^)]*\)", " ", text)
-    return " ".join(text.split()).strip().lower()
+    return " ".join(text.split()).strip()
+
+
+def _normalise(text: str) -> str:
+    return _clean(text).lower()
+
+
+_STRING_PREFIX = re.compile(r"^[rRbBuUfF]{0,2}(?=[\"'])")
+
+
+def _literal_value(text: str) -> str:
+    """Return the content of one string token without its quotes or prefix."""
+    value = _STRING_PREFIX.sub("", text.strip())
+    return value.strip("\"'")
 
 
 def _prose_pattern(phrase: str) -> re.Pattern[str]:
@@ -210,17 +266,24 @@ def _prose_pattern(phrase: str) -> re.Pattern[str]:
 _FIRST_WORD = re.compile(r"[a-z0-9]+")
 
 
-def _first_word(phrase: str) -> str | None:
-    """Return the paragraph word *phrase* must start with, or `None`.
+def _phrase_keys(phrase: str) -> tuple[str, ...]:
+    """Return the words a scan may look *phrase* up by.
 
-    The pattern starts with the phrase's escaped first word, so a paragraph
-    without that word cannot contain the phrase. A phrase that starts with
-    something `_words` does not report keeps its always-run slot.
+    A phrase is prose, so it is written the way prose writes it: `OpenUSD
+    stage` is two words. The text it covers is split at camelCase, so the same
+    phrase is spelled `openusd_stage` in code and `OpenUSD stage` in a
+    docstring. Filing it under both the whole first word and its camelCase
+    first segment is what lets one permitted phrase cover both spellings.
+
+    An empty tuple means the phrase does not start with a plain word, such as a
+    row that begins with a backticked name, so it always runs.
     """
-    match = _FIRST_WORD.search(phrase.lower())
-    if match is None or match.start() != 0:
-        return None
-    return match.group()
+    segments = _segments(phrase)
+    if not segments or segments[0].start != 0:
+        return ()
+    first = phrase.split()[0].lower()
+    keys = {first, segments[0].word}
+    return tuple(sorted(keys))
 
 
 def _words(text: str) -> set[str]:
@@ -229,45 +292,55 @@ def _words(text: str) -> set[str]:
 
 
 def _index(phrases: Sequence[tuple[str, Ban | None]]) -> PhraseIndex:
-    """Compile every phrase once and group it by the word it starts with."""
+    """Compile every phrase once and group it by each key it may be found under."""
     always: list[Phrase] = []
-    by_first_word: dict[str, list[Phrase]] = {}
+    by_key: dict[str, list[Phrase]] = {}
     for phrase, ban in phrases:
-        words = tuple(phrase.split())
         compiled = Phrase(
-            phrase, words, _prose_pattern(phrase), _first_word(phrase), ban
+            phrase,
+            tuple(word.lower() for word in phrase.split()),
+            _prose_pattern(phrase),
+            _phrase_keys(phrase),
+            ban,
         )
-        if compiled.first_word is None:
+        if not compiled.keys:
             always.append(compiled)
-        else:
-            by_first_word.setdefault(compiled.first_word, []).append(compiled)
+            continue
+        for key in compiled.keys:
+            by_key.setdefault(key, []).append(compiled)
     return PhraseIndex(
-        by_first_word={word: tuple(items) for word, items in by_first_word.items()},
+        by_key={key: tuple(items) for key, items in by_key.items()},
         always=tuple(always),
     )
 
 
 def _permitted_phrases(bans: Sequence[Ban], glossary: str) -> tuple[str, ...]:
+    """Return the phrases that cover a banned word, in the case they are written.
+
+    The case is kept because a phrase is split into segments the way the text
+    it covers is: `OpenUSD stage` must stay `OpenUSD` to file under `open` and
+    `usd`, exactly like the code that spells it.
+    """
     banned = {ban.phrase for ban in bans}
-    permitted: set[str] = set(DENIED_CONCEPTS)
+    permitted: dict[str, str] = {phrase: phrase for phrase in DENIED_CONCEPTS}
     for ban in bans:
         for part in _split_top_level(ban.say, _SEPARATORS):
-            candidate = _INSTRUCTION_PREFIX.sub("", _normalise(part))
-            if not candidate or candidate in banned:
+            candidate = _INSTRUCTION_PREFIX.sub("", _clean(part))
+            if not candidate or candidate.lower() in banned:
                 continue
             if len(candidate.split()) > MAX_PERMITTED_WORDS:
                 continue
-            permitted.add(candidate)
+            permitted.setdefault(candidate.lower(), candidate)
     for line in glossary.splitlines():
         if not line.startswith("#"):
             continue
-        heading = _normalise(re.sub(r"^#+\s*", "", line))
+        heading = _clean(re.sub(r"^#+\s*", "", line))
         if " " in heading:
-            permitted.add(heading)
-    return tuple(sorted(permitted))
+            permitted.setdefault(heading.lower(), heading)
+    return tuple(permitted[key] for key in sorted(permitted))
 
 
-def parse_rules(glossary: str) -> Rules:
+def parse_rules(glossary: str, externals: Externals = Externals()) -> Rules:
     """Parse the Don't say table and the phrases that cover a banned word."""
     lines = glossary.splitlines()
     heading = next(
@@ -326,6 +399,7 @@ def parse_rules(glossary: str) -> Rules:
         ban_index=_index([(ban.phrase, ban) for ban in bans]),
         cover_index=_index([(phrase, None) for phrase in permitted]),
         table_lines=frozenset(range(heading + 1, end + 1)),
+        externals=externals,
     )
 
 
@@ -367,64 +441,147 @@ def scan_text(
     return tuple(item for item in ordered if not _covered(item.start, covered))
 
 
-def _segments(text: str) -> list[tuple[str, int, int]]:
-    """Split an identifier span into lowercase words with absolute offsets."""
-    segments: list[tuple[str, int, int]] = []
-    for run in re.finditer(r"[A-Za-z0-9]+", text):
-        word = run.group()
-        cuts = [0]
-        cuts.extend(
-            job_site_edge.start() for job_site_edge in _CAMEL_BOUNDARY.finditer(word)
-        )
-        cuts.append(len(word))
-        for start, end in zip(cuts, cuts[1:]):
-            segments.append(
-                (word[start:end].lower(), run.start() + start, run.start() + end)
+@dataclass(frozen=True)
+class Segment:
+    """One lowercase word of an identifier, with where it sits in the text."""
+
+    word: str
+    start: int
+    end: int
+    run: str
+    attribute: bool
+
+
+def _segments(text: str) -> list[Segment]:
+    """Split an identifier span into lowercase words with absolute offsets.
+
+    `run` is the dotted component the word belongs to and `attribute` says the
+    component follows a dot, which is what lets a library's `scene.world` be
+    exempt while a bare `world` stays judged.
+    """
+    segments: list[Segment] = []
+    for run in re.finditer(r"[A-Za-z0-9_]+", text):
+        identifier = run.group()
+        attribute = run.start() > 0 and text[run.start() - 1] == "."
+        for part in re.finditer(r"[A-Za-z0-9]+", identifier):
+            word = part.group()
+            cuts = [0]
+            cuts.extend(
+                job_site_edge.start()
+                for job_site_edge in _CAMEL_BOUNDARY.finditer(word)
             )
+            cuts.append(len(word))
+            for start, end in zip(cuts, cuts[1:]):
+                offset = run.start() + part.start() + start
+                segments.append(
+                    Segment(
+                        word[start:end].lower(),
+                        offset,
+                        run.start() + part.start() + end,
+                        identifier,
+                        attribute,
+                    )
+                )
     return segments
 
 
+def _phrase_end(words: Sequence[str], position: int, phrase: Phrase) -> int | None:
+    """Return the segment index after *phrase*, or `None` if it does not match.
+
+    One phrase word may cover several segments, because a phrase is prose while
+    the text is split at camelCase: `OpenUSD` matches the segments `open` and
+    `usd` joined back together, and `openusd` matches the one segment the
+    snake_case spelling produces.
+    """
+    index = position
+    for word in phrase.words:
+        joined = ""
+        while index < len(words):
+            joined += words[index]
+            index += 1
+            if joined == word:
+                break
+            if not word.startswith(joined):
+                return None
+        else:
+            return None
+    return index
+
+
 def _segment_matches(
-    segments: Sequence[tuple[str, int, int]], index: PhraseIndex
+    segments: Sequence[Segment],
+    index: PhraseIndex,
+    *,
+    skip: frozenset[int] = frozenset(),
 ) -> list[tuple[int, int, Phrase]]:
     """Return the phrase spans inside one identifier's segments.
 
     The phrase's first word is the lookup key, so a segment costs one dict
-    lookup and a tuple comparison, not a window per phrase: a token used to be
-    matched against all 254 phrases.
+    lookup and a walk, not a window per phrase: a token used to be matched
+    against all 254 phrases. A match whose every segment is in *skip* is
+    dropped, which is how an external attribute is left alone.
     """
-    words = tuple(segment[0] for segment in segments)
-    matches: list[tuple[int, int, Phrase]] = []
+    words = tuple(segment.word for segment in segments)
+    matches: dict[tuple[int, int, str], tuple[int, int, Phrase]] = {}
     for position, word in enumerate(words):
-        for phrase in index.by_first_word.get(word, ()):
-            end = position + len(phrase.words)
-            if words[position:end] == phrase.words:
-                matches.append((segments[position][1], segments[end - 1][2], phrase))
-    return matches
+        for phrase in index.by_key.get(word, ()):
+            end = _phrase_end(words, position, phrase)
+            if end is None:
+                continue
+            if all(index_of in skip for index_of in range(position, end)):
+                continue
+            matches[(segments[position].start, segments[end - 1].end, phrase.text)] = (
+                segments[position].start,
+                segments[end - 1].end,
+                phrase,
+            )
+    return list(matches.values())
 
 
-def _code_hits(text: str, rules: Rules) -> tuple[tuple[int, int, Ban], ...]:
+def _code_hits(
+    text: str, rules: Rules, *, leading_attribute: bool = False, keyword: bool = False
+) -> tuple[tuple[int, int, Ban], ...]:
     """Return the ban spans in one code token that no permitted phrase covers.
 
     The result is memoized on the token string, which is what makes the code
     scan quick: the phrase table is fixed for one run, so the same identifier
     or string always answers the same.
+
+    *leading_attribute* marks a token the source wrote after a dot, which a
+    single Python name token cannot show on its own.
     """
-    cached = rules.code_memo.get(text)
+    key = (text, leading_attribute, keyword)
+    cached = rules.code_memo.get(key)
     if cached is not None:
         return cached
+    if rules.externals.covers(text):
+        rules.code_memo[key] = ()
+        return ()
     segments = _segments(text)
+    leading_run = segments[0].run if leading_attribute and segments else None
+    keyword_run = segments[0].run if keyword and segments else None
+    external = frozenset(
+        position
+        for position, segment in enumerate(segments)
+        if (
+            (segment.attribute or segment.run == leading_run)
+            and rules.externals.covers_attribute(segment.run)
+        )
+        or (segment.run == keyword_run and rules.externals.covers_keyword(segment.run))
+    )
     covered = [
         (start, end) for start, end, _ in _segment_matches(segments, rules.cover_index)
     ]
     uncovered: list[tuple[int, int, Ban]] = []
-    for start, end, phrase in _segment_matches(segments, rules.ban_index):
+    for start, end, phrase in _segment_matches(
+        segments, rules.ban_index, skip=external
+    ):
         ban = phrase.ban
         assert ban is not None  # the ban index is built from the bans
         if not _covered(start, covered):
             uncovered.append((start, end, ban))
     result = tuple(uncovered)
-    rules.code_memo[text] = result
+    rules.code_memo[key] = result
     return result
 
 
@@ -518,19 +675,57 @@ def scan_python(path: Path, rules: Rules) -> tuple[Hit, ...]:
     """
     source = path.read_text(encoding="utf-8")
     hits: list[Hit] = []
-    tokens = tokenize.generate_tokens(io.StringIO(source).readline)
-    for token in tokens:
-        if token.type not in (
+    tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
+    previous: tokenize.TokenInfo | None = None
+    depth = 0
+    for index, token in enumerate(tokens):
+        attribute = (
+            previous is not None
+            and previous.type == tokenize.OP
+            and previous.string == "."
+        )
+        keyword = depth > 0 and _assigned(tokens, index)
+        if token.type in (
             tokenize.NAME,
             tokenize.STRING,
             tokenize.FSTRING_MIDDLE,
             tokenize.COMMENT,
         ):
-            continue
-        for start, _, ban in _code_hits(token.string, rules):
-            line = token.start[0] + token.string.count("\n", 0, start)
-            hits.append(Hit(path, line, ban, token.line.strip()))
+            for start, _, ban in _code_hits(
+                token.string, rules, leading_attribute=attribute, keyword=keyword
+            ):
+                line = token.start[0] + token.string.count("\n", 0, start)
+                hits.append(Hit(path, line, ban, token.line.strip()))
+        if token.type == tokenize.OP and token.string in "([{":
+            depth += 1
+        elif token.type == tokenize.OP and token.string in ")]}":
+            depth = max(0, depth - 1)
+        if token.type not in (
+            tokenize.COMMENT,
+            tokenize.NL,
+            tokenize.NEWLINE,
+            tokenize.INDENT,
+            tokenize.DEDENT,
+            tokenize.ENCODING,
+            tokenize.ENDMARKER,
+        ):
+            previous = token
     return tuple(hits)
+
+
+def _assigned(tokens: Sequence[tokenize.TokenInfo], index: int) -> bool:
+    """Whether the name at *index* is written as `name=value` inside a call."""
+    for token in tokens[index + 1 :]:
+        if token.type in (
+            tokenize.COMMENT,
+            tokenize.NL,
+            tokenize.NEWLINE,
+            tokenize.INDENT,
+            tokenize.DEDENT,
+        ):
+            continue
+        return token.type == tokenize.OP and token.string == "="
+    return False
 
 
 def tracked_files(repository: Path, *, code: bool) -> tuple[Path, ...]:
@@ -614,6 +809,52 @@ def load_code_baseline(path: Path) -> dict[str, int]:
     return {str(name): int(limit) for name, limit in document["limits"].items()}
 
 
+def load_externals(path: Path) -> Externals:
+    """Read the names, attributes, and literals a library or protocol declares."""
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if int(document["schema_version"]) != 1:
+        raise ValueError(f"{path}: unsupported schema_version")
+    names: set[str] = set()
+    attributes: set[str] = set()
+    keywords: set[str] = set()
+    for source, group in document["sources"].items():
+        if not str(group.get("reason", "")).strip():
+            raise ValueError(f"{path}: source {source!r} has no reason")
+        for field_name, collected in (
+            ("names", names),
+            ("attributes", attributes),
+            ("keywords", keywords),
+        ):
+            for name in group.get(field_name, ()):
+                if not name:
+                    raise ValueError(
+                        f"{path}: source {source!r} lists an empty {field_name[:-1]}"
+                    )
+                if name in names or name in attributes or name in keywords:
+                    raise ValueError(f"{path}: {name!r} is listed twice")
+                collected.add(name)
+    literals: set[str] = set()
+    for owner, group in document["literals"].items():
+        if not str(group.get("reason", "")).strip():
+            raise ValueError(f"{path}: literal group {owner!r} has no reason")
+        if not str(group.get("owner", "")).strip():
+            raise ValueError(f"{path}: literal group {owner!r} names no owner")
+        for literal in group["values"]:
+            if not literal:
+                raise ValueError(
+                    f"{path}: literal group {owner!r} lists an empty value"
+                )
+            if literal in literals:
+                raise ValueError(f"{path}: literal {literal!r} is listed twice")
+            literals.add(literal)
+    return Externals(
+        names=frozenset(names),
+        attributes=frozenset(attributes),
+        keywords=frozenset(keywords),
+        literals=frozenset(literals),
+    )
+
+
 def baseline_document(limits: Mapping[str, int]) -> str:
     """Render *limits* as the ratchet file the check reads."""
     return json.dumps(
@@ -670,6 +911,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="ratchet: the most code findings each file may still carry",
     )
     parser.add_argument(
+        "--externals",
+        type=Path,
+        default=CODE_EXTERNALS_PATH,
+        help="names and literals that another package or protocol declares",
+    )
+    parser.add_argument(
         "--print-baseline",
         action="store_true",
         help="print the current code findings as a ratchet and exit",
@@ -680,7 +927,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--all-tracked cannot be combined with explicit paths")
     if (arguments.baseline or arguments.print_baseline) and not arguments.code:
         parser.error("--baseline and --print-baseline need --code")
-    rules = parse_rules(arguments.glossary.read_text(encoding="utf-8"))
+    rules = parse_rules(
+        arguments.glossary.read_text(encoding="utf-8"),
+        load_externals(arguments.externals),
+    )
     if arguments.all_tracked or not arguments.paths:
         paths = tracked_files(Path.cwd(), code=arguments.code)
     else:

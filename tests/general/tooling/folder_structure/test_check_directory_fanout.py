@@ -63,7 +63,7 @@ def test_grandfathered_record_may_not_repeat_an_exemption() -> None:
 
     problems = entry_problems({}, (entry,))
 
-    assert "docs is already allowed a larger limit; delete the record" in problems
+    assert "docs is already allowed a larger limit; delete the entry" in problems
 
 
 def test_counting_uses_tracked_immediate_entries(tmp_path: Path) -> None:

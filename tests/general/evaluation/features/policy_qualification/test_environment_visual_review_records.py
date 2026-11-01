@@ -164,13 +164,13 @@ def test_registry_fails_unreviewed_and_stale_visible_units_and_digest_changes() 
     debug_only = unit.model_copy(update={"renderer_revision": "bounds-diagram-v1"})
     assert ReviewRegistry(
         registry_revision="v1", units=(debug_only,), records=(entry,)
-    ).policy_qualification_failures() == ("DEBUG_ONLY_EVIDENCE:fixture.box",)
+    ).policy_qualification_failures() == ("DEBUG_ONLY_UNIT:fixture.box",)
     reconstructed_bounds = unit.model_copy(
         update={"renderer_revision": "reconstructed-bounds-debug-v1"}
     )
     assert ReviewRegistry(
         registry_revision="v1", units=(reconstructed_bounds,), records=(entry,)
-    ).policy_qualification_failures() == ("DEBUG_ONLY_EVIDENCE:fixture.box",)
+    ).policy_qualification_failures() == ("DEBUG_ONLY_UNIT:fixture.box",)
     assert ReviewRegistry(
         registry_revision="v1", units=(unit,), records=(entry,)
     ).visible_semantic_failures(("fixture.box", "scene.new-visible-object")) == (
