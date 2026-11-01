@@ -123,16 +123,18 @@ replace-imports-with-any = ["mujoco", "mujoco.*", "scipy.spatial.transform"]
 matches = "src/robot_cleaner/simulation/mujoco/**"
 replace-imports-with-any = [
     "glfw",
+    "glfw.*",
     "mujoco",
     "mujoco.*",
     "scipy.spatial.transform",
 ]
 
 # The OpenUSD tests read the exported stage through `pxr` and the EXR passes
-# through `OpenImageIO`; neither publishes types.
+# through `OpenImageIO`; neither publishes types. The MuJoCo tests also import
+# the untyped GLFW package.
 [[tool.pyrefly.sub-config]]
 matches = "tests/**"
-replace-imports-with-any = ["glfw", "pxr", "pxr.*", "OpenImageIO"]
+replace-imports-with-any = ["glfw", "glfw.*", "pxr", "pxr.*", "OpenImageIO"]
 
 [tool.ruff]
 target-version = "py312"
