@@ -203,7 +203,13 @@ is what measures whichever drive is in place.
   `0.30 rad/s` yaw, `0.20 rad/s` elevation, `0.60 m/s` extension — so an
   actuator command cannot demand a displacement the servo has to deliver in one
   tick. A zero-velocity jog holds that setpoint; it never adopts the measured
-  pose, because the actuator does not back-drive.
+  pose, because the actuator does not back-drive. The elevation joint's
+  `1.047 rad` stop is the linear actuator's stroke end: a block on the trunnion
+  meets a sphere on the boom there, and the joint limit is stiff as a backstop.
+  Both use a `2 ×` substep reference, so a faulted or unpowered axis rests on a
+  unilateral support instead of following gravity past it. Measured:
+  `0.006 rad` overshoot at `50 N·m`, `0.032 rad` at `200 N·m`, and `0.094 rad`
+  at `500 N·m`; the pair does not touch anywhere in the working band.
 - **Simulation time.** Every `SimulationRuntimeStateSnapshot` carries the step
   index and the simulation timestamp, and every fault carries the simulation
   time at which it was raised. The two-rate split is in
