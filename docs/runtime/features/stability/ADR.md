@@ -37,3 +37,17 @@ estimate from being read as a physical-stability claim.
 stored result referred to without changing the result.
 
 2026-07-11
+
+## Open questions
+
+- Which gate does this feature implement: the signed moment about each support
+  edge in [01](#01-stability-is-a-signed-moment-about-every-support-edge), or
+  the per-edge `a = g·d/h` margin in
+  [hardware ADR 13](../../../hardware/ADR.md#13-the-stability-gate-is-a-tipping-margin-per-support-edge)?
+  The evaluator still uses `minimum_margin_nm`, and the working position needs
+  the per-edge form.
+- Does the static assessment carry the brush reaction as a force at the pane, or
+  is base drift under contact a separate requirement? The pass presses at the
+  working elevation and the gate has no dynamic term; the answer changes
+  [01](#01-stability-is-a-signed-moment-about-every-support-edge) and the
+  stability requirement.

@@ -28,3 +28,8 @@ every pane, which changes the sequence for no measured gain.
   ([01](#01-the-window-order-is-a-stable-cost-ordering-over-an-append-only-job-record)).
   When a skip changes the cost of what is left, does the order stay stable or is
   it recomputed?
+- Does the order cost include each window's station plan and the support cycle
+  between stations, or only the approach pose? A wide window's several stations
+  can cost more than a nearer window's one, so the answer changes
+  [01](#01-the-window-order-is-a-stable-cost-ordering-over-an-append-only-job-record)'s
+  cost.

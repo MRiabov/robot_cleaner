@@ -417,3 +417,12 @@ as a deployment value.
   The gate is a tipping margin per support edge, quoted in `g`; `0.15 m` is its
   `0.10 g` form at full stroke and `0.43 g` at the cleaning pose
   ([13](#13-the-stability-gate-is-a-tipping-margin-per-support-edge)).
+- What compression does the cleaning pass target, and is the brush's `0.020 m`
+  maximum a back-off or a fault? The pass presses until a tip is engaged and
+  records `0.034 m` without refusing, so the answer changes
+  [12](#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face) and the contact
+  loop's compression target and limit.
+- What yaw keeps the brush face in useful contact? The fixed head makes base yaw
+  brush obliquity, and a wide pane's station width follows from that yaw; the
+  answer changes [12](#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)
+  and the station planner.

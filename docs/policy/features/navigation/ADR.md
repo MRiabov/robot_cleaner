@@ -75,3 +75,19 @@ policy did before this entry.
   stops the robot where it is. Near the job site edge, is pausing safer than a
   bounded retreat into the region, and does a retreat risk contradicting the
   field technician's intent?
+- A window is worked from one stand-off or a sequence of stations? The fixed
+  head makes base yaw brush obliquity, so a wide pane may need several base
+  positions in the same window; the answer changes
+  [03](#03-the-working-position-is-derived-not-a-constant), `WorkingPosition`,
+  and the route target.
+- What cost selects among the feasible stations — worst-edge margin, travel, the
+  support cycle between stations, brush obliquity, or stroke count? The answer
+  replaces [03](#03-the-working-position-is-derived-not-a-constant)'s smallest
+  change from the approach pose and changes the navigation policy and the
+  working-position data model.
+- Is the preferred working angle the middle of the feasible elevation band, or a
+  stated band? It changes
+  [03](#03-the-working-position-is-derived-not-a-constant) and the data model.
+- Does the working-position search consume the stay region, or does the route
+  gate refuse a station outside it? It changes whether the refusal belongs to
+  the route check or to the stand-off search.

@@ -80,3 +80,16 @@ the nominal footprint.
   passes. Is area the right bound at all, or is the repeat count alone enough?
   If area stays, should `25 %` be derived from brush width and water budget
   rather than stated?
+- Is the window frame, including the top pass the planner withholds when the
+  pose cannot reach it, part of P0 cleaning, or is pane completion glass-only?
+  It changes
+  [03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre) and the
+  pane-coverage requirement.
+- Does the P0 cleaning acceptance run the water and rinse path, or is the dry
+  whole-window mechanism pass a separate case? It changes the acceptance case in
+  [testing](testing.md) and the executor's water handling.
+- Is pane coverage measured with the swath at the design compression (`0.010 m`)
+  or at the compression the pass actually holds? The pass has exceeded the
+  design compression, and the answer changes
+  [03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre) and the
+  reported swath.

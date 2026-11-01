@@ -20,3 +20,10 @@ time.
   physically impossible or fault-only?
 - How is a quota predicate derived from compiled geometry?
 - Where is that derivation recorded?
+- What determinism test does the frozen policy qualification suite use — run the
+  same manifest twice and compare the trace, or compare a hash of the job
+  record — and does it pin the contact solver and thread count? It changes the
+  policy qualification suite's determinism test.
+- Does a mechanism pass with a script-supplied window target count as a job
+  attempt, or only a policy attempt that reads the job specification? It changes
+  the counted-attempt definition and what a recorded mechanism pass may claim.
