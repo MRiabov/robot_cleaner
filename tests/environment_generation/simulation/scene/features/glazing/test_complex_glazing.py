@@ -451,6 +451,35 @@ def test_o4_conservatory_panes_and_roof_close_their_members() -> None:
     )
 
 
+def test_o4_conservatory_replaces_the_apertures_it_covers() -> None:
+    """A window half under a conservatory wall is cut open, not merged."""
+    scene = ResidentialSceneGenerator().generate(
+        1944685605, "tralee-multi-glazed-bungalow"
+    )
+    by_id = {item.semantic_id: item for item in scene.objects}
+    conservatory = by_id["house.conservatory.foundation"].geometry.world_frame_bounds
+
+    windows = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("rear.extension.wall.garden-facing.window.")
+        and item.semantic_id.endswith(".frame.bottom")
+    ]
+    for window in windows:
+        bounds = window.geometry.world_frame_bounds
+        assert (
+            bounds.maximum.x_m <= conservatory.minimum.x_m
+            or bounds.minimum.x_m >= conservatory.maximum.x_m
+        ), f"{window.semantic_id} is cut by the conservatory"
+
+    # The door the conservatory covers stays: it opens into the glazed room.
+    threshold = by_id[
+        "rear.extension.wall.garden-facing.door.1.threshold"
+    ].geometry.world_frame_bounds
+    assert conservatory.minimum.x_m < threshold.minimum.x_m
+    assert threshold.maximum.x_m < conservatory.maximum.x_m
+
+
 def test_o4_gable_glazing_is_a_triangular_mesh_not_a_box_fallback() -> None:
     scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
     pane = next(

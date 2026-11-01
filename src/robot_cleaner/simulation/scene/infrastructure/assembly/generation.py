@@ -46,6 +46,7 @@ from robot_cleaner.simulation.scene.features.house_structure.extensions import (
     _shared_extension_garden_walls,
     _translate_property_owner_scene_objects,
     extension_wall_specs,
+    extension_wall_without_apertures,
 )
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.features.house_structure.shell import (
@@ -697,6 +698,26 @@ class ResidentialSceneGenerator:
                 depth_m=rear_extension_depth_m,
             )
         }
+        conservatory = next(
+            (
+                item
+                for item in objects
+                if item.semantic_id == "house.conservatory.foundation"
+            ),
+            None,
+        )
+        if conservatory is not None:
+            conservatory_bounds = conservatory.geometry.world_frame_bounds
+            garden_wall_origin_m = (
+                rear_extension_centre_x_m - rear_extension_width_m / 2.0
+            )
+            extension_specs["garden-facing"] = extension_wall_without_apertures(
+                extension_specs["garden-facing"],
+                (
+                    conservatory_bounds.minimum.x_m - garden_wall_origin_m,
+                    conservatory_bounds.maximum.x_m - garden_wall_origin_m,
+                ),
+            )
         # Names are house-local: while facing the entrance, left/right do not
         # change if a generated property is rotated in a future job site topology.
         for side, direction in (("front-left", -1.0), ("front-right", 1.0)):

@@ -1,6 +1,7 @@
 """Extension-wall geometry and property-owner scene object translation helpers."""
 
 from collections.abc import Callable
+from dataclasses import replace
 
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 from robot_cleaner.simulation.scene.features.openings.door_profiles import (
@@ -173,6 +174,27 @@ def extension_wall_specs(
             ),
         ),
     )
+
+
+def extension_wall_without_apertures(
+    spec: ExtensionWallSpec, exclusion_m: tuple[float, float]
+) -> ExtensionWallSpec:
+    """Drop the windows a later structure would cut through.
+
+    A glazed conservatory attaches to the garden-facing wall. A window that
+    straddles one of its side walls is neither inside it nor outside it: the wall
+    cuts the opening in half and the sill and panes show through the glazing.
+    The conservatory replaces what it covers, the way a bay replaces its backing
+    window, so a window that is not wholly clear of it is not emitted.
+    """
+    minimum_m, maximum_m = exclusion_m
+    kept = tuple(
+        window
+        for window in spec.windows
+        if window.centre_m + window.width_m / 2.0 <= minimum_m
+        or window.centre_m - window.width_m / 2.0 >= maximum_m
+    )
+    return replace(spec, windows=kept) if len(kept) != len(spec.windows) else spec
 
 
 def _validate_extension_wall_spec(
