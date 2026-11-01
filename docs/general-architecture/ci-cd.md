@@ -71,7 +71,7 @@ remains the gate. A check that reads the repository is not such a unit test.
 The repository checks that used to live under `tests/general/tooling/` now live
 under `scripts/development/checks/`, grouped by subject: `docs/` for the ones
 that read `docs/`, and `folder_structure/` for the tracked tree, imports,
-dependencies, file sizes, the code move map, and the fan-out limit. A test left
+dependencies, file sizes, and the fan-out limit. A test left
 in `tests/general/tooling/` pins a script or a product behaviour; a check that
 reads the repository does not belong there.
 

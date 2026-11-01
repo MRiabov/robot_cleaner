@@ -36,7 +36,7 @@ ARCHITECTURE_ROOTS = frozenset(
 MILESTONE_NAME = re.compile(r"(?:^|_)(?:m|o|p)\d+_", re.IGNORECASE)
 MILESTONE_CODED_MODULE = re.compile(r"(?:m|o|p|q)\d+(?:_.*)?\.py")
 TEST_TIERS = ("general", "environment_generation", "qualification")
-# Every tier is nested now that the move map's test rows have landed.
+# Every tier is nested: a test below a tier names the package it exercises.
 NESTED_TEST_TIERS = TEST_TIERS
 
 
