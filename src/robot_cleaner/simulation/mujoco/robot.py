@@ -17,8 +17,10 @@ from robot_cleaner.simulation.hardware_definition.brush import BrushParameters
 from robot_cleaner.simulation.mujoco.models import (
     CONTROL_TICK_S,
     DRIVE_VELOCITY_GAIN,
+    DRIVEN_WHEEL_JOINTS,
     PHYSICS_SUBSTEP_S,
     WHEEL_ACTUATOR_FORCE_N,
+    WHEEL_JOINTS,
     BrushRepresentation,
     MastRepresentation,
     RobotBuildOptions,
@@ -37,12 +39,6 @@ _DAMPING_RATIO = 0.70
 
 ROBOT_CONTYPE = 1
 ROBOT_CONAFFINITY = 0
-WHEEL_JOINTS = (
-    "wheel_front_left",
-    "wheel_front_right",
-    "wheel_rear_left",
-    "wheel_rear_right",
-)
 MAST_EXTENSION_JOINTS = (
     "mast_extension",
     "mast_extension_section_2",
@@ -83,6 +79,7 @@ def build_robot_spec(
     if settings.mast_representation is MastRepresentation.REDUCED_BEAM:
         _replace_mast_with_reduced_beam(spec, settings.reduced_beam_segments)
     _filter_robot_collisions(spec)
+    _round_wheel_contacts(spec)
     brush_tufts = (
         _add_tuft_brush(spec, parameters)
         if settings.brush_representation is BrushRepresentation.TUFT_ARRAY
@@ -199,11 +196,40 @@ def _replace_mast_with_reduced_beam(spec: ModuleType, segments: int) -> None:
 
 
 def _filter_robot_collisions(spec: ModuleType) -> None:
-    """The robot collides with the scene and never with itself."""
+    """The robot collides with the scene and never with itself.
+
+    URDF visual geoms arrive in group 1 and collision geoms in group 0. A visual
+    part that is made collidable is a second, coincident contact shape, so it
+    multiplies every contact and its sensor reading. Only the declared collision
+    geoms join the collision pass.
+    """
     for geom in spec.geoms:
-        geom.contype = ROBOT_CONTYPE
+        collidable = geom.group == 0
+        geom.contype = ROBOT_CONTYPE if collidable else 0
         geom.conaffinity = ROBOT_CONAFFINITY
         geom.friction = [1.0, 0.01, 0.001]
+
+
+def _round_wheel_contacts(spec: ModuleType) -> None:
+    """Replace each wheel's flat cylinder with a rounded tread ellipsoid.
+
+    A cylinder touches the ground along a line across the tyre width. When the
+    chassis yaws, that line scrubs sideways, and the scrub is a large resisting
+    moment. The ellipsoid keeps the same radius and width but touches at a point,
+    so the tread absorbs the yaw instead of the contact line. It is a simulation
+    contact representation; the URDF keeps the cylindrical geometry the
+    mechanism review describes.
+    """
+    mujoco = native_mujoco()
+    for wheel in WHEEL_JOINTS:
+        body = spec.body(wheel)
+        for geom in body.geoms:
+            if geom.group != 0 or geom.type != mujoco.mjtGeom.mjGEOM_CYLINDER:
+                continue
+            radius = float(geom.size[0])
+            half_width = float(geom.size[1])
+            geom.type = mujoco.mjtGeom.mjGEOM_ELLIPSOID
+            geom.size = [radius, radius, half_width]
 
 
 def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
@@ -258,9 +284,10 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
 
 
 def _add_actuators(spec: ModuleType, settings: RobotBuildOptions) -> None:
+    """One velocity servo per driven wheel; the front casters stay passive."""
     mujoco = native_mujoco()
 
-    for wheel in WHEEL_JOINTS:
+    for wheel in DRIVEN_WHEEL_JOINTS:
         actuator = spec.add_actuator(
             name=wheel, target=wheel, trntype=mujoco.mjtTrn.mjTRN_JOINT
         )

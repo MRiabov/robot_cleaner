@@ -129,8 +129,20 @@ is not part of the backend: the curve and the in-place pivot break into a
 `-2.7 rad/s` transient, and the force law needs a `0.5 ms` substep. The
 simulated drive is differential with a swivelling front pair instead
 ([hardware-definition ADR 06](hardware-definition/ADR.md#06-the-simulated-drive-is-differential-with-a-swivelling-front-pair)).
-What the prototype did verify is worth keeping for the day the product drive has
-to be represented:
+
+The built mechanism drives only the rear pair. The front pair is a passive
+caster with a `0.04 m` trail and a `0.63 m` track against the rear `0.55 m`, so
+the swinging tyre clears the chassis side, and every wheel is built with a
+rounded tread ellipsoid of the same radius and width in place of the flat
+cylinder. The
+rounded contact is what lets the turn through: a line contact across the tyre
+scrubs a resisting moment, while a point contact does not. At seed `41` on the
+flat plane, `0.15 m/s` with `+0.30 rad/s` reaches `1.479 rad` in `5.0 s`, and
+`0.20 m/s` for `2.0 s` travels `0.402 m`. The wheel target is walked toward its
+actuator command at `10 rad/s^2`, so the first tick does not pitch the rigid
+chassis enough to lift a caster. The backend uses neither the tyre force nor a
+yaw-rate loop. What the prototype did verify is worth keeping for the day the
+product drive has to be represented:
 
 - **A frictionless wheel contact that still carries load.** Setting
   `geom_priority = 1` and `friction = [0, 0, 0]` on the tyre cylinders makes the

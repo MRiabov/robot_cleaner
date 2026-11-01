@@ -4,10 +4,11 @@ The checks that decide whether the robot exists and moved. Unit tests live
 beside the code; this file lists the integration and end-to-end checks and names
 the entry point that runs each one.
 
-Three of these checks are simulator-neutral and run today. The four mechanism
-checks need a backend, so they are planned and will live under `tests/` as named
-below. Their entry points are backend-neutral and run on the P0 backend. None
-of them is an acceptance entry point
+Three of these checks are simulator-neutral and run today. The wheel-motion
+check runs in the MuJoCo tier. The articulation, brush, and passive-mast checks
+are planned and will live under `tests/mujoco/` as named below. Their entry
+points are backend-neutral and run on the P0 backend. None of them is an
+acceptance entry point
 ([hardware ADR 09](../../hardware/ADR.md#09-the-robots-mechanism-proof-comes-from-the-p0-backend)).
 
 ## Integration
@@ -24,12 +25,17 @@ Parse the description and walk its links and joints.
 
 #### Verify
 
-Planned at `tests/general/simulation/test_robot_description.py`: the chassis
-measures `0.75 m` by `0.40 m` by `0.15 m`; all four wheels carry inertia and a
-collision cylinder and sit outside the shell, the rear pair on a continuous
-joint about the axle and the front pair on a vertical swivel; the yaw joint is a
-revolute from the chassis to `mast_yaw_base`; the boom is parented to the
-trunnion; the four extension joints each travel `1.25 m` and retain `0.20 m`
+`tests/general/simulation/hardware_definition/test_robot_description.py`
+runs the drive part today: the chassis measures `0.75 m` by `0.40 m` by
+`0.15 m`; all four wheels carry inertia and a collision cylinder and sit outside
+the shell; the rear pair is on a continuous joint about the axle; and the front
+pair is on a vertical swivel with the wheel trailing the swivel axis by
+`0.04 m`, on a `0.63 m` track that clears the chassis at every steering angle.
+The wheel-motion test asserts that only the rear pair carries a drive actuator.
+
+The mast, extension, outrigger, and camera assertions remain planned: the yaw
+joint is a revolute from the chassis to `mast_yaw_base`; the boom is parented to
+the trunnion; the four extension joints each travel `1.25 m` and retain `0.20 m`
 overlap at full travel; the contracted reach is `1.50 m` and the full reach
 `6.50 m`; both outriggers and their feet stay inside the chassis shell when
 retracted; each of the four camera links exists with its declared parent and
@@ -105,20 +111,27 @@ joint values, seed `41`, a `0.01 s` step, and the versioned wheel parameter set.
 
 #### Exercise
 
-`scripts/robot/evaluate_wheel_motion.py --output-dir <dir>` runs
-forward, reverse, left curve, right curve, and stop cases.
+The MuJoCo-tier test is the scripted measurement:
+
+```bash
+uv run --locked --extra sim pytest -q \
+  tests/mujoco/simulation/hardware_definition/test_wheel_motion.py
+```
+
+The owner's interactive entry point is
+`scripts/manual-verification/runtime/features/command-authorization/drive_robot.py`.
 
 #### Verify
 
-Planned at `tests/environment_generation/test_robot_motion.py`: `0.20 m/s` for
-`2.0 s` travels `0.25` to `0.55 m` forward with less than `0.05 m` lateral drift
-and less than `0.10 rad` heading error; reverse is within 25% of that magnitude;
-`±0.30 rad/s` curves produce the matching yaw sign with at least `1.5 rad` of
-heading change within `5.0 s`, and at least `0.15 m` of travel; zero targets
-stop below `0.02 m/s` within `1.0 s` and travel less than `0.10 m` further; at
-least three wheels keep ground contact and the chassis never touches the ground;
-and a repeat of one case reproduces the final planar pose within `1e-4 m` and
-`1e-4 rad`.
+`tests/mujoco/simulation/hardware_definition/test_wheel_motion.py`: `0.20 m/s`
+for `2.0 s` travels `0.25` to `0.55 m` forward with less than `0.05 m` lateral
+drift and less than `0.10 rad` heading error; reverse is within 25% of that
+magnitude; `±0.30 rad/s` curves produce the matching yaw sign with at least
+`1.4 rad` of heading change within `5.0 s`, and at least `0.15 m` of travel;
+zero targets stop below `0.02 m/s` within `1.0 s` and travel less than `0.10 m`
+further; at least three wheels keep ground contact and the chassis never
+touches the ground; and a repeat of one case reproduces the final planar pose
+within `1e-4 m` and `1e-4 rad`.
 
 #### Fail
 

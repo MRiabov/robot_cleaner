@@ -30,7 +30,28 @@
     <collision><geometry><box size="0.75 0.4 0.15"/></geometry></collision>
   </link>
 
-  <!-- Four collidable, inertial, continuous drive wheels. +Y is the axle. -->
+  <!--
+    Four collidable, inertial wheels. +Y is the axle. The rear pair is driven
+    through that axle joint. The front pair rides on a vertical swivel at its
+    mount and is not driven; the wheel trails the swivel axis by 0.04 m so the
+    contact self-aligns with the direction of travel. The front pair sits on a
+    wider track than the driven rear pair, so the swinging tyre clears the
+    chassis side at every steering angle.
+  -->
+  <link name="wheel_front_left_swivel">
+    <inertial>
+      <origin xyz="-0.02 0 0"/>
+      <mass value="0.08"/>
+      <inertia ixx="2e-05" ixy="0" ixz="0" iyy="4e-05" iyz="0" izz="4e-05"/>
+    </inertial>
+  </link>
+  <joint name="wheel_front_left_swivel" type="continuous">
+    <parent link="chassis"/><child link="wheel_front_left_swivel"/>
+    <origin xyz="0.25 0.315 -0.055"/><axis xyz="0 0 1"/>
+    <dynamics damping="0.05" friction="0.0"/>
+    <limit effort="2" velocity="10"/>
+  </joint>
+
   <link name="wheel_front_left">
     <inertial>
       <origin xyz="0 0 0"/>
@@ -43,9 +64,23 @@
     <collision><origin rpy="1.5708 0 0"/><geometry><cylinder radius="0.1" length="0.07"/></geometry></collision>
   </link>
   <joint name="wheel_front_left" type="continuous">
-    <parent link="chassis"/><child link="wheel_front_left"/>
-    <origin xyz="0.21 0.275 -0.055"/><axis xyz="0 1 0"/>
+    <parent link="wheel_front_left_swivel"/><child link="wheel_front_left"/>
+    <origin xyz="-0.04 0 0"/><axis xyz="0 1 0"/>
     <limit effort="35" velocity="18"/>
+  </joint>
+
+  <link name="wheel_front_right_swivel">
+    <inertial>
+      <origin xyz="-0.02 0 0"/>
+      <mass value="0.08"/>
+      <inertia ixx="2e-05" ixy="0" ixz="0" iyy="4e-05" iyz="0" izz="4e-05"/>
+    </inertial>
+  </link>
+  <joint name="wheel_front_right_swivel" type="continuous">
+    <parent link="chassis"/><child link="wheel_front_right_swivel"/>
+    <origin xyz="0.25 -0.315 -0.055"/><axis xyz="0 0 1"/>
+    <dynamics damping="0.05" friction="0.0"/>
+    <limit effort="2" velocity="10"/>
   </joint>
 
   <link name="wheel_front_right">
@@ -60,8 +95,8 @@
     <collision><origin rpy="1.5708 0 0"/><geometry><cylinder radius="0.1" length="0.07"/></geometry></collision>
   </link>
   <joint name="wheel_front_right" type="continuous">
-    <parent link="chassis"/><child link="wheel_front_right"/>
-    <origin xyz="0.21 -0.275 -0.055"/><axis xyz="0 1 0"/>
+    <parent link="wheel_front_right_swivel"/><child link="wheel_front_right"/>
+    <origin xyz="-0.04 0 0"/><axis xyz="0 1 0"/>
     <limit effort="35" velocity="18"/>
   </joint>
 
