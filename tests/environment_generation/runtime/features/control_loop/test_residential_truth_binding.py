@@ -253,7 +253,7 @@ def test_evaluator_truth_rejects_cross_environment_or_unknown_spawn(
     registration_path, runtime_snapshot, spawn_id = _source(tmp_path)
     key = policy_observation_join_key(runtime_snapshot)
 
-    with pytest.raises(ValueError, match="ENVIRONMENT_CONFIGURATION_MISMATCH"):
+    with pytest.raises(ValueError, match="TRUTH_SCENE_CONFIGURATION_MISMATCH"):
         residential_evaluator_truth(
             registration_path,
             key.model_copy(update={"scene_configuration_digest": "f" * 64}),

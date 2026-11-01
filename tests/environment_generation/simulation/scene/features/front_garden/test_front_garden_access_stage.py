@@ -74,7 +74,7 @@ def test_no_drive_variant_removes_driveway_and_restores_public_surfaces(
     identifiers = {item.semantic_id for item in specification.objects}
     assert "terrain.driveway" not in identifiers
     assert "job_site.driveway.crossing" not in identifiers
-    for prefix in ("job_site.kerb", "job_site.footpath", "job-job_site.verge"):
+    for prefix in ("job_site.kerb", "job_site.footpath", "job_site.verge"):
         members = [
             item
             for item in specification.objects

@@ -363,7 +363,7 @@ class ResidentialSceneGenerator:
         if seed % 2 == 0:
             add(
                 _scene_object(
-                    "job-job_site.drain.frontage",
+                    "job_site.drain.frontage",
                     SceneObjectType.DRAIN,
                     InteractionRole.STATIC_COLLIDABLE,
                     drain_center_x_m,

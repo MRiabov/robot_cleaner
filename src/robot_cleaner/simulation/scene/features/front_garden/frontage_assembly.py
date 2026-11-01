@@ -386,7 +386,7 @@ def build_front_job_site_edge_assembly(
                 "hinge:west",
                 f"gate-form:{topology.gate_variant}",
                 f"frontage-style:{style.value}",
-                f"opening-panel-pattern:{gate_pattern.value}",
+                f"gate-opening-panel-pattern:{gate_pattern.value}",
                 f"pier-family:{palette.pier_family}",
                 "opening-arrangement:separate-pedestrian-and-drive"
                 if has_driveway
@@ -503,7 +503,7 @@ def _append_driveway_gate(
                     hinge_tag,
                     "paired-opening-panel",
                     f"frontage-style:{style.value}",
-                    f"opening-panel-pattern:{gate_pattern.value}",
+                    f"gate-opening-panel-pattern:{gate_pattern.value}",
                     "pier-family:rendered-capped-pier",
                     "opening-arrangement:separate-pedestrian-and-drive",
                     "open-bar-opening-panel",

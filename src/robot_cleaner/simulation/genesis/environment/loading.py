@@ -495,7 +495,7 @@ def _validated_bindings(
 ) -> tuple[ResidentialRuntimeBinding, ...]:
     expected_ids = {entry.semantic_id for entry in sidecar.entries}
     terrain_ids = O6_NATIVE_TERRAIN_REGION_IDS.intersection(expected_ids)
-    expected_entity_ids = expected_ids | {"terrain.job-job_site.heightfield"}
+    expected_entity_ids = expected_ids | {"terrain.job_site.heightfield"}
     if set(mapping) != expected_ids:
         raise RuntimeError("LOAD_RUNTIME_MAPPING_SET_MISMATCH")
     if set(entities) != expected_entity_ids:
@@ -505,7 +505,7 @@ def _validated_bindings(
         entity = entities[entry.semantic_id]
         terrain_bound = entry.semantic_id in terrain_ids
         expected_locator = (
-            "terrain.job-job_site.heightfield"
+            "terrain.job_site.heightfield"
             if terrain_bound
             else STATIC_COLLIDABLE_AGGREGATE_NAME
             if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
@@ -516,7 +516,7 @@ def _validated_bindings(
                 f"LOAD_RUNTIME_MAPPING_PATH_MISMATCH:{entry.semantic_id}"
             )
         expected_name = (
-            "terrain.job-job_site.heightfield"
+            "terrain.job_site.heightfield"
             if terrain_bound
             else STATIC_COLLIDABLE_AGGREGATE_NAME
             if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE

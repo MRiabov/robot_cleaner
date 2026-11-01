@@ -63,7 +63,7 @@ def build_o1_terrain(
         ).astype(np.int64)
         rounded = _compile_level_support_height_map(rounded, controlled_objects)
     return HeightFieldTerrain(
-        semantic_id="terrain.job-job_site.heightfield",
+        semantic_id="terrain.job_site.heightfield",
         origin_x_m=(
             _GRADE_WORLD_FRAME_MIN_X_M
             if profile.frontage_grade_deg != 0.0
@@ -288,7 +288,7 @@ def _compile_frontage_height_map(
         if candidate.semantic_id.startswith("job_site.grade.entrance-step."):
             return 2
         if candidate.semantic_id.startswith(
-            "job-job_site.grade.entrance-step-support."
+            "job_site.grade.entrance-step-support."
         ):
             return 3
         if candidate.semantic_id.startswith("job_site.grade."):

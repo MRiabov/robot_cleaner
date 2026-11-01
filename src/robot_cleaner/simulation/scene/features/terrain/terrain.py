@@ -45,7 +45,7 @@ def _generate_terrain(
     """
     samples = terrain_height_samples(seed, difficulty, house_translation, terrain_case)
     return HeightFieldTerrain(
-        semantic_id="terrain.job-job_site.heightfield",
+        semantic_id="terrain.job_site.heightfield",
         origin_x_m=TERRAIN_ORIGIN_M,
         origin_y_m=TERRAIN_ORIGIN_M,
         horizontal_scale_m=TERRAIN_HORIZONTAL_SCALE_M,
@@ -80,7 +80,7 @@ def _terrain_profile(
         else "terraces-retaining-stairs"
     )
     return ResidentialTerrainProfile(
-        semantic_id="terrain.job-job_site.profile",
+        semantic_id="terrain.job_site.profile",
         profile_id=profile_id,
         terrain_case=terrain_case,
         difficulty=difficulty.terrain,
@@ -533,7 +533,7 @@ def _apply_no_drive_frontage_grade(
         )
         approach = _span_frontage_path(
             entrance_path,
-            semantic_id="job-job_site.grade.pedestrian-approach",
+            semantic_id="job_site.grade.pedestrian-approach",
             start_y_m=access_start_y_m,
             end_y_m=approach_end_y_m,
             start_top_z_m=road_surface_height_m + 0.015,
@@ -574,7 +574,7 @@ def _apply_no_drive_frontage_grade(
         )
         approach = _span_frontage_path(
             entrance_path,
-            semantic_id="job-job_site.grade.pedestrian-approach",
+            semantic_id="job_site.grade.pedestrian-approach",
             start_y_m=access_start_y_m,
             end_y_m=stair_start_y_m,
             start_top_z_m=road_surface_height_m,

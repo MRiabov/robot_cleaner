@@ -69,7 +69,7 @@ def test_selected_street_drain_is_physical_owned_geometry_not_a_coverage_tag() -
     drain = next(
         item
         for item in scene.objects
-        if item.semantic_id == "job-job_site.drain.frontage"
+        if item.semantic_id == "job_site.drain.frontage"
     )
 
     assert drain.scene_object_type is SceneObjectType.DRAIN
@@ -587,7 +587,7 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
     crossing = by_id["job_site.driveway.crossing"]
     foundation = by_id["house.foundation.plinth"]
 
-    assert scene.terrain.semantic_id == "terrain.job-job_site.heightfield"
+    assert scene.terrain.semantic_id == "terrain.job_site.heightfield"
     assert scene.terrain.height_at_m(3.0, 3.75) == 0.0
     assert scene.terrain.height_at_m(6.0, 10.0) == 0.0
     assert max(max(row) for row in scene.terrain.height_samples) > 0

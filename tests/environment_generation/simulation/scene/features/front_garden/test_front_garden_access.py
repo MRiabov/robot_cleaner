@@ -432,8 +432,8 @@ def test_o5_reference_family_varies_frontage_without_breaking_compatibility() ->
 
     assert len(gate_heights) >= 4
     assert gate_patterns == {
-        "gate-leaf-pattern:plain-vertical",
-        "gate-leaf-pattern:diamond-braced",
+        "gate-opening-panel-pattern:plain-vertical",
+        "gate-opening-panel-pattern:diamond-braced",
     }
     assert len(railing_heights) >= 4
     assert len(side_gate_heights) >= 4

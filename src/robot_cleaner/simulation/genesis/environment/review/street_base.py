@@ -684,12 +684,12 @@ def o1_runtime_camera_poses(
         in {
             "job_site.road",
             "job_site.kerb",
-            "job-job_site.verge",
+            "job_site.verge",
             "job_site.footpath",
             "job_site.driveway.crossing",
             "terrain.driveway",
             "terrain.entrance-path",
-            "job-job_site.drain.frontage",
+            "job_site.drain.frontage",
             "house.foundation.plinth",
             "house.main",
         }
@@ -1060,9 +1060,9 @@ def _material_colour(semantic_id: str) -> tuple[float, float, float]:
         return (0.42, 0.37, 0.31)
     if semantic_id.startswith("job_site.grade.stair."):
         return (0.72, 0.68, 0.59)
-    if semantic_id.startswith("job-job_site.grade.terrace."):
+    if semantic_id.startswith("job_site.grade.terrace."):
         return (0.52, 0.42, 0.30)
-    if semantic_id.startswith("job-job_site.grade.retaining-wall."):
+    if semantic_id.startswith("job_site.grade.retaining-wall."):
         return (0.40, 0.24, 0.16)
     return (0.62, 0.60, 0.54)
 

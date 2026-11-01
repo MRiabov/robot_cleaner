@@ -141,7 +141,7 @@ def _job_site_aggregate(
     identifiers = {item.semantic_id for item in records}
     children = _children_by_parent(records, root.semantic_id, identifiers)
     return GardenAggregateInput(
-        aggregate_id="job-job_site.garden.aggregate",
+        aggregate_id="job_site.garden.aggregate",
         root_region_id=root.semantic_id,
         regions=tuple(
             GardenRegion(
@@ -212,7 +212,7 @@ def _composition_contract(
         ),
         TerrainSupportAnchor(
             anchor_id="terrain-support",
-            owner_id="terrain.job-job_site.heightfield",
+            owner_id="terrain.job_site.heightfield",
             position=point(6.0, 8.0, 0.0),
             outward_normal=up,
         ),
@@ -272,7 +272,7 @@ def _composition_contract(
             source_anchor_id="foundation",
             target_anchor_id="terrain-support",
             source_owner_id="house.main",
-            target_owner_id="terrain.job-job_site.heightfield",
+            target_owner_id="terrain.job_site.heightfield",
         ),
         AnchorConnection(
             connection_id="door-step",
@@ -313,7 +313,7 @@ def _composition_contract(
             (
                 SupportExpectation(
                     scene_object_id="terrain.driveway",
-                    support_geometry_id="terrain.job-job_site.heightfield",
+                    support_geometry_id="terrain.job_site.heightfield",
                     contact_point=support_point(3.0, 3.75),
                 ),
             )
@@ -322,7 +322,7 @@ def _composition_contract(
         ),
         SupportExpectation(
             scene_object_id="terrain.entrance-path",
-            support_geometry_id="terrain.job-job_site.heightfield",
+            support_geometry_id="terrain.job_site.heightfield",
             contact_point=support_point(5.45, 7.3),
         ),
     )

@@ -25,7 +25,7 @@ def test_o1_street_base_uses_common_usd_roots_and_keeps_terrain_native(
     openusd_stage_path = tmp_path / "o1-street-base.usda"
 
     validate_fixture_openusd_stage(openusd_stage_path, sidecar)
-    assert "terrain.job-job_site.heightfield" not in {
+    assert "terrain.job_site.heightfield" not in {
         entry.semantic_id for entry in sidecar.entries
     }
     assert {
@@ -33,7 +33,7 @@ def test_o1_street_base_uses_common_usd_roots_and_keeps_terrain_native(
         "job_site.kerb",
         "job_site.footpath",
         "terrain.driveway",
-        "job-job_site.drain.frontage",
+        "job_site.drain.frontage",
         "house.foundation.plinth",
     } <= {entry.semantic_id for entry in sidecar.entries}
     openusd_stage = Usd.Stage.Open(str(openusd_stage_path))

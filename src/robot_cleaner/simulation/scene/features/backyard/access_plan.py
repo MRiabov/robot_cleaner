@@ -309,7 +309,7 @@ def compile_residential_access_plan(
             else "access.side-gate.secondary",
         )
     )
-    support_id = "terrain.job-job_site.heightfield"
+    support_id = "terrain.job_site.heightfield"
     job_site_edge_clearance_m = point_region_clearance(
         spawn_xy, stay_region, no_go_regions
     )
@@ -548,7 +548,7 @@ def _grade_bypass_points(
     upper_y_m = max(spawn.y_m, destination.y_m)
     for west_id, west in obstacle_regions:
         if not west_id.startswith(
-            "job-job_site.grade.retaining-wall."
+            "job_site.grade.retaining-wall."
         ) or not west_id.endswith(".west"):
             continue
         east = by_id.get(f"{west_id.removesuffix('.west')}.east")
@@ -693,8 +693,8 @@ def _spawn_check_involved_ids(
 ) -> tuple[str, ...]:
     support_ids = (
         (support_id,)
-        if support_id == "terrain.job-job_site.heightfield"
-        else (support_id, "terrain.job-job_site.heightfield")
+        if support_id == "terrain.job_site.heightfield"
+        else (support_id, "terrain.job_site.heightfield")
     )
     return {
         SpawnAdmissionCheck.ROBOT_REVISION: (ROBOT_REVISION,),
