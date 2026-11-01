@@ -89,7 +89,7 @@ only mass budget with a component breakdown:
 | --- | --- | --- |
 | Chassis, empty | `21.8 kg` | [the packaging study](../base-internal-mass-layout/README.md) |
 | Tank at full | `10.0 kg` | [the packaging study](../base-internal-mass-layout/README.md) |
-| Mast, design case | `4.5 kg` | `PHY-010`; the `8 kg` case is a handling bound |
+| Mast, design case | `4.5 kg` | `PHY-010` |
 | Cleaning head | `0.75 kg` | brush `0.5 kg` plus camera and compliance |
 | Mast pivot height | `0.24 m` | `config/stability/p0-feasibility-v1.json` |
 | Pivot behind the chassis front | `0.525 m` | `0.75 m` chassis, pivot `0.15 m` behind centre |
@@ -158,17 +158,17 @@ the pose the mobility interlock validates.
 The permitted stroke falls as the mast comes down, because the forward offset of
 the mast grows as `cos θ` while the support line does not. The criterion is a
 required centre-of-mass clearance inside the front support line, not an absolute
-moment: `20 N·m` at about `40 kg` is `5 cm` of travel, which allows full stroke
-at `50°` where the centre of mass is `6 cm` inside the line.
+moment.
 
 | Elevation | Allowed stroke | Mast length | Brush height | Horizontal reach |
 | --- | --- | --- | --- | --- |
-| `30°` | `2.46 m` | `3.96 m` | `2.22 m` | `3.43 m` |
-| `35°` | `2.68 m` | `4.18 m` | `2.64 m` | `3.42 m` |
-| `40°` | `2.97 m` | `4.47 m` | `3.11 m` | `3.42 m` |
-| `45°` | `3.35 m` | `4.85 m` | `3.67 m` | `3.43 m` |
-| `50°` | `3.83 m` | `5.33 m` | `4.32 m` | `3.43 m` |
-| `55°` | `4.47 m` | `5.97 m` | `5.13 m` | `3.42 m` |
+| `30°` | `3.95 m` | `5.45 m` | `2.96 m` | `4.72 m` |
+| `35°` | `4.13 m` | `5.63 m` | `3.47 m` | `4.61 m` |
+| `40°` | `4.37 m` | `5.87 m` | `4.01 m` | `4.50 m` |
+| `45°` | `4.67 m` | `6.17 m` | `4.60 m` | `4.36 m` |
+| `50°` | `5.00 m` | `6.50 m` | `5.22 m` | `4.18 m` |
+| `50°` | `5.00 m` | `6.50 m` | `5.22 m` | `4.18 m` |
+| `55°` | `5.00 m` | `6.50 m` | `5.56 m` | `3.73 m` |
 | `60°` | `5.00 m` | `6.50 m` | `5.87 m` | `3.25 m` |
 | `65°` | `5.00 m` | `6.50 m` | `6.13 m` | `2.75 m` |
 | `70°` | `5.00 m` | `6.50 m` | `6.35 m` | `2.22 m` |
@@ -177,14 +177,14 @@ at `50°` where the centre of mass is `6 cm` inside the line.
 
 The machine is `1.5 m` contracted, so the stroke column is the `5 m` semantic
 extension and the mast length is `1.5 m` plus it. Full stroke is available from
-about `60°`; below that the stroke must shrink, to `2.5 m` at the bottom of the
-band.
+about `50°`; below that the stroke falls slowly, to about `4.0 m` at the bottom
+of the band.
 
-The table uses the `8 kg` handling bound and a single point mass at half the
-extended length. The `4.5 kg` design case, with its lightest section extended
-first ([ADR 11](../../ADR.md#11-the-mast-extends-sequentially)),
-sits further back at the same stroke, so this table is conservative for the
-machine being built.
+The table uses the packaging study's `21.8 kg` chassis, a full tank, and the
+`4.5 kg` sequential design mast
+([ADR 11](../../ADR.md#11-the-mast-extends-sequentially)) at the required
+`0.15 m` clearance. The shipped `p0-feasibility-v1` uses a `10 kg` chassis, so
+it is more conservative at every angle.
 
 ## Reach At Each Clearance
 
@@ -235,8 +235,8 @@ the top of the band and not at the bottom.
 | Best-effort strip `0.15 m` instead of `0.25 m` | `0.09 m` of glass falls outside it |
 | Best-effort strip `0.30 m` | the whole gap is inside it |
 | Closest clearance `1.0 m` instead of `0.6 m` | top of the band falls to `76°` |
-| Required clearance `0.10 m` | full stroke from `54°` instead of `59°` |
-| Required clearance `0.20 m` | full stroke from `63°` |
+| Required clearance `0.10 m` | full stroke from `43°` instead of `50°` |
+| Required clearance `0.20 m` | full stroke from `55°` |
 | Heavier base | more stroke at every angle, because the restoring moment grows |
 | Reach `7.2 m` instead of `6.5 m` | covers a `7.1 m` raised-basement head; adds mast mass, wind area, and stiffness cost |
 
@@ -264,8 +264,8 @@ study = study.model_copy(update={
 evaluator = StabilityEvaluator(study)
 ```
 
-Evaluate `MastMassCase.HEAVY` at full tank, zero wind, and zero slope; raise the
-extension in `1 cm` steps and keep the largest one whose
+Evaluate `MastMassCase.DESIGN` at full tank, zero wind, and zero slope; raise
+the extension in `1 cm` steps and keep the largest one whose
 `projected_center_of_mass(...).x_m` stays `0.15 m` inside `x = 0.492 m`.
 
 ## Open questions
@@ -278,7 +278,7 @@ extension in `1 cm` steps and keep the largest one whose
 - Which mass does the stability gate use? This table uses the packaging study;
   `p0-feasibility-v1` uses a `10 kg` chassis and no water.
 - Is `0.15 m` the required centre-of-mass clearance? `0.10 m` allows full stroke
-  from `54°`, `0.20 m` from `63°`.
+  from `43°`, `0.20 m` from `55°`.
 - Are garden-level windows at `0.45 m` in scope? They are excluded today, and
   including them pushes the bottom of the band to about `8°`.
 - What lateral wind is the band expected to work in? At full stroke the lateral

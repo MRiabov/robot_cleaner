@@ -202,7 +202,7 @@ latches, and readiness checks pass.
 | Chassis dry mass | under `10 kg`, mast excluded | `PHY-001` |
 | Chassis operating mass | about `20 kg` with water, mast excluded | `PHY-002` |
 | Mast mass | tracked separately from the chassis | `PHY-003` |
-| Mast cases for validation | `1.5 kg` unpowered reference, `5 kg` quoted, `8 kg` pessimistic | `PHY-010` |
+| Mast cases for validation | `1.5 kg` unpowered reference, `4.5 kg` design | `PHY-010` |
 | Transport | one person unloads, carries or rolls, and sets up | `PHY-005` |
 | Handling | handles, lifting points, tie-down points, or fixtures | `PHY-007` |
 | Travel envelope | chassis, folded legs, parked head, cameras, guards, and attached mast inside a documented narrow-passage envelope | `PHY-009` |
@@ -211,8 +211,8 @@ The packaging study does not meet the dry target and says so. Its recommended
 arrangement is deliberately rear-heavy when dry and close to neutral with the
 tank full: `21.8 kg` empty, `26.8 kg` half full, `31.8 kg` full, with the centre
 of mass moving from `51 mm` behind the axle midpoint to `23 mm` ahead of it.
-With the retracted `5 kg` mast and head the mass is `37.5 kg` and the centre of
-mass rises to `232 mm`. The `<10 kg` dry target therefore remains unmet, and
+With the retracted `4.5 kg` mast and head the mass is `37.0 kg` and the centre
+of mass rises to `232 mm`. The `<10 kg` dry target therefore remains unmet, and
 closing it is a product-level choice among a removable tank, the cartridge
 exchange workflow, less reserve water, a heavier base with a defined handling
 method, lower average power, or different actuators. The near-term
@@ -231,7 +231,7 @@ on it.
 
 1. **Rebaseline the existing design.** Collect old CAD, quotes, actuator
    datasheets, and supplier links. Establish what the chassis quote includes,
-   what the `5 kg` mast quote includes, and build the first subsystem mass
+   what the `4.5 kg` mast quote includes, and build the first subsystem mass
    budget and mass and stability calculation from `750 mm` by `400 mm`, measured
    mass properties, mast cases, and support geometry.
 2. **Chassis and drive.** Validate wheeled movement on paving, concrete, grass

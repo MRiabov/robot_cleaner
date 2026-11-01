@@ -133,20 +133,25 @@ the best-effort strip.
 ### 08. Full stroke is available only at the top of the band
 
 **Decided:** the permitted stroke depends on the elevation. The full `5 m` is
-available from about `60` degrees upward, and the stroke falls as the mast comes
-down, to about `3 m` at `40` degrees and `2.5 m` at the bottom of the band. The
-limit is a required `0.15 m` centre-of-mass clearance inside the front support
-line, not a fixed maximum extension.
+available from about `50` degrees upward, and the stroke falls as the mast comes
+down, to about `4.0 m` at the bottom of the band. The limit is a required
+`0.15 m` centre-of-mass clearance inside the front support line, not a fixed
+maximum extension.
 
 **Why:** the mast's forward offset grows as `cos θ` while the support line does
 not, so a pose that is stable at the top of the band tips the machine at the
-bottom of it. At `40` degrees the full stroke puts the centre of mass `3 cm`
-beyond the front line.
+bottom of it. At `30` degrees the full stroke puts the centre of mass `128 mm`
+beyond the `0.15 m` line; at `50` degrees it sits on the line.
 
 **Rejected:** one maximum extension for every angle, which the shipped
 parameter set expresses as a `20 N·m` minimum margin. At about `40 kg` that
 margin is `5 cm` of centre-of-mass travel, and it allows full stroke at `50`
 degrees where the machine is `6 cm` from tipping.
+
+Amended 2026-11-01 by [11](#11-the-mast-extends-sequentially): the stroke
+numbers above are recomputed for the `4.5 kg` sequential design mast. Under the
+previous point-mass approximation the full stroke was available only from about
+`60` degrees, falling to `2.5 m` at the bottom.
 
 2026-10-30
 
@@ -207,16 +212,16 @@ a mass. At extension `e`, section `i` counted from the top is out by
 displaced by its own extraction plus every extraction below it, because the
 sections above ride inside the sections below. The mast moment is the sum of the
 section masses at those centres, not one point mass at half the extended length.
-The design mass case is `4.5 kg`; the `1.5 kg` unpowered reference stays, and
-the `8 kg` case is a handling bound, not the design case.
+The design mass case is `4.5 kg`; the `1.5 kg` unpowered reference stays as the
+architecture reference, and the earlier supplier-scope placeholder is retired.
 
 **Why:** the single point-mass approximation put the whole mast mass at
 `0.5 × (1.5 m + e)`, so a `2.8 m` stroke carried its centre to `2.2 m` while
 the heavy lower sections were still nested. The sequential calculation puts it
 at `1.6 m`, which is the machine being built, and it is what makes the `38°`,
-`2.8 m` cleaning pose stable instead of marginal. The `8 kg` case was a bound
-while supplier scope was unknown; the specification is `4.5 kg` or less, so a
-P0/P1 gate on `8 kg` describes a machine nobody is building.
+`2.8 m` cleaning pose stable instead of marginal. The specification is
+`4.5 kg` or less, so a gate on the supplier-scope placeholder described a
+machine nobody is building.
 
 **Rejected:** one point mass at half the extended length; extracting every
 section together, which puts the heaviest section out first and is the worst
@@ -227,8 +232,8 @@ case for forward stability.
 ## Open questions
 
 - What are the section masses and strokes of the `4.5 kg` mast? P0 and P1 assume
-  four equal `1.25 m` sections with a light-to-heavy mass split; a supplier
-  breakdown replaces that assumption without reopening
+  four equal `1.25 m` sections of `1.125 kg` each; a supplier breakdown replaces
+  that assumption without reopening
   ([11](#11-the-mast-extends-sequentially)).
 - Is `0.15 m` the right centre-of-mass clearance? `0.10 m` opens full stroke
   from `54` degrees and `0.20 m` pushes it to `63`

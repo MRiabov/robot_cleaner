@@ -218,8 +218,8 @@ It represents:
   arrangement;
 - component mass and centre of mass, with the telescoping mast sections tracked
   separately;
-- the `1.5 kg`, `4.5 kg`, and `8 kg` mast cases, each with its own
-  extension-dependent mass distribution rather than a single point mass, and
+- the `1.5 kg` unpowered reference and the `4.5 kg` design mast, each with its
+  own extension-dependent mass distribution rather than a single point mass, and
   each extending its lightest section first
   ([ADR 11](ADR.md#11-the-mast-extends-sequentially));
 - the brush at `350 g` nominal and `500 g` conservative until measured, the head

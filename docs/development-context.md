@@ -95,7 +95,7 @@ the output, and no such verdict exists.
 | Assumption | Value used | Why it is unverified |
 | --- | --- | --- |
 | Side access clear width | `0.8 m` | A hypothesis until representative Irish and UK gates and paths are measured |
-| Mast mass | `5 kg` mechanical, `8 kg` pessimistic, `1.5 kg` unpowered reference | Manufacturer quotes; the quoted scope and the mass at each extension step are unknown |
+| Mast mass | `4.5 kg` design, `1.5 kg` unpowered reference | The specification is `4.5 kg` or less; the section breakdown and the mass at each extension step are unknown |
 | Cleaning head mass | `350` to `500 g` brush plus camera, mount, hose, and retained water | Not assembled or weighed |
 | Chassis mass | under `10 kg` dry, about `20 kg` wet, mast excluded | A target, not a build |
 | Water use | `1.0` to `1.5 L/min` | Planning figure |

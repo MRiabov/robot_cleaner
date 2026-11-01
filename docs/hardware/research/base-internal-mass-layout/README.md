@@ -56,7 +56,7 @@ The resulting preliminary base-only trim is:
 | Empty | `21.8 kg` | `-51 mm` | `89 mm` | `40.5%` |
 | Half | `26.8 kg` | `-7 mm` | `85 mm` | `48.7%` |
 | Full | `31.8 kg` | `+23 mm` | `83 mm` | `54.3%` |
-| Full, retracted `5 kg` mast and head | `37.5 kg` | `+30 mm` | `232 mm` | `55.6%` |
+| Full, retracted `4.5 kg` mast and head | `37.0 kg` | `+30 mm` | `232 mm` | `55.6%` |
 
 These are static arithmetic results from provisional point masses. They do not
 include suspension, acceleration, slope, hose drag, wind, slosh transient,

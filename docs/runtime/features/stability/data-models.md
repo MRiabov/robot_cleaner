@@ -74,8 +74,7 @@ The decision. Published to the policy's cleaning feature.
 
 ## Enums
 
-`MastMassCase`: `mast_1_5kg` (`LIGHT`), `mast_4_5kg` (`DESIGN`), `mast_8kg`
-(`BOUND`).
+`MastMassCase`: `mast_1_5kg` (`LIGHT`), `mast_4_5kg` (`DESIGN`).
 
 `WindProfileKind`: `mean`, `ramp`, `step`, `repeated`, `direction_reversal`.
 
