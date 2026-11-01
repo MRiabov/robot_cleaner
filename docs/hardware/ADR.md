@@ -234,6 +234,55 @@ case for forward stability.
 
 2026-11-01
 
+### 12. The brush tips lie on a convex bed, not a flat face
+
+**Decided:** the brush is a tuft bed whose tips lie on a convex tip envelope of
+radius `0.127 m` (5 in), rooted on a `0.0508 m` (2 in) carrier, with the
+bristles standing `0.0762 m` (3 in) radially between the two. The bed spans
+`130` degrees, which exceeds the `120` degrees that the `60` degree maximum tilt
+of the working band needs, so the tangent point stays inside the bed at every
+pose and the tips meet a vertical pane along the local normal. The contact patch
+is the engaged band `2√(2Rδ)`: `0.045 m` at the `0.002 m` compression floor,
+`0.101 m` at the `0.010 m` working compression, and `0.143 m` at the `0.020 m`
+ceiling. The carrier does not articulate.
+
+**Why:**
+[07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground) fixes
+the band, so the boom's transverse axis swings `73` degrees across it and a flat
+face is parallel to a vertical pane at one elevation only. Measured on seed 801,
+window `centre-east`: the head is rigid to the boom, so at the pane middle
+(elevation `0.80 rad`) only the leading tuft row reached the glass — three or
+four tufts of twenty-four — and at the pane bottom (`1.047 rad`) the same; only
+the pane top (`0.62 rad`) touched across all three rows. A flat face is a line
+contact for most of the band, its bristles shear along the glass instead of
+compressing into it, and the `0.38` by `0.12 m` footprint the plan credits is
+never the footprint that touches. A convex bed needs no articulation: the
+tangent point moves around the arc, the load stays normal to the pane, and the
+band the plan may credit becomes a computed number.
+
+**Rejected:** a head pitch joint, which adds a degree of freedom and an actuator
+to solve a problem the tool itself solves; a passive swivel, which is the same
+articulation with unmeasured dynamics; keeping the flat face and sweeping a
+finer raster, which still touches on the leading row and turns a `0.12 m` swath
+into a `0.02 m` line.
+
+**Consequence:** the measured contact point is the centroid of the *engaged*
+tips, not the mean of every tip. On a half-wrapped bed the mean tip sits about
+`2R/π ≈ 0.081 m` behind the tangent point, so a measure taken over the whole bed
+aims behind the glass. The cleaning executor and its pane-coverage samples use
+the engaged set
+([simulated brush](../simulation/hardware-definition/ADR.md#08-the-simulated-brush-is-a-convex-tuft-bed)).
+
+**Photographs of the head:** five views in [`images/`](images/): the back of the
+carrier with the tufts fanning past all four edges
+([back](images/brush-head-back.jpg)), the side profile and its stand-off
+([side](images/brush-head-side.jpg)), the fan at the end of the bed
+([near end](images/brush-head-near-end.jpg)), the convex tip arc that meets the
+pane ([tip arc](images/brush-head-tip-arc.jpg)), and the radial tips looking
+down the bed's axis ([tip fan](images/brush-head-tip-fan.jpg)).
+
+2026-11-01
+
 ## Open questions
 
 - What are the section masses and strokes of the `4.5 kg` mast? P0 and P1 assume
@@ -247,10 +296,6 @@ case for forward stability.
 - Is `0.15 m` the right centre-of-mass clearance? `0.10 m` opens full stroke
   from `38` degrees and `0.20 m` pushes it to `53`
   ([08](#08-full-stroke-is-available-only-at-the-top-of-the-band)).
-- Does the head articulate? The face swings `73` degrees across the band and a
-  fixed mounting covers about `20`, so either a passive swivel or a narrower
-  band, and the swivel needs a retained angle tolerance if it stays
-  ([07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)).
 - What position error, orientation error, update rate, latency, measurement age,
   stopping distance, and fault-detection time does brush pose sensing have to
   hold before the marker experiment? The numbers become the pose channel's
@@ -283,3 +328,12 @@ case for forward stability.
   job specification's reach check
   ([the reach study](research/mast-reach-limits/README.md),
   [07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)).
+- Does the head articulate? The face swings `73` degrees across the band and a
+  fixed mounting covers about `20`, so either a passive swivel or a narrower
+  band, and the swivel needs a retained angle tolerance if it stays
+  ([07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)).
+  *Answered (measured, 2026-11-01):* it does not. The tips lie on a convex bed
+  of radius `0.127 m`, so the tangent point moves with the elevation and the
+  load stays normal to the pane across the whole band; a measured run showed a
+  flat face touching on one tuft row at the pane middle and bottom
+  ([12](#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).

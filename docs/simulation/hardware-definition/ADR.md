@@ -202,3 +202,33 @@ and two reference models in the tree; giving each joint a rate of its own, which
 turns one degree of freedom into four at every handover.
 
 2026-11-01
+
+### 08. The simulated brush is a convex tuft bed
+
+**Decided:** the simulated brush is a tuft array whose tips lie on the convex
+bed
+[hardware ADR 12](../../hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)
+describes: roots on a `0.0508 m` carrier, tips at `0.127 m`, bristles `0.0762 m`
+radial, and every tuft slides along its own radial axis. A tuft's measured
+compression is its slide displacement; the measured contact point is the
+centroid of the *engaged* tips; and a run reports the engaged band beside the
+compression. The tip arc is the collision envelope, about `0.25 m` across the
+bed, and the engaged band is the contact envelope, `0.101 m` at the `0.010 m`
+working compression. The two are different numbers and are not interchangeable.
+
+**Why:** the URDF joint is `cleaning_head_fixed`, so a flat array shares the
+boom's elevation. Measured on seed 801, the flat array touched on all three rows
+at elevation `0.62 rad`, and on the leading row only at `0.80` and `1.047 rad`,
+because the plate sat `34` to `60` degrees off the pane; its tufts also slid
+along the plate normal, which was that same angle off the pane normal, so the
+compression it reported was partly shear. A radial bed makes the compression the
+quantity
+[`ROB-006`](requirements.md#brush-contact) bounds, and it makes the contact
+point measurable from the engaged set.
+
+**Rejected:** keeping the flat array and scaling its height with elevation,
+which leaves the slide axis wrong and is not the mechanism; measuring the mean
+of every tip, which sits `2R/π` behind the tangent point and would aim the head
+through the pane.
+
+2026-11-01

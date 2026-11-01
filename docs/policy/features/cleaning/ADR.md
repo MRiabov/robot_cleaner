@@ -45,6 +45,30 @@ resume as a continuation of the interrupted pass.
 
 2026-10-30
 
+### 03. The executor measures the engaged tips, not the brush centre
+
+**Decided:** the position the executor corrects toward a waypoint, and the
+points it credits to pane coverage, are the centroid of the tufts carrying
+compression. A waypoint is aimed at the planned pane point offset by the design
+compression along the pane normal, and a run reports the engaged tuft count and
+the engaged band beside the compression. The carrier's nominal footprint never
+stands in for the engaged set.
+
+**Why:** the brush is a convex bed
+([hardware ADR 12](../../../hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)),
+so the mean of every tip sits `2R/π ≈ 0.081 m` behind the tangent point on a
+half-wrapped bed. A correction taken on that mean reads a deliberate `0.010 m`
+press as a `0.071 m` miss and walks the head into the glass; the earlier run,
+with the flat face aimed at the pane, reached `0.244 m` of measured compression
+before it was stopped. Pane coverage credited from unengaged tips claims a swath
+that never touched, and a `0.38` by `0.12 m` carrier dimension is not a contact.
+
+**Rejected:** correcting on the mean tip with a calibrated offset, which hides
+the bed geometry in a constant that changes with wear and elevation; crediting
+the nominal footprint.
+
+2026-11-01
+
 ## Open questions
 
 - [02](#02-water-is-enabled-only-inside-an-authorized-cleaning-pass) leaves a

@@ -75,7 +75,10 @@ Run the pass on the simulator backend with the brush in contact.
 
 Yaw, elevation, and extension progress over many steps, the brush compresses and
 recovers, and the pass ends with water off and the head retracted
-([ARM-012](../../../prd.md#mast-and-reach)).
+([ARM-012](../../../prd.md#mast-and-reach)). Every pose is reached over many
+ticks at the declared axis rate, never in one tick, and every credited contact
+comes from an engaged tuft, with the engaged band reported beside the
+compression.
 
 ### A second pass over one bounded region stays inside the budget
 

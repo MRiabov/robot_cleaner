@@ -368,8 +368,10 @@ are here; the mechanism names are under Internal, robot mechanism.
 #### Brush
 
 The compliant cleaning element that presses against the pane and does the work:
-the tuft array, its backing layer, and its brush contact parameters. The brush
-is a soft body, not a rigid tool.
+the tuft array, its backing layer, and its brush contact parameters. Its tips
+lie on a convex bed, so the load stays normal to a pane across the working
+elevation band. The brush is a compliant contact bed, not a rigid tool
+([hardware ADR 12](hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
 
 ---
 

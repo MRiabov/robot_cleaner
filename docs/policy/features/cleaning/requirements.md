@@ -24,9 +24,11 @@ The executor must hold:
 
 1. Pane-local coordinates in metres, origin at the lower-left corner, `+x` right
    and `+y` up when looking at the exterior face.
-2. A pane-coverage path inside the pane, with the brush swath clipped at the
-   edge, and a configured minimum pane coverage ratio checked before the pass
-   starts.
+2. A pane-coverage path inside the pane, with the engaged brush swath clipped at
+   the edge, and a configured minimum pane coverage ratio checked before the
+   pass starts. The swath is the band the brush actually engages — `2√(2Rδ)` at
+   the design compression — not the carrier's nominal size
+   ([ADR 03](ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre)).
 3. Every pose inside the current stability envelope, and water enabled only
    while the workflow state is `CLEANING` and the assessment is current.
 4. Pause, abort, and e-stop that stop the motion and disable the water, and a
@@ -51,7 +53,9 @@ The executor must hold:
   edge and rinse path, disables water, and retracts.
 - Then every path point is inside the pane, the pane coverage ratio meets the
   minimum, water is off when the pass ends, and the result names the pane, its
-  pane coverage, and the completed passes.
+  pane coverage, and the completed passes. Every point credited to pane coverage
+  came from a tuft that was carrying compression, and the result reports the
+  engaged band it swept.
 
 ### A refused assessment stops motion, and a resume reauthorizes water
 

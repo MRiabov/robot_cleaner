@@ -64,10 +64,19 @@ margin below the hard limit.
 
 | Axis | Limits | Rate | Force ceiling | Tolerance |
 | --- | --- | ---: | ---: | ---: |
-| yaw | `-1.57` to `1.57 rad` | `0.30 rad/s` | `100 N` | `0.01 rad` |
-| elevation | `0` to `1.047 rad`: the stowed pose, then the `10` to `60` degrees of tilt from vertical that put the boom in its `30` to `80` degree band above the ground ([hardware ADR 07](../../hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)) | `0.20 rad/s` | `100 N` | `0.01 rad` |
+| yaw | `-1.57` to `1.57 rad` | `0.30 rad/s` | `100 N·m` | `0.01 rad` |
+| elevation | `0` to `1.047 rad`: the stowed pose, then the `10` to `60` degrees of tilt from vertical that put the boom in its `30` to `80` degree band above the ground ([hardware ADR 07](../../hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)) | `0.20 rad/s` | `100 N·m` | `0.01 rad` |
 | extension | `0` to `5 m` semantic, `1.25 m` per joint, the topmost joint first ([ADR 07](ADR.md#07-the-simulated-mast-spends-the-tip-section-first)) | `0.60 m/s` | `200`, `160`, `120`, `80 N` | `0.01 m` |
 | outriggers | `0` to `0.30 m`, mirrored | `0.12 m/s` | `300 N` each | `0.005 m` |
+
+The rate is a bound the mechanism holds, not a suggestion. A mast position
+actuator command installs a setpoint, and the backend slews toward it at the
+axis rate, so a step larger than `rate × 0.01 s` becomes a ramp in the plant
+instead of a displacement the joint cannot deliver. The reason is measured: the
+elevation servo's ceiling is `100 N·m` against up to `64.4 kg·m²` of inertia at
+full stroke, so a `0.45 rad` step saturated it and the arm coasted `0.4 rad`
+past the target and through the joint limit, while a ramp at the axis rate
+settled within `0.01 rad`.
 
 `stabilizer_support_target_m` is `0.285 m`, below the `0.30 m` travel limit, so
 a deployed leg presses into the ground instead of running out of stroke.
@@ -80,12 +89,15 @@ The versioned brush geometry, compliance, capability, and acceptance set.
 
 | Field | Value | Meaning |
 | --- | --- | --- |
-| `brush_size_m` | `0.060` by `0.380` by `0.120` | depth, width, and height of the brush |
-| `backing_layer_thickness_m` | `0.026` | attachment layer inside the rigid carrier |
-| `particle_size_m`, `maximum_particles` | `0.050`, `500` | the coarse volume's resolution ceiling |
-| `density_kg_m3`, `static_friction`, `kinetic_friction` | `115.0`, `0.45`, `0.35` | P0 contact estimates |
-| compliance and relaxation | stretch `2.0e-5`, bending `2.0e-5`, volume `2.0e-5`; relaxation `0.2` each | how the volume deforms and settles |
-| iterations | stretch `4`, bending `1`, volume `2` | solver effort |
+| `tip_radius_m` | `0.127` | radius of the convex tip envelope (5 in) |
+| `root_radius_m` | `0.0508` | radius of the carrier the tufts stand on (2 in) |
+| `bristle_length_m` | `0.0762` | radial bristle between the two (3 in) |
+| `tuft_span_width_m` | `0.36` | the bed's extent across the brush |
+| `tuft_span_angle_deg` | `130` | the bed's extent around the arc; it must exceed twice the largest tilt in the working band (`120`) |
+| `tuft_count`, `tuft_sphere_radius_m` | `40`, `0.006` | tufts and the sphere that stands for one bristle cluster |
+| `tuft_stiffness_n_m`, `tuft_damping_ratio` | `100.0`, `0.5` | the compliance one tuft reports |
+| `tuft_slide_travel_m` | `0.030` | the travel a tuft may compress along its own axis |
+| `engaged_band_m` | `2√(2·tip_radius_m·δ)` | the contact patch at compression `δ`: `0.045`, `0.101`, and `0.143 m` at `0.002`, `0.010`, and `0.020 m` |
 | `minimum_compression_m`, `maximum_compression_m` | `0.002`, `0.020` | accepted compression against a pane |
 | `minimum_carrier_clearance_m` | `0.002` | the rigid carrier never touches the glass |
 | `maximum_recovery_error_m`, `maximum_attachment_error_m` | `0.002`, `0.001` | recovery and attachment after release |
@@ -93,8 +105,18 @@ The versioned brush geometry, compliance, capability, and acceptance set.
 | `rest_elevation_rad`, `contact_elevation_rad` | `0.08`, `0.099` | mast tilt before and during contact |
 | `maximum_base_drift_m`, `maximum_tilt_rad` | `0.02`, `0.0873` | chassis bounds during contact |
 
+The bed has two envelopes and a run must keep them apart. The collision
+envelope is the tip arc, about `2·tip_radius_m·sin(tuft_span_angle_deg/2)`
+across; the contact envelope is `engaged_band_m`. A reach or clearance check
+uses the first, and a pane-coverage plan uses the second
+([hardware ADR 12](../../hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
+
 `revision` names the set that a run keeps, and `BrushCapabilityMode` states
-whether the run carried compliant contact at all.
+whether the run carried compliant contact at all. The earlier box-shaped
+`brush_size_m` and the soft-body particle, relaxation, and iteration fields are
+retired with the particle representation: a depth, width, and height do not
+describe a convex bed, and the shipped brush is the tuft array below
+([simulated brush](ADR.md#08-the-simulated-brush-is-a-convex-tuft-bed)).
 
 ### `ElasticMastParameters`
 
