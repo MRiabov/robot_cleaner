@@ -233,3 +233,30 @@ of every tip, which sits `2R/π` behind the tangent point and would aim the head
 through the pane.
 
 2026-11-01
+
+### 09. The simulated outrigger locks when deployed
+
+**Decided:** the stabilizer prismatic joint is a deployment axis. At or above
+the `0.24 m` deployment interlock, a lock constraint holds the leg at its
+applied pose and carries the support load; the position actuator's force ceiling
+no longer limits the support. The lock releases when a retraction target is
+accepted, and the deployment actuator still walks at `0.12 m/s` and presses to
+the `0.285 m` support pose. The foot contact remains the measured support load.
+
+**Why:** with the leg held only by the position servo, the measured support load
+at the working elevation pushed it to `0.2127 m` against a `120 N` ceiling
+(documented `300 N`), below the `0.24 m` interlock. A simulator that lets the
+servo carry the load models a different machine from the one
+[hardware ADR 14](../../hardware/ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load)
+specifies, and every cleaning run stops at the same place.
+
+**Rejected:** raising the actuator force, which hides the missing lock and fails
+again above the new ceiling; softening the interlock or the support target,
+which moves the failure rather than the load path; modelling the lock as
+prismatic friction, which is not positive and depends on the load direction.
+
+**Consequence:** the deployed leg holds a load above its actuator ceiling
+without moving, and the runtime still sees the `0.24 m` deployment and the
+measured foot load. The leg's force ceiling is a deployment value.
+
+2026-11-01

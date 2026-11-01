@@ -1397,8 +1397,9 @@ the mast and does not move independently.
 #### Outrigger
 
 One of the two front outriggers the robot deploys before mast operation: a
-jacking leg that widens the support base and carries measured load. Mast
-operation depends on that load, so an outrigger without ground contact is a
+jacking leg that widens the support base and carries measured load. A deployed
+leg locks, and the lock, not the deployment motor, carries the support load.
+Mast operation depends on that load, so an outrigger without ground contact is a
 rejected actuator command rather than a warning.
 
 `In code:` `STABILIZER_LEFT`, `STABILIZER_RIGHT`, `front_stabilizers_deployed`.

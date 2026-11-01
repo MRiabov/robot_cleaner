@@ -97,7 +97,11 @@ mode that can supply brush contact or pane cleaning.
 inside the chassis shell; deployed, the feet reach the ground ahead of the wheel
 contact line and widen the support polygon. The support pose is a bounded
 target, not the travel limit, so the leg presses into the ground instead of
-running out of stroke.
+running out of stroke. A deployed leg locks: the screw is self-locking and a
+spring-applied brake holds it, so the support load passes through the lock and
+not through the position actuator. The actuator's force ceiling is a deployment
+ceiling, and the foot contact still measures the support load the runtime reads
+([ADR 09](ADR.md#09-the-simulated-outrigger-locks-when-deployed)).
 
 **The camera frames.** Four named roles — `front_drive`, `rear_drive`,
 `elevated_context`, and `cleaning_head` — are fixed links with modelled lens

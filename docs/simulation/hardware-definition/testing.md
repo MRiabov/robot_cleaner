@@ -130,6 +130,34 @@ not the reach.
 A backend that writes `extension / 4` to every joint puts all four sections at
 `0.40 m` and fails.
 
+### A deployed outrigger carries a load above its actuator ceiling
+
+`tests/mujoco/simulation/mujoco/test_backend.py::test_a_deployed_outrigger_locks_under_a_support_load`
+
+#### Setup
+
+The built robot on the flat scene, both outriggers deployed to the support pose,
+and the mast at a working elevation that loads a front leg above the outrigger's
+force ceiling.
+
+#### Exercise
+
+Hold the pose for the settle window and read the stabilizer joint and the foot
+load.
+
+#### Verify
+
+The deployed leg stays within `5 mm` of its applied support pose while the foot
+reports a load above the actuator ceiling, the `0.24 m` deployment interlock
+stays satisfied, and the runtime admits the mast actuator command. The lock
+carries the load; the position actuator does not.
+
+#### Fail
+
+A leg held only by the position servo sinks to `0.2127 m` under about `490 N`
+and trips the interlock with `MAST_PRECONDITION_FAILED`
+([ADR 09](ADR.md#09-the-simulated-outrigger-locks-when-deployed)).
+
 ### Manual control stays inside the accepted articulation limits
 
 #### Setup

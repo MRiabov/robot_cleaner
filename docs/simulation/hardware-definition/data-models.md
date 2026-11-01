@@ -79,9 +79,14 @@ past the target and through the joint limit, while a ramp at the axis rate
 settled within `0.01 rad`.
 
 `stabilizer_support_target_m` is `0.285 m`, below the `0.30 m` travel limit, so
-a deployed leg presses into the ground instead of running out of stroke.
-`maximum_base_drift_m` and `maximum_tilt_rad` bound the chassis during the
-articulation sequence.
+a deployed leg presses into the ground instead of running out of stroke. A
+deployed leg locks at the `0.24 m` deployment interlock, and the lock holds the
+support pose and carries the support load
+([hardware ADR 14](../../hardware/ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load),
+[simulation ADR 09](ADR.md#09-the-simulated-outrigger-locks-when-deployed)), so
+the outrigger's `300 N` force ceiling is a deployment ceiling and not a support
+capacity. `maximum_base_drift_m` and `maximum_tilt_rad` bound the chassis during
+the articulation sequence.
 
 ### `BrushParameters`
 

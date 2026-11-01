@@ -163,9 +163,14 @@ site.
 They deploy fast, land on simple foot pads, confirm position positively, measure
 support load directly, hold a measured preload before mast operation is enabled,
 and keep detecting leg unloading or ground settlement. They are mechanically
-robust on paving, grass, and gravel. Mast operation cannot start unless both are
-deployed and carrying the required load; chassis drive cannot start unless all
-legs are fully retracted.
+robust on paving, grass, and gravel. A deployed leg locks: the screw is
+self-locking and a spring-applied brake holds it, so the mast's support load
+passes through the lock into the chassis rather than through the deployment
+motor ([ADR 14](ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load)).
+The motor's force ceiling is a deployment ceiling, and the foot's measured load
+remains what the runtime and the stability evaluator read. Mast operation cannot
+start unless both are deployed and carrying the required load; chassis drive
+cannot start unless all legs are fully retracted.
 
 The staged approach is: measure the wheels-only envelope on a restrained rig for
 calculation calibration and limited bench work; validate mast operation with the

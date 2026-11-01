@@ -326,6 +326,39 @@ weight, while the sides resist the wind.
 
 2026-11-01
 
+### 14. A deployed outrigger locks and carries its own load
+
+**Decided:** each front leg is a self-locking screw with a spring-applied brake.
+The deployment motor turns the screw; once the leg is deployed, the screw and
+the brake hold it, and the mast's support load passes through the lock into the
+chassis. The motor is sized for the unloaded leg and the ground preload, not for
+the support load. The lock engages at the `0.24 m` deployment interlock and
+holds through the `0.285 m` support pose; it releases only for retraction, and
+retraction is refused while the mast is not parked. The foot still measures the
+support load the runtime and the stability evaluator read.
+
+**Why:** measured on seed 801 at the qualified approach with the mast at its
+working elevation, the front leg fell to `0.2127 m` under about `490 N` of
+support load, below the `0.24 m` interlock, so every cleaning run stopped with
+`MAST_PRECONDITION_FAILED`. The built position actuator's ceiling is `120 N` and
+the articulation table's is `300 N`; neither holds `490 N`, and a larger motor
+would hold it only by continuous current. A deployed leg is a strut, and the
+load belongs in a lock rather than in a servo.
+
+**Rejected:** a larger outrigger actuator, because the documented `300 N`
+ceiling is still below the measured load and the force would be carried by
+current, heat, and mass; a lower support target or a softer preload, which moves
+the collapse point rather than the load path; an over-centre toggle, which locks
+at one geometry and cannot hold the `0.24` to `0.30 m` range; relying on screw
+friction without a brake, which is not a positive lock.
+
+**Consequence:** the outrigger's force ceiling becomes a deployment ceiling, the
+lock is the support path, and the simulator must represent the lock rather than
+the position servo. The built `120 N` and the documented `300 N` are reconciled
+as a deployment value.
+
+2026-11-01
+
 ## Open questions
 
 - What are the section masses and strokes of the `4.5 kg` mast? P0 and P1 assume
