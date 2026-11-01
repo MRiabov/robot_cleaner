@@ -17,6 +17,19 @@ from robot_cleaner.runtime.features.command_authorization.models.workflow_state 
     PhysicalMode,
     WorkflowState,
 )
+from robot_cleaner.runtime.features.control_loop.models.manual import (
+    MAST_ELEVATION_MAX_RAD,
+    MAST_ELEVATION_MIN_RAD,
+    MAST_EXTENSION_MAX_M,
+    MAST_EXTENSION_MIN_M,
+    MAST_YAW_MAX_RAD,
+    MAST_YAW_MIN_RAD,
+    MAXIMUM_ANGULAR_RADPS,
+    MAXIMUM_LINEAR_MPS,
+    MAXIMUM_MAST_ELEVATION_RADPS,
+    MAXIMUM_MAST_EXTENSION_MPS,
+    MAXIMUM_MAST_YAW_RADPS,
+)
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
     RuntimeStateSnapshot,
     SafetyInputs,
@@ -53,6 +66,11 @@ class RuntimeSafetyGate:
             return CommandRejectionReason.MISSING_SAFETY_INPUTS
         if not safety.mast_head_mobility_safe or not safety.stabilizers_retracted:
             return CommandRejectionReason.DRIVE_PRECONDITION_FAILED
+        if (
+            abs(actuator_command.linear_velocity_mps) > MAXIMUM_LINEAR_MPS + 1.0e-9
+            or abs(actuator_command.angular_velocity_radps) > MAXIMUM_ANGULAR_RADPS + 1.0e-9
+        ):
+            return CommandRejectionReason.COMMAND_EXCEEDS_MECHANISM
         return self._accept_sequence(actuator_command)
 
     def authorize_mast(
@@ -76,6 +94,8 @@ class RuntimeSafetyGate:
             return CommandRejectionReason.MISSING_SAFETY_INPUTS
         if not self.mast_preconditions_met(safety):
             return CommandRejectionReason.MAST_PRECONDITION_FAILED
+        if not self._mast_envelope_permits(actuator_command):
+            return CommandRejectionReason.COMMAND_EXCEEDS_MECHANISM
         return self._accept_sequence(actuator_command)
 
     def authorize_water(
@@ -105,6 +125,30 @@ class RuntimeSafetyGate:
         if not self.mast_preconditions_met(safety):
             return CommandRejectionReason.MAST_PRECONDITION_FAILED
         return self._accept_sequence(actuator_command)
+
+    def _mast_envelope_permits(
+        self, command: MastPositionCommand | MastVelocityCommand
+    ) -> bool:
+        """Reject a structurally valid command outside this mechanism's envelope."""
+        if isinstance(command, MastPositionCommand):
+            return (
+                MAST_YAW_MIN_RAD - 1.0e-9
+                <= command.yaw_rad
+                <= MAST_YAW_MAX_RAD + 1.0e-9
+                and MAST_ELEVATION_MIN_RAD - 1.0e-9
+                <= command.elevation_rad
+                <= MAST_ELEVATION_MAX_RAD + 1.0e-9
+                and MAST_EXTENSION_MIN_M - 1.0e-9
+                <= command.extension_m
+                <= MAST_EXTENSION_MAX_M + 1.0e-9
+            )
+        return (
+            abs(command.yaw_velocity_radps) <= MAXIMUM_MAST_YAW_RADPS + 1.0e-9
+            and abs(command.elevation_velocity_radps)
+            <= MAXIMUM_MAST_ELEVATION_RADPS + 1.0e-9
+            and abs(command.extension_velocity_mps)
+            <= MAXIMUM_MAST_EXTENSION_MPS + 1.0e-9
+        )
 
     def mast_preconditions_met(self, safety: SafetyInputs) -> bool:
         """Check the mandatory stationary, drive-hold, support, and load inputs."""

@@ -19,12 +19,14 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
     DriveVelocityActuatorCommand,
     MastPositionActuatorCommand,
+    MastVelocityActuatorCommand,
     WaterSetActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
     ActuatorCommandResult,
     DriveActuatorCommandResult,
 )
+from robot_cleaner.runtime.features.control_loop.contract.clock import SimulationClock
 from robot_cleaner.simulation.models import (
     SimulationFault,
     SimulationRuntimeStateSnapshot,
@@ -249,7 +251,10 @@ class SceneStepRequest(BaseModel):
 
 
 SimulatorBackendActuatorCommand: TypeAlias = (
-    DriveVelocityActuatorCommand | MastPositionActuatorCommand | WaterSetActuatorCommand
+    DriveVelocityActuatorCommand
+    | MastPositionActuatorCommand
+    | MastVelocityActuatorCommand
+    | WaterSetActuatorCommand
 )
 SimulatorBackendActuatorCommandResult: TypeAlias = (
     DriveActuatorCommandResult | ActuatorCommandResult
@@ -271,6 +276,9 @@ class SceneAdapter(Protocol):
     """Backend contract required by a future ``LOAD-1`` materializer."""
 
     @property
+    def clock(self) -> SimulationClock: ...
+
+    @property
     def faults(self) -> tuple[SimulationFault, ...]: ...
 
     def reset(self, seed: int | None = None) -> SimulationRuntimeStateSnapshot: ...
@@ -285,6 +293,10 @@ class SceneAdapter(Protocol):
 
     def execute_mast(
         self, actuator_command: MastPositionActuatorCommand
+    ) -> ActuatorCommandResult: ...
+
+    def execute_mast_velocity(
+        self, actuator_command: MastVelocityActuatorCommand
     ) -> ActuatorCommandResult: ...
 
     def execute_water(
@@ -364,6 +376,16 @@ class SceneSession:
         """Return the lifecycle run state without implying task success or failure."""
         return self._outcome
 
+    @property
+    def clock(self) -> SimulationClock:
+        """Expose simulator-owned time so the session is a runtime port.
+
+        The adapter is still the clock owner; the session only forwards it. This
+        is what lets `RuntimeController` drive a factory-built session instead of
+        a second adapter path.
+        """
+        return self._adapter.clock
+
     def reset(self) -> SceneRuntimeStateSnapshot:
         self._require_active()
         return self._envelope(self._adapter.reset(self._simulation_seed))
@@ -376,6 +398,34 @@ class SceneSession:
         self._require_active()
         return self._envelope(self._adapter.step(request.step_count))
 
+    def execute_drive(
+        self, actuator_command: DriveVelocityActuatorCommand
+    ) -> DriveActuatorCommandResult:
+        self._require_active()
+        return self._adapter.execute_drive(actuator_command)
+
+    def execute_mast(
+        self, actuator_command: MastPositionActuatorCommand
+    ) -> ActuatorCommandResult:
+        self._require_active()
+        return self._adapter.execute_mast(actuator_command)
+
+    def execute_mast_velocity(
+        self, actuator_command: MastVelocityActuatorCommand
+    ) -> ActuatorCommandResult:
+        self._require_active()
+        return self._adapter.execute_mast_velocity(actuator_command)
+
+    def execute_water(
+        self, actuator_command: WaterSetActuatorCommand
+    ) -> ActuatorCommandResult:
+        self._require_active()
+        return self._adapter.execute_water(actuator_command)
+
+    def halt_motion(self) -> None:
+        self._require_active()
+        self._adapter.halt_motion()
+
     def execute(
         self, actuator_command: SimulatorBackendActuatorCommand
     ) -> SceneRuntimeActuatorCommandEnvelope:
@@ -385,6 +435,8 @@ class SceneSession:
             result = self._adapter.execute_drive(actuator_command)
         elif isinstance(actuator_command, MastPositionActuatorCommand):
             result = self._adapter.execute_mast(actuator_command)
+        elif isinstance(actuator_command, MastVelocityActuatorCommand):
+            result = self._adapter.execute_mast_velocity(actuator_command)
         else:
             result = self._adapter.execute_water(actuator_command)
         return SceneRuntimeActuatorCommandEnvelope(

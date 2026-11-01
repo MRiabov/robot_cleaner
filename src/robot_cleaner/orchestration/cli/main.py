@@ -189,7 +189,7 @@ def demo(
         DriveVelocityActuatorCommand(
             sequence_id=1,
             issued_at_s=clock.now_s,
-            linear_velocity_mps=0.3,
+            linear_velocity_mps=0.2,
             angular_velocity_radps=0.0,
         )
     )
@@ -300,7 +300,7 @@ def stability_demo(
             mast_case=mast_case,
             extension_m=1.0,
             yaw_rad=0.0,
-            elevation_rad=0.9,
+            elevation_rad=0.55,
             tank_fill_fraction=0.5,
             support_observed_at_s=now_s,
             support_loads=tuple(

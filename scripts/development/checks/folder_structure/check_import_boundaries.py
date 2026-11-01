@@ -31,6 +31,22 @@ EPICS = frozenset(
     {"shared", "evaluation", "policy", "runtime", "simulation", "orchestration"}
 )
 NESTED_EPICS = frozenset({"simulation/scene"})
+
+# A module outside a backend package must not import the backend package either.
+# The third-party rule alone proves "no one imports the library", not "the
+# policy and runtime never import a simulator". These three files are the
+# composition layer the scenario split has not reached yet; the tuple is the
+# whole exemption, so the list can only shrink.
+INTERNAL_BACKEND_EXEMPTIONS: dict[str, frozenset[str]] = {
+    "genesis": frozenset(
+        {
+            "orchestration/cli/main.py",
+            "orchestration/scenarios/single_pane.py",
+            "orchestration/scenarios/site_navigation.py",
+        }
+    ),
+    "mujoco": frozenset(),
+}
 FEATURE_MARKER = "features"
 CONSUMES_HEADING = "## Consumes"
 
@@ -250,6 +266,30 @@ def _simulator_import_problems(scene_arrangement: RepositoryStructure) -> list[s
     return problems
 
 
+def _internal_backend_problems(scene_arrangement: RepositoryStructure) -> list[str]:
+    """A module outside a backend package may not import that package."""
+    problems: list[str] = []
+    for path in sorted(scene_arrangement.source_root.rglob("*.py")):
+        relative = path.relative_to(scene_arrangement.source_root).as_posix()
+        for backend, boundary in _simulator_boundaries(scene_arrangement).items():
+            if path.is_relative_to(boundary):
+                continue
+            imports = _robot_cleaner_imports(path, scene_arrangement)
+            if not any(
+                name == f"robot_cleaner.simulation.{backend}"
+                or name.startswith(f"robot_cleaner.simulation.{backend}.")
+                for name in imports
+            ):
+                continue
+            if relative in INTERNAL_BACKEND_EXEMPTIONS[backend]:
+                continue
+            problems.append(
+                f"{path.relative_to(scene_arrangement.source_root)} imports the {backend} "
+                "backend outside its package"
+            )
+    return problems
+
+
 def _simulator_laziness_problems(scene_arrangement: RepositoryStructure) -> list[str]:
     """A base install without a simulator extra still imports every module."""
     problems: list[str] = []
@@ -278,6 +318,7 @@ def main() -> int:
         + _package_import_problems(scene_arrangement)
         + _simulator_import_problems(scene_arrangement)
         + _simulator_laziness_problems(scene_arrangement)
+        + _internal_backend_problems(scene_arrangement)
     )
     for problem in problems:
         print(f"ERROR: {problem}")

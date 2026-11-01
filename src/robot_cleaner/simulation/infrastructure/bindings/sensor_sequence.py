@@ -16,6 +16,7 @@ from robot_cleaner.evaluation.infrastructure.corpus.robot_sensor_rig import (
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
     DriveVelocityActuatorCommand,
     MastPositionActuatorCommand,
+    MastVelocityActuatorCommand,
     WaterSetActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
@@ -137,6 +138,10 @@ class ControllerSensorBackend(Protocol):
         self, actuator_command: MastPositionActuatorCommand
     ) -> ActuatorCommandResult: ...
 
+    def execute_mast_velocity(
+        self, actuator_command: MastVelocityActuatorCommand
+    ) -> ActuatorCommandResult: ...
+
     def execute_water(
         self, actuator_command: WaterSetActuatorCommand
     ) -> ActuatorCommandResult: ...
@@ -152,6 +157,8 @@ def execute_capture_action(
         result = simulator_backend.execute_drive(actuator_command)
     elif isinstance(actuator_command, MastPositionActuatorCommand):
         result = simulator_backend.execute_mast(actuator_command)
+    elif isinstance(actuator_command, MastVelocityActuatorCommand):
+        result = simulator_backend.execute_mast_velocity(actuator_command)
     else:
         result = simulator_backend.execute_water(actuator_command)
     if action.post_actuator_command_steps:

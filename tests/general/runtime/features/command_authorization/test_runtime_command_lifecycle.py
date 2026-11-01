@@ -65,7 +65,7 @@ def drive_command(sequence_id: int, issued_at_s: float) -> DriveVelocityActuator
     return DriveVelocityActuatorCommand(
         sequence_id=sequence_id,
         issued_at_s=issued_at_s,
-        linear_velocity_mps=0.3,
+        linear_velocity_mps=0.2,
         angular_velocity_radps=0.0,
     )
 
