@@ -19,7 +19,6 @@
     "src/robot_cleaner/orchestration/cli/main.py": 6,
     "src/robot_cleaner/orchestration/scenarios/single_pane.py": 1,
     "src/robot_cleaner/orchestration/scenarios/site_navigation.py": 1,
-    "src/robot_cleaner/simulation/infrastructure/rendering/appearance.py": 4,
     "src/robot_cleaner/simulation/scene/features/front_garden/frontage_assembly.py": 1,
     "src/robot_cleaner/simulation/scene/features/house_structure/shell.py": 1,
     "src/robot_cleaner/simulation/scene/infrastructure/topology.py": 1

@@ -54,7 +54,7 @@ GLASS_OPACITY = 0.45
 _SOILING_OPACITY = 0.55
 
 # The exceptions that follow are the only places a `SceneObjectType` decides
-# appearance, and each one is an object that names no material at all.
+# appearance, and each one is a scene object that names no material at all.
 _UNMATERIALED_RGBA: dict[SceneObjectType, tuple[float, float, float, float]] = {
     # The rear greenhouse's glazing and pitched roof name no material; they are
     # glass, and its frame names metal and concrete by itself.
@@ -79,13 +79,13 @@ def material_albedo(
 
 
 def appearance_rgba(
-    material: MountingSurfaceMaterial | None, kind: SceneObjectType
+    material: MountingSurfaceMaterial | None, scene_object_type: SceneObjectType
 ) -> tuple[float, float, float, float]:
     """Return one scene object's declared colour and the opacity it carries."""
-    if kind is SceneObjectType.PANE_SOILING:
+    if scene_object_type is SceneObjectType.PANE_SOILING:
         # A film drawn over a pane must show the pane beneath it.
         return (*MATERIAL_ALBEDO[MountingSurfaceMaterial.SOIL], _SOILING_OPACITY)
     if material is not None:
         opacity = GLASS_OPACITY if material is MountingSurfaceMaterial.GLASS else 1.0
         return (*MATERIAL_ALBEDO[material], opacity)
-    return _UNMATERIALED_RGBA.get(kind, (*NEUTRAL_ALBEDO, 1.0))
+    return _UNMATERIALED_RGBA.get(scene_object_type, (*NEUTRAL_ALBEDO, 1.0))

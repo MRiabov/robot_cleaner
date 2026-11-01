@@ -32,9 +32,7 @@ def test_a_frame_stroke_is_measured_from_the_frame_face_not_the_glass() -> None:
     proud = target.region_proud_of_glass_m
     assert proud[CleaningStrokeRegion.GLASS] == 0.0
     assert proud[CleaningStrokeRegion.FRAME_TOP] == pytest.approx(0.0225, abs=0.002)
-    assert proud[CleaningStrokeRegion.FRAME_MULLION] == pytest.approx(
-        0.0225, abs=0.002
-    )
+    assert proud[CleaningStrokeRegion.FRAME_MULLION] == pytest.approx(0.0225, abs=0.002)
     assert proud[CleaningStrokeRegion.REVEAL] == pytest.approx(0.0825, abs=0.002)
     assert proud[CleaningStrokeRegion.LINTEL] == pytest.approx(0.2325, abs=0.002)
 
