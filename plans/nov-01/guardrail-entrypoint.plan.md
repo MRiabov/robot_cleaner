@@ -4,7 +4,8 @@ Status (2026-11-01): planning only. No specification or code change has landed.
 Issue [#297](https://github.com/MRiabov/robot_cleaner/issues/297) is the trigger.
 [#294](https://github.com/MRiabov/robot_cleaner/pull/294) merged the presented
 support sequence; [#295](https://github.com/MRiabov/robot_cleaner/pull/295) is
-open and supplies the rigid upper elevation stop.
+open and supplies the rigid upper elevation stop; #300 records why the stroke
+ends are the stops.
 
 This plan replaces the enforcement proposal in #297. The defect there is real,
 but the framing was wrong: it described "manual" and "autonomous" as two command
@@ -49,6 +50,10 @@ The decisions this depends on:
   always quoted to a person as an angle above the ground; the joint coordinate
   and its conversion are
   [hardware-definition ADR 05](../../docs/simulation/hardware-definition/ADR.md#05-mast-elevation-is-forward-tilt-from-vertical)'s.
+- [Hardware ADR 11](../../docs/hardware/ADR.md#11-the-elevation-stop-is-the-end-of-the-actuator-stroke)
+  — the nut-and-bolt actuator between two swivels ends its travel at the band,
+  so both stops are the end of the stroke and no pose outside the band is
+  reachable. Recorded in #300.
 - [Hardware ADR 03](../../docs/hardware/ADR.md#03-the-lead-screw-sets-mast-elevation-not-extension)
   — the elevation is a short-stroke linear actuator, not the telescopic
   extension.
@@ -127,19 +132,16 @@ In scope:
 - [Command-authorization requirements](../../docs/runtime/features/command-authorization/requirements.md):
   one requirement row for the band and one for the setup entrypoint, with the
   failure case.
-- [Hardware ADR 11](../../docs/hardware/ADR.md): the elevation stop is the band
-  floor, `30` degrees above the ground. The linear actuator's stroke sets both
-  ends; the `80` to `90` degree segment does not exist on the machine and is not
-  a stowed or entry pose. The
-  existing [hardware todo](../../docs/hardware/todo.md) row "Mast elevation and
-  stroke limits" already owns re-limiting the joint travel and rerunning the
-  geometry and motion review; this PR supplies the decision that row needs, and
-  the row is deleted when the review closes.
-- [The mechanism](../../docs/hardware/mechanism.md) and
-  [hardware-definition data models](../../docs/simulation/hardware-definition/data-models.md):
+- [hardware-definition data models](../../docs/simulation/hardware-definition/data-models.md):
   the joint stops become the band, `30` to `80` degrees above the ground; the
   travel pose stays at `75` degrees; and the elevation controller row stops
   claiming a stowed pose at `90` degrees.
+  [Hardware ADR 11](../../docs/hardware/ADR.md#11-the-elevation-stop-is-the-end-of-the-actuator-stroke)
+  and [the mechanism](../../docs/hardware/mechanism.md) already record why the
+  stroke ends are the stops (#300); this PR makes the simulated description
+  agree with them. The existing [hardware todo](../../docs/hardware/todo.md) row
+  "Mast elevation and stroke limits" owns re-limiting the joint travel and
+  rerunning the geometry and motion review.
 - [The policy architecture](../../docs/policy/architecture.md#where-authority-sits):
   one sentence that the human is another policy and the runtime applies the same
   list to it.
@@ -251,8 +253,9 @@ is kept with the output. A green test is not the verdict.
 
 ## Order and handoff
 
-Merge order: PR 1, then PR 2, then PR 3. PR 4's check needs PR 2 and PR 3; the
-measurement needs #295 and PR 3. PR 5 is last.
+Merge order: #300 (the mechanism decision), then PR 1, then PR 2, then PR 3.
+PR 4's check needs PR 2 and PR 3; the measurement needs #295 and PR 3. PR 5 is
+last.
 
 - PR 3 must not ship before PR 2, or the band would refuse the setup preload the
   manual loop still sends behind the controller.
