@@ -40,6 +40,7 @@ Heavy capabilities are extras, and a checkout installs only what it imports:
 | --- | --- | --- |
 | none | runtime, contracts, policy, evaluation, command-line interface | every ordinary test |
 | `sim` | `genesis-world==1.2.2`, the frozen reference backend | the legacy Genesis adapter and its invocations |
+| `mujoco` | `mujoco==3.17.0`, the P0 physics backend | the MuJoCo package, its tier, and the drive and cleaning entry points |
 | `render` | `usd-core==26.11`, `pymeshlab==2025.7.post1`, `rtree==1.4.1`, `openimageio>=3.2.2` | the OpenUSD exporter, the asset preparation, the optional Blender worker |
 | `ml` | `torch==2.15.0` (CPU wheel index), `huggingface-hub>=2.4.0` | model-backed work; nothing in `src/` imports it yet |
 
@@ -55,7 +56,8 @@ stay held by the frozen Genesis reference: `pygltflib==1.16.0`, which
 cutover; nothing else waits for it. An exactly pinned heavy package is bumped by
 editing its pin, because `uv lock --upgrade` never crosses an exact requirement.
 
-`mujoco==3.17.0` becomes the P0 physics backend when the MuJoCo package lands
+`mujoco==3.17.0` is the P0 physics backend, installed by its own temporary
+`mujoco` extra until the Genesis reference leaves and `sim` becomes this pin
 ([simulation ADR 03](../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)).
 It runs serially on CPU, one physics description per process; up to four scenes
 run as separate processes. The robot loads from the canonical URDF through

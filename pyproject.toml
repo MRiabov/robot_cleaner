@@ -34,6 +34,12 @@ sim = [
     # Frozen reference: it leaves with the MuJoCo cutover, not with a bump.
     "genesis-world==1.2.2",
 ]
+# The MuJoCo physics backend. Temporary extra until the Genesis reference leaves;
+# at that point `sim` becomes this pin and this extra is removed, so every
+# documented `--extra sim` invocation keeps working.
+mujoco = [
+    "mujoco==3.17.0",
+]
 
 [project.scripts]
 robot-cleaner = "robot_cleaner.orchestration.cli.main:main"
@@ -122,6 +128,12 @@ replace-imports-with-any = ["OpenImageIO"]
 matches = "scripts/benchmarks/mujoco/**"
 replace-imports-with-any = ["mujoco", "mujoco.*", "scipy.spatial.transform"]
 
+# MuJoCo publishes its Python API dynamically, and SciPy's rotation module has
+# no stubs; the backend resolves both at the lazy-import boundary.
+[[tool.pyrefly.sub-config]]
+matches = "src/robot_cleaner/simulation/mujoco/**"
+replace-imports-with-any = ["mujoco", "mujoco.*", "scipy.spatial.transform"]
+
 # The Genesis demo scripts drive the legacy adapter; MJ-5 deletes this entry
 # with the adapter.
 [[tool.pyrefly.sub-config]]
@@ -143,6 +155,10 @@ select = ["E4", "E7", "E9", "F", "I", "ANN"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/robot_cleaner/simulation/genesis/**/*.py" = ["ANN401"]
+# The MuJoCo API is available only as an untyped module object at run time; its
+# `Any` is the lazy-import boundary, not loose code.
+"src/robot_cleaner/simulation/mujoco/**/*.py" = ["ANN401"]
+"tests/general/simulation/scene/infrastructure/test_environment_session_port.py" = ["ANN001", "ANN201", "ANN202"]
 
 [tool.rumdl.global]
 exclude = ["plans/**"]

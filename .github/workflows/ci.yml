@@ -76,6 +76,7 @@ jobs:
         include:
           - {tier: general, paths: tests/general, workers: auto, testmon: true}
           - {tier: environment-generation, paths: tests/environment_generation, workers: "4", testmon: false}
+          - {tier: mujoco, paths: tests/mujoco, workers: "1", testmon: false}
     env:
       TESTMON_DATAFILE: ${{ github.workspace }}/.testmondata-${{ matrix.tier }}
       TESTMON_SELECTION: ${{ !matrix.testmon && ' ' || needs.quality.outputs.full == 'true' && '--testmon-noselect' || '--testmon-forceselect' }}
@@ -89,7 +90,9 @@ jobs:
           # second reservation of the same key, which fails the cache save.
           save-cache: ${{ matrix.tier == 'general' }}
       - name: Install the locked environment
-        run: uv sync --locked --extra render
+        run: >-
+          uv sync --locked --extra render
+          ${{ matrix.tier == 'mujoco' && '--extra mujoco' || '' }}
       - name: Restore the testmon baseline
         if: matrix.testmon
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
