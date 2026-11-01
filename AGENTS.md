@@ -4,6 +4,13 @@ Branch, worktree, commit, and pull-request rules come from the
 `pr-driven-workflow` skill. This file says what this repository builds, what to
 read, how to verify, and what needs the owner.
 
+## We work docs-first
+
+Every change starts as a document change. Write the change to the specification
+in `docs/` first, then stop and wait for the owner's review. Implement only
+after that review; implementation that runs ahead of an unreviewed document
+change is not a complete change.
+
 ## What we are building
 
 A four-wheeled robot cleans house windows with a mast-mounted brush. We are
