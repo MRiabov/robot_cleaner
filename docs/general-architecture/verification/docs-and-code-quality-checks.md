@@ -73,7 +73,7 @@ cannot become a second ratchet.
 Each file's allowed count only falls: a finding above it fails, and a stale
 allowance fails until it is lowered. The naming sweep recorded in
 [the naming ledger](../../todo/implementation-naming.md)
-lowered the ratchet from 3,077 findings to 43; every remaining finding is a
+lowered the ratchet from 3,077 findings to 28; every remaining finding is a
 path segment the tree still spells with a banned word.
 
 **Code and repository.**

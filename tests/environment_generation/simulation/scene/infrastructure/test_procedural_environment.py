@@ -590,13 +590,24 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
     assert scene.terrain.height_at_m(6.0, 10.0) == 0.0
     assert max(max(row) for row in scene.terrain.height_samples) > 0
     assert foundation.geometry.center_z_m - foundation.geometry.size_z_m / 2.0 == 0.0
-    assert not crossing.geometry.overlaps_xy(by_id["job_site.footpath"].geometry)
-    assert not crossing.geometry.overlaps_xy(by_id["job_site.footpath.east"].geometry)
-    assert all(
-        not crossing.geometry.overlaps_xy(item.geometry)
-        for semantic_id, item in by_id.items()
-        if semantic_id.startswith("job_site.kerb")
+    # The crossing abuts the footpath segments; world-frame float noise must not
+    # read as an overlap.
+    crossing_bounds = crossing.geometry.world_frame_bounds
+    public_ids = (
+        "job_site.footpath",
+        "job_site.footpath.east",
+        *(
+            semantic_id
+            for semantic_id in by_id
+            if semantic_id.startswith("job_site.kerb")
+        ),
     )
+    for public_id in public_ids:
+        public_bounds = by_id[public_id].geometry.world_frame_bounds
+        assert (
+            crossing_bounds.maximum.x_m <= public_bounds.minimum.x_m + 1e-6
+            or crossing_bounds.minimum.x_m >= public_bounds.maximum.x_m - 1e-6
+        )
     assert (
         crossing.geometry.world_frame_bounds.maximum.y_m
         == driveway.geometry.world_frame_bounds.minimum.y_m

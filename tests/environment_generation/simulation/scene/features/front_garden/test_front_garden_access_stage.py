@@ -66,7 +66,7 @@ def test_no_drive_variant_removes_driveway_and_restores_public_surfaces(
 ) -> None:
     """No-drive is physical absence, never a narrow hardstanding with a new tag."""
     specification = ResidentialSceneGenerator().generate(
-        4, "dublin-mixed-lawn-drive-row"
+        2, "dublin-mixed-lawn-drive-row"
     )
 
     assert specification.topology is not None

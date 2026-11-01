@@ -103,7 +103,7 @@ def _sample_elevation_material(
     profile_id: str, seed: int, house_key: str
 ) -> MountingSurfaceMaterial:
     """Sample one reproducible Irish residential finish per generated house."""
-    random = Random(f"facade-finish:{profile_id}:{seed}:{house_key}")
+    random = Random(f"elevation-finish:{profile_id}:{seed}:{house_key}")
     return random.choices(
         (
             MountingSurfaceMaterial.BRICK,

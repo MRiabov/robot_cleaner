@@ -171,7 +171,7 @@ that owns it, and the scan skips it. That list only shrinks, so it is the
 line between our words and a library's, not a second ratchet. Without both,
 the sweep would have had to rename `pydantic`'s API and would have reported
 `OpenUSD stage` as a violation; with them the code ratchet fell from 3,077
-findings to the 43 path segments the ledger names.
+findings to the 28 path segments the ledger names.
 
 2026-11-01
 

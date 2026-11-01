@@ -243,7 +243,11 @@ def _side_passage_on_side(
             ),
         )
     ]
-    if apply_seeded_obstacle and seed % 4 in {2, 3}:
+    # A wall-mounted cabinet narrows a passage that exists.  On a flush
+    # party-wall lot the strip is a 0.04 m blocked envelope that the house
+    # overhangs, so a cabinet hung on the house wall would stand outside the
+    # strip the garden owns.  The strip already records the blocked outcome.
+    if apply_seeded_obstacle and structurally_usable and seed % 4 in {2, 3}:
         protrusion_depth_m = (
             max(usable_width_m - 0.9, 0.08) if seed % 4 == 2 else usable_width_m * 0.9
         )
