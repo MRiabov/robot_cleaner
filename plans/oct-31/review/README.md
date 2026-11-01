@@ -8,9 +8,11 @@ against the new commit.
 
 Status (2026-11-01): re-read against `6ca74ee9`. Eight of the 90 open questions
 are closed by work that landed after the audit base (`GA-1`, `GA-3`, `GA-12`,
-`SIM-1`, `SIM-9`, `SIM-11`, `EVAL-1`, `HDL-14`), and eight record partial
-progress (`HDL-12`, `REF-4`, `REF-6`, `X-2`, `SCN-6`, `SCN-10`, `SCX-8`,
-`SIM-13`). The remaining 73 are ordered for decision at the top of
+`SIM-1`, `SIM-9`, `SIM-11`, `EVAL-1`, `HDL-14`), eight record partial progress
+(`HDL-12`, `REF-4`, `REF-6`, `X-2`, `SCN-6`, `SCN-10`, `SCX-8`, `SIM-13`), and
+two are tracked in issues rather than awaiting a decision here (`ROOT-2` in
+#299, `HDL-5` in #297/#300 with implementation sequenced in #298). The
+remaining 71 are ordered for decision at the top of
 [open-questions.md](open-questions.md#priority-for-the-owner-2026-11-01).
 The area reports remain the 2026-10-31 snapshot; the live status of every entry
 is in `open-questions.md`. The 70 mechanical bugs in [bugs.md](bugs.md) were not

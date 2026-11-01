@@ -6,11 +6,14 @@ fail, or a measurement that cannot be reproduced. The options and my
 recommendation are in the entry; the recommendation is a default, not a
 decision.
 
-Status (2026-11-01): 81 of the 90 entries are open. Eight were closed by work
+Status (2026-11-01): 71 of the 90 entries are open. Nine are closed — `GA-2`
+was already fixed when the audit was written, and eight were closed by work
 that landed after the audit base (`GA-1`, `GA-3`, `GA-12`, `SIM-1`, `SIM-9`,
-`SIM-11`, `EVAL-1`, `HDL-14`), `GA-2` was already fixed when the audit was
-written, and eight more record progress without closing (`HDL-12`, `REF-4`,
-`REF-6`, `X-2`, `SCN-6`, `SCN-10`, `SCX-8`, `SIM-13`). A closed entry keeps its
+`SIM-11`, `EVAL-1`, `HDL-14`). Eight more record progress without closing
+(`HDL-12`, `REF-4`, `REF-6`, `X-2`, `SCN-6`, `SCN-10`, `SCX-8`, `SIM-13`), and
+two are tracked in GitHub issues rather than awaiting a decision here: `ROOT-2`
+in #299 and `HDL-5` in #297/#300, with implementation sequenced in #298. A
+closed entry keeps its
 original Claim, Problem, and Fix as the audit record and states what actually
 landed under `Resolution`; a partial entry keeps its options and adds a
 `Progress` note naming what remains. No fix proposed in this batch has been
@@ -25,7 +28,7 @@ commit and date.
 | Id | Status | Area | Where | Finding |
 | --- | --- | --- | --- |
 | ROOT-1 | open | [Root and product](document/areas/root.md) | docs/glossary.md:315-317; docs/prd.md:307-311 (also 327-330) | The product measure has two job-completion definitions and undefined pane classes |
-| ROOT-2 | open | [Root and product](document/areas/root.md) | docs/prd.md:13, 22-25, 109-131; examples at 139, 147, 171, 231, 254 | The MVP's must-do list and the priority column disagree, and no tier accepts the MVP |
+| ROOT-2 | tracked | [Root and product](document/areas/root.md) | docs/prd.md:13, 22-25, 109-131; examples at 139, 147, 171, 231, 254 | The MVP's must-do list and the priority column disagree, and no tier accepts the MVP |
 | ROOT-6 | open | [Root and product](document/areas/root.md) | docs/development-plan.md:99, 130-133, 103-104 | The plan freezes an EASY suite, reruns it per tier, and violates the one-run rule |
 | ROOT-10 | open | [Root and product](document/areas/root.md) | docs/prd.md:167-168, 216-217, 223-224 | Six P0/P1 requirements are referenced by no document, test, or ledger |
 | ROOT-11 | open | [Root and product](document/areas/root.md) | docs/development-plan.md:104-105 | A P1 capability is sequenced after the P2 gate |
@@ -98,7 +101,7 @@ commit and date.
 | HDL-2 | open | [Hardware](document/areas/hardware.md) | `docs/hardware/research/mast-reach-limits/README.md:90`, `docs/hardware/research/mast-r... | The reach study is computed with the tank in the wrong place |
 | HDL-3 | open | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/data-models.md:17`, `docs/simulation/hardware-defi... | "Pivot height" is three different heights |
 | HDL-4 | open | [Hardware](document/areas/hardware.md) | `config/stability/p0-feasibility-v1.json:14`, `docs/hardware/research/mast-reach-limits... | The support polygon has three incompatible versions |
-| HDL-5 | open | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/data-models.md:85`, `docs/simulation/hardware-defi... | The brush contact and manual entry poses are outside the declared band |
+| HDL-5 | tracked | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/data-models.md:85`, `docs/simulation/hardware-defi... | The brush contact and manual entry poses are outside the declared band |
 | HDL-6 | open | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/ADR.md:51`, `docs/simulation/hardware-definition/a... | ADR 03 still describes the 26-segment beam, not the five-station model |
 | HDL-12 | partial | [Hardware](document/areas/hardware.md) | `docs/hardware/ADR.md:159`, `docs/simulation/hardware-definition/file-trees.md:22`, `do... | The acceptance entry points have three different homes |
 | HDL-13 | open | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/requirements.md:29`, `docs/simulation/hardware-def... | Two requirement rows have no acceptance, and the stopping bounds are untested |
@@ -144,16 +147,15 @@ Every line is a decision, not a summary. "Default" is my proposal.
 
 ### 2. Product and plan consistency
 
-- **ROOT-2** — The MVP and the priority column. Default (a): split each
-  safety/MVP requirement into a P0 software contract and a P2 physical
-  requirement, and add ground operation, logging, and local supervision to the
-  P0 remaining rules. Alternative (b): declare the MVP to be the P2 product.
 - **ROOT-10** — The six P0/P1 ids that no document owns. Default: give
   `AUT-004`/`AUT-005` to cleaning, `AUT-011`/`AUT-012` to policy qualification,
   `ARM-007`/`ARM-008` to cleaning or stability, and add a check that reports any
   prd id with no owning document.
 - **ROOT-11** — Row 19 is P1 but follows the P2 gate. Default (a): move it
   before row 17 and renumber the gates. Alternative (b): relabel it P2.
+
+Tracked, not asked: **ROOT-2** is issue #299, which states the tier rule and
+its acceptance; it closes when that issue lands.
 
 ### 3. Safety and physics the current build claims
 
@@ -169,9 +171,6 @@ Every line is a decision, not a summary. "Default" is my proposal.
   (front `(0.492, ±0.322)` at the support target, rear `(-0.21, ±0.275)`).
   Alternative: declare the config points deliberately optimistic scenario
   geometry and say so in `stability.md`.
-- **HDL-5** — Brush contact and manual entry sit outside the 30-80° band.
-  Default: name a stowed pose outside the band for manual entry, move the brush
-  rest/contact poses into the band, and re-baseline the brush test.
 - **HDL-6** — ADR 03 still describes the 26-segment beam. Default: write a dated
   supersession for the five-station fixed topology and the condensed compliance,
   and reconcile the 1.45/0.20 against 1.5/0.25 section geometry.
@@ -192,6 +191,10 @@ Every line is a decision, not a summary. "Default" is my proposal.
 - **RT-11** — Cleaning fault `detail` strings and pause-versus-lockout.
   Default: document the six `detail` values, state that a cleaning fault pauses
   for intervention, and confirm that pause is the intended state.
+
+Decided, not asked: **HDL-5** — the owner ruled out a stowed pose and any entry
+or setup exception (issue #297, ADR 11 in #300). The stroke ends are the 30-80°
+band; the sub-band values are wrong and are fixed by #298 PRs 1 and 3.
 
 ### 4. What the thesis may present as evidence
 
@@ -324,7 +327,14 @@ Confidence: high
 
 *Area: [Root and product](document/areas/root.md)*
 
-Class: OPEN
+Class: TRACKED
+Tracked (2026-11-01): the owner filed issue #299, "The PRD priority tiers mark
+basic capabilities as P2", with the rule "a requirement sits at the tier whose
+acceptance job first needs it" and five acceptance bullets. That rule replaces
+the two options below: re-tier every table against the rule, pair each
+capability's product row with the simulated row that represents it, and reword
+`ARM-011` as behaviour. No answer is needed here; the entry closes when #299
+lands.
 Where: docs/prd.md:13, 22-25, 109-131; examples at 139, 147, 171, 231, 254
 Claim: "A P2 requirement is still mandatory before a physical field trial." /
 "What the MVP must do ... Run for about 4 hours on a charge ... Log what
@@ -2899,7 +2909,14 @@ Confidence: high
 
 *Area: [Hardware](document/areas/hardware.md)*
 
-Class: OPEN
+Class: TRACKED
+Decided (owner, 2026-11-01; issue #297, ADR 11 in #300): there is no stowed
+pose and no entry, return, or setup exception. The elevation actuator's stroke
+is the band — 30 to 80 degrees above the ground — so no pose outside it is
+reachable or admitted. `0.08` and `0.099 rad` are wrong values, not a second
+band. Implementation is sequenced in PR #298: PR 1 corrects the joint stops and
+the documents, PR 3 moves the manual home, the IK seeds, the spawn defaults, and
+the software envelope to the band. No answer is needed here.
 Where: `docs/simulation/hardware-definition/data-models.md:85`, `docs/simulation/hardware-definition/data-models.md:60`, `src/robot_cleaner/contracts/control/manual.py:21`, `docs/hardware/ADR.md:106`
 Claim: "`rest_elevation_rad`, `contact_elevation_rad` | `0.08`, `0.099` | mast tilt before and during contact" — while the elevation axis is "`0.18` to `1.04 rad`, the `10` to `60` degrees of tilt".
 Problem: `0.08` and `0.099 rad` are `4.6°` and `5.7°` of tilt, i.e. `85.4°` and `84.3°` above the ground. ADR 07 fixes the working band at 30–80° and says "Outside the band the machine refuses the pose". The brush acceptance scenario therefore runs above the top of the band, and its "approaching a fixed pane along the pane normal" is about 5° off normal. `MAST_ENTRY_ELEVATION_RAD = 0.08` in `contracts/control/manual.py` is the same pose: the manual entry pose is also outside the band. The mobility hold `0.26 rad` (75°) is inside, so only the entry and brush poses are affected. With the proposed lower bound `0.18`, both `0.08` and `0.099` are below the limit and the brush parameter validator would need a new range.
