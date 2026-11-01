@@ -114,7 +114,8 @@ extension target.
 
 #### Exercise
 
-Send an extension target and step `200` control ticks.
+Send an extension target and step `320` control ticks, the point where the
+ramp reaches the `1.6 m` target with the setpoint walk.
 
 #### Verify
 
