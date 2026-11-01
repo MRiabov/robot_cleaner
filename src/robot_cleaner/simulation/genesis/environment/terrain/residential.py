@@ -287,9 +287,7 @@ def _compile_frontage_height_map(
             return 0
         if candidate.semantic_id.startswith("job_site.grade.entrance-step."):
             return 2
-        if candidate.semantic_id.startswith(
-            "job_site.grade.entrance-step-support."
-        ):
+        if candidate.semantic_id.startswith("job_site.grade.entrance-step-support."):
             return 3
         if candidate.semantic_id.startswith("job_site.grade."):
             return 3

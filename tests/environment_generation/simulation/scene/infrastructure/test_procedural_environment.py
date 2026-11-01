@@ -67,9 +67,7 @@ def test_same_seed_and_profile_produce_identical_ordered_scene_manifest() -> Non
 def test_selected_street_drain_is_physical_owned_geometry_not_a_coverage_tag() -> None:
     scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
     drain = next(
-        item
-        for item in scene.objects
-        if item.semantic_id == "job_site.drain.frontage"
+        item for item in scene.objects if item.semantic_id == "job_site.drain.frontage"
     )
 
     assert drain.scene_object_type is SceneObjectType.DRAIN
