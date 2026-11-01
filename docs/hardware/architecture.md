@@ -16,7 +16,7 @@ This document owns the machine's arrangements and its physical constraints.
 | --- | --- | --- |
 | Chassis | four-wheeled ground platform, `750 mm` by `400 mm` target footprint, `60 mm` clearance target | this document |
 | Yaw base | powered turntable carrying the mast assembly | [mechanism](mechanism.md) |
-| Elevation | linear actuator or lead screw that sets mast pitch | [mechanism](mechanism.md) |
+| Elevation | two swivels and a nut-and-bolt actuator that set mast pitch | [mechanism](mechanism.md) |
 | Extension | telescopic carbon mast, `6.5 m` reach target | [mechanism](mechanism.md) |
 | Cleaning head | brush, rinse jets, compliance, head camera | [mechanism](mechanism.md) |
 | Support legs | two front outriggers with load-sensed feet | [stability](stability.md) |

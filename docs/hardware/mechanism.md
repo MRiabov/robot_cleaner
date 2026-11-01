@@ -53,9 +53,12 @@ path up into the turntable and an external heat spreader before it is selected.
 
 ## Elevation
 
-The elevation mechanism changes the mast's pitch. It is a linear actuator or a
-lead-screw guidance linkage mounted near the rotating base, and it raises and
-lowers the water-fed mast by rotating it, not by extending its sections.
+The elevation mechanism changes the mast's pitch. It is a nut-and-bolt
+(lead-screw) linear actuator between two swivels, one on the chassis and one on
+the mast, mounted near the rotating base. It raises and lowers the water-fed
+mast by rotating it, not by extending its sections. The swivels keep the
+actuator aligned as the mast turns, the nut travels the screw, and the pitch
+load is carried in line by the actuator.
 
 ![Mast angle guidance draft](images/mast-angle-guidance-draft.png)
 
@@ -73,6 +76,14 @@ an extension presses the brush into the glass by `cos θ` — nothing at `90°` 
 and a vertical mast has no gravity bias against lateral wind.
 [The reach study](research/mast-reach-limits/README.md) derives both ends, the
 stroke allowed at each angle, and the glass reachable at each stand-off.
+
+The ends of the nut's travel are the ends of the band. The screw and the swivel
+geometry are sized so the nut bottoms at `30°` and `80°` above the ground, which
+is why the machine has no stowed-upright pose at `90°` and no travel below the
+working band. The mobility pose is `75°`, inside the band, and an actuator
+command, a fault, or a person cannot drive the mast past either end because the
+nut has nowhere to go
+([ADR 11](ADR.md#11-the-elevation-stop-is-the-end-of-the-actuator-stroke)).
 
 A longer stroke could take the mast toward `90°`, subject to linkage travel,
 load, end stops, and near-singularity behaviour, but the brush would then sit

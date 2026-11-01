@@ -197,6 +197,37 @@ which cannot fail.
 
 2026-10-31
 
+### 11. The elevation stop is the end of the actuator stroke
+
+**Decided:** the elevation is a nut-and-bolt (lead-screw) linear actuator
+between two swivels, one on the chassis and one on the mast. The nut's travel
+along the screw is finite, and the screw length and swivel geometry are chosen
+so the two ends of that travel are the two ends of the working band, `30` and
+`80` degrees above the ground. At either end the nut bottoms on the screw and
+the mast cannot travel further than the linkage's compliance allows, whatever
+the actuator command or the load. The machine therefore has no reachable pose
+outside the band and no stowed-upright pose at `90` degrees; the mobility pose
+is `75` degrees.
+
+**Why:** the band is where a pane is worked
+([07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)):
+below `30` degrees the brush is under a ground-floor sill and the pose buys
+nothing, and above `80` the brush sits above the pivot and cannot reach a wall
+the chassis does not touch, while an extension loses its wall-normal effect and
+the mast loses its gravity bias against lateral wind. Making the stroke ends the
+stops means a lost actuator command, a bad calibration, a field technician, or a
+script cannot put the mast where it cannot work. A joint limit or a software
+envelope can be passed: an overturning moment moved a soft joint limit past its
+end. It also removes the invented stowed pose at `0` rad that the simulation was
+seeded into.
+
+**Rejected:** a longer screw with software stops at the band ends, which leaves
+mechanical travel that an actuator command or a fault can enter; a separate
+bumper or spring at each end, which is a second part to size, load, and
+maintain; relying on a joint limit, which is soft under an overturning moment.
+
+2026-11-01
+
 ## Open questions
 
 - Is `0.15 m` the right centre-of-mass clearance? `0.10 m` opens full stroke
