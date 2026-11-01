@@ -316,3 +316,37 @@ def test_scene_appearance_comes_from_the_declared_material(
         (*material_albedo(skipped.material), 1.0)
     )
     backend.close()
+
+
+def test_the_mast_spends_the_tip_section_before_the_section_below_it() -> None:
+    """ADR 11: the simulated telescope extends sequentially, lightest first."""
+    backend = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
+    )
+    backend.set_outrigger_anchor(True)
+    backend.execute_mast(
+        MastPositionActuatorCommand(
+            sequence_id=1,
+            issued_at_s=0.0,
+            yaw_rad=0.0,
+            elevation_rad=0.35,
+            extension_m=1.6,
+        )
+    )
+    observation = backend.step(320)
+    assert backend.mast_setpoint_reached()
+    addresses = backend.binding.joints[ActuatorId.MAST_EXTENSION].qpos_addresses
+    sections = [float(backend.data.qpos[address]) for address in addresses]
+
+    # Base first: the tip section is fully out, the next one is part way, and
+    # the two outer sections have not moved.
+    assert sections[3] == pytest.approx(1.25, abs=0.02)
+    assert sections[2] == pytest.approx(0.35, abs=0.05)
+    assert sections[0] == pytest.approx(0.0, abs=0.02)
+    assert sections[1] == pytest.approx(0.0, abs=0.02)
+    # The semantic extension stays the sum of the joints.
+    assert observation.joint_positions[ActuatorId.MAST_EXTENSION] == pytest.approx(
+        1.6, abs=0.10
+    )
+    backend.close()

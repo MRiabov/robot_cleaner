@@ -152,21 +152,38 @@ class ElasticMastParameters:
         ):
             raise ValueError("extension is outside the R3E envelope")
 
+    def tube_start_positions_m(self, extension_m: float) -> tuple[float, ...]:
+        """Return where each tube's near end sits from the mast root.
+
+        The telescope is sequential: the topmost, thinnest tube takes the first
+        stroke before the tube below it moves, and so on down
+        ([hardware ADR 11](../../../hardware/ADR.md#11-the-mast-extends-sequentially)).
+        Index zero is the fixed boom, so its start never moves.
+        """
+        self.validate_extension(extension_m)
+        movable = len(self.stages) - 1
+        stroke = self.maximum_extension_m / movable
+        starts = [0.0]
+        for index in range(1, len(self.stages)):
+            sections_above = movable - index
+            extraction = min(max(extension_m - sections_above * stroke, 0.0), stroke)
+            starts.append(starts[-1] + extraction)
+        return tuple(starts)
+
     def active_stages_at(
         self, axial_position_m: float, extension_m: float
     ) -> tuple[int, ...]:
         """Return tube indexes present at an axial station, including overlaps."""
-        self.validate_extension(extension_m)
         length = self.contracted_length_m + extension_m
         if not isfinite(axial_position_m) or not 0.0 <= axial_position_m <= length:
             raise ValueError("axial position is outside the represented mast")
-        tube_travel = extension_m / (len(self.stages) - 1)
+        starts = self.tube_start_positions_m(extension_m)
         return tuple(
             index
-            for index, openusd_stage in enumerate(self.stages)
-            if index * tube_travel - 1.0e-12
+            for index, (start, tube) in enumerate(zip(starts, self.stages, strict=True))
+            if start - 1.0e-12
             <= axial_position_m
-            <= index * tube_travel + openusd_stage.tube_length_m + 1.0e-12
+            <= start + tube.tube_length_m + 1.0e-12
         )
 
     def bending_rigidity_at(self, axial_position_m: float, extension_m: float) -> float:
@@ -238,7 +255,7 @@ def _default_runtime_beam() -> ElasticMastParameters:
     return replace(
         reference,
         revision="m3-r5e-powered-mast-beam-v1",
-        mast_assembly_mass_kg=5.0,
+        mast_assembly_mass_kg=4.5,
         stages=tuple(
             replace(openusd_stage, wall_thickness_m=0.002)
             for openusd_stage in reference.stages
@@ -254,7 +271,7 @@ class RuntimeElasticMastParameters:
     beam: ElasticMastParameters = field(default_factory=_default_runtime_beam)
     timestep_s: float = 0.002
     bend_station_count: int = 5
-    tube_masses_kg: tuple[float, ...] = (2.5, 0.8, 0.7, 0.6, 0.4)
+    tube_masses_kg: tuple[float, ...] = (2.25, 0.72, 0.63, 0.54, 0.36)
     stiffness_table_intervals: int = 100
     stiffness_update_tolerance_m: float = 0.005
     excessive_deflection_confirmation_s: float = 0.25

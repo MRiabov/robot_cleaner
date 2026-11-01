@@ -5,6 +5,8 @@
   and the rigid-stage tuft visualization are explicitly visual-only. Every
   load-bearing, propulsion, support, or working rigid assembly has a separate
   conservative collision shape and a finite provisional inertia.
+  Mast masses keep the tube proportion and sum to the 4.5 kg design case: a
+  2.25 kg boom and 0.72, 0.63, 0.54, and 0.36 kg sections from the base up.
 -->
 <robot name="robot_cleaner_p0">
   <material name="chassis_blue"><color rgba="0.18 0.55 0.82 1"/></material>
@@ -194,8 +196,8 @@
   <link name="mast_boom">
     <inertial>
       <origin xyz="0 0 0.75"/>
-      <mass value="2.5"/>
-      <inertia ixx="0.469" ixy="0" ixz="0" iyy="0.469" iyz="0" izz="0.003"/>
+      <mass value="2.25"/>
+      <inertia ixx="0.4221" ixy="0" ixz="0" iyy="0.4221" iyz="0" izz="0.0027"/>
     </inertial>
     <visual><origin xyz="0 0 0.75"/><geometry><box size="0.105 0.105 1.5"/></geometry><material name="mast_black"/></visual>
     <visual><origin xyz="0 0 1.39"/><geometry><box size="0.13 0.13 0.08"/></geometry><material name="hub_gray"/></visual>
@@ -229,8 +231,8 @@
   <link name="mast_extension_stage">
     <inertial>
       <origin xyz="0 0 0.725"/>
-      <mass value="0.8"/>
-      <inertia ixx="0.140" ixy="0" ixz="0" iyy="0.140" iyz="0" izz="0.001"/>
+      <mass value="0.72"/>
+      <inertia ixx="0.126" ixy="0" ixz="0" iyy="0.126" iyz="0" izz="0.0009"/>
     </inertial>
     <visual><origin xyz="0 0 0.725"/><geometry><box size="0.085 0.085 1.45"/></geometry><material name="support_gray"/></visual>
     <visual><origin xyz="0 0 1.35"/><geometry><box size="0.10 0.10 0.06"/></geometry><material name="hub_gray"/></visual>
@@ -248,7 +250,7 @@
   <joint name="mast_elastic_x_1" type="revolute"><parent link="mast_elastic_x_1"/><child link="mast_extension_stage"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
 
   <link name="mast_extension_section_2">
-    <inertial><origin xyz="0 0 0.725"/><mass value="0.7"/><inertia ixx="0.123" ixy="0" ixz="0" iyy="0.123" iyz="0" izz="0.001"/></inertial>
+    <inertial><origin xyz="0 0 0.725"/><mass value="0.63"/><inertia ixx="0.1107" ixy="0" ixz="0" iyy="0.1107" iyz="0" izz="0.0009"/></inertial>
     <visual><origin xyz="0 0 0.725"/><geometry><box size="0.07 0.07 1.45"/></geometry><material name="mast_black"/></visual>
     <visual><origin xyz="0 0 1.30"/><geometry><box size="0.082 0.082 0.06"/></geometry><material name="hub_gray"/></visual>
     <collision><origin xyz="0 0 0.725"/><geometry><box size="0.07 0.07 1.45"/></geometry></collision>
@@ -263,7 +265,7 @@
   <joint name="mast_elastic_x_2" type="revolute"><parent link="mast_elastic_x_2"/><child link="mast_extension_section_2"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
 
   <link name="mast_extension_section_3">
-    <inertial><origin xyz="0 0 0.725"/><mass value="0.6"/><inertia ixx="0.105" ixy="0" ixz="0" iyy="0.105" iyz="0" izz="0.0008"/></inertial>
+    <inertial><origin xyz="0 0 0.725"/><mass value="0.54"/><inertia ixx="0.0945" ixy="0" ixz="0" iyy="0.0945" iyz="0" izz="0.00072"/></inertial>
     <visual><origin xyz="0 0 0.725"/><geometry><box size="0.055 0.055 1.45"/></geometry><material name="support_gray"/></visual>
     <visual><origin xyz="0 0 1.25"/><geometry><box size="0.066 0.066 0.06"/></geometry><material name="hub_gray"/></visual>
     <collision><origin xyz="0 0 0.725"/><geometry><box size="0.055 0.055 1.45"/></geometry></collision>
@@ -278,7 +280,7 @@
   <joint name="mast_elastic_x_3" type="revolute"><parent link="mast_elastic_x_3"/><child link="mast_extension_section_3"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
 
   <link name="mast_extension_section_4">
-    <inertial><origin xyz="0 0 0.725"/><mass value="0.4"/><inertia ixx="0.070" ixy="0" ixz="0" iyy="0.070" iyz="0" izz="0.0005"/></inertial>
+    <inertial><origin xyz="0 0 0.725"/><mass value="0.36"/><inertia ixx="0.063" ixy="0" ixz="0" iyy="0.063" iyz="0" izz="0.00045"/></inertial>
     <visual><origin xyz="0 0 0.725"/><geometry><box size="0.04 0.04 1.45"/></geometry><material name="mast_black"/></visual>
     <visual><origin xyz="0 0 1.20"/><geometry><box size="0.05 0.05 0.06"/></geometry><material name="hub_gray"/></visual>
     <collision><origin xyz="0 0 0.725"/><geometry><box size="0.04 0.04 1.45"/></geometry></collision>

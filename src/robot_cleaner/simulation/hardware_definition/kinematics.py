@@ -10,6 +10,7 @@ copy of its dimensions.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 
 import numpy as np
 
@@ -21,6 +22,33 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     MAST_YAW_MAX_RAD,
     MAST_YAW_MIN_RAD,
 )
+
+
+def mast_extension_section_targets(
+    total_m: float,
+    *,
+    section_count: int,
+    section_stroke_m: float,
+) -> tuple[float, ...]:
+    """Split one semantic extension into per-section travel, base section first.
+
+    The telescope is sequential, not linear: the topmost, thinnest, lightest
+    section takes the first `section_stroke_m` of extension before the section
+    below it moves, and so on down
+    ([hardware ADR 11](../../../../docs/hardware/ADR.md#11-the-mast-extends-sequentially)).
+    The returned tuple is ordered base to tip, matching the joint order in the
+    description, so its last entry is the section that moves first.
+    """
+    if not isfinite(total_m) or section_count < 1 or section_stroke_m <= 0.0:
+        raise ValueError("invalid mast extension split")
+    if total_m < 0.0 or total_m > section_count * section_stroke_m + 1.0e-9:
+        raise ValueError("extension is outside the telescope travel")
+    targets: list[float] = []
+    for index in range(section_count):
+        sections_above = section_count - 1 - index
+        travel = total_m - sections_above * section_stroke_m
+        targets.append(min(max(travel, 0.0), section_stroke_m))
+    return tuple(targets)
 
 
 @dataclass(frozen=True)

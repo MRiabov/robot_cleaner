@@ -18,6 +18,7 @@ from robot_cleaner.simulation.mujoco.models import (
     CONTROL_TICK_S,
     DRIVE_VELOCITY_GAIN,
     DRIVEN_WHEEL_JOINTS,
+    MAST_EXTENSION_JOINTS,
     PHYSICS_SUBSTEP_S,
     WHEEL_ACTUATOR_FORCE_N,
     WHEEL_JOINTS,
@@ -55,12 +56,6 @@ _DAMPING_RATIO = 0.70
 
 ROBOT_CONTYPE = 1
 ROBOT_CONAFFINITY = 0
-MAST_EXTENSION_JOINTS = (
-    "mast_extension",
-    "mast_extension_section_2",
-    "mast_extension_section_3",
-    "mast_extension_section_4",
-)
 CAMERA_BODIES = (
     ("front_chassis_camera", "front_camera"),
     ("rear_chassis_camera", "rear_camera"),
