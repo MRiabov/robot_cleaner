@@ -57,9 +57,11 @@ than a second hand-maintained MJCF. The physics scene is built from
 `ResidentialSceneSpec`, not from OpenUSD: the height field becomes an `hfield`,
 boxes stay boxes, and prisms and roofs become convex meshes. A run may render
 with MuJoCo's OpenGL viewer, with Filament, with Blender, or not at all, and the
-renderer never changes simulated behaviour. Genesis is frozen and removed once
-the cleaning and navigation reruns pass; [the simulation todo](todo.md) holds
-those steps.
+renderer never changes simulated behaviour. Genesis was frozen and then removed
+on 2026-11-01 by an explicit owner decision, before the cleaning and navigation
+reruns passed; [the simulation todo](todo.md) still holds those steps. No
+acceptance had happened when it was removed, so the removal closed no
+capability.
 
 **Why:** on the developer laptop, Genesis took 98.7-220.6 s to build a scene and
 stepped below real time; MuJoCo compiled the same scenes in 4.4-7.4 ms and

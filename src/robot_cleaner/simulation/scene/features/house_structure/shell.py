@@ -128,7 +128,7 @@ def house_front_structural_edge_y_m(
     """Return the shell's front foundation edge before job-site placement.
 
     The terrain compiler uses this stable structural anchor to place a graded
-    house on the declared Genesis terrain grid *before* it emits any property-owner
+    house on the declared terrain grid *before* it emits any property-owner
     geometry.  It is deliberately the same profile source as the generated
     shell, rather than a duplicate frontage constant in the terrain adapter.
     """
@@ -647,7 +647,7 @@ def _validate_window_assembly_clearance(objects: list[SceneObject]) -> None:
 
     A window is its complete exterior envelope, not merely its glass.  This
     catches panes layered over a neighbour's frame, sill, lintel, or reveal
-    before the scene reaches OpenUSD or Genesis.
+    before the scene reaches OpenUSD or a backend.
     """
     assemblies: dict[str, list[SceneObject]] = {}
     for item in objects:

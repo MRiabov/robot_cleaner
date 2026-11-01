@@ -191,24 +191,24 @@ is what measures whichever drive is in place.
   through Filament, through the offline renderer behind the render contract, or
   not at all. The choice does not change a simulated result.
 
-## What Genesis still is
+## The legacy backend is removed
 
-Genesis is the frozen reference. It keeps running the whole application while
-the MuJoCo package is built, and it receives no new feature work and no further
-optimisation. Its recorded cost is 98.7 to 220.6 s to build one representative
+MuJoCo is the only simulator. The legacy backend, its package, its scripts, its
+dependency, and the extras split that installed it were deleted in one change;
+no runnable path constructs a scene or steps physics through it any more. Its
+recorded cost is history: 98.7 to 220.6 s to build one representative
 residential scene, 0.74 to 0.84 times real time with the visualizer disabled,
 and 7.5 to 7.9 GB peak memory. On the same laptop MuJoCo compiled the same
 scenes in 4.4 to 7.4 ms and stepped at 4.5 to 15 times real time with the brush
 in contact, in about 129 MB.
 
-No mechanism or motion check is carried on Genesis: the robot is proven on
-MuJoCo, because the placeholder proves nothing and there is nothing to
-re-prove. A Genesis result is a regression reference, never acceptance. The
-motion-backed cleaning and navigation reruns were measured on Genesis and are
-re-proven on MuJoCo. Genesis is deleted once the scene loading stage, the policy
-observation binding, and those reruns pass on MuJoCo
-([hardware ADR 09](../hardware/ADR.md#09-the-robots-mechanism-proof-comes-from-the-p0-backend)).
-The steps that remain are in [the simulation todo](todo.md).
+No mechanism or motion check was carried on the legacy backend: the robot is
+proven on MuJoCo, because the placeholder proves nothing and there is nothing to
+re-prove. A legacy result is a regression reference, never acceptance. The
+removal does not close a capability: the mechanism re-proof, the first
+motion-backed cleaning and navigation acceptance, the scene-loading step, and
+the policy observation binding still wait on measured owner acceptance. The
+steps that remain are in [the simulation todo](todo.md).
 
 ## Migration order
 
@@ -233,9 +233,9 @@ than scaffolding for the next.
    MuJoCo, so a generated scene again produces measured policy observations end
    to end.
 5. **The CI tier rules.** The test tiers, lifecycle budget, SDF resolution
-   budgets, terrain proxy, and culling rules of the Genesis tier are replaced by
+   budgets, terrain proxy, and culling rules of the legacy tier are replaced by
    MuJoCo-tier rules. None of that machinery is ported without a measured need,
    because it existed to make a scene build that now takes milliseconds
    affordable.
-6. **Genesis removal.** Delete the adapter, its tests, its dependency, and the
-   scripts that only serve it.
+6. **The legacy backend removal.** Done: the adapter, its tests, its dependency,
+   and the scripts that only served it are deleted.

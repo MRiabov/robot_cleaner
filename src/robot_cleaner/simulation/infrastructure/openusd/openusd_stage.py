@@ -115,7 +115,7 @@ def validate_fixture_openusd_stage(
     for entry in sidecar.entries:
         if entry.entity_name != entry.semantic_id:
             raise ValueError("USD_SIDECAR_ENTITY_NAME_MISMATCH")
-        if entry.entity_locator != f"genesis.entity:{entry.semantic_id}":
+        if entry.entity_locator != f"backend.entity:{entry.semantic_id}":
             raise ValueError("USD_SIDECAR_RUNTIME_LOCATOR_MISMATCH")
         if not entry.visible:
             raise ValueError("USD_SIDECAR_INVISIBLE_GEOMETRY")
@@ -181,7 +181,7 @@ def openusd_stage_geometry_bounds(
 
 
 def export_fixture_openusd_stage(output_dir: Path) -> UsdSidecar:
-    """Export P1 geometry in stable order; terrain remains on its native Genesis path."""
+    """Export P1 geometry in stable order; terrain remains on its native path."""
     return export_geometry_openusd_stage(
         output_dir,
         "p1-fixture.usda",
@@ -231,7 +231,7 @@ def export_geometry_openusd_stage(
                     roles[semantic_id] is not InteractionRole.KINEMATIC_VISUAL
                 ),
                 entity_name=semantic_id,
-                entity_locator=f"genesis.entity:{semantic_id}",
+                entity_locator=f"backend.entity:{semantic_id}",
             )
         )
     openusd_stage.GetRootLayer().Save()
@@ -301,7 +301,7 @@ def append_geometry_to_openusd_stage(
                     roles[semantic_id] is not InteractionRole.KINEMATIC_VISUAL
                 ),
                 entity_name=semantic_id,
-                entity_locator=f"genesis.entity:{semantic_id}",
+                entity_locator=f"backend.entity:{semantic_id}",
             )
         )
     openusd_stage.GetRootLayer().Save()

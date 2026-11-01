@@ -56,8 +56,7 @@ optional requested spawn candidate id.
 ## Loads
 
 - The scene from the specification, built once: the terrain, the collidable
-  aggregate, the scene objects, and the robot. The legacy Genesis loader builds
-  the same scene from the OpenUSD stage
+  aggregate, the scene objects, and the robot
   ([simulation ADR 07](../ADR.md#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render)).
 - One native terrain entity from the scene's single terrain height map, with
   every scene object the specification declares a terrain region aliased to it.
@@ -111,18 +110,15 @@ one that receives it to build. `RegisteredEnvironmentFactory` in
    manifest's access plan, using the default only when the request asks for no
    candidate. The spawn list is not copied into a second file, so there is no
    second copy to disagree with.
-3. Only an accepted validation reaches the builder.
-   `load_registered_residential_bundle` in
-   `src/robot_cleaner/simulation/genesis/environment/loading.py` is the entry
-   point for the current backend: it takes the validated manifest and spawn from
-   the validation, imports the OpenUSD stage on the legacy Genesis path, adds
-   the static collidable scene objects to one collision aggregate, creates one
-   native terrain entity from the height map, adds the URDF robot at the
-   candidate's job site frame position and quaternion, applies the declared
-   initial joint positions, and checks the mapping set and every mapping path
-   against the sidecar. It then compares each built entity's transform, bounds,
-   and interaction role with what the sidecar declared, which is the part a
-   parse cannot know.
+3. Only an accepted validation reaches the builder. The MuJoCo builder in
+   `src/robot_cleaner/simulation/mujoco/scene.py` takes the validated manifest
+   and spawn from the validation, adds the static collidable scene objects to
+   one collision aggregate, creates one native terrain entity from the height
+   map, adds the URDF robot at the candidate's job site frame position and
+   quaternion, applies the declared initial joint positions, and checks the
+   mapping set and every mapping path against the sidecar. It then compares each
+   built entity's transform, bounds, and interaction role with what the sidecar
+   declared, which is the part a parse cannot know.
 4. `bind_loaded_residential_runtime` transfers the built scene to the runtime
    adapter as a prebuilt assembly, so the adapter resets and steps it without
    initialising a second scene.
@@ -133,10 +129,11 @@ Nothing is written by validation; the `EnvironmentFactoryValidation` it returns
 is the result, and the caller keeps it with the run it is about to start.
 
 The scene itself is in memory and is owned by the caller, which destroys it when
-the run ends. The readable result is the report the load invocation writes,
-`load-report.json` from `scripts/environment/load_residential_source.py`: the
-source digests, the terrain digest, the spawn id, the entity counts, the runtime
-mapping digest, the build duration, and the claims the run does not make.
+the run ends. The readable result is the `EnvironmentFactoryValidation` kept
+with the run and the session's measured runtime state snapshot: the source
+digests, the terrain digest, the spawn id, the entity counts, the runtime
+mapping, and the claims the run does not make. The legacy load script was
+deleted with its backend.
 
 ## Fail
 

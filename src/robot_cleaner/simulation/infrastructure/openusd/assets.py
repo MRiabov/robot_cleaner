@@ -359,7 +359,7 @@ def prepare_runtime_asset(
         runtime_glb_sha256=_file_hash(runtime_glb),
     )
     # The portable runtime GLB deliberately preserves its source glTF convention:
-    # Genesis' mesh importer applies that convention when materializing the mesh.
+    # The backend mesh importer applies that convention when materializing the mesh.
     # USD geometry and all compiled-scene spatial facts are always Z-up.
     bounds = _combined_bounds(job_site_components)
     prepared = PreparedRuntimeAsset(
@@ -467,41 +467,41 @@ def validate_composed_runtime_asset_reference(
 ) -> None:
     """Reject a composed OpenUSD stage that does not resolve to the prepared mesh facts.
 
-    This remains on the OpenUSD side of the delivery seam. Genesis receives
+    This remains on the OpenUSD side of the delivery seam. The backend receives
     only a successful validation result and the already hash-bound runtime GLB.
     """
     openusd_stage = Usd.Stage.Open(str(openusd_stage_path))
     if openusd_stage is None:
-        raise RuntimeError("GENESIS_RUNTIME_ASSET_OPENUSD_STAGE_OPEN_FAILED")
+        raise RuntimeError("RUNTIME_ASSET_OPENUSD_STAGE_OPEN_FAILED")
     instance = openusd_stage.GetPrimAtPath("/M8/fixture")
     if not instance.IsValid():
-        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_INSTANCE_MISSING")
+        raise RuntimeError("RUNTIME_ASSET_REFERENCE_INSTANCE_MISSING")
     if (
         instance.GetCustomDataByKey("m8:runtime_glb_sha256")
         != prepared.runtime_glb_sha256
     ):
-        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_GLB_HASH_MISMATCH")
+        raise RuntimeError("RUNTIME_ASSET_REFERENCE_GLB_HASH_MISMATCH")
     if instance.GetCustomDataByKey("m8:usd_layer_sha256") != prepared.usd_layer_sha256:
-        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_USD_HASH_MISMATCH")
+        raise RuntimeError("RUNTIME_ASSET_REFERENCE_USD_HASH_MISMATCH")
     references = instance.GetMetadata("references")
     if str(prepared.usd_layer) not in str(references):
-        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_LAYER_MISMATCH")
+        raise RuntimeError("RUNTIME_ASSET_REFERENCE_LAYER_MISMATCH")
     meshes = tuple(
         UsdGeom.Mesh(prim) for prim in Usd.PrimRange(instance) if prim.IsA(UsdGeom.Mesh)
     )
     if not meshes:
-        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_MESH_MISSING")
+        raise RuntimeError("RUNTIME_ASSET_REFERENCE_MESH_MISSING")
     point_count = 0
     face_count = 0
     for mesh in meshes:
         points = mesh.GetPointsAttr().Get()
         face_counts = mesh.GetFaceVertexCountsAttr().Get()
         if points is None or face_counts is None:
-            raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_MESH_MISSING")
+            raise RuntimeError("RUNTIME_ASSET_REFERENCE_MESH_MISSING")
         point_count += len(points)
         face_count += len(face_counts)
     if point_count != prepared.vertex_count or face_count != prepared.triangle_count:
-        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_GEOMETRY_MISMATCH")
+        raise RuntimeError("RUNTIME_ASSET_REFERENCE_GEOMETRY_MISMATCH")
 
 
 def write_tiny_project_owned_runtime_fixture(output_path: Path) -> str:
@@ -731,7 +731,7 @@ def _decimate_component_mesh(
         or _decimation_distortion_exceeds_limit(source, vertices, faces)
     ):
         # Seam-heavy or open-grid sources may stop well above small prop
-        # budgets. The pinned Genesis MeshLab binding is the exact fallback.
+        # budgets. The pinned MeshLab binding is the exact fallback.
         mesh_set = pymeshlab.MeshSet()
         mesh_set.add_mesh(
             pymeshlab.Mesh(

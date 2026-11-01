@@ -13,7 +13,7 @@ from robot_cleaner.evaluation.infrastructure.corpus.data_adequacy import (
     DataView,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import (
-    GenesisCaptureReport,
+    CorpusCaptureReport,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     SynthesisCorpusReport,
@@ -117,8 +117,8 @@ def synthesis_corpus_source_manifest(
     )
 
 
-def genesis_render_source_manifest(
-    report: GenesisCaptureReport,
+def render_source_manifest(
+    report: CorpusCaptureReport,
     neutral: SynthesisCorpusReport,
 ) -> DataSourceManifest:
     """Describe successful calibrated render/truth pairs and retain partial runs."""

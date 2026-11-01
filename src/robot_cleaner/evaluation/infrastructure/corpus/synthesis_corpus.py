@@ -205,7 +205,7 @@ class SynthesisCorpusReport(BaseModel):
 
     @property
     def neutral_phase_complete(self) -> bool:
-        """This cannot claim a Genesis build or visual acceptance."""
+        """This cannot claim simulator materialization or visual acceptance."""
         return (
             self.requested_count
             == self.consumed_count

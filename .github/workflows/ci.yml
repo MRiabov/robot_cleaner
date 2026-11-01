@@ -92,7 +92,7 @@ jobs:
       - name: Install the locked environment
         run: >-
           uv sync --locked --extra render
-          ${{ matrix.tier == 'mujoco' && '--extra mujoco' || '' }}
+          ${{ matrix.tier == 'mujoco' && '--extra sim' || '' }}
       - name: Restore the testmon baseline
         if: matrix.testmon
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -102,7 +102,9 @@ jobs:
           restore-keys: testmon-${{ matrix.tier }}-v1-
       - name: Run the ${{ matrix.tier }} tier
         run: >-
-          uv run --locked --extra render pytest ${{ matrix.paths }}
+          uv run --locked --extra render
+          ${{ matrix.tier == 'mujoco' && '--extra sim' || '' }}
+          pytest ${{ matrix.paths }}
           -n ${{ matrix.workers }} -q --timeout=30 $TESTMON_SELECTION
       - name: Save the testmon baseline
         if: matrix.testmon && github.event_name != 'pull_request'

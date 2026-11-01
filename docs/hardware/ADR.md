@@ -154,8 +154,8 @@ degrees where the machine is `6 cm` from tipping.
 
 **Decided:** the articulated robot, its wheel-driven travel, mast and outrigger
 articulation, mast compliance, and compliant brush are proven on the P0 backend,
-MuJoCo. Genesis is never a mechanism acceptance backend. Its scripts are a
-frozen reference and are deleted with it, and the acceptance entry points will
+MuJoCo. Genesis is never a mechanism acceptance backend. Its scripts were a
+frozen reference and were deleted with it, and the acceptance entry points will
 be backend-neutral: `scripts/robot/evaluate_wheel_motion.py`,
 `evaluate_articulation_motion.py`, `demonstrate_robot_brush.py`,
 `evaluate_elastic_mast.py`, `demonstrate_runtime_elastic_mast.py`, and

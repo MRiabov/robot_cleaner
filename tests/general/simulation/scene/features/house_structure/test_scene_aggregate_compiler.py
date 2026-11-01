@@ -304,7 +304,7 @@ def test_invalid_window_member_reference_and_asset_manifest_fail_with_named_reas
         compile_aggregate_scene(invalid_asset)
 
 
-def test_aggregate_contract_has_no_genesis_types_or_custom_bounds() -> None:
+def test_aggregate_contract_has_no_simulator_types_or_custom_bounds() -> None:
     sources = (
         "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
         "src/robot_cleaner/simulation/scene/features/house_structure/aggregates.py",
@@ -314,6 +314,6 @@ def test_aggregate_contract_has_no_genesis_types_or_custom_bounds() -> None:
     )
     source = "".join(open(path).read() for path in sources)
 
-    assert "import genesis" not in source.lower()
+    assert "import mujoco" not in source.lower()
     assert "world_frame_bounds" not in source
     assert "Bounds3D" not in source

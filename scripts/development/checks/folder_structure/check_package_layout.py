@@ -111,18 +111,6 @@ def _simulation_naming_problems() -> list[str]:
     ]
 
 
-def _genesis_package_problems() -> list[str]:
-    """The Genesis backend is one domain package, not modules beside it."""
-    genesis_root = SOURCE_ROOT / "simulation" / "genesis"
-    if not genesis_root.is_dir():
-        return ["src/robot_cleaner/simulation/genesis is not a package"]
-    return [
-        f"loose Genesis backend module {path.name}"
-        for path in genesis_root.glob("*.py")
-        if path.name != "__init__.py"
-    ]
-
-
 def main() -> int:
     problems = (
         _loose_module_problems()
@@ -130,7 +118,6 @@ def main() -> int:
         + _test_nesting_problems()
         + _test_owner_path_problems()
         + _simulation_naming_problems()
-        + _genesis_package_problems()
     )
     for problem in problems:
         print(f"ERROR: {problem}")

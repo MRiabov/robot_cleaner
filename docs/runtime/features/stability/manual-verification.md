@@ -20,8 +20,8 @@ detail.
 ## Verdict
 
 `scripts/robot/render_stability_review.py` writes the fixed-seed stability
-review outputs, with the pose set at each wind and slope case. It is the
-frozen Genesis reference; the backend-neutral entry point lives at
+review outputs, with the pose set at each wind and slope case. Its legacy
+simulator dependency is deleted; the backend-neutral entry point lives at
 `scripts/manual-verification/runtime/features/stability/` when that tree exists.
 
 The cases are set by the scenario: wind at the envelope, a slope at the limit,

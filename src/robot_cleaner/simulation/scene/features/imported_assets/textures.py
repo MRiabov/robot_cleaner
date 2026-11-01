@@ -136,7 +136,7 @@ class PolyHavenResidentialTextureManifest(BaseModel):
 
 
 class PreparedTextureChannel(BaseModel):
-    """One profile-bounded derived channel consumed by Genesis."""
+    """One profile-bounded derived channel consumed by the backend."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -231,7 +231,7 @@ def load_texture_manifest(path: Path) -> PolyHavenResidentialTextureManifest:
 
 
 def load_prepared_texture_catalog(path: Path) -> PreparedResidentialTextureCatalog:
-    """Load and verify every prepared channel before Genesis receives it."""
+    """Load and verify every prepared channel before the backend receives it."""
     catalog = PreparedResidentialTextureCatalog.model_validate_json(
         path.read_text(encoding="utf-8")
     )

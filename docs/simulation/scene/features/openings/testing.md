@@ -13,15 +13,8 @@ A fixed seed with a nominal integrated house, exported to an OpenUSD stage.
 
 #### Exercise
 
-Compile the pane surfaces, then render the eye-level window close-ups through:
-
-```bash
-PYOPENGL_PLATFORM=egl uv run --locked --extra sim --extra render robot-cleaner \
-  --logs-dir artifacts/milestone-8/o3-doors-windows \
-  render-m8-o3-doors-windows --seed 701 \
-  --profile dublin-zero-setback-bay \
-  --output-dir artifacts/milestone-8/o3-doors-windows
-```
+Compile the pane surfaces. The legacy review renderer was deleted with its
+backend, so the eye-level window close-ups have no replacement entry point yet.
 
 #### Verify
 

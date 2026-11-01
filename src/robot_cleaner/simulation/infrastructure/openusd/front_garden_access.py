@@ -28,7 +28,7 @@ O5_NATIVE_TERRAIN_REGION_IDS = O1_NATIVE_TERRAIN_REGION_IDS | frozenset(
 """Frontage regions whose visible face is the one native terrain.
 
 The neutral boxes retain stable ownership and bounds for compilation, but they
-must not become raised visual slabs or duplicate ground entities in Genesis.
+must not become raised visual slabs or duplicate ground entities in the backend.
 Paths and passages are at-grade material regions painted into the terrain;
 landings, pavers, steps, and edging remain explicit structural/decorative
 objects above it.

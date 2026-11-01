@@ -3,7 +3,7 @@
 [Terrain ADR 03](../../../../../docs/simulation/scene/features/terrain/ADR.md)
 makes the scene the authority: an object says whether its visible top surface is
 a region of the height field, and every consumer reads that field. This module
-is the single place the generator applies the rule, so the exporter, the Genesis
+is the single place the generator applies the rule, so the exporter, the backend
 loader, and the MuJoCo builder cannot drift into three different answers.
 """
 

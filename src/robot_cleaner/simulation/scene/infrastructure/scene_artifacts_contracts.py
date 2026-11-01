@@ -50,7 +50,7 @@ class UsdSidecarEntry(BaseModel):
         """Keep runtime identity and collision semantics explicit and refuse with a reason."""
         if self.entity_name != self.semantic_id:
             raise ValueError("USD_SIDECAR_ENTITY_NAME_MISMATCH")
-        if self.entity_locator != f"genesis.entity:{self.semantic_id}":
+        if self.entity_locator != f"backend.entity:{self.semantic_id}":
             raise ValueError("USD_SIDECAR_RUNTIME_LOCATOR_MISMATCH")
         if not self.visible:
             raise ValueError("USD_SIDECAR_INVISIBLE_GEOMETRY")

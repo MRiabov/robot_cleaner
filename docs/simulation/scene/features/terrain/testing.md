@@ -16,17 +16,11 @@ digest of its `HeightFieldTerrain`.
 
 #### Exercise
 
-Build the scene through:
-
-```bash
-PYOPENGL_PLATFORM=egl uv run --locked --extra sim --extra render \
-  python scripts/qualification/render_final_scene.py --seed 811 \
-  --profile dublin-street-close --frontage-grade-deg 3 \
-  --output-dir artifacts/milestone-8/final-scene
-```
-
-Then count the ground entities the backend created and read the realised road
-and house-pad heights back from the loaded scene.
+The legacy final-scene render entry point was deleted with its backend, so this
+case has no runnable entry point yet. Build the scene through
+`ResidentialSceneGenerator` and the MuJoCo scene builder, count the ground
+entities the backend created, and read the realised road and house-pad heights
+back from the loaded scene.
 
 #### Verify
 

@@ -7,24 +7,14 @@
 | `src/robot_cleaner/simulation/hardware_definition/p0_robot.urdf` | the robot description: links, joints, collision geometry, inertias |
 | `src/robot_cleaner/simulation/hardware_definition/brush.py` | the brush capability mode and the versioned brush parameter set |
 | `src/robot_cleaner/simulation/hardware_definition/elastic_mast.py` | the passive mast representation, section parameters, load cases, and the stepped-beam reference |
-| `src/robot_cleaner/simulation/genesis/robot/locomotion/motion.py` | the versioned wheel drive parameter set and the drive conversion |
-| `src/robot_cleaner/simulation/genesis/robot/manipulation/motion.py` | the versioned articulation parameter set for yaw, elevation, extension, and the outrigger pair |
-| `scripts/robot/render_genesis_robot.py` | the robot review entry point (Genesis reference) |
-| `scripts/robot/evaluate_genesis_wheel_motion.py` | the wheel-driven travel check (Genesis reference) |
-| `scripts/robot/evaluate_genesis_articulation_motion.py` | the articulation motion check (Genesis reference) |
-| `scripts/robot/demonstrate_genesis_robot_brush.py` | the brush contact and recovery check (Genesis reference) |
-| `scripts/robot/evaluate_genesis_elastic_mast.py` | the passive mast check (Genesis reference) |
-| `scripts/robot/demonstrate_genesis_runtime_elastic_mast.py` | the integrated mast check through the runtime (Genesis reference) |
 
-The description, the brush parameter set, and the elastic mast moved to
+The description, the brush parameter set, and the elastic mast live in
 `src/robot_cleaner/simulation/hardware_definition/`, so they are owned by the
-feature rather than by one backend. Planned, when the P0 backend package lands:
-the two Genesis parameter sets (`locomotion/motion.py` and
-`manipulation/motion.py`) move there too, and the Genesis entry points are
-replaced by the backend-neutral `scripts/robot/render_robot.py`,
-`evaluate_wheel_motion.py`, `evaluate_articulation_motion.py`,
-`demonstrate_robot_brush.py`, `evaluate_elastic_mast.py`, and
-`demonstrate_runtime_elastic_mast.py` that [testing](testing.md) names.
+feature rather than by one backend. The legacy backend's parameter sets and
+scripts were deleted with that backend. The backend-neutral entry points that
+[testing](testing.md) names do not exist yet; the current interactive entry
+point is
+`scripts/verification/runtime/features/command-authorization/drive_robot.py`.
 
 Tests:
 `tests/general/simulation/hardware_definition/test_elastic_mast_contract.py`

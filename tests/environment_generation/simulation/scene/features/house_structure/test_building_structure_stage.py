@@ -214,7 +214,7 @@ def test_door_and_bathroom_privacy_glazing_is_seeded_and_usually_obscured() -> N
         ),
     ),
 )
-def test_o2_structural_stage_rejects_incoherent_relationships_before_genesis(
+def test_o2_structural_stage_rejects_incoherent_relationships_before_backend(
     tmp_path: Path,
     semantic_id: str,
     axis: str,

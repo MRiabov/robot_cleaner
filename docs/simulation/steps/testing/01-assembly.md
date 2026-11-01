@@ -4,8 +4,7 @@ What proves the scene assembly stage: one seed producing one scene, a condition
 counted only when the compiled geometry supports it, and a corpus of distinct
 scenes. Unit tests live beside the code.
 
-Entry points: `scripts/environment/generate_neutral_corpus.py` and
-`scripts/environment/prepare_residential_source.py`.
+Entry point: `scripts/environment/generate_neutral_corpus.py`.
 
 ## Integration
 

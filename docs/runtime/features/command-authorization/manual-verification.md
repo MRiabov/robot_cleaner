@@ -22,18 +22,17 @@ detail.
 
 ## Verdict
 
-The scripts exist today under `scripts/robot/` as the frozen Genesis reference;
-their backend-neutral replacements live at
-`scripts/manual-verification/runtime/features/command-authorization/` when that
-tree exists.
+The backend-neutral entry point lives at
+`scripts/manual-verification/runtime/features/command-authorization/drive_robot.py`.
 
-- `drive_genesis_robot.py` drives the articulated robot interactively through
+- `drive_robot.py` drives the articulated MuJoCo robot interactively through
   the runtime, so the approval and refusal cases are reached by driving, not by
-  a fixture.
-- `capture_keyboard_evidence.py` captures the teleoperation under Xvfb with
-  frames and a summary, which is the output shape these cases need.
-- `control_final_scene.py` drives the robot by hand in the integrated scene.
+  a fixture. `--scripted --video` produces a recorded run with its summary.
+- The legacy backend's scripts were deleted with that backend and never accepted
+  a case.
 - Verdict: kept with the output, accepted or a correction that names the case.
+No verdict is recorded, so no case here is accepted; earlier "accepted"
+statements were agents reporting their own runs and are false positives.
 
 The run writes to the `artifacts/` directory beside the entry point, and the
 owner's verdict is kept there.

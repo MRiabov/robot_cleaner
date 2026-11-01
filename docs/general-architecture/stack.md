@@ -39,8 +39,7 @@ Heavy capabilities are extras, and a checkout installs only what it imports:
 | Extra | Holds | Used by |
 | --- | --- | --- |
 | none | runtime, contracts, policy, evaluation, command-line interface | every ordinary test |
-| `sim` | `genesis-world==1.2.2`, the frozen reference backend | the legacy Genesis adapter and its invocations |
-| `mujoco` | `mujoco==3.17.0`, the P0 physics backend | the MuJoCo package, its tier, and the drive and cleaning entry points |
+| `sim` | `mujoco==3.17.0`, the P0 physics backend | the MuJoCo package, its tier, and the drive and cleaning entry points |
 | `render` | `usd-core==26.11`, `pymeshlab==2025.7.post1`, `rtree==1.4.1`, `openimageio>=3.2.2` | the OpenUSD exporter, the asset preparation, the optional Blender worker |
 | `ml` | `torch==2.15.0` (CPU wheel index), `huggingface-hub>=2.4.0` | model-backed work; nothing in `src/` imports it yet |
 
@@ -49,15 +48,13 @@ bounds, collision, terrain, image, and batch-evaluation kernels. Pydantic is the
 interface type, never the hot-loop representation.
 
 A dependency refresh raises every direct requirement to its current release and
-runs `uv lock --upgrade`, so the lock moves with the floors. Two requirements
-stay held by the frozen Genesis reference: `pygltflib==1.16.0`, which
-`genesis-world` pins exactly, and `pillow` below 12, which `moviepy` caps and
-`genesis-world` pulls. Both move when the adapter leaves with the MuJoCo
-cutover; nothing else waits for it. An exactly pinned heavy package is bumped by
-editing its pin, because `uv lock --upgrade` never crosses an exact requirement.
+runs `uv lock --upgrade`, so the lock moves with the floors. `pygltflib==1.16.0`
+is declared directly because the runtime-asset test reads GLB with it, and
+`pillow` keeps its floor. An exactly pinned heavy package is bumped by editing
+its pin, because `uv lock --upgrade` never crosses an exact requirement.
 
-`mujoco==3.17.0` is the P0 physics backend, installed by its own temporary
-`mujoco` extra until the Genesis reference leaves and `sim` becomes this pin
+`mujoco==3.17.0` is the P0 physics backend and the only simulator, installed by
+the `sim` extra
 ([simulation ADR 03](../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)).
 It runs serially on CPU, one physics description per process; up to four scenes
 run as separate processes. The robot loads from the canonical URDF through
@@ -72,11 +69,10 @@ CPU-only is the P0 development and CI baseline, not a decision against a later
 GPU tier; MuJoCo's MJX and MuJoCo-Warp paths are the candidates, and such a tier
 keeps the same runtime and simulator contracts.
 
-`genesis-world` is frozen: no new feature or optimisation work. It is the
-runnable reference until the cleaning and navigation acceptance passes on
-MuJoCo, then it is removed with its adapter. `usd-core`, `pymeshlab`, and
-`rtree` were previously transitive through Genesis and are now declared
-directly, so removing Genesis cannot break the OpenUSD importer.
+`usd-core`, `pymeshlab`, and `rtree` were previously transitive through the
+legacy simulator dependency and are now declared directly, so removing it did
+not break the OpenUSD importer. No legacy simulator package, script, or
+dependency remains.
 
 ## Formatting and linting
 
@@ -92,9 +88,8 @@ Pyrefly checks the compatibility
 ([general-architecture ADR 03](ADR.md#03-pyrefly-checks-type-compatibility)).
 Pyrefly is pinned to an exact version because its diagnostics move between
 releases, and it runs last in the quality job so a text or size failure is
-reported first. The legacy Genesis adapter and the OpenUSD exporter carry a
-named exemption, because the libraries they consume publish no types; that
-exemption may only shrink.
+reported first. The OpenUSD exporter carries a named exemption, because the
+libraries it consumes publish no types; that exemption may only shrink.
 
 `rumdl` is configured in `pyproject.toml`: prose wraps at 80 columns, tables and
 fenced code are exempt, headings are checked but never wrapped, and `plans/` is

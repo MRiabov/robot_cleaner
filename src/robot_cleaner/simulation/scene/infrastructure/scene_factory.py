@@ -1,7 +1,7 @@
 """Admission of M9 scene artifacts and neutral scene lifecycle contracts.
 
 The factory validates kept M8 build scene artifacts before a future ``LOAD-1``
-adapter initializes Genesis.  It deliberately does not create a neutral
+adapter initializes a simulator.  It deliberately does not create a neutral
 scene, parse OpenUSD, resolve a spawn transform, or expose task/simulator truth
 to policy code.
 """

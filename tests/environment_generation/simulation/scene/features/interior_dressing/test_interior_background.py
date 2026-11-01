@@ -142,7 +142,7 @@ def test_background_does_not_change_panes_cleanability_or_task_denominator() -> 
         ("pane-intersection", "M8_INTERIOR_BACKGROUND_EXTERIOR_INTERSECTION"),
     ),
 )
-def test_invalid_background_fails_before_genesis(mutation: str, reason: str) -> None:
+def test_invalid_background_fails_before_backend(mutation: str, reason: str) -> None:
     scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
     target = next(
         item

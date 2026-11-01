@@ -83,10 +83,9 @@ directory that a lock then describes:
 - `prepare_vegetation_catalog.py` for the vegetation catalog.
 
 A family that a scene render can use through its published lock needs no
-separate render invocation. The two `render_distributed_*` scripts render a
-published catalog for a one-off check and duplicate what a scene render already
-does; they are not part of this contract and are recorded for removal in
-[the infrastructure todo](../infrastructure/todo.md).
+separate render invocation. The two former `render_distributed_*` scripts were
+deleted with the legacy backend; they duplicated what a scene render already
+does and were never part of this contract.
 
 ## Licence and where it came from
 

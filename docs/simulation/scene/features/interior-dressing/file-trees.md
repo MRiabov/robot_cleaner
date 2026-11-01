@@ -8,8 +8,6 @@
   `CURTAIN`, `LAMP`, and `INTERIOR_DECOR` kinds.
 - `src/robot_cleaner/simulation/scene/infrastructure/validation/models.py` — the
   `INVALID_INTERIOR_BACKGROUND` reason.
-- `src/robot_cleaner/simulation/genesis/environment/review/building_structure.py`
-  — the review check that every interior member is kinematic.
 
 ## Documents
 

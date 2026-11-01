@@ -163,7 +163,7 @@ def test_o7_neighbour_boundaries_use_grounded_hedges_and_wall_caps() -> None:
     )
 
 
-def test_o7_floating_tree_is_rejected_before_genesis() -> None:
+def test_o7_floating_tree_is_rejected_before_backend() -> None:
     scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
     validator = SceneValidator()
     baseline = validator.validate(scene)

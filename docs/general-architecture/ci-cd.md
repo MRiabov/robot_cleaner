@@ -88,16 +88,18 @@ are fixed jobs, and path filtering is GitHub's. The plan decides the test tiers
 only: `quality` runs on every pull request, so a Markdown-only change still gets
 every repository check, including the directory fan-out.
 
-## Why there is no simulator tier in CI
+## The simulator tier
 
-The Genesis test tier was removed with its tests. Until the MuJoCo backend
-exists ([the simulation todo](../simulation/todo.md)), no CI job starts a
-simulator; the general and environment-generation tiers are simulator-neutral,
-and the scene construction they exercise never initializes one.
+The MuJoCo tier is a separate job because starting a simulator is not
+simulator-neutral work. It installs the `sim` extra, runs on the same hosted
+runner, and keeps its own measured time and memory budget. The general and
+environment-generation tiers remain simulator-neutral and never initialize a
+simulator; the general tier runs before the MuJoCo tier so a cheap failure is
+reported first.
 
-A MuJoCo tier arrives with the MuJoCo package, on the same hosted runner, with
-its own measured time and memory budget, and the general tier keeps running
-before it so a cheap failure is reported first.
+The tier is a failure containment, not a performance target, and a green run is
+not an acceptance. The legacy simulator tier and its machinery were deleted with
+the backend they served.
 
 ## What CI does not do
 

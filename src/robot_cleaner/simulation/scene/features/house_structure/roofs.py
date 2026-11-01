@@ -151,7 +151,7 @@ def _add_supported_glazing_forms(
     """Add bounded exact-outline panes and their physical picture surrounds.
 
     These are mounted just proud of the front elevation so their silhouette is
-    visible to both USD and Genesis.  Every outline stays non-target until the
+    visible to both USD and the backend.  Every outline stays non-target until the
     cleaning policy has an exact supported local outline implementation.
     """
     plane_y_m = profile.front_y_m - 0.05

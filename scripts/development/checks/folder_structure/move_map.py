@@ -31,9 +31,6 @@ MAP_PATH = (
 )
 GLOSSARY_PATH = Path("docs") / "glossary.md"
 FILE_TREES_PATH = Path("docs") / "general-architecture" / "file-trees.md"
-GENESIS_PREFIX = f"{SOURCE_ROOT.as_posix()}/simulation/genesis/"
-GENESIS_KEEP_REASON = "Genesis frozen until MJ-5 deletes it"
-
 # The plan's PR 10 places the composition roots outside every epic.
 COMPOSITION_ROOTS = frozenset({"cli", "scenarios"})
 NESTED_EPIC = "simulation/scene"
@@ -549,10 +546,6 @@ def check_row_fields(row: Row, tree: Tree, out: Violations) -> None:
     )
     if is_placed and not is_composition and row.epic not in tree.epics:
         out.add(f"{row.source}: names no documented epic")
-    if row.source.startswith(GENESIS_PREFIX) and (
-        row.type != RowType.KEEP or row.reason != GENESIS_KEEP_REASON
-    ):
-        out.add(f"{row.source}: Genesis must stay kept: {GENESIS_KEEP_REASON}")
     if row.type == RowType.KEEP and not row.reason:
         out.add(f"{row.source}: keep row has no reason")
     if row.type == RowType.DELETE and not (row.reason and row.deleted_by):

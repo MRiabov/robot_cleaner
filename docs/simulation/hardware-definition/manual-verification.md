@@ -32,12 +32,13 @@ the recording.
 The wheel-driven travel and stopping cases are measured; the articulation,
 brush-contact, passive-mast, and motion-not-caused-by-the-mechanism cases are
 **not yet accepted**, because the owner has not watched the recording and
-recorded a verdict. The mechanism currently uses the URDF's five spring
-stations for telescoping runs and the 26-segment reduced beam for the compliance
-measurement; the mechanism description needs the reduced beam on a telescope
-before the
-mechanism case can close. The Genesis scripts under `scripts/robot/` are a
-frozen reference and never accept a mechanism case
+recorded a verdict. No case here has ever been accepted: earlier claims were
+agents reporting their own runs, and they are false positives. The mechanism
+currently uses the URDF's five spring stations for telescoping runs and the
+26-segment reduced beam for the compliance measurement; the mechanism
+description needs the reduced beam on a telescope before the mechanism case can
+close. The legacy backend's scripts were deleted with that backend and never
+accepted a mechanism case
 ([hardware ADR 09](../../hardware/ADR.md#09-the-robots-mechanism-proof-comes-from-the-p0-backend)).
 
 The verdict is kept with the recorded output: accepted, or a correction that

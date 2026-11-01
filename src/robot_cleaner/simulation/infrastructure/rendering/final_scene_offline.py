@@ -1,16 +1,16 @@
 """Blender-backed offline M8 O1--O9 static render entry.
 
-This is the offline (dataset/review) counterpart to the Genesis
-``render_m8_final_scene`` path. Genesis remains authoritative for online
+This is the offline (dataset/review) counterpart to the online review
+path. The simulator remains authoritative for online
 robotics evaluation (reset/step/contact/sensor channel state); this entry exists to
 produce the same calibrated static RGB/depth/semantic/normal dataset far faster
-by routing through the shared offline renderer instead of building a Genesis
+by routing through the shared offline renderer instead of building a simulator
 review scene.
 
 It composes an OpenUSD presentation package from the exact O1--O9 source
 layer, renders the canonical M8 camera portfolio once through a content-addressed
 prepared scene, and writes the established per-view dataset tree and manifest.
-No ``bpy`` or Genesis simulation run state is touched here.
+No ``bpy`` or simulator state is touched here.
 """
 
 from __future__ import annotations
@@ -203,7 +203,7 @@ def render_m8_final_scene_offline(
         "claim_limits": (
             "Offline Blender presentation dataset: calibrated static RGB/depth and "
             "separated semantic/normal truth. Physics, contact, job specification, motion, "
-            "and policy behavior are not evaluated and remain Genesis-authoritative."
+            "and policy behavior are not evaluated and remain simulator-authoritative."
         ),
         "review_status": "PENDING_VISUAL_INSPECTION",
     }

@@ -41,8 +41,8 @@
 - `src/robot_cleaner/runtime/models.py` belongs to the epic; this
   feature emits events through it and never formats an event itself.
 - `src/robot_cleaner/simulation/infrastructure/fakes/actuators.py` and
-  `src/robot_cleaner/simulation/genesis/runtime/adapter.py` implement the port
-  from the simulation epic and are owned there.
+  `src/robot_cleaner/simulation/mujoco/backend.py` implement the port from the
+  simulation epic and are owned there.
 
 ## Generated
 

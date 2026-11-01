@@ -74,8 +74,18 @@ These claims are backed by a test or a measurement in this repository.
   `10 Hz` and at every step in the production profile.
 
 Every other number in this repository is a design target, a manufacturer quote,
-or a simulator result on the frozen Genesis backend. None of it is a physical
-measurement of this machine.
+or a simulator result on the legacy backend, recorded before that backend was
+removed. None of it is a physical measurement of this machine.
+
+## No acceptance has happened
+
+As of 2026-11-01 the owner has not watched a recorded run and recorded a verdict
+for any case in any feature's `verification.md`. **No acceptance has ever
+happened for real.** Earlier statements that a case was "accepted" were agents
+reporting their own runs as if they were owner verdicts; they are false
+positives and carry no weight. A green test, a recording, a plan, and a report
+are not acceptance. The only acceptance verdict is an owner verdict kept with
+the output, and no such verdict exists.
 
 ## What is assumed, not verified
 
@@ -99,10 +109,10 @@ measurement of this machine.
    its wheels through contact and its mast moves under bounded control, the
    cleaning and navigation acceptance cannot be closed, and no later policy
    measurement means anything.
-2. **The backend migration is unfinished.** The MuJoCo package exists and the
-   interactive drive and cleaning entry points run, but the mechanism re-proof,
-   the first motion-backed cleaning and navigation acceptance, the scene loading
-   stage, and the removal of Genesis all still wait on measured acceptance.
+2. **The backend migration is unfinished.** MuJoCo is the only simulator and
+   Genesis is removed, but the mechanism re-proof, the first motion-backed
+   cleaning and navigation acceptance, and the scene loading stage still wait on
+   measured acceptance.
 3. **Scene content is behind.** The scene generator produces structure; the
    scene-object families that make a scene legible, and the review that accepts
    them, are not delivered.

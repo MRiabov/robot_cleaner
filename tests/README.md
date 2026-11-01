@@ -17,10 +17,10 @@ keeps CI selection obvious without markers or test-name routing.
   input digest must match the current generators and configuration. It is not
   part of the always-on pull-request gate; run it explicitly when changing the
   inputs to the results it verifies.
-- `mujoco/` is the physics tier. It installs the `mujoco` extra, mirrors
+- `mujoco/` is the physics tier. It installs the `sim` extra, mirrors
   `src/robot_cleaner/` below the tier, runs one worker with a 20-minute job
   timeout and a 60-second per-test timeout, and writes no generated output. It
-  does not render: OpenGL rendering is an owner-run review surface, never a CI
+  does not render: OpenGL rendering is an owner-run review target, never a CI
   gate. The owning document is
   [the MuJoCo backend](../docs/simulation/backend-mujoco.md).
 
@@ -33,11 +33,10 @@ physics, render, or perform simulator teardown.
 applies the import rules between modules. A test that needs a physics
 simulator belongs in a simulator tier, not in these two.
 
-The Genesis and rendering test tiers, their markers, fixtures, and
+The earlier simulator and rendering test tiers, their markers, fixtures, and
 process-scoped scene catalog were deleted when
-[simulation ADR 03](../docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
-replaced Genesis with MuJoCo. The mechanism claims those tests made are recorded
-in
+[the simulation ADR](../docs/simulation/ADR.md) replaced the legacy backend with
+MuJoCo. The mechanism claims those tests made are recorded in
 [the mechanism acceptance](../docs/simulation/hardware-definition/testing.md);
 that document is the checklist a future simulator tier must satisfy, and it does
 not show that anything is currently verified.

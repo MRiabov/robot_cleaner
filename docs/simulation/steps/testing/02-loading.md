@@ -5,10 +5,12 @@ registered is refused before a backend starts, and then one build, one terrain,
 one robot, a binding for every semantic id, and a run that starts from a settled
 reset. Unit tests live beside the code.
 
-The load itself is exercised today through the invocations under
-`scripts/environment/`; the test module is planned and will live at
-`tests/environment_generation/test_residential_load.py`, because it builds a
-real scene and therefore belongs to the environment-generation tier.
+The load is exercised by the MuJoCo tier (`tests/mujoco`) and the
+environment-generation factory tests. A complete load test module is still
+planned at `tests/environment_generation/test_residential_load.py`, because it
+builds a real scene and therefore belongs to the environment-generation tier.
+The legacy load, preview, smoke, and reset-ablation scripts were deleted with
+their backend.
 
 ## Integration
 
@@ -88,9 +90,9 @@ Import both in a process with no simulator or `pxr` installed.
 
 #### Verify
 
-`tests/general/simulation/test_environment_factory.py::test_factory_import_does_not_load_pxr_or_genesis`
+`tests/general/simulation/test_environment_factory.py::test_factory_import_does_not_load_pxr_or_mujoco`
 and
-`tests/environment_generation/test_residential_environment_source.py::test_registration_loader_imports_without_pxr_or_genesis`
+`tests/environment_generation/test_residential_environment_source.py::test_registration_loader_imports_without_pxr_or_mujoco`
 — both import cleanly, so validation can run before a backend exists and on a
 machine that will never build one.
 
@@ -107,7 +109,8 @@ A validated residential source and the canonical camera list.
 
 #### Exercise
 
-`scripts/environment/render_residential_preview.py` renders the preview views.
+No preview entry point exists: the legacy preview script was deleted with its
+backend.
 
 #### Verify
 
@@ -131,8 +134,9 @@ The validated O5/O6 development source and its qualified default spawn.
 
 #### Exercise
 
-`scripts/environment/load_residential_source.py` loads the scene and writes its
-report.
+`RegisteredEnvironmentFactory.create` builds the scene and the caller keeps the
+validation and the session's measured runtime state snapshot. No standalone load
+script remains.
 
 #### Verify
 
@@ -163,10 +167,9 @@ A loaded scene, the declared initial joint positions, and a seed.
 
 #### Exercise
 
-`scripts/environment/smoke_residential_runtime.py` resets, measures the settle,
-drives forward, stops, and moves the mast extension. When a reset fails,
-`scripts/environment/ablate_residential_reset.py` re-runs the same source with
-an explicit static subset to attribute it.
+The MuJoCo tier resets, measures the settle, drives forward, stops, and moves
+the mast extension. The legacy smoke and reset-ablation scripts were deleted
+with their backend; no standalone reset-ablation entry point remains.
 
 #### Verify
 

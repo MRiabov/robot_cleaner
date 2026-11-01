@@ -1,4 +1,4 @@
-"""Actual Genesis multi-channel capture measurements for generated scene units."""
+"""Actual multi-channel capture measurements for generated scene units."""
 
 from hashlib import sha256
 from json import dumps
@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-GENESIS_CORPUS_RENDERER_REVISION = "m8-genesis-corpus-renderer-v1"
+CORPUS_RENDERER_REVISION = "m8-corpus-renderer-v1"
 
 
 class CaptureChannelFile(BaseModel):
@@ -25,7 +25,7 @@ class CaptureChannelFile(BaseModel):
         return self
 
 
-class GenesisFrameCapture(BaseModel):
+class CorpusFrameCapture(BaseModel):
     """One real rasterizer frame; fast preview fields cannot imply physics."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -33,7 +33,7 @@ class GenesisFrameCapture(BaseModel):
     unit_id: str = Field(min_length=1)
     scene_manifest_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     generator_revision: str = Field(min_length=1)
-    renderer_revision: str = GENESIS_CORPUS_RENDERER_REVISION
+    renderer_revision: str = CORPUS_RENDERER_REVISION
     capture_mode: str = "FAST_KINEMATIC_VISUAL"
     camera_id: str = "job-site-overview"
     resolution_px: tuple[int, int]
@@ -58,7 +58,7 @@ class GenesisFrameCapture(BaseModel):
     render_elapsed_s: float = Field(ge=0.0)
 
     @model_validator(mode="after")
-    def require_fast_preview_claim_limit(self) -> "GenesisFrameCapture":
+    def require_fast_preview_claim_limit(self) -> "CorpusFrameCapture":
         if self.capture_mode == "FAST_KINEMATIC_VISUAL" and self.rigid_entity_count:
             raise ValueError("CAPTURE_FAST_PREVIEW_RIGID_ENTITY_PRESENT")
         if self.far_plane_m <= self.near_plane_m:
@@ -78,26 +78,26 @@ class GenesisFrameCapture(BaseModel):
         return _digest(self.model_dump(mode="json"))
 
 
-class GenesisCaptureFailure(BaseModel):
+class CorpusCaptureFailure(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     unit_id: str = Field(min_length=1)
     reason: str = Field(min_length=1)
 
 
-class GenesisCaptureReport(BaseModel):
+class CorpusCaptureReport(BaseModel):
     """Unfiltered result of capturing an exact ordered neutral corpus prefix."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    report_revision: str = "m8-genesis-capture-report-v1"
+    report_revision: str = "m8-capture-report-v1"
     neutral_report_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     requested_unit_ids: tuple[str, ...] = Field(min_length=1)
-    captures: tuple[GenesisFrameCapture, ...]
-    failures: tuple[GenesisCaptureFailure, ...]
+    captures: tuple[CorpusFrameCapture, ...]
+    failures: tuple[CorpusCaptureFailure, ...]
 
     @model_validator(mode="after")
-    def require_exact_unfiltered_accounting(self) -> "GenesisCaptureReport":
+    def require_exact_unfiltered_accounting(self) -> "CorpusCaptureReport":
         if len(self.requested_unit_ids) != len(set(self.requested_unit_ids)):
             raise ValueError("CAPTURE_REQUESTED_UNIT_DUPLICATE")
         captured = {item.unit_id for item in self.captures}
@@ -142,7 +142,7 @@ class FinalSceneCorpusCaptureReport(BaseModel):
     neutral_report_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     requested_unit_ids: tuple[str, ...] = Field(min_length=1)
     captures: tuple[FinalSceneCorpusCapture, ...]
-    failures: tuple[GenesisCaptureFailure, ...]
+    failures: tuple[CorpusCaptureFailure, ...]
 
     @model_validator(mode="after")
     def require_exact_unfiltered_accounting(self) -> "FinalSceneCorpusCaptureReport":

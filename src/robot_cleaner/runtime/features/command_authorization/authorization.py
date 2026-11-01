@@ -38,7 +38,7 @@ from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import 
 
 @dataclass
 class RuntimeSafetyGate:
-    """Actuator command gate that refuses with a reason, independent of fake or Genesis adapters."""
+    """Actuator command gate that refuses with a reason, independent of fake or simulator adapters."""
 
     maximum_actuator_command_age_s: float = 0.5
     maximum_safety_input_age_s: float = 0.5

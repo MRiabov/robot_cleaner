@@ -14,7 +14,7 @@ class CasementMotionGeometry:
     """Closed/open physical opening panel poses and their conservative scene envelope.
 
     This is deliberately simulator-neutral: it uses the same oriented boxes
-    sent to OpenUSD and Genesis and does not assume a Genesis sweep query.
+    sent to OpenUSD and the backend and does not assume a backend sweep query.
     """
 
     closed_opening_panel: BoxGeometry

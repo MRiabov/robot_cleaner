@@ -10,9 +10,13 @@
 | `src/robot_cleaner/evaluation/features/policy_qualification/scene_qualification.py` | the corpus, pane coverage, review, and manifest audit records |
 | `src/robot_cleaner/evaluation/features/policy_qualification/visual_review.py` | the camera manifest, review unit, and review registry |
 | `scripts/qualification/reserve_populations.py` | reserves the splits and writes the catalog |
-| `scripts/qualification/run_final_scene_qualification.py`, `scripts/qualification/execute_final_scene_corpus.py` | run the corpus, renderer, and runtime path, then the evaluator |
 | `tests/general/evaluation/features/policy_qualification/test_population_catalog.py` | the reservation and split tests |
 | `tests/qualification/evaluation/features/policy_qualification/test_environment_checked_in_evidence.py` | the checked-in per-scene result test |
+
+The corpus executor and the policy qualification orchestrator were deleted with
+the legacy backend, so the corpus policy qualification suite has no runner until
+a MuJoCo executor exists. The evaluator and its policy qualification suite
+contracts remain.
 
 Planned inside the feature, when the job-attempt policy qualification is built:
 

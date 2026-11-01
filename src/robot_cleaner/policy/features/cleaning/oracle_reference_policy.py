@@ -11,7 +11,7 @@ from robot_cleaner.policy.features.cleaning.models import (
 
 
 class PaneTargetSource(Protocol):
-    """Supplies exact scenario target data without exposing Genesis APIs."""
+    """Supplies exact scenario target data without exposing simulator APIs."""
 
     def target_for(self, pane_id: str) -> PaneTarget:
         """Return exact geometry plus start and retraction poses for one pane."""
@@ -24,7 +24,7 @@ class PaneTargetSource(Protocol):
 
 @dataclass(frozen=True)
 class OracleTruthPaneTargetSource:
-    """Static ground truth for tests until Genesis exposes an exact pane scenario."""
+    """Static ground truth for tests until the simulator exposes an exact pane scenario."""
 
     target: PaneTarget
     yaw_span_rad: float = 0.18

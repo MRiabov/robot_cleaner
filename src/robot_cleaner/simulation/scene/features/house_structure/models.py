@@ -48,7 +48,7 @@ class BoxGeometry(BaseModel):
 
     @property
     def euler_deg(self) -> tuple[float, float, float]:
-        """Return Genesis-compatible intrinsic XYZ Euler angles in degrees."""
+        """Return backend-compatible intrinsic XYZ Euler angles in degrees."""
         return (self.roll_deg, self.pitch_deg, self.yaw_deg)
 
     @property

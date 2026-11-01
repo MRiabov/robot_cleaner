@@ -9,9 +9,9 @@ from json import loads
 from pathlib import Path
 
 from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import (
+    CorpusCaptureFailure,
     FinalSceneCorpusCapture,
     FinalSceneCorpusCaptureReport,
-    GenesisCaptureFailure,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     SynthesisCorpusReport,
@@ -90,7 +90,7 @@ def main(arguments: list[str] | None = None) -> int:
         or root / "assets/environment/irish-overcast-sky-dome-v1.png"
     )
     captures: list[FinalSceneCorpusCapture] = []
-    failures: list[GenesisCaptureFailure] = []
+    failures: list[CorpusCaptureFailure] = []
     neutral_root = options.neutral_report.parent
     selected = neutral.results[: options.count]
     for result in selected:
@@ -143,7 +143,7 @@ def main(arguments: list[str] | None = None) -> int:
             )
         except Exception as error:  # noqa: BLE001 - retain every requested failure
             failures.append(
-                GenesisCaptureFailure(
+                CorpusCaptureFailure(
                     unit_id=result.unit_id,
                     reason=f"{type(error).__name__}:{error}",
                 )

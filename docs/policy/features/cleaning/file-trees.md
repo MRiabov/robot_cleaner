@@ -49,8 +49,7 @@
 ## Generated
 
 - `<scenario>.events.jsonl` — the JSONL event stream written by the
-  `single-pane-demo` and `genesis-single-pane-demo` invocations, by default
-  under the configured log directory.
+  `single-pane-demo` invocation, by default under the configured log directory.
 
 The event stream is not committed. The fixed seed and the invocation's arguments
 reproduce it.

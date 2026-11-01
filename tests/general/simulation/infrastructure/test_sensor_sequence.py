@@ -1,4 +1,4 @@
-"""Controller-aligned sensor sequence contracts without Genesis imports."""
+"""Controller-aligned sensor sequence contracts without a simulator import."""
 
 from pathlib import Path
 from typing import cast

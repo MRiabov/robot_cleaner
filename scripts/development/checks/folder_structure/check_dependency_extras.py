@@ -16,10 +16,9 @@ from pathlib import Path
 REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 PYPROJECT = REPOSITORY_ROOT / "pyproject.toml"
 PACKAGE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*")
-EXTRAS = frozenset({"ml", "mujoco", "render", "sim"})
+EXTRAS = frozenset({"ml", "render", "sim"})
 HEAVY_DEPENDENCIES = frozenset(
     {
-        "genesis-world",
         "huggingface-hub",
         "mujoco",
         "openimageio",
@@ -31,8 +30,7 @@ HEAVY_DEPENDENCIES = frozenset(
     }
 )
 OWNED_DEPENDENCIES = {
-    "sim": frozenset({"genesis-world"}),
-    "mujoco": frozenset({"mujoco"}),
+    "sim": frozenset({"mujoco"}),
     "ml": frozenset({"huggingface-hub", "torch"}),
     "render": frozenset({"openimageio", "pymeshlab", "rtree", "usd-core"}),
 }

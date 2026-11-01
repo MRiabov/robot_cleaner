@@ -368,7 +368,7 @@ def _add_visual_core(
         geometry_form="mesh",
         collision_enabled=False,
         entity_name=semantic_id,
-        entity_locator=f"genesis.entity:{semantic_id}",
+        entity_locator=f"backend.entity:{semantic_id}",
     )
 
 
@@ -405,7 +405,7 @@ def _add_visual_instance(
         geometry_form="mesh",
         collision_enabled=False,
         entity_name=semantic_id,
-        entity_locator=f"genesis.entity:{semantic_id}",
+        entity_locator=f"backend.entity:{semantic_id}",
     )
 
 

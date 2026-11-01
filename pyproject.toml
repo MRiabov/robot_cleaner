@@ -7,8 +7,6 @@ requires-python = ">=3.12"
 dependencies = [
     "fast-simplification==0.2.0",
     "numpy>=2.5.4",
-    # Held below 12 by moviepy, which the frozen Genesis reference pulls. It
-    # moves to the current release when that adapter is removed.
     "pillow>=11.3.0",
     "pydantic>=2.14.2",
     "pydantic-settings>=2.16.2",
@@ -31,13 +29,6 @@ render = [
     "usd-core==26.11",
 ]
 sim = [
-    # Frozen reference: it leaves with the MuJoCo cutover, not with a bump.
-    "genesis-world==1.2.2",
-]
-# The MuJoCo physics backend. Temporary extra until the Genesis reference leaves;
-# at that point `sim` becomes this pin and this extra is removed, so every
-# documented `--extra sim` invocation keeps working.
-mujoco = [
     "mujoco==3.17.0",
 ]
 
@@ -66,7 +57,6 @@ dev = [
     "hypothesis>=6.170.14",
     "matplotlib==3.11.2",
     "pre-commit>=4.7.0",
-    # Pinned exactly by genesis-world, so it moves with that adapter, not before.
     "pygltflib==1.16.0",
     "pyrefly==1.4.0",
     "pytest>=9.2.0",
@@ -87,13 +77,11 @@ preset = "strict"
 # `never` saves under a second more and gives up that API's return types.
 infer-return-types = "annotated"
 project-includes = ["src", "tests", "scripts"]
-# The legacy Genesis adapter and the OpenUSD exporter consume libraries that
-# publish no type information, so their own diagnostics describe untyped
-# plumbing rather than defects. MJ-5 deletes the Genesis half with its adapter;
-# the OpenUSD half is the renderer transfer's owner decision. Removing an entry
-# turns the check red, so each exemption is visible in the failure it causes.
+# The OpenUSD exporter consumes libraries that publish no type information, so
+# its diagnostics describe untyped plumbing rather than defects. That exemption
+# is the renderer transfer's owner decision. Removing an entry turns the check
+# red, so each exemption is visible in the failure it causes.
 project-excludes = [
-    "src/robot_cleaner/simulation/genesis/**",
     "src/robot_cleaner/simulation/infrastructure/openusd/**",
 ]
 # `src` holds the package; `.` and the two script directories let a script import
@@ -140,12 +128,6 @@ replace-imports-with-any = [
     "scipy.spatial.transform",
 ]
 
-# The Genesis demo scripts drive the legacy adapter; MJ-5 deletes this entry
-# with the adapter.
-[[tool.pyrefly.sub-config]]
-matches = "scripts/robot/**"
-replace-imports-with-any = ["genesis", "genesis.*"]
-
 # The OpenUSD tests read the exported stage through `pxr` and the EXR passes
 # through `OpenImageIO`; neither publishes types.
 [[tool.pyrefly.sub-config]]
@@ -160,7 +142,6 @@ extend-exclude = ["docs"]
 select = ["E4", "E7", "E9", "F", "I", "ANN"]
 
 [tool.ruff.lint.per-file-ignores]
-"src/robot_cleaner/simulation/genesis/**/*.py" = ["ANN401"]
 # The MuJoCo API is available only as an untyped module object at run time; its
 # `Any` is the lazy-import boundary, not loose code.
 "src/robot_cleaner/simulation/mujoco/**/*.py" = ["ANN401"]
@@ -192,5 +173,4 @@ markers = [
 [tool.setuptools.package-data]
 robot_cleaner = [
     "simulation/hardware_definition/*.urdf",
-    "simulation/genesis/assets/*.urdf",
 ]

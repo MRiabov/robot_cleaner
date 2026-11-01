@@ -14,13 +14,13 @@ cross-slope, camber, low-frequency undulation, roots, ruts, settlement,
 depressions, and ground-material transitions at scales relevant to the robot
 support footprint.
 
-The official simulator backend
+The legacy simulator backend
 [terrain simulation and generation guide](https://genesis-world.readthedocs.io/en/latest/user_guide/getting_started/terrain.html)
 documents `gs.morphs.Terrain` as height-field geometry with a height map for
 fast collision queries, a watertight mesh for collision/SDF generation, and a
 simplified visual mesh. It supports custom height maps, grids of built-in
-subterrains, and triangle-mesh-to-heightfield conversion. The pinned
-`genesis-world==1.2.2` package exposes the documented height-field scales,
+subterrains, and triangle-mesh-to-heightfield conversion. The pinned legacy
+`genesis-world==1.2.2` package exposed the documented height-field scales,
 subterrain generators, UV scale, caching name, and terrain parameters.
 
 Morph and material are distinct: the morph supplies shape/topology, while the

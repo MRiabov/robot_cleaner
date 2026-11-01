@@ -46,8 +46,8 @@ def _write_source(tmp_path: Path) -> tuple[Path, ResidentialSceneSpec]:
         scene,
         tmp_path,
         renderer_revision="m8-o6-runtime-review-v2",
-        terrain_revision="m8-o1-genesis-terrain-v10",
-        backend_revision="genesis-1.2.2-cpu",
+        terrain_revision="m8-o1-terrain-v10",
+        backend_revision="mujoco-3.17.0-cpu",
         sensor_rig_revision="m9-sensor-rig-development-v1",
     )
     return registration, scene
@@ -139,13 +139,13 @@ def test_changed_neutral_manifest_bytes_invalidate_registration(tmp_path: Path) 
     )
 
 
-def test_registration_loader_imports_without_pxr_or_genesis() -> None:
+def test_registration_loader_imports_without_pxr_or_mujoco() -> None:
     result = subprocess.run(
         (
             sys.executable,
             "-c",
             "import sys; import robot_cleaner.simulation.scene.infrastructure.registration_source; "
-            "assert 'pxr' not in sys.modules; assert 'genesis' not in sys.modules",
+            "assert 'pxr' not in sys.modules; assert 'mujoco' not in sys.modules",
         ),
         check=False,
         capture_output=True,
@@ -154,12 +154,3 @@ def test_registration_loader_imports_without_pxr_or_genesis() -> None:
     )
 
     assert result.returncode == 0, result.stderr
-
-
-def test_preparation_uses_exact_o1_runtime_specification() -> None:
-    source = Path("scripts/environment/prepare_residential_source.py").read_text(
-        encoding="utf-8"
-    )
-
-    assert "build_o1_runtime_scene_specification(" in source
-    assert "ResidentialSceneGenerator().generate(" not in source

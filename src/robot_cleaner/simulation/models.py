@@ -44,7 +44,7 @@ class SensorId(StrEnum):
 
 
 class SimulationFaultCode(StrEnum):
-    """Stable faults mapped from Genesis-specific failures."""
+    """Stable faults mapped from backend-specific failures."""
 
     JOINT_LIMIT = "JOINT_LIMIT"
     ACTUATOR_LIMIT = "ACTUATOR_LIMIT"
@@ -55,7 +55,7 @@ class SimulationFaultCode(StrEnum):
 
 
 class SimulationFault(BaseModel):
-    """Typed simulation fault without Genesis exception leakage."""
+    """Typed simulation fault without simulator exception leakage."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
