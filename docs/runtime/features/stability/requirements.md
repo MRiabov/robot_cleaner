@@ -19,7 +19,7 @@ a mast mass case that is named.
 | 7 | A refused assessment returns zero extension, yaw, and elevation limits, so no caller can read a usable number out of it. | — |
 | 8 | `safe_to_move` additionally requires the extension to be at most 0.05 m, which is the mobility envelope. | MOB-009 |
 | 9 | Every assessment carries the revision of the parameter set it used. | — |
-| 10 | The three mast mass cases are `1.5 kg` unpowered, `5 kg` mechanical, and `8 kg` pessimistic, and a caller names the one it used. | PHY-010 |
+| 10 | The three mast mass cases are `1.5 kg` unpowered, `4.5 kg` design, and `8 kg` handling bound, and a caller names the one it used. The mast mass centre is the first moment of its telescopic sections, extended lightest first. | PHY-010 |
 
 The front outriggers carry a higher minimum than the wheels — `50 N` each
 against `10 N` in the checked-in parameter set — because they are what the mast

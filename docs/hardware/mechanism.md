@@ -125,8 +125,8 @@ The mass cases that stability and handling must cover:
 | Case | Mass | Meaning |
 | --- | --- | --- |
 | Unpowered carbon reference | about `1.5 kg` | lightweight reference for a mast of roughly the required reach, without powered extension hardware |
-| Quoted mechanical internal-cable mast | about `5 kg` | nominal powered estimate; the exact scope of sheaves, cable, drive, locks, guides, and fittings is unconfirmed |
-| Pessimistic mechanical case | `8 kg` | design case for stability and handling until the architecture and supplier scope are resolved |
+| Mechanical internal-cable mast | about `4.5 kg` | design case; the specification is `4.5 kg` or less |
+| Pessimistic handling bound | `8 kg` | a bound for handling and supplier-risk work, never the design case |
 
 The difference between `1.5 kg` and `8 kg` is not explained by one component. It
 comes from sheaves, cable, bearings, shafts, a winch or capstan, a motor and
@@ -179,8 +179,8 @@ The prototype path follows the measurement order rather than the ambition:
 1. Validate reach and cleaning mechanics with a simple telescopic mast.
 2. Use the `1.5 kg` unpowered carbon reference to establish the minimum
    practical stiffness, deflection, and manual cleaning behaviour.
-3. Obtain or reconstruct a stage-by-stage mass breakdown for the quoted `5 kg`
-   cable mast, and identify what produces the `8 kg` case.
+3. Obtain or reconstruct a section-by-section mass breakdown for the `4.5 kg`
+   design mast, and keep the `8 kg` bound as the handling case.
 4. Bench-test the cable and pneumatic risks before selecting powered extension.
 5. Add powered extension once stroke, stiffness, hose and camera routing, moving
    mass, and safe locking behaviour are understood.

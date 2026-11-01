@@ -112,7 +112,7 @@ reference section used by the mechanics decision:
 | Mass | tubes `1.351 kg`, scaled to the `1.5 kg` reference mast, plus a `0.5 kg` rigid head |
 
 These values lie inside published pultruded-tube ranges. They are not a supplier
-or laminate selection. The `5 kg` powered cable-mast case uses a separately
+or laminate selection. The `4.5 kg` powered cable-mast case uses a separately
 versioned `2.0 mm` wall section with distributed cable and drive mass, and is
 never this unpowered reference relabelled.
 

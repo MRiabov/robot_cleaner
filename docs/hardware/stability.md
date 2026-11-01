@@ -218,8 +218,10 @@ It represents:
   arrangement;
 - component mass and centre of mass, with the telescoping mast sections tracked
   separately;
-- the `1.5 kg`, `5 kg`, and `8 kg` mast cases, each with its own
-  extension-dependent mass distribution rather than a single point mass;
+- the `1.5 kg`, `4.5 kg`, and `8 kg` mast cases, each with its own
+  extension-dependent mass distribution rather than a single point mass, and
+  each extending its lightest section first
+  ([ADR 11](ADR.md#11-the-mast-extends-sequentially));
 - the brush at `350 g` nominal and `500 g` conservative until measured, the head
   camera package as a separate tip parameter, and the remaining head mass from
   compliance hardware, fittings, sensors, local hose and cable, and retained
@@ -261,7 +263,7 @@ The base packaging study seeds the mass and centre-of-mass side of this
 calculation. Its recommended arrangement reaches `26.8 kg` at half tank with the
 centre of mass `7 mm` behind the axle midpoint and `31.8 kg` at full tank with
 the centre of mass `23 mm` ahead of it, and rises to `232 mm` with the retracted
-`5 kg` mast and head fitted. Those are static point-mass results: they exclude
+`4.5 kg` mast and head fitted. Those are static point-mass results: they exclude
 suspension, acceleration, slope, hose drag, wind, slosh transients, brush
 contact, structural deflection, and measured support reactions. The complete
 assumption set and the reproducible outputs are in

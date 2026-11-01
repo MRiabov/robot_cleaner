@@ -242,7 +242,7 @@ iteration is software-only and proves the same job in simulation:
 | PHY-007 | P2 | The robot shall have handles, lifting points, tie-down points, or fixtures for vehicle transport and field handling. |
 | PHY-008 | P2 | Stability checks shall account for tank fill, water mass distribution, and the separately tracked mast mass. |
 | PHY-009 | P2 | Chassis, folded outriggers, parked cleaning head, cameras, guards, and the attached mast shall stay inside a documented narrow-passage envelope during constrained mobility. |
-| PHY-010 | P2 | Stability and mobility validation shall cover the quoted `5 kg` mast and the pessimistic `8 kg` case, with the `1.5 kg` unpowered carbon-fibre mast kept as the reference architecture. |
+| PHY-010 | P2 | Stability and mobility validation shall cover the quoted `4.5 kg` design mast and the `8 kg` handling bound, with the `1.5 kg` unpowered carbon-fibre mast kept as the reference architecture. |
 | PHY-011 | P2 | Stability validation shall treat lateral wind and gusts as field-trial-blocking cases across mast extension, yaw, elevation, tank level, slope, and support. |
 | PHY-012 | P2 | The two outriggers shall be evaluated as a symmetric forward-outward pair at about `30` to `45` degrees from the forward axis, with the final angle chosen from the support polygon and the clearance at the job site. |
 
@@ -450,8 +450,8 @@ The product is acceptable for a controlled physical field trial when:
 - Is the onboard tank filled only from the company vehicle's purified supply,
   and what contamination and filtering rules keep it streak-free?
 - What sub-system mass budget proves or refuses the sub-`10 kg` dry chassis?
-- What is inside the quoted `5 kg` mast, and what is its centre of mass and
-  its mass at each extension step? Which assumptions produce the `8 kg` case?
+- What is inside the quoted `4.5 kg` mast, and what is its centre of mass and
+  its mass at each extension step? Which assumptions produce the `8 kg` bound?
 - What is the complete cleaning-head mass with the `350` to `500 g` brush, the
   camera and enclosure, the mount, the cabling, the compliance mechanism, the
   fittings, the local hose, and the retained water?

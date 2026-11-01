@@ -89,7 +89,7 @@ only mass budget with a component breakdown:
 | --- | --- | --- |
 | Chassis, empty | `21.8 kg` | [the packaging study](../base-internal-mass-layout/README.md) |
 | Tank at full | `10.0 kg` | [the packaging study](../base-internal-mass-layout/README.md) |
-| Mast, pessimistic case | `8.0 kg` | `PHY-010` |
+| Mast, design case | `4.5 kg` | `PHY-010`; the `8 kg` case is a handling bound |
 | Cleaning head | `0.75 kg` | brush `0.5 kg` plus camera and compliance |
 | Mast pivot height | `0.24 m` | `config/stability/p0-feasibility-v1.json` |
 | Pivot behind the chassis front | `0.525 m` | `0.75 m` chassis, pivot `0.15 m` behind centre |
@@ -179,6 +179,12 @@ The machine is `1.5 m` contracted, so the stroke column is the `5 m` semantic
 extension and the mast length is `1.5 m` plus it. Full stroke is available from
 about `60°`; below that the stroke must shrink, to `2.5 m` at the bottom of the
 band.
+
+The table uses the `8 kg` handling bound and a single point mass at half the
+extended length. The `4.5 kg` design case, with its lightest section extended
+first ([ADR 11](../../ADR.md#11-the-mast-extends-sequentially)),
+sits further back at the same stroke, so this table is conservative for the
+machine being built.
 
 ## Reach At Each Clearance
 

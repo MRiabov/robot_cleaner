@@ -197,8 +197,39 @@ which cannot fail.
 
 2026-10-31
 
+### 11. The mast extends sequentially
+
+**Decided:** the telescopic extension is sequential, not linear: the topmost,
+thinnest, lightest section extends to its stop before the next section moves,
+and so on down. The stability calculation counts each section with a stroke and
+a mass. At extension `e`, section `i` counted from the top is out by
+`clamp(e` minus the strokes above it, `0`, its own stroke`)`, and its centre is
+displaced by its own extraction plus every extraction below it, because the
+sections above ride inside the sections below. The mast moment is the sum of the
+section masses at those centres, not one point mass at half the extended length.
+The design mass case is `4.5 kg`; the `1.5 kg` unpowered reference stays, and
+the `8 kg` case is a handling bound, not the design case.
+
+**Why:** the single point-mass approximation put the whole mast mass at
+`0.5 × (1.5 m + e)`, so a `2.8 m` stroke carried its centre to `2.2 m` while
+the heavy lower sections were still nested. The sequential calculation puts it
+at `1.6 m`, which is the machine being built, and it is what makes the `38°`,
+`2.8 m` cleaning pose stable instead of marginal. The `8 kg` case was a bound
+while supplier scope was unknown; the specification is `4.5 kg` or less, so a
+P0/P1 gate on `8 kg` describes a machine nobody is building.
+
+**Rejected:** one point mass at half the extended length; extracting every
+section together, which puts the heaviest section out first and is the worst
+case for forward stability.
+
+2026-11-01
+
 ## Open questions
 
+- What are the section masses and strokes of the `4.5 kg` mast? P0 and P1 assume
+  four equal `1.25 m` sections with a light-to-heavy mass split; a supplier
+  breakdown replaces that assumption without reopening
+  ([11](#11-the-mast-extends-sequentially)).
 - Is `0.15 m` the right centre-of-mass clearance? `0.10 m` opens full stroke
   from `54` degrees and `0.20 m` pushes it to `63`
   ([08](#08-full-stroke-is-available-only-at-the-top-of-the-band)).
