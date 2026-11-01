@@ -39,6 +39,11 @@ the right button pans, and the wheel zooms to whatever part of the scene the
 reader wants to inspect. `U` opens the viewer's option panels, which carry the
 rendering toggles a review uses, and `Esc` or `Q` quits.
 
+Each run draws one profile uniformly from the fixed catalogue and a fresh seed,
+so the case judges a scene from a labelled condition family. It does not claim
+the generator's whole space: a profile-free sampling rule for training data is
+[an open action](todo.md) rather than something this case proves.
+
 The run writes its summary to the `artifacts/` directory beside the entry
 point: the seed, the profile, the generator and asset catalogue revisions, and
 the compiled scene's counts. The verdict is kept with it, accepted or a
