@@ -66,7 +66,7 @@ class Transform3D(BaseModel):
     yaw_deg: Annotated[float, Field(ge=-180.0, le=180.0)] = 0.0
 
     def apply(self, point: Vec3) -> Vec3:
-        """Transform a local point to parent coordinates using intrinsic XYZ Euler angles."""
+        """Transform a local point to parent coordinates using extrinsic XYZ Euler angles."""
         rotated = self.apply_vector(point)
         return Vec3(
             x_m=rotated.x_m + self.translation.x_m,
@@ -119,7 +119,7 @@ RotationMatrix: TypeAlias = tuple[
 def _rotation_matrix(
     roll_deg: float, pitch_deg: float, yaw_deg: float
 ) -> RotationMatrix:
-    """Return the canonical intrinsic-XYZ rotation without allocating models."""
+    """Return the canonical extrinsic-XYZ rotation (Rz * Ry * Rx) without allocating."""
     roll, pitch, yaw = map(radians, (roll_deg, pitch_deg, yaw_deg))
     return (
         (
@@ -171,7 +171,7 @@ def _transpose_rotation(rotation: RotationMatrix) -> RotationMatrix:
 
 
 def _euler_xyz_from_rotation(rotation: RotationMatrix) -> tuple[float, float, float]:
-    """Recover an equivalent intrinsic-XYZ Euler triplet from a rigid rotation.
+    """Recover an equivalent extrinsic-XYZ Euler triplet from a rigid rotation.
 
     The gimbal-lock branch selects roll zero and preserves the combined yaw/roll
     orientation.  It is still the same matrix, so composition remains correct.
