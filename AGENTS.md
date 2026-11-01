@@ -30,7 +30,11 @@ simulated rate is not a claim about physical operation.
 
 ## Verify before committing
 
-- `uv run --locked pre-commit run --all-files` must pass.
+- The gate runs from the `pre-commit` hook: `git commit` checks the staged files
+  and refuses the commit on a failure, so the commit is the run. A fresh
+  checkout installs the hook once with `uv run --locked pre-commit install`.
+- `uv run --locked pre-commit run --all-files` is the whole-tree form, for files
+  that changed outside a commit; it is not a second run before one.
 - Run at most a hundred focused simulator-neutral tests locally. CI owns the
   complete tiers.
 - A change to scene build, entity creation, solver participation, or a step-time
