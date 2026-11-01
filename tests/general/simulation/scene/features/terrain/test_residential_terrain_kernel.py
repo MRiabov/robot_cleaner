@@ -41,6 +41,7 @@ _FRONTAGE = FrontageGroundProfile(
     road_upper_edge_y_m=-1.5,
     apron_end_y_m=0.0,
     house_pad_y_m=7.5,
+    pad_apron_y_m=7.5,
     road_surface_height_m=0.1,
     house_pad_height_m=-0.6,
 )

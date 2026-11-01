@@ -164,6 +164,37 @@ def _frontage_ground_profile(
     apron_end_y_m = min(apron_end_y_m, pad_grid_y_m - TERRAIN_HORIZONTAL_SCALE_M)
     if apron_end_y_m <= topology.lot_origin.y_m:
         apron_end_y_m = topology.lot_origin.y_m
+    # A stepped transition keeps its stairs in an entrance corridor and carries a
+    # level platform either side, deep enough to hold a window approach. Without
+    # it the robot would have to stand and work on the ramp.
+    stepped = profile.frontage_transition in {
+        "slope-steps-landing",
+        "terraces-retaining-stairs",
+    }
+    entrance_path = next(
+        (item for item in objects if item.semantic_id == "terrain.entrance-path"),
+        None,
+    )
+    if (
+        stepped
+        and entrance_path is not None
+        and isinstance(entrance_path.geometry, BoxGeometry)
+    ):
+        bounds = entrance_path.geometry.world_frame_bounds
+        corridor_minimum_x_m = bounds.minimum.x_m - _FRONTAGE_CORRIDOR_MARGIN_M
+        corridor_maximum_x_m = bounds.maximum.x_m + _FRONTAGE_CORRIDOR_MARGIN_M
+        platform_start_y_m = TERRAIN_ORIGIN_M + TERRAIN_HORIZONTAL_SCALE_M * floor(
+            (pad_grid_y_m - _FRONTAGE_PLATFORM_APRON_M - TERRAIN_ORIGIN_M)
+            / TERRAIN_HORIZONTAL_SCALE_M
+        )
+        pad_apron_y_m = min(
+            pad_grid_y_m - TERRAIN_HORIZONTAL_SCALE_M,
+            max(apron_end_y_m + TERRAIN_HORIZONTAL_SCALE_M, platform_start_y_m),
+        )
+    else:
+        corridor_minimum_x_m = None
+        corridor_maximum_x_m = None
+        pad_apron_y_m = pad_grid_y_m
     # The nearest lattice sample can sit one cell outside a footprint edge, so
     # the graded span carries the same one-cell margin the flat mask uses.
     margin_m = TERRAIN_HORIZONTAL_SCALE_M
@@ -181,8 +212,11 @@ def _frontage_ground_profile(
         road_upper_edge_y_m=road_upper_edge_y_m,
         apron_end_y_m=apron_end_y_m,
         house_pad_y_m=pad_grid_y_m,
+        pad_apron_y_m=pad_apron_y_m,
         road_surface_height_m=road_surface_m,
         house_pad_height_m=road_surface_m + target_rise_m,
+        entrance_corridor_x_min_m=corridor_minimum_x_m,
+        entrance_corridor_x_max_m=corridor_maximum_x_m,
     )
 
 
@@ -260,6 +294,10 @@ _O1_STEEP_FRONTAGE_ELEVATION_CAP_M = 1.5
 # A structural transition owns this much frontage; the rest of the lot stays
 # level at the house pad so the house and its garden are not left on a ramp.
 _O1_STEEP_FRONTAGE_ACCESS_RUN_M = 2.5
+# A stepped frontage leaves this much level platform in front of the house,
+# enough for a window approach pose, with the stairs cut through it.
+_FRONTAGE_PLATFORM_APRON_M = 2.5
+_FRONTAGE_CORRIDOR_MARGIN_M = 0.3
 
 
 def _place_graded_frontage_on_terrain_grid(

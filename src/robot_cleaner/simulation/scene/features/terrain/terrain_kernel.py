@@ -80,9 +80,16 @@ def _frontage_ground_array(
     road_surface_m = np.where(
         y_m <= frontage.road_upper_edge_y_m, 0.0, frontage.road_surface_height_m
     )
+    ramp_end_m = np.full_like(x_m, frontage.pad_apron_y_m)
+    if frontage.entrance_corridor_x_min_m is not None:
+        ramp_end_m = np.where(
+            (x_m >= frontage.entrance_corridor_x_min_m)
+            & (x_m <= frontage.entrance_corridor_x_max_m),
+            frontage.house_pad_y_m,
+            ramp_end_m,
+        )
     fraction = np.clip(
-        (y_m - frontage.apron_end_y_m)
-        / (frontage.house_pad_y_m - frontage.apron_end_y_m),
+        (y_m - frontage.apron_end_y_m) / (ramp_end_m - frontage.apron_end_y_m),
         0.0,
         1.0,
     )

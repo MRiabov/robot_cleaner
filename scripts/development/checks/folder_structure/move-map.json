@@ -10045,7 +10045,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/terrain/models.py",
       "module": "robot_cleaner.simulation.scene.features.terrain.models",
-      "line_count": 101,
+      "line_count": 209,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -10057,6 +10057,15 @@
       "renames": [
         {
           "old": "robot_cleaner.simulation.scene.features.terrain.models.ResidentialTerrainProfile.frontage_road_surface_height_m",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.simulation.scene.features.terrain.models.FrontageGroundProfile.road_surface_height_m",
           "new": null,
           "tag": "serialized",
           "glossary": null,

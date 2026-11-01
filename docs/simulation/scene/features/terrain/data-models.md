@@ -43,17 +43,21 @@ The one road-to-pad ground a graded scene carries, in the job site frame.
 | `road_upper_edge_y_m` | metres | the far edge of the road; beyond it the public ground is the job-site datum |
 | `apron_end_y_m` | metres | where the level apron ends and the climb to the pad begins |
 | `house_pad_y_m` | metres | the lattice line on or before the house front, where the pad begins |
+| `pad_apron_y_m` | metres | where the level platform reaches forward to the window approach band |
 | `road_surface_height_m` | metres | the level apron height |
 | `house_pad_height_m` | metres | the flat pad height under the house |
+| `entrance_corridor_x_min_m`, `entrance_corridor_x_max_m` | metres | the stair corridor cut through the platform, or absent on a continuous grade |
 
 Invariants: the profile is the ground the height map samples and the ground
 the frontage placement reads, so a house, its hardscape, and its garden cannot
 land on different datums; a structural transition places explicit stairs and
 terraces between the apron and the pad and the height map never turns them into
-a driveable ramp; soft relief belongs to the active lot, so the street and the
-neighbours keep the job-site datum; every ground-borne component is mounted on
-the sampled height map, not on the base grade beneath it; a long fence or hedge
-follows the sampled ground along its long axis instead of spanning it level.
+a driveable ramp; the platform reaches forward far enough to hold a window
+approach, except inside the entrance corridor where the stairs stay; soft
+relief belongs to the active lot, so the street and the neighbours keep the
+job-site datum; every ground-borne component is mounted on the sampled height
+map, not on the base grade beneath it; a long fence or hedge follows the
+sampled ground along its long axis instead of spanning it level.
 
 ### `ResidentialTerrainProfile`
 

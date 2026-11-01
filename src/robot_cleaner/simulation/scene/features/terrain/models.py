@@ -106,24 +106,39 @@ class FrontageGroundProfile(BaseModel):
     road_upper_edge_y_m: float
     apron_end_y_m: float
     house_pad_y_m: float
+    pad_apron_y_m: float
     road_surface_height_m: float
     house_pad_height_m: float
+    entrance_corridor_x_min_m: float | None = None
+    entrance_corridor_x_max_m: float | None = None
 
     @model_validator(mode="after")
     def validate_datums(self) -> "FrontageGroundProfile":
         if self.lot_maximum_x_m <= self.lot_minimum_x_m:
             raise ValueError("frontage ground requires a positive lot x span")
-        if not self.road_upper_edge_y_m <= self.apron_end_y_m < self.house_pad_y_m:
+        if not self.road_upper_edge_y_m <= self.apron_end_y_m < self.pad_apron_y_m:
             raise ValueError("frontage ground datums must increase from road to pad")
+        if not (self.road_upper_edge_y_m <= self.apron_end_y_m < self.house_pad_y_m):
+            raise ValueError("frontage ground datums must increase from road to pad")
+        if (self.entrance_corridor_x_min_m is None) is not (
+            self.entrance_corridor_x_max_m is None
+        ):
+            raise ValueError("entrance corridor needs both x bounds")
+        if (
+            self.entrance_corridor_x_min_m is not None
+            and self.entrance_corridor_x_max_m is not None
+            and self.entrance_corridor_x_max_m <= self.entrance_corridor_x_min_m
+        ):
+            raise ValueError("entrance corridor needs a positive x span")
         return self
 
     def height_at_m(self, x_m: float, y_m: float) -> float:
         """Return the ground height under one plan position, in metres.
 
-        The level apron carries the frontage band the robot can stand on; the
-        climb to the pad happens between the apron and the pad. A structural
-        transition places its own stairs and terraces in that band, so the
-        height map never pretends a stair is a driveable ramp.
+        The level apron carries the frontage band the robot can stand on. The
+        house sits on a level platform that reaches forward to the window
+        approach band; the entrance corridor keeps its own climb so the stairs
+        and terraces remain the only way up.
         """
         if not self.lot_minimum_x_m <= x_m <= self.lot_maximum_x_m:
             return 0.0
@@ -131,13 +146,24 @@ class FrontageGroundProfile(BaseModel):
             return 0.0
         if y_m <= self.apron_end_y_m:
             return self.road_surface_height_m
-        if y_m >= self.house_pad_y_m:
-            return self.house_pad_height_m
-        fraction = (y_m - self.apron_end_y_m) / (
-            self.house_pad_y_m - self.apron_end_y_m
+        ramp_end_y_m = (
+            self.house_pad_y_m
+            if self._inside_entrance_corridor(x_m)
+            else self.pad_apron_y_m
         )
+        if y_m >= ramp_end_y_m:
+            return self.house_pad_height_m
+        fraction = (y_m - self.apron_end_y_m) / (ramp_end_y_m - self.apron_end_y_m)
         return self.road_surface_height_m + fraction * (
             self.house_pad_height_m - self.road_surface_height_m
+        )
+
+    def _inside_entrance_corridor(self, x_m: float) -> bool:
+        """Return whether x falls in the stair corridor cut through the pad."""
+        return (
+            self.entrance_corridor_x_min_m is not None
+            and self.entrance_corridor_x_max_m is not None
+            and self.entrance_corridor_x_min_m <= x_m <= self.entrance_corridor_x_max_m
         )
 
 
