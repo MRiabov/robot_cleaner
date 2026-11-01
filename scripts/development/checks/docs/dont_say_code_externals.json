@@ -29,8 +29,9 @@
       ]
     },
     "python": {
-      "reason": "The language's own builtin: object is the root type and the annotation for an untyped value.",
+      "reason": "The language's own types: object is the root type and the annotation for an untyped value, and AbstractContextManager is the context-manager protocol a lock-returning method is annotated with.",
       "names": [
+        "AbstractContextManager",
         "object"
       ],
       "attributes": []

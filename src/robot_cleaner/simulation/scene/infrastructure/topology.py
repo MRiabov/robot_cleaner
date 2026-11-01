@@ -111,7 +111,7 @@ def sample_residential_topology(
     seed: int, family: SettlementFamily, house_form: str
 ) -> ResidentialJobSiteTopology:
     """Return a reproducible independent topology sample for one settlement family."""
-    random = Random(f"m8-site-topology:{family}:{seed}:{house_form}")
+    random = Random(f"m8-job-site-topology:{family}:{seed}:{house_form}")
     front_setback_m = random.choice((6.8, 7.2, 7.6, 8.0))
     width_base = {
         SettlementFamily.TERRACE: 14.2,

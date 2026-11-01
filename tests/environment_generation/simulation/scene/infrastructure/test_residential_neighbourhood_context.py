@@ -171,7 +171,7 @@ def test_context_lod_has_complete_primary_shells_without_adjoining_fragments() -
 
 
 def test_nearest_context_houses_do_not_leave_an_oversized_active_property_gap() -> None:
-    scene = ResidentialSceneGenerator().generate(811, "dublin-street-close")
+    scene = ResidentialSceneGenerator().generate(2, "dublin-street-close")
     active = next(item for item in scene.objects if item.semantic_id == "house.main")
     west = next(
         item
@@ -324,4 +324,25 @@ def test_context_vehicles_never_become_task_dynamic_changes() -> None:
         not semantic_id.startswith("context.")
         for event in scene.job_specification.dynamic_job_site_changes
         for semantic_id in event.affected_scene_object_ids
+    )
+
+
+@pytest.mark.parametrize("seed", (4, 88))
+def test_parked_context_vehicles_stay_out_of_the_task_envelope(seed: int) -> None:
+    """A narrow carriageway with no verge must not push a parked car over the kerb.
+
+    Both seeds generated a scene whose kerb-side car crossed into the task
+    envelope, and the validator refused the whole scene.
+    """
+    scene = ResidentialSceneGenerator().generate(seed, "dublin-street-close")
+    vehicles = tuple(
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("context.parked-vehicle.")
+    )
+
+    assert vehicles
+    # The validator's task envelope starts at y = -0.5.
+    assert all(
+        item.geometry.world_frame_bounds.maximum.y_m <= -0.5 for item in vehicles
     )

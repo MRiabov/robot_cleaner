@@ -13,11 +13,7 @@
     "scripts/qualification/final_scene_assets.py": 4,
     "scripts/qualification/reserve_populations.py": 1,
     "scripts/robot/render_stability_review.py": 2,
-    "src/robot_cleaner/policy/features/cleaning/single_pane.py": 1,
-    "src/robot_cleaner/simulation/scene/features/front_garden/frontage_assembly.py": 1,
-    "src/robot_cleaner/simulation/scene/features/house_structure/shell.py": 1,
-    "src/robot_cleaner/simulation/scene/infrastructure/review/review_report.py": 2,
-    "src/robot_cleaner/simulation/scene/infrastructure/topology.py": 1
+    "src/robot_cleaner/policy/features/cleaning/single_pane.py": 1
   },
   "schema_version": 1
 }

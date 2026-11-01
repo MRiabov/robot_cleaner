@@ -188,25 +188,25 @@ def test_o6_rear_door_connects_to_deck_and_closed_rear_boundary() -> None:
     (
         (0, AccessRouteMode.FORWARD, AccessRouteReason.VALID),
         (1, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
-        (2, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
+        (2, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (3, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
-        (4, AccessRouteMode.FORWARD, AccessRouteReason.VALID),
+        (4, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (5, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
-        (6, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (6, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
         (7, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (8, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
-        (9, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
-        (10, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
+        (9, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (10, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (11, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
-        (12, AccessRouteMode.FORWARD, AccessRouteReason.VALID),
-        (13, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
-        (14, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (12, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (13, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (14, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
         (15, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
-        (16, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (16, AccessRouteMode.FORWARD, AccessRouteReason.VALID),
         (17, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
         (18, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
         (19, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
-        (20, AccessRouteMode.FORWARD, AccessRouteReason.VALID),
+        (20, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (21, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
         (22, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
         (23, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
@@ -257,7 +257,7 @@ def test_o6_side_utility_protrusion_is_house_mounted_and_seeded_clearance_is_rea
 
         assert attachment_gap_m < 1e-6
         if scene.seed == 2:
-            assert clear_width_m >= 0.9
+            assert clear_width_m >= 0.9 - 1e-9
         else:
             assert clear_width_m < 0.42
 
@@ -308,7 +308,7 @@ def test_o6_water_feature_is_physical_and_in_deterministic_no_go_truth() -> None
 
 
 def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> None:
-    scene = ResidentialSceneGenerator().generate(16, "tralee-multi-glazed-bungalow")
+    scene = ResidentialSceneGenerator().generate(13, "tralee-multi-glazed-bungalow")
     passage = next(
         item for item in scene.objects if item.semantic_id == "access.side-passage"
     )
@@ -340,9 +340,9 @@ def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> N
 
 
 def test_o6_access_count_and_gate_protection_are_independent() -> None:
-    no_access = ResidentialSceneGenerator().generate(16, "tralee-multi-glazed-bungalow")
+    no_access = ResidentialSceneGenerator().generate(13, "tralee-multi-glazed-bungalow")
     one_gated = ResidentialSceneGenerator().generate(
-        0, "dublin-raised-basement-terrace"
+        4, "dublin-raised-basement-terrace"
     )
     two_gated = ResidentialSceneGenerator().generate(
         2, "dublin-raised-basement-terrace"
@@ -377,7 +377,7 @@ def test_o6_access_count_and_gate_protection_are_independent() -> None:
 
 
 def test_o6_party_wall_boundary_segments_stop_at_the_house() -> None:
-    scene = ResidentialSceneGenerator().generate(16, "tralee-multi-glazed-bungalow")
+    scene = ResidentialSceneGenerator().generate(13, "tralee-multi-glazed-bungalow")
     by_id = {item.semantic_id: item for item in scene.objects}
     house = by_id["house.main"].geometry.world_frame_bounds
     side_segments = tuple(

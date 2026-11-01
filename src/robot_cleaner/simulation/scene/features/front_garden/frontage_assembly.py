@@ -170,7 +170,7 @@ def build_front_job_site_edge_assembly(
         raise ValueError("O5_DRIVEWAY_TOO_NARROW_FOR_SELECTED_VEHICLE")
     result: list[SceneObject] = []
     add = result.append
-    random = Random(f"m8-o5-boundary-height:{seed}:{profile_id}")
+    random = Random(f"m8-o5-job-site-edge-height:{seed}:{profile_id}")
     style = frontage_style_for(profile_id, features)
     palette = _FRONTAGE_PALETTES[style]
     gate_pattern = random.choice(palette.opening_panel_patterns)

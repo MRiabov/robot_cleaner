@@ -139,7 +139,7 @@ from robot_cleaner.simulation.scene.models import (
     SceneObjectType,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v13"
+GENERATOR_REVISION = "p0-residential-grammar-v14"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v2"
 
 SceneSupportCompiler = Callable[

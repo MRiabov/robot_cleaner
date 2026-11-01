@@ -510,6 +510,11 @@ def _street_furniture(
         x_m += random.choice((-0.35, 0.0, 0.35))
         y_m = far_road_edge_y_m - (2.2 if scene_arrangement.open_green else 1.5)
         objects.extend(_street_tree(index + 1, x_m, y_m, seed, variant))
+    # A nose-in parked car spans the carriageway, so the seeded shift is capped
+    # at the road edge: on a narrow road with no verge the uncapped shift pushed
+    # the kerb-side car over the kerb and into the task envelope.
+    parked_vehicle_length_m = 4.35
+    road_near_edge_y_m = road_center_y_m + topology.road_width_m / 2.0
     for index, x_offset_m in enumerate((-5.0, 6.0)):
         objects.append(
             _scene_object(
@@ -517,10 +522,13 @@ def _street_furniture(
                 SceneObjectType.VEHICLE,
                 InteractionRole.KINEMATIC_VISUAL,
                 lot_center_x_m + x_offset_m,
-                road_center_y_m + random.choice((-0.75, 0.75)),
+                min(
+                    road_center_y_m + random.choice((-0.75, 0.75)),
+                    road_near_edge_y_m - parked_vehicle_length_m / 2.0,
+                ),
                 0.70,
                 1.80,
-                4.35,
+                parked_vehicle_length_m,
                 1.40,
                 None,
                 "public",

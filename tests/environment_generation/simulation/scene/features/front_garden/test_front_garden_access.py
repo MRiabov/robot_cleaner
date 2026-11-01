@@ -78,7 +78,7 @@ def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> No
 def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
     # One recorded scene per deterministic topology variant exercises the
     # complete assembly contract without redundantly rebuilding 30 houses.
-    variant_seeds = (0, 1, 5)  # SIDE, WIDE, FRONT
+    variant_seeds = (0, 1, 4)  # WIDE, SIDE, FRONT
     scenes = tuple(
         ResidentialSceneGenerator().generate(
             seed, "dublin-mixed-lawn-drive-row", frontage_grade_deg=0.0
@@ -155,7 +155,7 @@ def test_o5_side_gate_has_bounded_hinge_motion_for_the_complete_leaf() -> None:
 def test_o5_narrowed_path_still_closes_the_physical_side_passage() -> None:
     """A narrowed path must not turn its open gate into a freestanding leaf."""
     scene = ResidentialSceneGenerator().generate(
-        100041,
+        100005,
         "dublin-raised-basement-terrace",
         frontage_grade_deg=0.1,
     )
