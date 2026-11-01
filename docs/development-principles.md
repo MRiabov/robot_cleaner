@@ -76,8 +76,11 @@ a check or a reviewer can reject.
   `test_validation` does not.
 - Use fixed seeds and store the parameters for every stochastic test or
   scenario.
-- The local check is the one named in `AGENTS.md` — the pre-commit gate. Run it
-  before committing, plus at most 100 focused simulator-neutral tests:
+- The local check is the one named in `AGENTS.md` — the pre-commit gate. It runs
+  from the `pre-commit` hook on every commit, over the staged files, so the
+  commit is the run; `pre-commit run --all-files` is the whole-tree form for
+  files that changed outside one. Alongside it, at most 100 focused
+  simulator-neutral tests:
   `uv run --locked --extra render python -m pytest -q <file-or-node>`.
 - The complete general tier and the full CI run in GitHub Actions. Do not run
   them on a developer laptop during ordinary work.
