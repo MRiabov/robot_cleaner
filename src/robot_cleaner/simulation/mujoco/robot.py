@@ -33,6 +33,22 @@ ROBOT_URDF_PATH = (
 
 # Outer-tube bending stiffness of the 50 mm by 48 mm pultruded tube.
 _BEAM_EI_NM2 = 125.0e9 * np.pi / 64.0 * (0.050**4 - 0.048**4)
+# The elevation joint's `1.047 rad` stop is the linear actuator's stroke end.
+# MuJoCo joint limits are soft by default, so a faulted or unpowered axis could
+# follow gravity past it. A 2-substep reference and a near-rigid impedance keep
+# the stop within a few hundredths of a radian under the preload's overturning
+# moment without making the limit active during normal motion.
+ELEVATION_STOP_SOLREF = [2.0 * PHYSICS_SUBSTEP_S, 1.0]
+ELEVATION_STOP_SOLIMP = [0.999, 0.9999, 1.0e-6, 0.5, 2.0]
+# A mechanical stop pair makes the `1.047 rad` stroke end a real support. The
+# block rides the trunnion and the sphere the boom; only this pair collides.
+ELEVATION_STOP_CONTYPE = 4
+ELEVATION_STOP_CONTACT_SOLREF = [2.0 * PHYSICS_SUBSTEP_S, 1.0]
+ELEVATION_STOP_CONTACT_SOLIMP = [0.95, 0.99, 1.0e-3, 0.5, 2.0]
+ELEVATION_STOP_BLOCK_POS = (0.228, 0.0, 0.237)
+ELEVATION_STOP_BLOCK_SIZE = (0.010, 0.060, 0.020)
+ELEVATION_STOP_SPHERE_POS = (0.050, 0.0, 0.200)
+ELEVATION_STOP_SPHERE_RADIUS = 0.020
 # One URDF elastic station spans the 1.5 m boom in five steps.
 _STATION_LENGTH_M = 1.25
 _DAMPING_RATIO = 0.70
@@ -76,6 +92,7 @@ def build_robot_spec(
     _add_compiler_settings(spec)
     _add_free_base(spec)
     _apply_passive_mast(spec)
+    _harden_elevation_stop(spec)
     if settings.mast_representation is MastRepresentation.REDUCED_BEAM:
         _replace_mast_with_reduced_beam(spec, settings.reduced_beam_segments)
     _filter_robot_collisions(spec)
@@ -86,6 +103,7 @@ def build_robot_spec(
         else 0
     )
     _add_outrigger_pads(spec)
+    _add_elevation_stop(spec)
     _add_actuators(spec, settings)
     if settings.include_cameras:
         _add_cameras(spec)
@@ -135,6 +153,57 @@ def _apply_passive_mast(spec: ModuleType) -> None:
             0.0,
         ]
         joint.armature = 1.0e-3
+
+
+def _harden_elevation_stop(spec: ModuleType) -> None:
+    """Make the elevation stroke end a support, not a soft suggestion.
+
+    The URDF's `1.047 rad` limit is the linear actuator at the end of its
+    travel. The default limit impedance lets a sustained moment push the axis
+    past it; these settings hold the preload's measured load at the stop while
+    staying inactive everywhere else in the working band.
+    """
+    joint = spec.joint("mast_elevation")
+    if joint is None:
+        return
+    joint.solref_limit = ELEVATION_STOP_SOLREF
+    joint.solimp_limit = ELEVATION_STOP_SOLIMP
+
+
+def _add_elevation_stop(spec: ModuleType) -> None:
+    """Add the mechanical stop pair at the elevation stroke end.
+
+    The actuator bottoms out at `1.047 rad`, and the joint limit alone is a soft
+    constraint. The block on the trunnion and the sphere on the boom meet at
+    that angle, so the stop is a unilateral contact rather than a servo target.
+    The pair uses its own contact bits: robot self-collision stays disabled and
+    the stop cannot touch the scene.
+    """
+    mujoco = native_mujoco()
+    trunnion = spec.body("mast_trunnion")
+    boom = spec.body("mast_boom")
+    if trunnion is None or boom is None:
+        return
+    trunnion.add_geom(
+        name="elevation_stop_block",
+        type=mujoco.mjtGeom.mjGEOM_BOX,
+        size=list(ELEVATION_STOP_BLOCK_SIZE),
+        pos=list(ELEVATION_STOP_BLOCK_POS),
+        contype=ELEVATION_STOP_CONTYPE,
+        conaffinity=ELEVATION_STOP_CONTYPE,
+        solref=ELEVATION_STOP_CONTACT_SOLREF,
+        solimp=ELEVATION_STOP_CONTACT_SOLIMP,
+    )
+    boom.add_geom(
+        name="elevation_stop_sphere",
+        type=mujoco.mjtGeom.mjGEOM_SPHERE,
+        size=[ELEVATION_STOP_SPHERE_RADIUS, 0.0, 0.0],
+        pos=list(ELEVATION_STOP_SPHERE_POS),
+        contype=ELEVATION_STOP_CONTYPE,
+        conaffinity=ELEVATION_STOP_CONTYPE,
+        solref=ELEVATION_STOP_CONTACT_SOLREF,
+        solimp=ELEVATION_STOP_CONTACT_SOLIMP,
+    )
 
 
 def _replace_mast_with_reduced_beam(spec: ModuleType, segments: int) -> None:

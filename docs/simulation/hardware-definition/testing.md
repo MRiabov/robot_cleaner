@@ -162,9 +162,10 @@ Planned at `tests/environment_generation/test_robot_motion.py`: both outriggers
 deploy over at least `0.5 s` and report bilateral ground contact; yaw,
 elevation, and extension each produce at least 20 progressive non-terminal
 samples, land within `0.01 rad` or `0.01 m`, stay inside their joint limits, and
-settle below their residual speed; roll and pitch stay within `5` degrees and
-base drift below `0.02 m`; and stop, timeout, and an out-of-limit request each
-leave a finite held pose with the matching reason.
+settle below their residual speed; a sustained `200 N·m` moment on the elevation
+axis leaves the `1.047 rad` stop within `0.05 rad`; roll and pitch stay within
+`5` degrees and base drift below `0.02 m`; and stop, timeout, and an
+out-of-limit request each leave a finite held pose with the matching reason.
 
 #### Fail
 
