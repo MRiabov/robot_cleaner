@@ -191,8 +191,8 @@ class PaneCleaningWorkflow:
             self._pause_for_intervention()
             return
         runtime_code = (
-            RuntimeFaultCode.FORCE_SPIKE
-            if fault.code is CleaningFaultCode.FORCE_SPIKE
+            RuntimeFaultCode.BRUSH_CONTACT_FORCE_LIMIT
+            if fault.code is CleaningFaultCode.BRUSH_CONTACT_FORCE_LIMIT
             else RuntimeFaultCode.ACTUATOR_LIMIT
         )
         self.runtime.raise_fault(

@@ -191,13 +191,13 @@ def test_contact_and_low_water_faults_pause_with_water_disabled() -> None:
     assert environment.water_enabled is False
 
 
-def test_force_spike_actuator_limit_and_e_stop_enter_their_safe_outcomes() -> None:
+def test_brush_contact_force_limit_actuator_limit_and_e_stop_outcomes() -> None:
     """Nonrecoverable faults lock out motion, while E-stop preempts the workflow."""
     workflow, runtime, environment = make_workflow()
     advance_until(workflow, PaneCleaningPhase.CLEANING)
     workflow.inject_fault(
         CleaningFault(
-            code=CleaningFaultCode.FORCE_SPIKE,
+            code=CleaningFaultCode.BRUSH_CONTACT_FORCE_LIMIT,
             occurred_at_s=runtime.clock.now_s,
         )
     )

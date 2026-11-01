@@ -496,11 +496,11 @@ Whether one policy observation channel is present and usable at this step.
 There is no single fault-code set. Each producer owns its own, and a code is
 only meaningful with the set it came from.
 
-- `RuntimeFaultCode` — `SIMULATED_FAULT`, `FORCE_SPIKE`, `ACTUATOR_LIMIT`. Owned
-  by the runtime.
-- `CleaningFaultCode` — `CONTACT_LOSS`, `FORCE_SPIKE`, `LOW_WATER`,
-  `ACTUATOR_LIMIT`, `SAFETY_GATE_REJECTED`, `E_STOP`. Owned by the cleaning
-  behaviour.
+- `RuntimeFaultCode` — `SIMULATED_FAULT`, `BRUSH_CONTACT_FORCE_LIMIT`,
+  `ACTUATOR_LIMIT`. Owned by the runtime.
+- `CleaningFaultCode` — `CONTACT_LOSS`, `BRUSH_CONTACT_FORCE_LIMIT`,
+  `LOW_WATER`, `ACTUATOR_LIMIT`, `SAFETY_GATE_REJECTED`, `E_STOP`. Owned by the
+  cleaning behaviour.
 - `SimulationFaultCode` — `JOINT_LIMIT`, `ACTUATOR_LIMIT`, `MODEL_CONTRACT`,
   `ELASTIC_MAST_EXCESSIVE_DEFLECTION`, `ELASTIC_MAST_INVALID_MECHANICS`,
   `ELASTIC_MAST_NON_RECOVERY`. The simulator backend maps its own failures into
@@ -1880,6 +1880,7 @@ for how a row is matched.
 | handler / service / manager / engine / util | name what it does |
 | config | configuration, and name the setting |
 | sub-part | nested epic |
+| spike / spikes | force transient, brush contact force limit, or height discontinuity — say which |
 
 ## Proposed additions
 
