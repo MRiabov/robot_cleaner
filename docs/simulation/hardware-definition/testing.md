@@ -57,20 +57,77 @@ extension.
 
 #### Exercise
 
-`uv run --locked pytest -q tests/general/simulation/test_elastic_mast_contract.py`
+`uv run --locked pytest -q tests/general/simulation/hardware_definition`
 
 #### Verify
 
-`tests/general/simulation/test_elastic_mast_contract.py` — five nested tubes
-preserve the contracted and full-reach geometry, the section properties follow
-from the versioned dimensions, the independent stepped-beam reference reflects
-overlap and extension, the named load case combines the contact, hose, and
-lateral components, and an invalid or excessive parameter set is rejected.
+`tests/general/simulation/hardware_definition/test_elastic_mast_contract.py` —
+five nested tubes preserve the contracted and full-reach geometry, the section
+properties follow from the versioned dimensions, the overlap follows the
+sequential extension
+([ADR 07](ADR.md#07-the-simulated-mast-spends-the-tip-section-first)), the
+independent stepped-beam reference reflects extension at each pose, the named
+load case combines the contact, hose, and lateral components, and an invalid or
+excessive parameter set is rejected.
 
 #### Fail
 
 A tube section that cannot support the reference load, or a parameter set whose
 contracted or full reach disagrees with the description, fails.
+
+### The semantic extension is spent one section at a time
+
+`tests/general/simulation/hardware_definition/test_mast_extension_sections.py`
+
+#### Setup
+
+The four-section telescope: `1.25 m` of travel per section and `5 m` of
+semantic extension.
+
+#### Exercise
+
+Split `0`, `1.25`, `2.5`, `2.8`, `4.9`, and `5.0 m` into per-section targets,
+and attempt `-0.01` and `5.01 m`.
+
+#### Verify
+
+The tip section alone takes the first `1.25 m`. At `2.8 m` the second section is
+`0.30 m` out while the two outer sections are still home, and at `5.0 m` all
+four are at their stop. The sections add up to the semantic value at every
+sample, and the two values outside the travel raise
+([ADR 07](ADR.md#07-the-simulated-mast-spends-the-tip-section-first)).
+
+#### Fail
+
+A split that moves the base section first fails, and so does one whose sections
+no longer add up to the semantic coordinate, because the measured extension is
+that sum.
+
+### The built telescope spends the tip section first
+
+`tests/mujoco/simulation/mujoco/test_backend.py::test_the_mast_spends_the_tip_section_before_the_section_below_it`
+
+#### Setup
+
+The built robot on the flat scene, both outriggers deployed, and a `1.6 m`
+extension target.
+
+#### Exercise
+
+Send an extension target and step `200` control ticks.
+
+#### Verify
+
+The measured joints are `1.25 m` on the tip section and about `0.35 m` on the
+next one, while the two outer sections stay within `20 mm` of home; the semantic
+extension reads about `1.6 m`, which is their sum; and the head reaches the same
+height as the equal-split mechanism did, so the order changes the load path and
+not the reach.
+
+#### Fail
+
+A backend that writes `extension / 4` to every joint puts all four sections at
+`0.40 m` and fails.
 
 ### Manual control stays inside the accepted articulation limits
 
@@ -162,7 +219,8 @@ Planned at `tests/environment_generation/test_robot_motion.py`: both outriggers
 deploy over at least `0.5 s` and report bilateral ground contact; yaw,
 elevation, and extension each produce at least 20 progressive non-terminal
 samples, land within `0.01 rad` or `0.01 m`, stay inside their joint limits, and
-settle below their residual speed; a sustained `200 N·m` moment on the elevation
+settle below their residual speed; extension spends the tip section's stroke
+before the next section moves; a sustained `200 N·m` moment on the elevation
 axis leaves the `1.047 rad` stop within `0.05 rad`; roll and pitch stay within
 `5` degrees and base drift below `0.02 m`; and stop, timeout, and an
 out-of-limit request each leave a finite held pose with the matching reason.

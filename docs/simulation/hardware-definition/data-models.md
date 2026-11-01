@@ -66,7 +66,7 @@ margin below the hard limit.
 | --- | --- | ---: | ---: | ---: |
 | yaw | `-1.57` to `1.57 rad` | `0.30 rad/s` | `100 N` | `0.01 rad` |
 | elevation | `0` to `1.047 rad`: the stowed pose, then the `10` to `60` degrees of tilt from vertical that put the boom in its `30` to `80` degree band above the ground ([hardware ADR 07](../../hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)) | `0.20 rad/s` | `100 N` | `0.01 rad` |
-| extension | `0` to `5 m` semantic, `1.25 m` per joint, distributed equally | `0.60 m/s` | `200`, `160`, `120`, `80 N` | `0.01 m` |
+| extension | `0` to `5 m` semantic, `1.25 m` per joint, the topmost joint first ([ADR 07](ADR.md#07-the-simulated-mast-spends-the-tip-section-first)) | `0.60 m/s` | `200`, `160`, `120`, `80 N` | `0.01 m` |
 | outriggers | `0` to `0.30 m`, mirrored | `0.12 m/s` | `300 N` each | `0.005 m` |
 
 `stabilizer_support_target_m` is `0.285 m`, below the `0.30 m` travel limit, so
@@ -108,13 +108,15 @@ reference section used by the mechanics decision:
 | Wall | `1.0 mm` |
 | Effective bending modulus | `125 GPa` |
 | Density | `1550 kg/m³` |
-| Extension | each tube starts `1.25 m` beyond the previous, `0.25 m` overlap, `6.5 m` reach |
+| Extension | each tube starts `1.25 m` beyond the previous at full extension, `0.25 m` overlap, `6.5 m` reach, and the topmost tube takes the first stroke before the one below it ([hardware ADR 11](../../hardware/ADR.md#11-the-mast-extends-sequentially)) |
 | Mass | tubes `1.351 kg`, scaled to the `1.5 kg` reference mast, plus a `0.5 kg` rigid head |
 
 These values lie inside published pultruded-tube ranges. They are not a supplier
 or laminate selection. The `4.5 kg` powered cable-mast case uses a separately
 versioned `2.0 mm` wall section with distributed cable and drive mass, and is
-never this unpowered reference relabelled.
+never this unpowered reference relabelled. Its versioned assembly mass is
+`4.5 kg`, which is the description's `2.25 kg` boom plus `0.72`, `0.63`, `0.54`,
+and `0.36 kg` sections from the base up.
 
 The load envelope:
 
@@ -152,8 +154,9 @@ lateral component, and a `0.15 N/m` distributed hose drag.
 - The joint names, limits, and axes in the description equal the limits the
   controller set declares, so a controller can never ask for a pose the
   mechanism does not have.
-- Extension is one semantic coordinate in `0..5 m`, distributed equally over
-  four joints that each stay inside `0..1.25 m`.
+- Extension is one semantic coordinate in `0..5 m`, spent in sequence from the
+  topmost joint down, and every joint stays inside `0..1.25 m`. The sum of the
+  four joint values is the semantic coordinate.
 - The outrigger support target stays inside the joint travel, and the retracted
   legs and feet stay inside the chassis shell.
 - Passive bending coordinates are never assigned. They are outputs of the

@@ -176,3 +176,29 @@ passage and the P2 terrain envelopes, or if the product drive is decided and has
 to be represented.
 
 2026-11-01
+
+### 07. The simulated mast spends the tip section first
+
+**Decided:** the four prismatic extension joints are driven in sequence, and the
+topmost, thinnest, lightest one moves first. At semantic extension `e` the `i`th
+joint counted from the top is out by `e` minus the strokes above it, clamped to
+its own `1.25 m`, so the coordinate still reaches `0..5 m` and the measured
+value is the sum of the four joints. The versioned assembly mass is `4.5 kg`,
+and the stepped-beam reference reflects the same sequential overlap.
+
+**Why:** the simulated mechanism has to be the one being qualified. Hardware
+[ADR 11](../../hardware/ADR.md#11-the-mast-extends-sequentially) records the
+sequential mast and rejects extracting every section together, but the backend
+was still writing `extension / 4` to all four joints, which is exactly the
+rejected alternative and the worst case for forward stability. It is also what
+the stability calculation reads: the whole-machine centre of mass sat `63 mm`
+higher and `23 mm` further forward at a `2.4 m` extension, and a sequential mast
+is up to `52 %` more compliant at mid stroke than an equal-travel stepped-beam
+reference, so the same reference can no longer be used with a joint-level
+distribution it does not describe.
+
+**Rejected:** keeping the equal split behind a flag, which leaves two machines
+and two reference models in the tree; giving each joint a rate of its own, which
+turns one degree of freedom into four at every handover.
+
+2026-11-01

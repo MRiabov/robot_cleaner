@@ -77,7 +77,9 @@ Given the chassis stopped and both outriggers deployed, when yaw, elevation, and
 extension are commanded, then each axis produces at least 20 monotonically
 progressing non-terminal samples before it reaches its target, lands within
 `0.01 rad` or `0.01 m`, stays inside its joint limit, and settles below its
-declared residual speed.
+declared residual speed. Extension spends the topmost joint's `1.25 m` before
+the next joint moves, and no section passes its own stop
+([ADR 07](ADR.md#07-the-simulated-mast-spends-the-tip-section-first)).
 
 Through that sequence roll and pitch stay within `5` degrees and base drift
 stays below `0.02 m`. These are controller checks, not a physical stability

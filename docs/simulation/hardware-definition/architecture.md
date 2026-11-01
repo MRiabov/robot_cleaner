@@ -63,9 +63,12 @@ with a `0.18 m` pivot height — then the boom and the four telescopic sections.
 Each telescopic section is `1.45 m` long and travels `1.25 m`, leaving `0.20 m`
 of overlap at full extension. The head sits `1.45 m` above the last section,
 which gives `1.50 m` contracted and `6.50 m` fully extended reach. One semantic
-extension coordinate, `0..5 m`, is distributed equally across the four extension
-joints, so the runtime and the policy never see four numbers where the machine
-has one degree of freedom.
+extension coordinate, `0..5 m`, drives the four extension joints in sequence:
+the topmost, thinnest, lightest section takes the first `1.25 m` before the
+section below it moves, and so on down, so the runtime and the policy still see
+one number where the machine has one degree of freedom
+([hardware ADR 11](../../hardware/ADR.md#11-the-mast-extends-sequentially),
+[ADR 07](ADR.md#07-the-simulated-mast-spends-the-tip-section-first)).
 
 Mobility uses a contracted, parked pose: yaw zero, elevation at its travel
 angle, extension zero, outriggers and elevated camera retracted. A wheel target

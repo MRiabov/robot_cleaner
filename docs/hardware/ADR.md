@@ -215,6 +215,10 @@ sections above ride inside the sections below. The mast moment is the sum of the
 section masses at those centres, not one point mass at half the extended length.
 The design mass case is `4.5 kg`; the `1.5 kg` unpowered reference stays as the
 architecture reference, and the earlier supplier-scope placeholder is retired.
+The simulated mast binds the same order to its four prismatic joints and carries
+the same `4.5 kg` assembly mass, so a recorded pose and a stability assessment
+describe one mechanism
+([the simulation decision](../simulation/hardware-definition/ADR.md#07-the-simulated-mast-spends-the-tip-section-first)).
 
 **Why:** the single point-mass approximation put the whole mast mass at
 `0.5 × (1.5 m + e)`, so a `2.8 m` stroke carried its centre to `2.2 m` while
@@ -236,7 +240,10 @@ case for forward stability.
   four `1.25 m` sections at `0.72`, `1.08`, `1.26`, and `1.44 kg` from the top
   down, which is the URDF tube proportion scaled to `4.5 kg`; a supplier
   breakdown replaces that assumption without reopening
-  ([11](#11-the-mast-extends-sequentially)).
+  ([11](#11-the-mast-extends-sequentially)). The calculation counts the whole
+  `4.5 kg` over those four sections, with no separate fixed boom, while the
+  description carries a `2.25 kg` boom and `2.25 kg` of sections, so the
+  calculation is the conservative split of the same total.
 - Is `0.15 m` the right centre-of-mass clearance? `0.10 m` opens full stroke
   from `38` degrees and `0.20 m` pushes it to `53`
   ([08](#08-full-stroke-is-available-only-at-the-top-of-the-band)).
