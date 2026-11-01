@@ -36,8 +36,40 @@ uv run --locked --extra sim python \
 The camera starts over the property owner's lot, so one pass shows the house,
 its gardens, and the street and neighbours it stands in. The left button orbits,
 the right button pans, and the wheel zooms to whatever part of the scene the
-reader wants to inspect. `U` opens the viewer's option panels, which carry the
-rendering toggles a review uses, and `Esc` or `Q` quits.
+reader wants to inspect.
+
+The window opens with the viewer's panel, which carries the buttons a verdict is
+kept with and the toggles a review inspects geometry with. `Tab` shows and hides
+it, and `Shift+Tab` adds the right panel, which lists the joints and actuators a
+scene alone does not have. The panel's `File` section writes into the directory
+the review was started from:
+
+| Button | What it writes |
+| --- | --- |
+| `Save xml` | `mjmodel.xml`: the compiled scene as MJCF |
+| `Save mjb` | `mjmodel.mjb`: the same scene in MuJoCo's binary format |
+| `Print model` | `MJMODEL.TXT`: the compiled scene's arrays |
+| `Print data` | `MJDATA.TXT`: the simulation data the window is showing |
+| `Screenshot` | `screenshot.png`: the window as it stands, panel included |
+| `Quit` | the window closes |
+
+`Option` is the section the review inspects with: shadows, reflections, contact
+points and forces, the geometry and joint groups, and the help and sensor
+overlays.
+
+`C` copies the review's diagnostics to the clipboard. The block names the seed
+and the profile, the generator and catalogue revisions, the compiled scene's
+counts, where the camera looks, the worktree and commit the code was read from,
+and the invocation that reopens the same draw from that worktree. The window
+names the draw and the worktree in its own top-left corner while it is open, and
+the same block is printed to the terminal, so a session with no clipboard tool
+still has it. `Esc` or `Q` also quits.
+
+The window opens through XWayland where the machine runs one, so the desktop
+draws a title bar and a close button around it. A Wayland-only session shows it
+undecorated, because this GLFW build draws no frame of its own when the libdecor
+plugin is missing, and closing is then `File` > `Quit`, `Esc` or `Q`.
+`PYGLFW_LIBRARY_VARIANT=wayland` keeps the native Wayland window instead.
 
 Each run draws one profile uniformly from the fixed catalogue and a fresh seed,
 so the case judges a scene from a labelled condition family. It does not claim

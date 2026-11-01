@@ -13,6 +13,8 @@ accepts; dropping the presentation drops nothing else.
 
 from __future__ import annotations
 
+import os
+import sys
 from collections.abc import Callable
 from types import TracebackType
 from typing import Any
@@ -463,17 +465,48 @@ class MuJoCoViewer:
         )
 
 
-def review_key_callback(glfw: Any, window: Callable[[], Any]) -> Callable[[int], None]:
-    """Answer a review window's keys: `Esc` and `Q` quit, `U` shows the panels.
+def prefer_decorated_windows() -> None:
+    """Ask the GLFW wheel for its X11 build, which the desktop draws a frame for.
+
+    The wheel ships an X11 and a Wayland build, and it picks one when `glfw` is
+    first imported. Its Wayland build leaves a window without decorations
+    wherever the compositor offers no server-side decorations and the machine
+    has no libdecor plugin to draw them, which is a review window with no close
+    button at all. A machine that runs XWayland — `DISPLAY` is set — has the
+    desktop draw the frame instead, so that build is requested first. Call this
+    before anything imports `glfw`.
+    """
+    if sys.platform != "linux" or not os.environ.get("DISPLAY"):
+        return
+    os.environ.setdefault("PYGLFW_LIBRARY_VARIANT", "x11")
+
+
+def review_key_callback(
+    glfw: Any,
+    window: Callable[[], Any],
+    *,
+    on_copy: Callable[[], None] | None = None,
+) -> Callable[[int], None]:
+    """Answer a review window's keys: `Esc` and `Q` quit, `C` reports.
 
     The callback is what `launch_passive` takes as `key_callback`, so it reads
     one translated key code per key-down event; the viewer never hands it a
     release, a repeat, a scancode, or the GLFW window. The GLFW adapter leaves
     the code as GLFW's, so it compares against GLFW's constants.
 
-    The window is a `Simulate` GUI that a machine may open without decorations,
-    so there is no close button to click. The callback reads the handle lazily,
-    because `launch_passive` installs it before it returns that handle.
+    The window is a `Simulate` GUI that owns its panels. `Simulate` sizes them
+    once, when the window opens, and only its own `Tab` key recomputes them, so
+    a review asks for the panels it wants at launch and never sets `ui0_enable`
+    here: the flag alone leaves the 3D viewport the width the panels already
+    took, and the panel draws over the scene.
+
+    `on_copy` runs on the window's thread — the one that polls events while
+    holding the viewer's lock — so it must not draw and must not take that lock.
+    A review that has something to show posts it to the thread that owns the
+    loop.
+
+    The window is read lazily, because `launch_passive` installs the callback
+    before it returns that handle.
     """
 
     def callback(key: int) -> None:
@@ -482,25 +515,10 @@ def review_key_callback(glfw: Any, window: Callable[[], Any]) -> Callable[[int],
             return
         if key in (glfw.KEY_ESCAPE, glfw.KEY_Q):
             target.close()
-        elif key == glfw.KEY_U:
-            toggle_simulate_panels(target)
+        elif key == glfw.KEY_C and on_copy is not None:
+            on_copy()
 
     return callback
-
-
-def toggle_simulate_panels(window: Any) -> None:
-    """Show or hide Simulate's option and plotting panels.
-
-    `launch_passive` takes the panel flags once, at launch, and the `Simulate`
-    instance behind the handle holds the only flag that changes them after
-    that. A review window opens clean and lets the reader ask for the panels.
-    """
-    simulate = window._sim()
-    if simulate is None:
-        return
-    shown = 0 if simulate.ui0_enable else 1
-    simulate.ui0_enable = shown
-    simulate.ui1_enable = shown
 
 
 def presenting(
