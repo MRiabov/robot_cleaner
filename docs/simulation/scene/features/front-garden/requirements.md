@@ -11,7 +11,7 @@ either supports the robot or says why it does not.
 | Requirement | Anchored in |
 | --- | --- |
 | The front garden carries lawns, planted beds with edging, stone, concrete, paving, gravel, and dirt paths and drives, walls, fences, and hedges, pedestrian and vehicle opening panels, entrance steps, stairs, landings, ramps and railings, retaining edges, lightwells, pots, planters, and fixed fixtures. | `ENV-005` |
-| A region tree owns the garden: every region names its parent, its polygon, its elevation band, its material, its use, and whether it is traversable. A region outside its parent, or a forbidden overlap, is refused. | `ENV-006` |
+| A region tree owns the garden: every region names its parent, its polygon, its vertical extent band, its material, its use, and whether it is traversable. A region outside its parent, or a forbidden overlap, is refused. | `ENV-006` |
 | An access connection is either geometric or a deliberate connection decision; a blocked connection must say it is deliberate. Silent blockage is refused. | `ENV-003` |
 | The frontage family fixes compatible axes before objects are placed: edge family, opening arrangement, opening-panel pattern, and pier family. A raised Dublin terrace keeps no in-lot driveway and low plinths with iron railings; a wide Tralee frontage keeps a driveway between rendered walls and piers. | `ENV-005`, `ENV-006` |
 | Seeded variation within a family changes job site edge and opening-panel height, railing spacing, and the count and bracing of the bars; it never changes the family's topology. | `ENV-006` |
@@ -23,7 +23,7 @@ either supports the robot or says why it does not.
 | Every usable panel keeps its hinge edge, current and maximum opening angle, its complete moving assembly, and a conservative motion envelope. A blocked party-wall strip is never presented as an operable panel. | `ENV-010` |
 | Ironwork above a low plinth terminates `0.20 m` above the pedestrian panel envelope, so the visible edge matches the complete panel rather than an internal height tag. | `ENV-010` |
 | Joined edge segments share one sampled height and one terrain-aware top datum, and extend down to the scene datum below their visible height, so a graded job site cannot expose a floating lower edge. | `ENV-013` |
-| Steps, stairs, and landings join real elevation bands. A path joins an opening panel to a door threshold. A required access keeps the robot's clearance. | `ENV-002` |
+| Steps, stairs, and landings join real vertical extent bands. A path joins an opening panel to a door threshold. A required access keeps the robot's clearance. | `ENV-002` |
 | Plants, planters, and loose front objects are `DYNAMIC_RIGID` where they can be pushed, not fixed scenery. | `ENV-013` |
 | The front route starts at a qualified spawn, reaches at least two approach poses, and ends at a safe pose inside the region. | `ENV-002` |
 

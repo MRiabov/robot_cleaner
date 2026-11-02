@@ -8,7 +8,7 @@
   — the contiguous numeric lattice and its material relief.
 - `src/robot_cleaner/simulation/scene/features/terrain/models.py` —
   `HeightFieldTerrain`, `FrontageGroundProfile`, `ResidentialTerrainProfile`,
-  and `ElevationBand`.
+  and `VerticalExtentBand`.
 - `src/robot_cleaner/simulation/scene/infrastructure/queries/surfaces.py` —
   support and clearance answers.
 - `src/robot_cleaner/simulation/infrastructure/openusd/terrain_evidence.py` —

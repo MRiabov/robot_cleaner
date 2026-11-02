@@ -17,7 +17,9 @@ from robot_cleaner.simulation.scene.features.house_structure.models import (
     GablePrismGeometry,
     HipRoofGeometry,
 )
-from robot_cleaner.simulation.scene.features.terrain.models import ElevationBand
+from robot_cleaner.simulation.scene.features.terrain.models import (
+    VerticalExtentBand,
+)
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
@@ -256,7 +258,7 @@ def test_malformed_extrusion_heights_have_a_stable_reason(height_m: float) -> No
         )
 
 
-def test_invalid_polygon_and_reversed_elevation_band_have_stable_reasons() -> None:
+def test_invalid_polygon_and_reversed_vertical_extent_band_reasons() -> None:
     with pytest.raises(
         ValueError, match=GeometryValidationReason.SELF_INTERSECTING_POLYGON
     ):
@@ -269,9 +271,9 @@ def test_invalid_polygon_and_reversed_elevation_band_have_stable_reasons() -> No
             vertices_xy_m=((0.0, 0.0), (0.0, 1.0), (1.0, 0.0)), height_m=1.0
         )
     with pytest.raises(
-        ValueError, match=GeometryValidationReason.REVERSED_ELEVATION_BAND
+        ValueError, match=GeometryValidationReason.REVERSED_VERTICAL_EXTENT_BAND
     ):
-        ElevationBand(minimum_z_m=1.0, maximum_z_m=0.0)
+        VerticalExtentBand(minimum_z_m=1.0, maximum_z_m=0.0)
 
 
 def test_existing_scene_geometry_migrates_deterministically_to_shared_bounds() -> None:

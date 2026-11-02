@@ -45,7 +45,7 @@ The one road-to-pad ground a graded scene carries, in the job site frame.
 | `road_upper_edge_y_m` | metres | the far edge of the road; beyond it the public ground is the job-site datum |
 | `apron_end_y_m` | metres | where the level apron ends and the climb to the pad begins |
 | `house_pad_y_m` | metres | the lattice line on or before the house front, where the pad begins |
-| `pad_apron_y_m` | metres | where the level platform reaches forward to the window approach band |
+| `pad_apron_y_m` | metres | where the level platform reaches forward to the window approach strip |
 | `road_surface_height_m` | metres | the level apron height |
 | `house_pad_height_m` | metres | the flat pad height under the house |
 | `entrance_corridor_x_min_m`, `entrance_corridor_x_max_m` | metres | the stair corridor cut through the platform, or absent on a continuous grade |
@@ -89,10 +89,10 @@ actually built; the grid adjustment never exceeds half a cell; the requested
 grade and the realised macro grade are separate fields and neither is derived
 from the other.
 
-### `ElevationBand`
+### `VerticalExtentBand`
 
-An inclusive vertical extent in metres (`minimum_z_m`, `maximum_z_m`) used by
-terrain and region placement. A reversed band is refused.
+An inclusive vertical extent band in metres (`minimum_z_m`, `maximum_z_m`) used
+by terrain and region placement. A reversed vertical extent band is refused.
 
 ### `SurfaceEntry` and `SurfaceEvidence`
 

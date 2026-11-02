@@ -232,9 +232,9 @@ It represents:
   compliance hardware, fittings, sensors, local hose and cable, and retained
   water, summed into the complete moving head;
 - extension, yaw, elevation, and horizontal wall stand-off;
-- elevation cases across the `30°` to `80°` band and the `75°` mobility pose,
-  with the stroke each angle allows, including forward pitch moment, raised
-  centre of mass, and roll margin across a slope;
+- elevation cases across the `30°` to `80°` working elevation band and the `75°`
+  mobility pose, with the stroke each angle allows, including forward pitch
+  moment, raised centre of mass, and roll margin across a slope;
 - empty, half-full, and full tank, with an allowance for slosh;
 - chassis slope and acceleration in mobility;
 - the narrow-passage cases: mast attached and detached, cross-slope, one wheel
@@ -258,14 +258,14 @@ the mast grows as `cos θ` while the support line does not. The criterion is a
 tipping margin per support edge, quoted as the horizontal acceleration the pose
 can absorb, `g·d/h`, and the front edge's requirement is `0.10 g`
 ([ADR 13](ADR.md#13-the-stability-gate-is-a-tipping-margin-per-support-edge)).
-`0.15 m` inside the front line is that requirement's form at full stroke. On
-the packaging-study machine the full `5 m` is available from about `46°`,
-falling to about `4.2 m` of the `5 m` at the bottom of the band. The shipped
-`p0-feasibility-v1` parameter set and the `p0-mast-stroke-v1` curve use a
-`10 kg` chassis, so they are more conservative at every angle: full stroke only
-from about `60°`, and `3.6 m` at the bottom.
+`0.15 m` inside the front line is that requirement's form at full stroke. On the
+packaging-study machine the full `5 m` is available from about `46°`, falling to
+about `4.2 m` of the `5 m` at the bottom of the working elevation band. The
+shipped `p0-feasibility-v1` parameter set and the `p0-mast-stroke-v1` curve use
+a `10 kg` chassis, so they are more conservative at every angle: full stroke
+only from about `60°`, and `3.6 m` at the bottom.
 [The reach study](research/mast-reach-limits/README.md) holds both tables, and
-[the hardware decisions](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-band)
+[the hardware decisions](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band)
 set out the rule.
 
 The base packaging study seeds the mass and centre-of-mass side of this
