@@ -714,7 +714,7 @@ def test_vegetation_is_grounded_and_the_context_tree_is_outside_the_neighbour_sh
 
 
 def test_side_boundaries_constrain_the_lot_but_leave_the_declared_gate_clear() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    scene = ResidentialSceneGenerator().generate(101, "dublin-mixed-lawn-drive-row")
     by_id = {item.semantic_id: item for item in scene.objects}
     gate = by_id["access.side-gate"]
     side_walls = (

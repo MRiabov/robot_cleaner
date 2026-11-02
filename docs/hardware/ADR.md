@@ -359,6 +359,60 @@ as a deployment value.
 
 2026-11-01
 
+### 15. The elevation stop is structural at each end of the band
+
+**Decided:** the elevation is a nut-and-bolt (lead-screw) linear actuator
+between two swivels, one on the chassis and one on the mast. At each end of the
+band the stop is a rated structural part, a collar at the end of the threaded
+length that transfers into the actuator housing, or a lug on the mast bracket
+that reacts into the chassis, sized for the full external moment. The screw
+length and swivel geometry put the nut's travel between those stops, so the ends
+of the stroke and the ends of the band coincide, `30` and `80` degrees above the
+ground. The machine therefore has no reachable pose outside the band and no
+stowed-upright pose at `90` degrees; the mobility pose is `75` degrees.
+
+**Why:** the band is where a pane is worked
+([07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)):
+below `30` degrees the brush is under a ground-floor sill and the pose buys
+nothing, and above `80` the brush sits above the pivot and cannot reach a wall
+the chassis does not touch, while an extension loses its wall-normal effect and
+the mast loses its gravity bias against lateral wind. Making the ends of the
+band structural stops means a lost actuator command, a bad calibration, a field
+technician, or a script cannot put the mast where it cannot work. A joint limit
+or a software envelope can be passed: an overturning moment moved a soft joint
+limit past its end. A stop that depends on the nut bottoming on the thread or on
+a commodity actuator's internal bumper is sized for stall torque, not for the
+mast's external moment, and it moves when a swivel pin wears. A stop on the mast
+bracket and the chassis holds the angle in joint space and carries the reaction
+straight into the chassis, not through the screw, thrust bearing, gearbox, and
+motor mount. It also removes the invented stowed pose at `0` rad that the
+simulation was seeded into.
+
+The actuator is a nut-and-bolt because a trapezoidal screw whose lead angle is
+below the friction angle is self-locking: it holds the mast where it is on power
+loss without a brake, and wind cannot backdrive it. The band is `50` degrees of
+rotation at a small radius, so the stroke is short, the screw is stiff, and the
+actuator is a commodity part. Motor size is not the reason: the P0 elevation
+joint allows `100 N·m`, a `10 m/s` wind on the full mast is about `68 N·m`, and
+any reduction, screw or worm, brings either to a few `N·m` at the motor. An
+actuator command past the stop stalls the motor, so current or limit detection
+still protects the drive; the stop bounds the pose, not the motor.
+
+**Rejected:** a longer screw with software stops at the band ends, which leaves
+mechanical travel that an actuator command or a fault can enter; relying on the
+nut bottoming on the thread or on a commodity actuator's internal bumper, which
+is sized for stall torque rather than the external moment; a separate bumper or
+spring at each end, which is a second part to size, load, and maintain; relying
+on a joint limit, which is soft under an overturning moment; a counterbalance
+spring alone, which lowers drive torque but neither bounds the pose nor holds it
+on power loss. The closest alternative is a self-locking worm-gear rotary drive
+at the trunnion: a constant moment arm, no exposed screw, an encoder in joint
+space, and a stop lug that reacts straight into the chassis. It loses on cost
+and backlash, the two places the screw is better, and it would win if stop
+rigidity outweighed them.
+
+2026-11-01
+
 ## Open questions
 
 - What are the section masses and strokes of the `4.5 kg` mast? P0 and P1 assume

@@ -356,7 +356,14 @@ def test_o2_lot_and_placement_axes_change_only_intended_physical_geometry() -> N
     assert placement_house.geometry.center_x_m == pytest.approx(
         baseline_objects["house.main"].geometry.center_x_m + 0.2
     )
-    assert placement_scene.active_lot == baseline.active_lot
+    # The reference house shares its west wall, so the party wall is the lot's
+    # west edge and follows the house.  The sampled east edge stays put.
+    baseline_lot_x = tuple(vertex.x_m for vertex in baseline.active_lot.vertices)
+    placement_lot_x = tuple(
+        vertex.x_m for vertex in placement_scene.active_lot.vertices
+    )
+    assert min(placement_lot_x) == pytest.approx(min(baseline_lot_x) + 0.2)
+    assert max(placement_lot_x) == pytest.approx(max(baseline_lot_x))
 
 
 def test_o2_corner_axis_changes_the_physical_lot_return_not_the_house() -> None:

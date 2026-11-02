@@ -20,7 +20,6 @@ _O6_IDS = frozenset(
         "garden.rear-ground",
         "garden.retaining-edge",
         "garden.water-exclusion",
-        "job_site_edge.west.rear-wall",
         "rear.shed",
         "rear.greenhouse",
         "rear.utility",

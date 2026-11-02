@@ -86,6 +86,12 @@ A function, not a data model: it turns a water feature's scene object into one
 ## Invariants
 
 - A rear access names a passage that exists, and a gated one names its panel.
+- `garden.rear-ground` runs from the fixed rear frontage line to the rear lot
+  inset, so the sampled rear-garden depth is visible ground.
+- The protected water exclusion stands in clear ground: no part of it, including
+  its physical edges, intersects a standing rear structure.
+- The storage box starts one dress clearance behind the shed's rear wall instead
+  of at a fixed rear-ground offset that ran through it.
 - A refused region comes from a physical scene object, never from a tag alone.
 - The recorded passage clearance equals the measured clearance beside every
   protruding member.

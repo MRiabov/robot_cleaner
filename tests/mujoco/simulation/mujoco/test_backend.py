@@ -26,6 +26,9 @@ from robot_cleaner.simulation.mujoco.models import (
     CONTROL_TICK_S,
     SUBSTEPS_PER_TICK,
 )
+from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
+    ResidentialSceneGenerator,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import (
     MountingSurfaceMaterial,
 )
@@ -371,4 +374,26 @@ def test_the_mast_spends_the_tip_section_before_the_section_below_it() -> None:
     assert observation.joint_positions[ActuatorId.MAST_EXTENSION] == pytest.approx(
         1.6, abs=0.10
     )
+    backend.close()
+
+
+def test_scene_box_orientation_matches_the_declared_transform() -> None:
+    """A pitched, yawed box keeps the scene's rotation in the simulator.
+
+    The opposite row is placed with a 180 degree yaw and is still pitched, so it
+    is the case where an Euler-order mismatch flips a roof instead of merely
+    turning a symmetric member.
+    """
+    scene = ResidentialSceneGenerator().generate(435486148, "tralee-bungalow-estate")
+    backend = build_mujoco_backend(scene=scene)
+    item = next(
+        item
+        for item in scene.objects
+        if item.semantic_id == "context.property.opposite-row.1.house.roof.east"
+    )
+    geom = backend.mechanism.geom(item.semantic_id)
+    expected = np.asarray(item.geometry.shared_geometry.transform.rotation_matrix)
+    actual = np.asarray(backend.data.geom_xmat[geom.id]).reshape(3, 3)
+
+    assert np.allclose(actual, expected, atol=1e-6)
     backend.close()

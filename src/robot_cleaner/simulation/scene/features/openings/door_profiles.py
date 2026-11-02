@@ -200,21 +200,24 @@ _PROFILES: dict[DoorProfileId, DoorOpeningPanelProfile] = {
             _part("opening-panel.stile.east", "solid", 0.45, 0.12, 0.10, 0.88, _TIMBER),
             _part("opening-panel.rail.middle", "solid", 0.0, 0.46, 0.80, 0.08, _TIMBER),
             _part("opening-panel.rail.top", "solid", 0.0, 0.90, 0.80, 0.10, _TIMBER),
+            # The two lower panels meet at the centre line.  A 0.04 m seam
+            # between them showed the interior through the door panel, because
+            # the only solid backing is the bottom rail.
             _part(
                 "opening-panel.panel.lower.west",
                 "solid",
-                -0.21,
+                -0.20,
                 0.12,
-                0.38,
+                0.40,
                 0.34,
                 _TIMBER,
             ),
             _part(
                 "opening-panel.panel.lower.east",
                 "solid",
-                0.21,
+                0.20,
                 0.12,
-                0.38,
+                0.40,
                 0.34,
                 _TIMBER,
             ),

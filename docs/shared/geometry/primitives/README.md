@@ -14,7 +14,7 @@ cleaning robot.
 | `Polygon2D` | a simple closed region | `vertices`, an ordered tuple of `Point2D`, at least three, without repeats |
 | `Bounds3D` | an axis-aligned box | `minimum` and `maximum` as `Vec3` |
 | `OrientedBox` | a local box placed by a transform | `size_x_m`, `size_y_m`, `size_z_m`, and `transform` as `Transform3D` |
-| `Transform3D` | an intrinsic XYZ local-to-parent rotation and translation | `translation` as `Vec3`, `roll_deg`, `pitch_deg`, `yaw_deg` |
+| `Transform3D` | a fixed-axis XYZ local-to-parent rotation, `Rz(yaw) * Ry(pitch) * Rx(roll)`, and translation | `translation` as `Vec3`, `roll_deg`, `pitch_deg`, `yaw_deg` |
 
 A coordinate frame is named by the data model that carries the primitive, not by
 the primitive itself: a site-frame point and a robot-frame point are both `Vec3`

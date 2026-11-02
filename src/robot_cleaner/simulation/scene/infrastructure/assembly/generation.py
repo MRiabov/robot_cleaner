@@ -9,6 +9,7 @@ from robot_cleaner.simulation.scene.features.backyard.access_plan import (
 )
 from robot_cleaner.simulation.scene.features.backyard.backyard import (
     build_backyard_objects,
+    has_attached_west,
     water_exclusion_no_go,
 )
 from robot_cleaner.simulation.scene.features.backyard.side_gate_access import (
@@ -52,6 +53,8 @@ from robot_cleaner.simulation.scene.features.house_structure.models import BoxGe
 from robot_cleaner.simulation.scene.features.house_structure.shell import (
     build_house_shell,
     house_rear_structural_wall_y_m,
+    house_shell_width_m,
+    shares_west_party_wall,
 )
 from robot_cleaner.simulation.scene.features.imported_assets.ordinary_objects import (
     build_o8_frontage_objects,
@@ -64,6 +67,7 @@ from robot_cleaner.simulation.scene.features.openings.soiling import (
     compile_window_soiling,
 )
 from robot_cleaner.simulation.scene.features.street_base.neighbourhood import (
+    adjoining_width_m_for,
     build_job_site_neighbourhood_context,
 )
 from robot_cleaner.simulation.scene.features.terrain.models import (
@@ -114,6 +118,9 @@ from robot_cleaner.simulation.scene.infrastructure.construction.profiles import 
     FIXED_PROFILES,
     ResidentialProfile,
 )
+from robot_cleaner.simulation.scene.infrastructure.construction.rear_garden import (
+    build_rear_garden_ground,
+)
 from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
     RearExtensionFootprint,
 )
@@ -125,6 +132,7 @@ from robot_cleaner.simulation.scene.infrastructure.queries.surfaces import (
 )
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialJobSiteTopology,
+    fit_house_inside_lot,
     sample_residential_topology,
     settlement_family_for_form,
 )
@@ -139,8 +147,9 @@ from robot_cleaner.simulation.scene.models import (
     SceneObjectType,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v14"
+GENERATOR_REVISION = "p0-residential-grammar-v17"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v2"
+
 
 SceneSupportCompiler = Callable[
     [ResidentialTerrainProfile, tuple[SceneObject, ...]],
@@ -230,6 +239,13 @@ class ResidentialSceneGenerator:
             seed,
             shell_form,
         )
+        topology = fit_house_inside_lot(
+            topology,
+            house_shell_width_m(profile.profile_id, seed, house_form=shell_form),
+            attached_west=shares_west_party_wall(
+                profile.profile_id, seed, house_form=shell_form
+            ),
+        )
         objects: list[SceneObject] = []
         add = objects.append
         lot = topology.active_lot
@@ -240,6 +256,17 @@ class ResidentialSceneGenerator:
             "SHARED": (3.4, 5.6),
             "NONE": (5.45, 1.1),
         }[topology.drive_variant]
+        # A drive is owned ground: on a party-wall lot its west edge would sit
+        # inside the adjoining house, so shave the drive and slide it east
+        # instead of moving the whole frontage.
+        lot_left_local_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
+        driveway_west_local_x_m = driveway_center_x_m - driveway_width_m / 2.0
+        # The drive's 0.24 m west post stands outside the panel it carries.
+        minimum_driveway_west_local_x_m = lot_left_local_x_m + 0.30
+        if driveway_west_local_x_m < minimum_driveway_west_local_x_m:
+            shaved_width_m = minimum_driveway_west_local_x_m - driveway_west_local_x_m
+            driveway_width_m -= shaved_width_m
+            driveway_center_x_m += shaved_width_m / 2.0
         has_driveway = topology.drive_variant != "NONE"
         driveway_world_frame_x_m = driveway_center_x_m + topology.house_translation.x_m
         street_left_x_m = topology.lot_origin.x_m - 1.0
@@ -524,7 +551,7 @@ class ResidentialSceneGenerator:
                 tags=("traversable", "door-connection"),
             )
         )
-        grass_material, bed_material, deck_material, rear_material = garden_materials
+        _, bed_material, deck_material, rear_material = garden_materials
         # The extension assembly is added below, but its garden-facing French
         # door is authored from these same resolved dimensions.  Anchor O6 to
         # that exterior threshold, never to the original door now enclosed by
@@ -582,55 +609,18 @@ class ResidentialSceneGenerator:
                 tags=("rear-access", "door-connection", "traversable"),
             )
         )
-        add(
-            _scene_object(
-                "garden.rear-ground",
-                SceneObjectType.GRAVEL,
-                InteractionRole.STATIC_COLLIDABLE,
-                5.8,
-                16.0,
-                0.03,
-                10.4,
-                4.0,
-                0.06,
-                rear_material,
-                "property_owner",
-                tags=("garden-region", "rear-ground"),
+        lot_right_local_x_m = lot_left_local_x_m + topology.lot_width_m
+        house_shell = next(item for item in objects if item.semantic_id == "house.main")
+        objects.extend(
+            build_rear_garden_ground(
+                topology,
+                rear_material=rear_material,
+                # The scene is still in the neutral build frame here; the
+                # sampled translation is applied to every member later.
+                house_bounds=house_shell.geometry.world_frame_bounds,
             )
         )
-        add(
-            _scene_object(
-                "garden.retaining-edge",
-                SceneObjectType.WALL,
-                InteractionRole.STATIC_COLLIDABLE,
-                rear_extension_centre_x_m,
-                13.45,
-                0.25,
-                10.4,
-                0.18,
-                0.5,
-                MountingSurfaceMaterial.STONE,
-                "property_owner",
-                tags=("garden-region", "retaining"),
-            )
-        )
-        add(
-            _scene_object(
-                "garden.water-exclusion",
-                SceneObjectType.WATER_EXCLUSION,
-                InteractionRole.STATIC_COLLIDABLE,
-                10.1,
-                15.3,
-                0.02,
-                1.8,
-                1.8,
-                0.04,
-                grass_material,
-                "property_owner",
-                protected=True,
-                tags=("garden-region", "water-exclusion"),
-            )
-        )
+        attached_west = has_attached_west(objects)
         frontage_assembly = build_front_job_site_edge_assembly(
             seed=seed,
             profile_id=profile.profile_id,
@@ -644,15 +634,11 @@ class ResidentialSceneGenerator:
             drive_end_y_m=drive_end_y_m,
             vehicle_family=vehicle_family,
             vehicle_size=vehicle_size,
+            attached_west=attached_west,
         )
         objects.extend(frontage_assembly.objects)
         front_gate_x_m = frontage_assembly.front_gate_x_m
         lot_front_local_y_m = frontage_assembly.lot_front_local_y_m
-        lot_right_local_x_m = (
-            topology.lot_origin.x_m
-            + topology.lot_width_m
-            - topology.house_translation.x_m
-        )
         extension_floor_z_m = _house_finished_floor_z_m(objects)
         extension_wall_height_m = _rear_extension_wall_height_m(
             objects,
@@ -890,64 +876,14 @@ class ResidentialSceneGenerator:
                 tags=("rear-extension", "drainage", "roof-edge"),
             )
         )
-        add(
-            _scene_object(
-                "rear.shed",
-                SceneObjectType.SHED,
-                InteractionRole.STATIC_COLLIDABLE,
-                2.0,
-                16.2,
-                0.06,
-                2.0,
-                2.0,
-                0.12,
-                MountingSurfaceMaterial.CONCRETE,
-                "property_owner",
-                tags=("outbuilding",),
-            )
-        )
-        add(
-            _scene_object(
-                "rear.greenhouse",
-                SceneObjectType.GREENHOUSE,
-                InteractionRole.STATIC_COLLIDABLE,
-                10.0,
-                16.0,
-                0.05,
-                2.2,
-                2.0,
-                0.1,
-                MountingSurfaceMaterial.CONCRETE,
-                "property_owner",
-                protected=True,
-                tags=("glass", "non-target"),
-            )
-        )
-        add(
-            _scene_object(
-                "rear.utility",
-                SceneObjectType.UTILITY,
-                InteractionRole.STATIC_COLLIDABLE,
-                1.5,
-                14.6,
-                0.7,
-                0.8,
-                0.5,
-                1.4,
-                None,
-                "property_owner",
-                protected=True,
-                tags=("utility",),
-            )
-        )
         # Clutter goes last: a garden item has to know what the yard already
-        # holds, and the backyard pass places the shed, greenhouse, and stores.
+        # holds, and the backyard pass places the shed, greenhouse, water
+        # exclusion, and stores.
         objects.extend(build_backyard_objects(objects, topology, seed=seed))
         objects.extend(build_o8_ordinary_objects(profile.difficulty.clutter, objects))
         house = next(item for item in objects if item.semantic_id == "house.main")
         if not isinstance(house.geometry, BoxGeometry):
             raise TypeError("house.main must use box geometry")
-        lot_left_local_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
         side_passages = tuple(
             item
             for item in objects
@@ -992,8 +928,16 @@ class ResidentialSceneGenerator:
             )
         )
         objects = list(build_vegetation_objects(objects, topology, seed=seed))
+        active_house = next(
+            item for item in objects if item.semantic_id == "house.main"
+        )
         neighbourhood = build_job_site_neighbourhood_context(
-            topology, seed, profile.profile_id, profile.street_context
+            topology,
+            seed,
+            profile.profile_id,
+            profile.street_context,
+            active_house_bounds=active_house.geometry.world_frame_bounds,
+            adjoining_width_m=adjoining_width_m_for(topology, attached_west),
         )
         objects.extend(neighbourhood.objects)
         objects = relocate_distant_tree(objects)

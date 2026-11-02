@@ -35,7 +35,6 @@ def test_o5_stage_keeps_front_access_in_its_actual_house_and_street_context(
         "access.front-gate",
         "access.side-gate",
         "job_site_edge.front-wall",
-        "job_site_edge.west.front-wall",
         "job_site_edge.east.wall",
         "garden.bed",
         "garden.retaining-edge",

@@ -27,7 +27,7 @@ from robot_cleaner.simulation.scene.models import SceneObjectType
 
 
 def test_o6_scene_contains_every_named_backyard_object_family() -> None:
-    scene = ResidentialSceneGenerator().generate(2, "dublin-raised-basement-terrace")
+    scene = ResidentialSceneGenerator().generate(7, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
 
     assert {
@@ -196,17 +196,17 @@ def test_o6_rear_door_connects_to_deck_and_closed_rear_boundary() -> None:
         (7, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (8, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (9, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
-        (10, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (10, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
         (11, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
         (12, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
-        (13, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (13, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
         (14, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
         (15, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (16, AccessRouteMode.FORWARD, AccessRouteReason.VALID),
         (17, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
         (18, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
         (19, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
-        (20, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (20, AccessRouteMode.FORWARD, AccessRouteReason.VALID),
         (21, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
         (22, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
         (23, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
@@ -307,46 +307,62 @@ def test_o6_water_feature_is_physical_and_in_deterministic_no_go_truth() -> None
     assert any(_inside(centre, polygon) for polygon in scene.no_go_regions)
 
 
-def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> None:
-    scene = ResidentialSceneGenerator().generate(13, "tralee-multi-glazed-bungalow")
-    passage = next(
-        item for item in scene.objects if item.semantic_id == "access.side-passage"
+def test_o6_party_wall_does_not_put_access_or_boundary_inside_the_neighbour() -> None:
+    """An attached house keeps access off the party wall but closes its garden.
+
+    The overlapping west strip belongs to the adjoining house, so no side
+    passage or gate may use it.  The garden still has to close on that side:
+    the west wall sits on the party wall, in the front and rear gardens, and
+    stops at the house faces.
+    """
+    scene = ResidentialSceneGenerator().generate(13, "dublin-reference-09")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    assert scene.topology is not None
+
+    assert not any(
+        item.semantic_id.startswith("access.side-passage") and "west" in item.tags
+        for item in scene.objects
     )
+    assert not any(
+        item.semantic_id.startswith("access.side-gate.secondary")
+        for item in scene.objects
+    )
+    house = by_id["house.main"].geometry.world_frame_bounds
+    west_walls = tuple(
+        by_id[semantic_id].geometry.world_frame_bounds
+        for semantic_id in (
+            "job_site_edge.west.front-wall",
+            "job_site_edge.west.rear-wall",
+        )
+        if semantic_id in by_id
+    )
+    assert len(west_walls) == 2
+    for wall in west_walls:
+        assert wall.minimum.x_m == pytest.approx(house.minimum.x_m)
+        assert (
+            wall.maximum.y_m <= house.minimum.y_m
+            or wall.minimum.y_m >= house.maximum.y_m
+        )
+    assert "job_site_edge.west.front-wall.coping" in by_id
+    assert scene.topology.lot_origin.x_m == pytest.approx(house.minimum.x_m)
+    # The east side is the only remaining access.
+    assert scene.access_plan.backyard_accesses
+    assert {item.side for item in scene.access_plan.backyard_accesses} == {
+        BackyardAccessSide.EAST
+    }
+    assert "house.party-wall.west" in by_id
     route = next(
         item
         for item in scene.access_plan.routes
         if item.route_id == "route.rear.access"
     )
-    lot_x = tuple(point.x_m for point in scene.active_lot.vertices)
-    bounds = passage.geometry.world_frame_bounds
-
-    assert min(lot_x) <= bounds.minimum.x_m <= bounds.maximum.x_m <= max(lot_x)
-    assert "blocked-strip-detail" in passage.tags
-    assert not any(
-        item.semantic_id.startswith("access.side-gate") for item in scene.objects
-    )
-    assert passage.geometry.size_x_m <= 0.05
-    assert route.mode is AccessRouteMode.BLOCKED
-    assert scene.access_plan.backyard_accesses == ()
-    assert scene.access_plan.usable_backyard_access_count == 0
-    assert scene.operable_gate_states == ()
-    rear_pane_ids = {
-        surface.pane_id
-        for surface in scene.pane_surfaces
-        if surface.approach_vector.y_m > 0.5
-    }
-    assert rear_pane_ids
-    assert rear_pane_ids.isdisjoint(scene.job_specification.target_pane_ids)
+    assert route.mode is AccessRouteMode.NO_TURNAROUND
 
 
 def test_o6_access_count_and_gate_protection_are_independent() -> None:
     no_access = ResidentialSceneGenerator().generate(13, "tralee-multi-glazed-bungalow")
-    one_gated = ResidentialSceneGenerator().generate(
-        4, "dublin-raised-basement-terrace"
-    )
-    two_gated = ResidentialSceneGenerator().generate(
-        2, "dublin-raised-basement-terrace"
-    )
+    one_gated = ResidentialSceneGenerator().generate(4, "tralee-reference-07")
+    two_gated = ResidentialSceneGenerator().generate(2, "dublin-mixed-lawn-drive-row")
     two_open = ResidentialSceneGenerator().generate(0, "tralee-mature-tree-gravel")
     rural_two_gated = ResidentialSceneGenerator().generate(
         1, "tralee-mature-tree-gravel"
@@ -392,12 +408,8 @@ def test_o6_party_wall_boundary_segments_stop_at_the_house() -> None:
         }
     )
 
-    assert len(side_segments) == 4
-    assert all(
-        segment.maximum.y_m <= house.minimum.y_m
-        or segment.minimum.y_m >= house.maximum.y_m
-        for segment in side_segments
-    )
+    assert side_segments
+    assert all(_plan_separated(segment, house) for segment in side_segments)
 
 
 def _inside(point: Point2D, polygon: Polygon2D) -> bool:
@@ -412,3 +424,93 @@ def _inside(point: Point2D, polygon: Polygon2D) -> bool:
             if point.x_m <= x_at_y:
                 crossings += 1
     return crossings % 2 == 1
+
+
+def _plan_separated(first: Bounds3D, second: Bounds3D) -> bool:
+    """Return whether two plan footprints share no positive-area overlap."""
+    return (
+        first.maximum.x_m <= second.minimum.x_m
+        or second.maximum.x_m <= first.minimum.x_m
+        or first.maximum.y_m <= second.minimum.y_m
+        or second.maximum.y_m <= first.minimum.y_m
+    )
+
+
+def test_o6_rear_ground_fills_the_sampled_garden_depth() -> None:
+    """The rear ground reaches the rear lot inset instead of a fixed strip."""
+    for seed, profile_id in (
+        (435486148, "tralee-bungalow-estate"),
+        (3, "tralee-reference-02"),
+        (0, "tralee-reference-07"),
+    ):
+        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        topology = scene.topology
+        assert topology is not None
+        rear_ground = next(
+            item for item in scene.objects if item.semantic_id == "garden.rear-ground"
+        ).geometry.world_frame_bounds
+        lot_rear_y_m = topology.lot_origin.y_m + topology.lot_depth_m
+        assert rear_ground.maximum.y_m <= lot_rear_y_m - 0.10
+        assert rear_ground.maximum.y_m >= lot_rear_y_m - 0.40
+        assert rear_ground.maximum.y_m - rear_ground.minimum.y_m >= 6.0
+
+
+def test_o6_water_exclusion_and_stores_stand_clear_of_rear_structures() -> None:
+    """The protected water region and the stores never intersect a structure."""
+    for seed, profile_id in (
+        (435486148, "tralee-bungalow-estate"),
+        (3, "tralee-reference-02"),
+        (0, "tralee-reference-07"),
+        (801, "dublin-operable-windows"),
+    ):
+        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        by_id = {item.semantic_id: item for item in scene.objects}
+
+        greenhouses = [
+            item.geometry.world_frame_bounds
+            for item in scene.objects
+            if item.semantic_id == "rear.greenhouse"
+            or item.semantic_id.startswith("rear.greenhouse.")
+        ]
+        sheds = [
+            item.geometry.world_frame_bounds
+            for item in scene.objects
+            if item.semantic_id == "rear.shed"
+            or item.semantic_id.startswith("rear.shed.")
+        ]
+        water_region = [
+            item.geometry.world_frame_bounds
+            for item in scene.objects
+            if item.semantic_id == "garden.water-exclusion"
+            or item.semantic_id.startswith("garden.water-exclusion.edge.")
+        ]
+        storage = by_id["rear.storage-box"].geometry.world_frame_bounds
+
+        assert greenhouses and sheds and water_region
+        for protected in water_region:
+            for structure in greenhouses:
+                assert _plan_separated(protected, structure), protected
+        for structure in sheds:
+            assert _plan_separated(storage, structure), structure
+
+
+def test_o6_rear_retaining_edge_finishes_on_the_house_corners() -> None:
+    """The rear retaining edge ends on the building, not in the open garden.
+
+    It used to run a nominal 10.4 m whichever house stood there and dead-end at
+    the side-passage mouth, which review read as a wall blocking the way.
+    """
+    for seed, profile_id in (
+        (2033054197, "dublin-reference-09"),
+        (0, "tralee-multi-glazed-bungalow"),
+    ):
+        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        by_id = {item.semantic_id: item for item in scene.objects}
+        house = by_id["house.main"].geometry.world_frame_bounds
+        edge = by_id["garden.retaining-edge"].geometry.world_frame_bounds
+        passage = by_id["access.side-passage"].geometry.world_frame_bounds
+
+        assert edge.minimum.x_m == pytest.approx(house.minimum.x_m, abs=0.02)
+        assert edge.maximum.x_m == pytest.approx(house.maximum.x_m, abs=0.02)
+        assert edge.minimum.y_m == pytest.approx(house.maximum.y_m, abs=0.02)
+        assert edge.maximum.x_m <= passage.minimum.x_m

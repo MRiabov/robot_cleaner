@@ -9,6 +9,11 @@ from robot_cleaner.simulation.scene.features.terrain.models import (
     FrontageGroundProfile,
 )
 from robot_cleaner.simulation.scene.features.terrain.terrain_kernel import (
+    TERRAIN_COLUMN_COUNT,
+    TERRAIN_HORIZONTAL_SCALE_M,
+    TERRAIN_ORIGIN_M,
+    TERRAIN_ROW_COUNT,
+    TERRAIN_VERTICAL_SCALE_M,
     terrain_height_samples,
 )
 from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
@@ -102,11 +107,11 @@ def _scalar_height_samples(
     phase_y = (seed % 23) * 0.13
     amplitude_m = difficulty.terrain * 0.012
     samples: list[tuple[int, ...]] = []
-    for x_index in range(101):
-        x_m = -25.0 + x_index * 0.5
+    for x_index in range(TERRAIN_COLUMN_COUNT):
+        x_m = TERRAIN_ORIGIN_M + x_index * TERRAIN_HORIZONTAL_SCALE_M
         row: list[int] = []
-        for y_index in range(101):
-            y_m = -25.0 + y_index * 0.5
+        for y_index in range(TERRAIN_ROW_COUNT):
+            y_m = TERRAIN_ORIGIN_M + y_index * TERRAIN_HORIZONTAL_SCALE_M
             ground_m = 0.0 if frontage is None else frontage.height_at_m(x_m, y_m)
             distance_m = min(
                 _distance_to_rectangle(x_m, y_m, footprint) for footprint in _FOOTPRINTS
@@ -133,7 +138,7 @@ def _scalar_height_samples(
                         terrain_case, local_x_m, local_y_m, difficulty.terrain
                     )
                 ) * min(distance_m / 5.0, 1.0)
-            row.append(round(height_m / 0.002))
+            row.append(round(height_m / TERRAIN_VERTICAL_SCALE_M))
         samples.append(tuple(row))
     return tuple(samples)
 
