@@ -918,10 +918,24 @@ def _add_chassis_imu(spec: ModuleType) -> None:
         sensor.dim = 3
 
 
-# A MuJoCo camera looks along the `-Z` of its own frame. The head camera's body
-# frame has `+X` at the pane, so the camera turns a quarter about `+Y` to look
-# the way the cleaning face points.
-_HEAD_CAMERA_QUAT = [0.7071067811865476, 0.0, -0.7071067811865476, 0.0]
+# A MuJoCo camera looks along the `-Z` of its own frame and has `+Y` up. Every
+# camera body's lens points along the housing's `+X`, and the housing's `+Z` is
+# the machine's up, so the camera turns a quarter about `+Y` to look out of the
+# lens and then a quarter about its own view axis to stand the frame upright:
+# `-Z -> +X` and `+Y -> +Z`. It also sits on the lens's outer face rather than
+# at the housing centre, so the camera that shows is the lens the decoration
+# draws and the housing is always behind it. At the centre the housing's own
+# front face is the nearest thing in the frame.
+CAMERA_LENS_QUAT = [0.5, 0.5, -0.5, -0.5]
+# The lens centre plus half of its `0.012 m` barrel, in the housing body frame.
+# A drive camera's lens stands at `0.028 m`, the elevated and head ones at
+# `0.038 m`.
+CAMERA_LENS_FACE_POS: dict[str, tuple[float, float, float]] = {
+    "front_camera": (0.034, 0.0, 0.0),
+    "rear_camera": (0.034, 0.0, 0.0),
+    "elevated_camera": (0.044, 0.0, 0.0),
+    "cleaning_head_camera": (0.044, 0.0, 0.0),
+}
 
 
 def _add_cameras(spec: ModuleType) -> None:
@@ -929,12 +943,12 @@ def _add_cameras(spec: ModuleType) -> None:
         body = spec.body(body_name)
         if body is None:
             continue
-        quat = (
-            _HEAD_CAMERA_QUAT
-            if camera_name == "cleaning_head_camera"
-            else [1.0, 0.0, 0.0, 0.0]
+        body.add_camera(
+            name=camera_name,
+            pos=list(CAMERA_LENS_FACE_POS[camera_name]),
+            quat=CAMERA_LENS_QUAT,
+            fovy=60.0,
         )
-        body.add_camera(name=camera_name, pos=[0.0, 0.0, 0.0], quat=quat, fovy=60.0)
 
 
 def _configure_options(spec: ModuleType) -> None:

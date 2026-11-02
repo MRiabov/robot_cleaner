@@ -333,3 +333,36 @@ head box showing through, which is the box a reviewer saw before the winding
 was fixed.
 
 2026-11-02
+
+### 11. A camera is the lens its housing draws
+
+**Decided:** every named camera frame is the lens its housing link draws. The
+MuJoCo camera sits on the lens's outer face, looks along the lens axis, and
+takes the housing's `+Z` as up. The housing and lens stay visual-only, and no
+camera is placed at its housing's centre or on the body's own axes. The head
+camera's housing stays above the bristle arc and behind the tips
+([ADR 10](#10-the-brush-owns-its-contact-stiffness)).
+
+**Why:** the four camera links arrived as a housing box with a lens barrel along
+the link's `+X`, but the cameras were added at the body origin with an identity
+rotation. The three drive cameras therefore looked along the body's `-Z`, down
+at the ground, while their lenses pointed forward. `cleaning_head_camera` sat
+`44 mm` behind its lens face, at the housing centre, and carried a quarter turn
+about `+Y` alone: that aims it along `+X` but leaves the frame rolled `90`
+degrees, so the pane's vertical edges lay across the image. A camera is the
+thing the decoration draws, and a sensor anywhere else makes the drawn camera a
+lie.
+
+**Rejected:** hiding the housing in review frames, which takes the mismatch out
+of the frame instead of fixing the pose; keeping the sensor at the housing
+centre and moving only the lens, which leaves the camera behind its own lens;
+rolling the frame at render time, which would leave the camera frame and the
+frame it produces disagreeing.
+
+**Consequence:** a frame rendered from a modelled camera never contains that
+camera's own housing, and every camera frame is upright. On the head, the sensor
+moves `44 mm` forward to the lens face, still `63 mm` behind the `0.127 m`
+bristle tips, and a camera that shows a pane and a camera whose housing a
+reviewer sees are now the same thing.
+
+2026-11-02

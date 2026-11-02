@@ -139,8 +139,12 @@ ceiling, and the foot contact still measures the support load the runtime reads
 
 **The camera frames.** Four named roles — `front_drive`, `rear_drive`,
 `elevated_context`, and `cleaning_head` — are fixed links with modelled lens
-positions. The rear camera is rotated to face backwards; the elevated camera
-rides a `0.25 m` prismatic extension so it can see over the head.
+positions. Each camera is the lens its link draws: the sensor sits on the lens's
+outer face, looks along the lens axis, and takes the housing's `+Z` as up, so a
+frame rendered from a modelled camera never contains that camera's own housing
+([ADR 11](ADR.md#11-a-camera-is-the-lens-its-housing-draws)). The rear camera is
+rotated to face backwards; the elevated camera rides a `0.25 m` prismatic
+extension so it can see over the head.
 
 **Commands and measurement.** A bounded actuator command becomes persisted
 controller targets that survive across steps until they are replaced or halted.
