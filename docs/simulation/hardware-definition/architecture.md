@@ -9,10 +9,21 @@ outriggers, the camera frames, and how a bounded actuator command reaches them.
 The robot is one free articulated body, described once in `p0_robot.urdf`
 ([hardware-definition ADR 01](ADR.md#01-the-robot-is-described-in-urdf)). Every
 part that propels, supports, contacts, collides with, or constrains the robot
-has geometry, collision shape, joints, and inertia; camera housings, lens
-detail, and the elevation actuator depiction are visual-only and labelled as
-such. Visual detail may be finer than the collision shape, and both are reviewed
-together.
+has geometry, collision shape, joints, and inertia; the drive camera housings,
+lens detail, and the elevation actuator depiction are visual-only and labelled
+as such. Visual detail may be finer than the collision shape. The description
+carries both, and a rendered frame draws one geometry per part: a part whose
+contact shape is the part itself carries one geometry that both draws and
+collides, and the backend reads contact from the geometry it draws
+([the MuJoCo backend](../backend-mujoco.md)). The mast sections and the camera
+on the head are rigid parts at the property, so each carries the geometry it
+collides with; the camera housing, not its `9 mm` lens, is the shape that would
+meet the pane. The head is the exception: its box is a conservative contact
+bound behind the brush, so it keeps the contact and no rendered group, and the
+brush in front of it is what a reviewer sees. A part draws a second geometry
+only for visible detail that cannot be a contact shape. A collision shape that
+no part carries — a tuft's contact sphere, the elevation stop pair — is a solver
+device, and the backend keeps it out of every rendered frame.
 
 Coordinates are metres, seconds, radians, newtons, and kilograms. Robot `+X` is
 forward, `+Y` is left, and `+Z` is up; positive chassis yaw is counter-clockwise
@@ -61,8 +72,13 @@ separate exterior servo body exists and the whole upper assembly turns with it.
 Above it sits the trunnion, then `mast_elevation` — a revolute joint about `+Y`
 with a `0.18 m` pivot height — then the boom and the four telescopic sections.
 Each telescopic section is `1.45 m` long and travels `1.25 m`, leaving `0.20 m`
-of overlap at full extension. The head sits `1.45 m` above the last section,
-which gives `1.50 m` contracted and `6.50 m` fully extended reach. One semantic
+of overlap at full extension. A section's body origin is the top of its own
+tube, so the tube hangs below the origin and the joint that carries the next
+section sits exactly where this one exits. The head sits on the last tube's top,
+which gives `1.50 m` contracted and `6.50 m` fully extended reach. The exit is
+the datum on purpose: the emerging tube's axis passes through the exit point at
+every extension, so a loaded mast steps in width at the collar and never steps
+sideways. One semantic
 extension coordinate, `0..5 m`, drives the four extension joints in sequence:
 the topmost, thinnest, lightest section takes the first `1.25 m` before the
 section below it moves, and so on down, so the runtime and the policy still see
@@ -79,8 +95,14 @@ and a contact pair on the trunnion
 ([hardware ADR 15](../../hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band)).
 
 **Passive bending.** Five fixed stations sit in the mast chain, each carrying
-two orthogonal revolute axes (`+Y` then `+X`) with `±0.20 rad` limits, giving
-ten passive coordinates that never change with extension
+two orthogonal revolute axes (`+Y` then `+X`), giving ten passive coordinates
+that never change with extension. The four upper stations sit at the exit of the
+tube below, and their slide hangs under them; the lowest sits at the trunnion.
+Each station is bounded by the clearance of the overlap it has at that moment:
+`asin(clearance / overlap)`, which is `0.30` to `0.40°` when the sections are
+stacked together and `2.15°` at full extension. The bound is what stops a
+section leaning through the wall of the tube below; before it, the same
+`0.20 rad` limit let a bent mast push a section `100 mm` out of its neighbour
 ([hardware-definition ADR 03](ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)).
 Stiffness is `EI/h` from the overlap-aware tube section, damping is
 `2ζ√(k·J)` from the represented downstream inertia, and `ζ = 0.70`. The topology
@@ -89,13 +111,18 @@ rebuilds the scene, swaps robots, or assigns an elastic coordinate.
 
 **The cleaning head and the brush.** The head is a rigid link whose cleaning
 face and head camera point along the front-elevation normal. It carries a
-visible quarter-cylinder brush — the solid `0.0508 m` plastic carrier and the
-tuft shell out to the `0.127 m` tip envelope — and exactly one coarse compliant
-tuft bed whose backing layer is attached to the head; each tuft has its own
-slide, and the exposed bed compresses and recovers. Two capability modes are
-recorded with a run: `visual_only` creates no tuft bed and may carry navigation,
-and `soft_contact` creates it and is the only mode that can supply brush contact
-or pane cleaning. The brush is drawn in both modes, because it is part of the
+visible brush: the solid `0.0508 m` plastic quarter-cylinder carrier and one
+visible bristle lattice on each of the tufts, out to the `0.127 m` tip envelope.
+The tufts are one coarse compliant bed whose backing layer is attached to the
+head; each tuft has its own slide and its cluster moves with it, so the exposed
+bed compresses and recovers visibly. The carrier is a rigid part, so it carries
+the geometry it collides with, and so does the camera housing on the head. The
+tufts carry the compliant contact: their contact spheres are solver devices and
+no rendered frame draws them, and the bed envelope they lie on is the geometry a
+reviewer watches. Two capability modes are recorded with a
+run: `visual_only` creates no tuft bed and may carry navigation, and
+`soft_contact` creates it and is the only mode that can supply brush contact or
+pane cleaning. The carrier is drawn in both modes, because it is part of the
 head a reviewer is looking at.
 
 **The outriggers.** Two prismatic legs leave the chassis at `+0.30 m` forward,

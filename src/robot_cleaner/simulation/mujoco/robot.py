@@ -19,7 +19,7 @@ from robot_cleaner.simulation.hardware_definition.brush import (
     BED_HALF_LENGTH_M,
     CURVED_FACE_TUFT_COLUMNS,
     CURVED_FACE_TUFT_ROWS,
-    SIDE_FACE_TUFT_COLUMNS,
+    END_FACE_TUFT_COLUMNS,
     BrushParameters,
 )
 from robot_cleaner.simulation.hardware_definition.mass_components import (
@@ -76,10 +76,20 @@ ELEVATION_STOP_SPHERE_RADIUS = 0.020
 # tuft past its travel and the tip through the glass.
 TUFT_CONTACT_SOLREF = [PHYSICS_SUBSTEP_S, 1.0]
 TUFT_CONTACT_SOLIMP = [0.99, 0.999, 1.0e-4, 0.5, 2.0]
-# The tuft spheres are the collision shapes; the visible brush is their envelope.
+# The tuft spheres and the elevation stop pair are collision shapes; the visible
+# bed and housings are their envelope.
 HIDDEN_GEOM_GROUP = 3
+# A part's visible geom arrives in group 1 and its collision geom in group 0; a
+# part that needs one geom for both keeps the collision geom and joins this
+# group.
+VISIBLE_GEOM_GROUP = 1
 BRUSH_BED_RGBA = [0.10, 0.53, 0.49, 1.0]
 BRUSH_CARRIER_RGBA = [0.06, 0.07, 0.09, 1.0]
+# Visible bristles are a presentation proxy: they are massless and never
+# collide. Each physical tuft draws a small lattice of them so the bed reads as
+# dense bristles, and the lattice rides the tuft's slide when it compresses.
+BRUSH_TUFT_VISUAL_RADIUS_M = 0.0035
+BRUSH_TUFT_VISUAL_LATTICE = (-0.018, -0.006, 0.006, 0.018)
 # One URDF elastic station spans the 1.5 m boom in five steps.
 _STATION_LENGTH_M = 1.25
 _DAMPING_RATIO = 0.70
@@ -123,6 +133,7 @@ def build_robot_spec(
         _replace_mast_with_reduced_beam(spec, settings.reduced_beam_segments)
     _filter_robot_collisions(spec)
     _round_wheel_contacts(spec)
+    _merge_drawn_collision_geoms(spec)
     brush_tufts = (
         _add_tuft_brush(spec, parameters)
         if settings.brush_representation is BrushRepresentation.TUFT_ARRAY
@@ -185,6 +196,11 @@ def _apply_passive_mast(spec: ModuleType) -> None:
             0.0,
         ]
         joint.armature = 1.0e-3
+        # The bending limit is the clearance of the overlap, set by the backend
+        # from the measured slide. It carries load when the section binds on the
+        # tube below, so it is near-rigid rather than the soft default.
+        joint.solref_limit = [PHYSICS_SUBSTEP_S, 1.0]
+        joint.solimp_limit = [0.95, 0.99, 1.0e-3, 0.5, 2.0]
 
 
 def _harden_elevation_stop(spec: ModuleType) -> None:
@@ -225,6 +241,7 @@ def _add_elevation_stop(spec: ModuleType) -> None:
         conaffinity=ELEVATION_STOP_CONTYPE,
         solref=ELEVATION_STOP_CONTACT_SOLREF,
         solimp=ELEVATION_STOP_CONTACT_SOLIMP,
+        group=HIDDEN_GEOM_GROUP,
     )
     for name, position in (
         ("elevation_stop_sphere", ELEVATION_STOP_SPHERE_POS),
@@ -239,6 +256,7 @@ def _add_elevation_stop(spec: ModuleType) -> None:
             conaffinity=ELEVATION_STOP_CONTYPE,
             solref=ELEVATION_STOP_CONTACT_SOLREF,
             solimp=ELEVATION_STOP_CONTACT_SOLIMP,
+            group=HIDDEN_GEOM_GROUP,
         )
 
 
@@ -323,6 +341,53 @@ def _filter_robot_collisions(spec: ModuleType) -> None:
                 geom.group = HIDDEN_GEOM_GROUP
 
 
+def _merge_drawn_collision_geoms(spec: ModuleType) -> None:
+    """Give each rigid part one geom that both collides and draws.
+
+    The URDF import makes one geom from each `<visual>` element and one from
+    each `<collision>` element, so a part carries two coincident geoms and the
+    renderer draws both. For the mast that was the same box twice in two
+    colours, and the depth test chose between them per pixel; the telescope read
+    as a mast breaking into blocks.
+
+    The collision geom keeps the contact bits `_filter_robot_collisions` set,
+    takes the visible material, and joins the drawn group; the duplicate visible
+    geom is deleted. A part keeps two geoms where the visible detail is not its
+    contact shape: the wheel's tread ellipsoid inside its visible cylinder and
+    the lens proud of its housing have no coincident twin, so nothing merges.
+    """
+    for body in spec.bodies:
+        visible = [geom for geom in body.geoms if geom.group == VISIBLE_GEOM_GROUP]
+        for collision in [geom for geom in body.geoms if geom.group == 0]:
+            twin = next(
+                (item for item in visible if _same_shape(item, collision)), None
+            )
+            if twin is None:
+                continue
+            collision.group = VISIBLE_GEOM_GROUP
+            if twin.material:
+                collision.material = twin.material
+            else:
+                collision.rgba = list(twin.rgba)
+            if collision.parent.mass == 0.0:
+                # The description declares no mass for this part, so its body
+                # weighed nothing. Merging must give it contact and drawing, not
+                # weight; a part's mass belongs in the component list.
+                collision.density = 0.0
+            spec.delete(twin)
+            visible.remove(twin)
+
+
+def _same_shape(first: Any, second: Any) -> bool:
+    """Whether two geoms are the same primitive at the same pose."""
+    return (
+        first.type == second.type
+        and np.allclose(first.size, second.size, atol=1.0e-9)
+        and np.allclose(first.pos, second.pos, atol=1.0e-9)
+        and np.allclose(first.quat, second.quat, atol=1.0e-9)
+    )
+
+
 def _round_wheel_contacts(spec: ModuleType) -> None:
     """Replace each wheel's flat cylinder with a rounded tread ellipsoid.
 
@@ -350,8 +415,8 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
 
     The tips lie on a quarter cylinder: a `90` degree sector of radius
     `0.127 m` centred behind the head face, with the tufts standing `0.0762 m`
-    radially off a `0.0508 m` carrier. Both flat sides of the sector carry tufts
-    as well, so the tangent point stays on the bed as the mast pitches.
+    radially off a `0.0508 m` carrier. Both end faces carry a row that stands
+    on the face and leans at the pane, so the bed also covers the pane edge.
     Individual bristles are out of scope; one spring-mounted sphere stands for a
     tuft cluster, and its slide displacement is the compression
     ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
@@ -375,6 +440,7 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
         ):
             tufts += _add_tuft(
                 head,
+                spec=spec,
                 mujoco=mujoco,
                 name=f"tuft_{row}_{column}",
                 tip=[
@@ -386,37 +452,113 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
                 parameters=parameters,
                 mass=tuft_mass,
             )
-    # Each flat side of the sector carries a row that points along its own
-    # normal, so a pane more than 45 degrees off the face still meets bristles.
-    sides = (("upper", 1.0), ("lower", -1.0)) if parameters.side_face_tufts else ()
-    for side, sign in sides:
-        angle = sign * half_angle_rad
-        radial = (cos(angle), 0.0, sin(angle))
-        normal = (-sin(angle) * sign, 0.0, cos(angle) * sign)
-        for column, y_m in enumerate(
-            np.linspace(-BED_HALF_LENGTH_M, BED_HALF_LENGTH_M, SIDE_FACE_TUFT_COLUMNS)
+    # The two end faces are perpendicular to the carrier axis; the long flat
+    # faces are the mount and carry no tufts. Each end carries a row standing on
+    # the end face and pointing along the axis, so the bed covers the pane edge
+    # beyond the last lateral column.
+    ends = (("left", 1.0), ("right", -1.0)) if parameters.end_face_tufts else ()
+    fan = radians(parameters.end_face_tuft_fan_deg)
+    for end, sign in ends:
+        # A bristle points at the pane. The end row stands on the end face at
+        # the carrier edge and leans outward by the fan, not along the axis.
+        axis = [cos(fan), sign * sin(fan), 0.0]
+        for index, angle in enumerate(
+            np.linspace(-half_angle_rad, half_angle_rad, END_FACE_TUFT_COLUMNS)
         ):
+            radial = (cos(float(angle)), 0.0, sin(float(angle)))
+            root = [
+                centre_x_m + parameters.root_radius_m * radial[0],
+                sign * BED_HALF_LENGTH_M,
+                parameters.root_radius_m * radial[2],
+            ]
             tufts += _add_tuft(
                 head,
+                spec=spec,
                 mujoco=mujoco,
-                name=f"tuft_side_{side}_{column}",
+                name=f"tuft_end_{end}_{index}",
                 tip=[
-                    centre_x_m
-                    + tip_radius_m * radial[0]
-                    + parameters.bristle_length_m * normal[0],
-                    float(y_m),
-                    tip_radius_m * radial[2] + parameters.bristle_length_m * normal[2],
+                    root[0] + parameters.bristle_length_m * axis[0],
+                    root[1] + parameters.bristle_length_m * axis[1],
+                    root[2] + parameters.bristle_length_m * axis[2],
                 ],
-                axis=list(normal),
+                axis=axis,
                 parameters=parameters,
                 mass=tuft_mass,
             )
     return tufts
 
 
+def _tuft_visual_axes(axis: list[float]) -> tuple[np.ndarray, np.ndarray]:
+    """Return two unit vectors across a tuft axis for the visible lattice."""
+    direction = np.asarray(axis, dtype=float)
+    helper = (
+        np.array([0.0, 1.0, 0.0])
+        if abs(float(direction[1])) < 0.9
+        else np.array([1.0, 0.0, 0.0])
+    )
+    across = np.cross(direction, helper)
+    across /= np.linalg.norm(across)
+    return across, np.cross(direction, across)
+
+
+def _bristle_lattice_mesh(
+    axis: list[float], parameters: BrushParameters
+) -> tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]]:
+    """Return one tuft's bristle lattice as a closed mesh.
+
+    Every bristle is an eight-sided prism from the carrier face to the tip
+    envelope. The lattice is offset across the tuft axis, and the whole mesh is
+    rigid to the tuft body, so it retracts with the measured slide.
+    """
+    near = np.asarray(
+        [
+            float(component)
+            * -(parameters.bristle_length_m - BRUSH_TUFT_VISUAL_RADIUS_M)
+            for component in axis
+        ]
+    )
+    far = np.asarray(
+        [float(component) * -BRUSH_TUFT_VISUAL_RADIUS_M for component in axis]
+    )
+    across, up = _tuft_visual_axes(axis)
+    vertices: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, int, int]] = []
+    for left in BRUSH_TUFT_VISUAL_LATTICE:
+        for top in BRUSH_TUFT_VISUAL_LATTICE:
+            offset = left * across + top * up
+            start = near + offset
+            end = far + offset
+            base = len(vertices)
+            first_start = base
+            first_end = base + 8
+            for side in range(8):
+                angle = 2.0 * np.pi * side / 8.0
+                radial = BRUSH_TUFT_VISUAL_RADIUS_M * (
+                    float(np.cos(angle)) * across + float(np.sin(angle)) * up
+                )
+                vertices.append(tuple(start + radial))
+                vertices.append(tuple(end + radial))
+            center_start = len(vertices)
+            vertices.append(tuple(start))
+            center_end = len(vertices)
+            vertices.append(tuple(end))
+            for side in range(8):
+                following = (side + 1) % 8
+                start_side = first_start + side
+                start_next = first_start + following
+                end_side = first_end + side
+                end_next = first_end + following
+                faces.append((start_side, start_next, end_next))
+                faces.append((start_side, end_next, end_side))
+                faces.append((end_side, end_next, center_end))
+                faces.append((start_side, center_start, start_next))
+    return vertices, faces
+
+
 def _add_tuft(
     head: Any,
     *,
+    spec: ModuleType,
     mujoco: ModuleType,
     name: str,
     tip: list[float],
@@ -441,6 +583,27 @@ def _add_tuft(
         0.0,
     ]
     joint.armature = 1.0e-4
+    # The bristles run from the carrier face to the tip envelope. One physical
+    # tuft draws a lattice of them as one mesh, so the bed looks dense with one
+    # draw call per tuft and no collision bodies or mass.
+    mesh_name = f"bristle_mesh_{name}"
+    vertices, faces = _bristle_lattice_mesh(axis, parameters)
+    spec.add_mesh(
+        name=mesh_name,
+        uservert=[coordinate for vertex in vertices for coordinate in vertex],
+        userface=[index for face in faces for index in face],
+    )
+    body.add_geom(
+        name=f"bristle_{name}",
+        type=mujoco.mjtGeom.mjGEOM_MESH,
+        meshname=mesh_name,
+        # A visible proxy carries no mass; the tuft keeps its declared mass.
+        density=0.0,
+        rgba=BRUSH_BED_RGBA,
+        contype=0,
+        conaffinity=0,
+        group=1,
+    )
     body.add_geom(
         type=mujoco.mjtGeom.mjGEOM_SPHERE,
         size=[parameters.tuft_sphere_radius_m, 0.0, 0.0],
@@ -458,14 +621,14 @@ def _add_tuft(
 
 
 def _add_brush_visual(spec: ModuleType, parameters: BrushParameters) -> None:
-    """Draw the brush the head carries: a plastic quarter cylinder and its tufts.
+    """Draw the plastic carrier; each tuft draws its own bristle cluster.
 
     The carrier is the solid `90` degree sector of radius `root_radius_m`
-    ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face));
-    the tufts stand radially on its curved face and reach the `tip_radius_m`
-    envelope. It is one quarter cylinder end-on, which is the shape of the real
-    plastic body, not a box. The tuft spheres are the collision shapes and stay
-    hidden, so the visible curved face is what the solver touches.
+    ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)),
+    the shape of the real plastic body, not a box. The bristles are not one
+    contiguous shell: every spring-mounted tuft body carries its own visible
+    cluster in `_add_tuft`, so a compressed tuft retracts with its measured
+    slide instead of hiding behind a rigid face.
     """
     _add_brush_sector(
         spec,
@@ -474,14 +637,6 @@ def _add_brush_visual(spec: ModuleType, parameters: BrushParameters) -> None:
         inner_radius_m=0.0,
         outer_radius_m=parameters.root_radius_m,
         rgba=BRUSH_CARRIER_RGBA,
-    )
-    _add_brush_sector(
-        spec,
-        parameters,
-        name="brush_bed",
-        inner_radius_m=parameters.root_radius_m,
-        outer_radius_m=parameters.tip_radius_m,
-        rgba=BRUSH_BED_RGBA,
     )
 
 
@@ -673,6 +828,7 @@ def _add_outrigger_pads(spec: ModuleType, mass: MassComponents) -> None:
             name=pad_name,
             type=mujoco.mjtGeom.mjGEOM_BOX,
             size=[0.040, 0.040, 0.030],
+            group=VISIBLE_GEOM_GROUP,
             contype=ROBOT_CONTYPE,
             conaffinity=ROBOT_CONAFFINITY,
             friction=[0.9, 0.01, 0.001],
@@ -762,12 +918,23 @@ def _add_chassis_imu(spec: ModuleType) -> None:
         sensor.dim = 3
 
 
+# A MuJoCo camera looks along the `-Z` of its own frame. The head camera's body
+# frame has `+X` at the pane, so the camera turns a quarter about `+Y` to look
+# the way the cleaning face points.
+_HEAD_CAMERA_QUAT = [0.7071067811865476, 0.0, -0.7071067811865476, 0.0]
+
+
 def _add_cameras(spec: ModuleType) -> None:
     for body_name, camera_name in CAMERA_BODIES:
         body = spec.body(body_name)
         if body is None:
             continue
-        body.add_camera(name=camera_name, pos=[0.0, 0.0, 0.0], fovy=60.0)
+        quat = (
+            _HEAD_CAMERA_QUAT
+            if camera_name == "cleaning_head_camera"
+            else [1.0, 0.0, 0.0, 0.0]
+        )
+        body.add_camera(name=camera_name, pos=[0.0, 0.0, 0.0], quat=quat, fovy=60.0)
 
 
 def _configure_options(spec: ModuleType) -> None:

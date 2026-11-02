@@ -223,7 +223,7 @@ centroid of the *engaged* tips for localisation, while pane coverage is credited
 from the carrier's pose and the gap it held
 ([cleaning ADR 03](../../policy/features/cleaning/ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre));
 and a run reports the engaged width beside the compression. The tip envelope —
-the `0.127 m` arc over `90` degrees plus the tufts on the two flat sides — is
+the `0.127 m` arc over `90` degrees plus the tufts on the two end faces — is
 the collision envelope, and the engaged width on the curved face is the contact
 envelope, `0.101 m` at the `0.010 m` working compression. The two are different
 numbers and are not interchangeable.
@@ -285,19 +285,21 @@ scene's material table carries friction and density, not solver softness
 ([the backend](../backend-mujoco.md#scene-contact-is-not-configured)).
 Each tuft's collision sphere is posed so its outer face, not its centre, lies on
 the `0.127 m` tip envelope. The tuft geoms carry `geom_priority = 1` with a
-one-substep reference time, `solref = (0.002, 1.0)` and `solimp = (0.99, 0.999,
-1e-4, 0.5, 2)`, so the tip is a hard contact against the pane. The compliance
-stays where the mechanism already has it: each tuft's slide travel of `0.030 m`
-is what `ROB-006` bounds as compression, and its stop uses the same near-rigid
-pair (`jnt_solref`, `jnt_solimp`). The visible brush is the solid quarter
-cylinder hardware ADR 12 describes: the `0.0508 m` plastic carrier as one solid
-`90` degree sector and the tuft shell from that root to the `0.127 m` tip
-envelope, both built from `BrushParameters` at MuJoCo build time and wound so
-their outward faces render. The forty tuft spheres are collision shapes in
-render group `3`. A URDF box or plate at the head would sit in front of the
-tips and make the brush read as a box, so the description carries neither. The
-recording reports the deepest tuft compression, and the run keeps the mean
-beside it.
+one-substep reference time, `solref = (0.002, 1.0)` and
+`solimp = (0.99, 0.999, 1e-4, 0.5, 2)`, so the tip is a hard contact against the
+pane. The compliance stays where the mechanism already has it: each tuft's slide
+travel of `0.030 m` is what `ROB-006` bounds as compression, and its stop uses
+the same near-rigid pair (`jnt_solref`, `jnt_solimp`). The visible brush is the
+solid plastic carrier hardware ADR 12 describes — one `90` degree sector of
+radius `0.0508 m`, built from `BrushParameters` at MuJoCo build time and wound
+so its outward faces render — plus a visible bristle lattice on each
+spring-mounted tuft body, one mesh from the carrier to the `0.127 m` tip
+envelope. The lattice retracts with its tuft's measured slide, so
+the compression a reviewer sees is the compression the run reports. The forty
+tuft spheres are collision shapes in render group `3`. A URDF box or plate at
+the head would sit in front of the tips and make the brush read as a box, so the
+description carries neither. The recording reports the deepest tuft compression,
+and the run keeps the mean beside it.
 
 **Why:** measured on seed `801` `clean_window` against the centre-east pane. The
 `brush=` field is the mean of forty tufts, so it read `0.0007 m` at a pose where
@@ -322,11 +324,12 @@ sign error reached the scene and every box became a ghost; hiding the tufts
 behind the flat visual, which hides the convex bed the mechanism actually has;
 reporting the mean compression, which hides an edge-loaded bed.
 
-**Consequence:** the brush is one visible quarter cylinder whose curved face is
-the collision envelope, and the recorded compression is the deepest tuft rather
-than a bed average. A scene material can no longer change how the robot
-collides with it. A brush mesh wound the other way is hidden by face culling and
-leaves the head box showing through, which is the box a reviewer saw before the
-winding was fixed.
+**Consequence:** the brush is a visible quarter-cylinder carrier with one
+visible bristle lattice per tuft, so the compression a reviewer sees is the
+measured slide, and the recorded compression is the deepest tuft rather than a
+bed average. A scene material can no longer change how the robot collides with
+it. A brush mesh wound the other way is hidden by face culling and leaves the
+head box showing through, which is the box a reviewer saw before the winding
+was fixed.
 
 2026-11-02

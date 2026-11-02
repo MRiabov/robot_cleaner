@@ -97,7 +97,6 @@ def test_the_brush_cannot_be_commanded_through_a_pane(
         ]
         tuft_bodies = _tuft_bodies(model)
         tuft_slots = [_tuft_slot(model, body) for body in tuft_bodies]
-        radius = backend.brush_parameters.tuft_sphere_radius_m
         travel = backend.brush_parameters.tuft_slide_travel_m
         for depth_m in (0.0, 0.02, 0.10):
             target_point = surface - normal * depth_m
@@ -125,12 +124,9 @@ def test_the_brush_cannot_be_commanded_through_a_pane(
                 float((np.asarray(backend.data.geom_xpos[geom]) - surface) @ normal)
                 for geom in head_geoms
             )
-            tuft_face_m = (
-                min(
-                    float((backend.data.xpos[body] - surface) @ normal)
-                    for body in tuft_bodies
-                )
-                - radius
+            tuft_face_m = min(
+                float((backend.data.xpos[body] - surface) @ normal)
+                for body in tuft_bodies
             )
             slide_m = max(
                 max(0.0, -float(backend.data.qpos[slot])) for slot in tuft_slots
