@@ -142,6 +142,7 @@ One attempted stroke, judged on its own waypoints.
 | `failed_predicates` | `StrokePredicate` list | The predicates the stroke did not meet; empty when credited |
 | `credited` | boolean | All five predicates hold |
 | `credited_pane_coverage_ratio` | ratio in `[0.0, 1.0]` | Fraction of the planned stroke's footprint its credited segments swept |
+| `segments` | ordered `CreditedSegment` list | The swept segments the stroke credited: two carrier points and the engaged width between them |
 
 ### `WindowWaypointRecord`
 
@@ -160,6 +161,7 @@ not a restatement of the plan it was given.
 | `engaged_width_m` | metres, `>= 0` | `2√(2Rδ)` at the held compression |
 | `in_plane_error_m` | metres, or none | Carrier point to planned point, in the pane plane |
 | `engaged_tip_count` | count, `>= 0` | Tufts carrying compression; localises, never credits |
+| `tuft_compression_m` | metres, or none | The simulated engaged-set compression; localises, never credits |
 | `effort_residual` | map of actuator to newtons or newton-metres | Joint effort minus the free-space baseline at the same waypoint |
 | `head_speed_m_s` | metres per second, or none | The head's speed when the waypoint was measured |
 | `accepted` | boolean | The pose was held without a refusal |

@@ -19,12 +19,19 @@
 - `src/robot_cleaner/policy/features/cleaning/window/planning.py` —
   `TopFirstWindowPlanner`: the top-first, window-wide stroke plan.
 - `src/robot_cleaner/policy/features/cleaning/window/cleaning.py` —
-  `WindowCleaningExecutor`, `WindowFrame`, `WindowTargetSet`,
-  `build_window_target`, `prepare_window_cleaning`, and `lateral_correction`: it
-  derives the window frame and panel geometry from the scene, executes the plan
-  through `RuntimeController`, and measures swept pane coverage from observed
-  contact. Where the chassis stands to work the window is navigation's decision
+  `WindowFrame`, `WindowTargetSet`, `build_window_target`, and
+  `lateral_correction`: it derives the window frame and panel geometry from the
+  scene. Where the chassis stands to work the window is navigation's decision
   ([navigation ADR 03](../navigation/ADR.md#03-the-working-position-is-derived-not-a-constant)).
+- `src/robot_cleaner/policy/features/cleaning/window/executor.py` —
+  `WindowCleaningExecutor` and `prepare_window_cleaning`: it executes the plan
+  through `RuntimeController`, bounds the press on the carrier's clearance,
+  baselines each stroke's joint effort in free space, and records every
+  waypoint.
+- `src/robot_cleaner/policy/features/cleaning/window/records.py` —
+  `WindowCleaningResult`, `WindowStrokeResult`, `WindowWaypointRecord`,
+  `StrokeCreditRule`, `StrokePredicate`, `WaypointRefusal`, and
+  `reward_sequence`: what a run measured, and how a stroke is judged on it.
 - `src/robot_cleaner/policy/features/cleaning/models.py` — `PanePoint`,
   `PaneGeometry`, `ExteriorMemberInterval`, `MastTargetPose`, `PaneTarget`,
   `VerticalPass`, `CleaningPathPlan`.
@@ -32,10 +39,11 @@
   `tests/general/policy/features/cleaning/test_top_first_window_planner.py`,
   `tests/general/policy/features/cleaning/test_complex_glazing_cleaning.py`,
   `tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py`,
-  `tests/general/policy/features/cleaning/test_single_pane_scenario.py`, and
-  `tests/general/policy/features/cleaning/test_waypoint_correction.py`.
+  `tests/general/policy/features/cleaning/test_single_pane_scenario.py`,
+  `tests/general/policy/features/cleaning/test_waypoint_correction.py`, and
+  `tests/general/policy/features/cleaning/test_stroke_records.py`.
 - `tests/environment_generation/policy/features/cleaning/test_window_surface_depths.py`
-  and `tests/mujoco/policy/features/cleaning/test_window_parking.py` — the
+  and `tests/mujoco/policy/features/cleaning/test_window_stroke_record.py` — the
   generated-scene and MuJoCo checks of the whole-window path.
 
 ## Documents

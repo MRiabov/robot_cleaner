@@ -79,6 +79,33 @@ and an e-stop.
 Contact loss and low water pause; a force transient and an actuator limit lock
 out; an e-stop preempts. Water is off and the fault carries its simulation time.
 
+### One glass stroke writes waypoints that read back
+
+`tests/mujoco/policy/features/cleaning/test_window_stroke_record.py::test_one_glass_stroke_writes_a_carrier_record_that_reads_back`
+
+#### Setup
+
+The fixed-seed `dublin-operable-windows` scene, the MuJoCo backend at a
+`0.40 m` stand-off, the real runtime controller, and one two-waypoint glass
+stroke on the middle panel.
+
+#### Exercise
+
+Prepare the support, then execute the one-stroke plan.
+
+#### Verify
+
+The result round-trips through JSON unchanged, names `carrier_clearance` and
+`declared_job_specification`, and carries one stroke with both waypoints in
+order. Every waypoint records its carrier point, its gap, and its commanded
+pose; every accepted one held the carrier at or above
+`minimum_carrier_clearance_m` and carries an elevation effort residual.
+
+#### Fail
+
+A result that restates the plan instead of the carrier's measured pose, that
+drops a waypoint, or that lets an accepted carrier inside the bound fails.
+
 ## E2E
 
 Planned, in `tests/qualification/policy/test_pane_cleaning_pass.py`.
