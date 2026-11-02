@@ -1,9 +1,10 @@
 # Specification-to-code checklist
 
 Status (2026-11-02): living document, branch
-`implement-proper-deterministic-cleaning` at `b4e79daf` against `origin/main`.
-Derived by reading each commit's diff and then checking the named symbol, file,
-or test in the tree. Commit messages were not trusted as evidence.
+`implement-proper-deterministic-cleaning` at `ad029e80`, after merging
+`origin/main` (`b3fa3428`). Derived by reading each commit's diff and then
+checking the named symbol, file, or test in the tree. Commit messages were not
+trusted as evidence.
 
 This is not acceptance. A `CODE` row means the change landed; step 8 acceptance
 is still a recorded pass from several working positions, watched by the owner
@@ -25,8 +26,10 @@ the two directions and must be fixed before the branch can claim the decision.
 
 ## What the branch actually changed
 
-Fifty commits: eight with code, forty-two documentation only. The eight code
-commits are:
+The feature branch carries 51 commits before the merge: eight with code,
+forty-three documentation only. The merge adds main's hardware ADR 15 and the
+Tralee scene fix; neither is part of this branch's implementation. The eight
+code commits are:
 
 | Commit | Change | Covering test | State |
 | --- | --- | --- | --- |
@@ -47,7 +50,8 @@ Verification run on this branch: `uv run --locked pytest -q` over
 `tests/general/simulation/hardware_definition`,
 `tests/general/runtime/features/stability/test_stability_policy.py`,
 `tests/mujoco/policy/features/navigation/test_working_position.py`, and
-`tests/mujoco/simulation/mujoco/test_backend.py` — `69 passed in 20.81s`.
+`tests/mujoco/simulation/mujoco/test_backend.py` — `70 passed in 19.97s` on the
+merged tree.
 
 ## Cleaning specification
 
@@ -84,6 +88,7 @@ Verification run on this branch: `uv run --locked pytest -q` over
 | [Hardware ADR 12](../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face): convex tuft bed, tufts on the curved face and both flat sides | `CODE+TEST` | `BrushParameters` geometry and `_add_tuft_brush`; geometry and tip-placement tests. |
 | [Hardware ADR 13](../../docs/hardware/ADR.md#13-the-stability-gate-is-a-tipping-margin-per-support-edge): per-edge `a = g·d/h` margin | `DOC` | The evaluator still reports `stability_margin_nm` against `minimum_margin_nm`; there is no per-edge acceleration margin. |
 | [Hardware ADR 14](../../docs/hardware/ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load): deployed outrigger locks and carries support load | `DOC` | The stabilizer remains a position servo with a `300 N` effort limit; there is no leg lock constraint. The chassis weld is a different lock. |
+| [Hardware ADR 15](../../docs/hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-band): elevation stop is structural at each end of the band | `DOC` | Merged from main. The simulated joint stops and spawn poses still disagree, as the commit says; there is no stowed `0°` pose and mobility is `75°`. |
 | [Simulation ADR 07](../../docs/simulation/hardware-definition/ADR.md#07-the-simulated-mast-spends-the-tip-section-first): the simulated mast spends the tip section first | `CODE+TEST` | `mast_extension_section_targets`, spawn/control paths, URDF order, and two tests. |
 | [Simulation ADR 08](../../docs/simulation/hardware-definition/ADR.md#08-the-simulated-brush-is-a-convex-tuft-bed): convex bed, engaged centroid, engaged band reported | `PARTIAL` | Geometry and engaged centroid exist; no result reports the engaged band, and the executor still uses the press-on-first-tip loop. |
 | [Simulation ADR 09](../../docs/simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed): simulated outrigger locks at `0.24 m` | `DOC` + `DRIFT` | No lock constraint. The named test `test_a_deployed_outrigger_locks_under_a_support_load` does not exist. `halt_motion` holding the chassis weld is not the leg lock. |
