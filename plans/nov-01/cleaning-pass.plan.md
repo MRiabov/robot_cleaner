@@ -43,11 +43,15 @@ RuntimeError: ACTUATOR_COMMAND_EXCEEDS_MECHANISM
 The ladder below ends at **one static pass**: one working position, one zone, one
 face, cleaned end to end with the chassis still.
 
-For P0 a window **is** one static pass. There is no repositioning inside a
-window: one position, one zone, and a window that a single position cannot reach
-in full is a P1 case. That is a scope decision, so the EASY suite may only
-contain windows one position reaches; a window needing a second position is not
-an `EASY` job.
+For P0 a **face** is one static pass. A window may have several faces — a canted
+bay has three — and each is cleaned from its own position, with the reposition
+between faces being the same act as the move between windows. A small window at
+several angles is in scope.
+
+What is out of scope is splitting **one face** across several positions. A face
+wider than a single position reaches needs zone planning inside one plane, and
+that is the P1 case. So the EASY suite may contain small faces at many angles,
+and not wide single faces.
 
 P0 is a job-level rate: `30 %` of `EASY` **jobs** completed fully
 ([the build order](../../docs/development-plan.md#the-build-order)). Between one
