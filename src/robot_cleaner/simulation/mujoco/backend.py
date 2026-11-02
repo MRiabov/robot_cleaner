@@ -6,6 +6,7 @@ only apply targets; time advances only when the caller asks for steps.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from math import atan2, copysign, isfinite, radians
 from time import perf_counter
 from typing import Annotated, Any
@@ -629,6 +630,9 @@ class MuJoCoBackend:
             1 for _, compression in self._tuft_samples() if compression >= threshold
         )
 
+    def wall_return_contacts(self, ids: Sequence[str]) -> tuple[str, ...]:
+        return MuJoCoBinding.wall_return_contacts(self._mechanism, self._data, ids)
+
     def contact_center_world_frame(self) -> tuple[float, float, float]:
         """Return the centroid of the tips carrying compression.
 
@@ -649,11 +653,9 @@ class MuJoCoBackend:
         return (float(mean[0]), float(mean[1]), float(mean[2]))
 
     def support_loads_n(self) -> tuple[float, float]:
-        """Return the measured normal load carried by each outrigger pad.
+        """Return the measured normal load on each outrigger pad.
 
-        The sum is over the active contact constraints that touch the foot body,
-        so a retracted or hovering outrigger reads zero instead of a declared
-        constant.
+        A retracted or hovering outrigger reads zero, not a declared constant.
         """
         mujoco = native_mujoco()
         left = self.binding.contact_geom_ids[SensorId.STABILIZER_LEFT_CONTACT]
@@ -675,11 +677,9 @@ class MuJoCoBackend:
     def prime_support(self, *, extension_m: float, elevation_rad: float) -> None:
         """Setup action: preload the outriggers with a small mast pose.
 
-        A spring foot carries load only while it is compressed. The mast's own
-        weight provides that compression, so the support interlock is measured
-        after a bounded preload pose, not against an unloaded mast. This never
-        advances time and never bypasses the runtime's authority for a
-        cleaning stroke.
+        A spring foot carries load only while compressed, so the interlock is
+        measured after a bounded preload, not against an unloaded mast. This
+        never advances time or bypasses the runtime's cleaning authority.
         """
         self._mast_velocity_target = (0.0, 0.0, 0.0)
         self._mast_target = (0.0, elevation_rad, extension_m)

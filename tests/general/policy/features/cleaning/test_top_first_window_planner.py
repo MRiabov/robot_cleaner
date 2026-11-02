@@ -8,13 +8,20 @@ from robot_cleaner.policy.features.cleaning.models import PanePoint
 from robot_cleaner.policy.features.cleaning.window.models import (
     CleaningStroke,
     CleaningStrokePhase,
+    CleaningStrokeRegion,
     CreditedSegment,
     CreditedStrokeSweep,
     ExteriorMemberInterval,
+    FrameRegion,
     WindowGeometry,
     WindowPanelGeometry,
+    WindowWallReturn,
 )
 from robot_cleaner.policy.features.cleaning.window.planning import TopFirstWindowPlanner
+from robot_cleaner.policy.features.cleaning.window.wall_returns import (
+    LaneEnvelope,
+    place_region_lanes,
+)
 
 
 def _window() -> WindowGeometry:
@@ -229,3 +236,106 @@ def test_the_swath_is_the_engaged_width_not_the_carrier() -> None:
 def test_unreachable_upper_glass_is_refused_not_swept() -> None:
     with pytest.raises(ValueError, match="reachable window cannot contain"):
         _planner().plan(_window(), reachable_lower_y_m=1.30)
+
+
+ENVELOPE = LaneEnvelope()
+
+
+def _west_stile() -> FrameRegion:
+    return FrameRegion(
+        region_id="window.test.frame.west",
+        contact_region=CleaningStrokeRegion.FRAME_STILE,
+        lower_x_m=-0.11,
+        upper_x_m=0.0,
+        lower_y_m=-0.11,
+        upper_y_m=1.54,
+        proud_of_glass_m=0.0225,
+    )
+
+
+def _west_reveal() -> WindowWallReturn:
+    return WindowWallReturn(
+        return_id="window.test.reveal.west",
+        lower_x_m=-0.11,
+        upper_x_m=-0.06,
+        lower_y_m=-0.11,
+        upper_y_m=1.54,
+        exterior_depth_m=0.10,
+    )
+
+
+def _lintel() -> WindowWallReturn:
+    return WindowWallReturn(
+        return_id="window.test.lintel",
+        lower_x_m=-0.19,
+        upper_x_m=1.502,
+        lower_y_m=1.54,
+        upper_y_m=1.70,
+        exterior_depth_m=0.25,
+    )
+
+
+def _place(
+    region: FrameRegion, returns: tuple[WindowWallReturn, ...]
+) -> tuple[tuple[PanePoint, PanePoint], ...]:
+    return place_region_lanes(
+        region,
+        along=(region.lower_y_m, region.upper_y_m),
+        cross=(region.lower_x_m, region.upper_x_m),
+        cross_span_m=0.38,
+        along_span_m=0.12,
+        overlap_ratio=0.20,
+        reachable_lower_y_m=0.0,
+        wall_returns=returns,
+        envelope=ENVELOPE,
+    )
+
+
+def test_an_edge_lane_moves_inboard_until_the_head_clears_the_return() -> None:
+    lanes = _place(_west_stile(), (_west_reveal(),))
+
+    assert len(lanes) == 1
+    start, end = lanes[0]
+    expected = -0.06 + ENVELOPE.half_span_m + ENVELOPE.clearance_m
+    assert start.x_m == end.x_m
+    assert start.x_m == expected
+    # The bed's end still reaches the 110 mm stile from that lane.
+    assert start.x_m - 0.38 / 2.0 < 0.0
+
+
+def test_a_lintel_shortens_the_stroke_by_the_heads_reach() -> None:
+    lanes = _place(_west_stile(), (_west_reveal(), _lintel()))
+
+    assert len(lanes) == 1
+    start, _end = lanes[0]
+    assert start.y_m == 1.54 - ENVELOPE.half_reach_m - ENVELOPE.along_clearance_m
+
+
+def test_a_return_that_spans_the_whole_lane_leaves_no_lane() -> None:
+    across = WindowWallReturn(
+        return_id="window.test.reveal.across",
+        lower_x_m=-0.20,
+        upper_x_m=0.20,
+        lower_y_m=-0.11,
+        upper_y_m=1.54,
+        exterior_depth_m=0.10,
+    )
+
+    assert _place(_west_stile(), (across,)) == ()
+
+
+def test_a_member_wider_than_the_brush_keeps_its_centre_lane() -> None:
+    mullion = FrameRegion(
+        region_id="window.test.mullion",
+        contact_region=CleaningStrokeRegion.FRAME_MULLION,
+        lower_x_m=0.40,
+        upper_x_m=0.50,
+        lower_y_m=0.0,
+        upper_y_m=1.43,
+        proud_of_glass_m=0.0225,
+    )
+
+    lanes = _place(mullion, (_west_reveal(), _lintel()))
+
+    assert len(lanes) == 1
+    assert lanes[0][0].x_m == 0.45

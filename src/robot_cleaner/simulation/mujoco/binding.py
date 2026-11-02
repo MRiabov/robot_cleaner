@@ -7,8 +7,10 @@ contract.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from types import ModuleType
+from typing import Any
 
 from robot_cleaner.simulation.models import ActuatorId, SensorId
 from robot_cleaner.simulation.mujoco.models import (
@@ -203,3 +205,30 @@ class MuJoCoBinding:
                 if _body_id(mechanism, f"beam_{index}") != -1
             ),
         )
+
+    @staticmethod
+    def wall_return_contacts(
+        mechanism: Any, data: Any, wall_return_ids: Sequence[str]
+    ) -> tuple[str, ...]:
+        """Return the named scene geoms touching the head or a tuft.
+
+        `wall_return_ids` are the scene object ids a caller treats as wall returns.
+        Only the head's box and the tuft spheres are reported, so a contact with
+        another robot part is not mistaken for a cleaning contact.
+        """
+        wanted = set(wall_return_ids)
+        touched: set[str] = set()
+        for index in range(int(data.ncon)):
+            contact = data.contact[index]
+            for geom, other in (
+                (contact.geom1, contact.geom2),
+                (contact.geom2, contact.geom1),
+            ):
+                name = mechanism.geom(int(geom)).name
+                if name not in wanted:
+                    continue
+                body = int(mechanism.geom_bodyid[int(other)])
+                body_name = mechanism.body(body).name or ""
+                if body_name.startswith(("cleaning_head", "tuft_")):
+                    touched.add(name)
+        return tuple(sorted(touched))

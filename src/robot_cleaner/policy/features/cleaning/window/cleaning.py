@@ -19,6 +19,7 @@ from robot_cleaner.policy.features.cleaning.window.models import (
     FrameRegion,
     WindowGeometry,
     WindowPanelGeometry,
+    WindowWallReturn,
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Vec3
 from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
@@ -206,6 +207,7 @@ def build_window_target(scene: ResidentialSceneSpec, window_id: str) -> WindowTa
         frame_regions=_frame_regions(
             scene.objects, window_id, extents, glass_face_depth_m
         ),
+        wall_returns=_wall_returns(scene.objects, window_id, extents),
         top_frame_contact_y_m=top_contact,
     )
     approach = next(
@@ -307,6 +309,41 @@ def _frame_regions(
             )
         )
     return tuple(sorted(regions, key=lambda region: region.region_id))
+
+
+def _wall_returns(
+    objects: Sequence[SceneObject],
+    window_id: str,
+    extents: Sequence[_MemberExtent],
+) -> tuple[WindowWallReturn, ...]:
+    """Return every wall return the window owns, in window-frame coordinates.
+
+    The lintel and the reveals are `ELEVATION_WALL` boxes: they are not plastic
+    members and no head may enter them, so they are carried apart from the frame
+    regions and the approach obstacles
+    ([ADR 09](../../../../../../docs/policy/features/cleaning/ADR.md#09-every-plastic-member-on-the-glass-is-a-frame-region-and-the-sill-is-best-effort)).
+    """
+    by_id = {extent.member_id: extent for extent in extents}
+    returns: list[WindowWallReturn] = []
+    for item in objects:
+        if not item.semantic_id.startswith(f"{window_id}."):
+            continue
+        if item.scene_object_type is not SceneObjectType.ELEVATION_WALL:
+            continue
+        extent = by_id.get(item.semantic_id)
+        if extent is None:
+            continue
+        returns.append(
+            WindowWallReturn(
+                return_id=extent.member_id,
+                lower_x_m=extent.lower_x_m,
+                upper_x_m=extent.upper_x_m,
+                lower_y_m=extent.lower_y_m,
+                upper_y_m=extent.upper_y_m,
+                exterior_depth_m=extent.exterior_depth_m,
+            )
+        )
+    return tuple(sorted(returns, key=lambda item: item.return_id))
 
 
 def _frame_region_class(semantic_id: str) -> CleaningStrokeRegion:

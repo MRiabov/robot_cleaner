@@ -142,8 +142,10 @@ the plan instead of being dropped.
 ### `FrameRegionOutcome`
 
 What one run did to one `FrameRegion`: `region_id`, `contact_region`,
-`planned_strokes`, `credited_strokes`, and `complete`. `complete` is true only
-when at least one of the region's strokes was credited.
+`planned_strokes`, `credited_strokes`, `swept_fraction`, and `complete`.
+`swept_fraction` is the union of the brush footprints that passed over the
+member, clipped to its rectangle, divided by the member's area. `complete` is
+true only when that union covers the member.
 
 ### `WindowCleaningResult`
 

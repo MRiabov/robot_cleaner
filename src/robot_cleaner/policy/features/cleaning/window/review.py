@@ -110,9 +110,20 @@ def _refuse_unreachable_frame_regions(
     frame = target.frame
     for region in target.geometry.frame_regions:
         depth_m = frame.glass_depth_m + region.proud_of_glass_m
-        for lane_start, lane_end in planner.region_lanes(
-            region, reachable_lower_y_m=reachable_lower_y_m
-        ):
+        lanes = planner.region_lanes(
+            region,
+            reachable_lower_y_m=reachable_lower_y_m,
+            wall_returns=target.geometry.wall_returns,
+        )
+        if not lanes and region.lower_y_m >= reachable_lower_y_m:
+            # No lane at all: the member is either below the reachable floor, in
+            # which case it is best-effort and recorded, or the bed cannot reach
+            # it without the head entering a wall return, which is a planning
+            # failure rather than a region to drop (cleaning requirement 13).
+            raise ValueError(
+                f"FRAME_REGION_UNREACHABLE:{region.region_id}:WALL_RETURN_BLOCKS_LANE"
+            )
+        for lane_start, lane_end in lanes:
             # The lowest strip is best-effort: a vertical lane's lower endpoint
             # may be refused and recorded by the executor. The upper endpoint
             # must be reachable, or the member is not plannable at all.

@@ -115,6 +115,35 @@ class FrameRegion(BaseModel):
         return self.height_m >= self.width_m
 
 
+class WindowWallReturn(BaseModel):
+    """One wall return the window owns, projected onto the window face.
+
+    A reveal or a lintel is an `ELEVATION_WALL` box, not a plastic member: it
+    stands in front of the frame and no part of the head may enter it.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    return_id: Annotated[str, Field(min_length=1)]
+    lower_x_m: float
+    upper_x_m: float
+    lower_y_m: float
+    upper_y_m: float
+    exterior_depth_m: float
+
+    @model_validator(mode="after")
+    def validate_bounds(self) -> "WindowWallReturn":
+        if self.upper_x_m <= self.lower_x_m or self.upper_y_m <= self.lower_y_m:
+            raise ValueError("WALL_RETURN_BOUNDS_DEGENERATE")
+        return self
+
+    def overlaps(
+        self, lower_m: float, upper_m: float, other: tuple[float, float]
+    ) -> bool:
+        """Whether this return overlaps a rectangle on the window face."""
+        return max(lower_m, other[0]) < min(upper_m, other[1])
+
+
 class WindowGeometry(BaseModel):
     """Cleanable glass panels and exterior members for one window assembly."""
 
@@ -127,6 +156,7 @@ class WindowGeometry(BaseModel):
     panels: Annotated[tuple[WindowPanelGeometry, ...], Field(min_length=1)]
     exterior_members: tuple["ExteriorMemberInterval", ...] = ()
     frame_regions: tuple[FrameRegion, ...] = ()
+    wall_returns: tuple[WindowWallReturn, ...] = ()
     top_frame_contact_y_m: Annotated[float | None, Field(gt=0.0)] = None
 
     @model_validator(mode="after")

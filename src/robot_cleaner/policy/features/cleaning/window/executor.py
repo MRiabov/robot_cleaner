@@ -114,6 +114,8 @@ class MeasuredMastBackend(Protocol):
 
     def engaged_tip_count(self) -> int: ...
 
+    def wall_return_contacts(self, ids: Sequence[str]) -> tuple[str, ...]: ...
+
 
 def prepare_window_cleaning(
     machine: MeasuredMastBackend, runtime: RuntimeController
@@ -465,6 +467,10 @@ class WindowCleaningExecutor:
                     baselines.get(index),
                 )
             )
+            if arrival.refusal is WaypointRefusal.WALL_RETURN_CONTACT:
+                # A wall touch is a stroke failure, not a waypoint to continue
+                # past. Stop pressing and lift at the next stroke's free lane.
+                break
         segments = self.credit_rule.credited_segments(records)
         result = WindowStrokeResult.judge(
             stroke,
@@ -618,6 +624,10 @@ class WindowCleaningExecutor:
         waypoint starts where the last one ended instead of re-walking the same
         approach ramp.
         """
+        if self.machine.wall_return_contacts(self.wall_return_ids):
+            # The measured head is already in a wall return. A wall touch is a
+            # failure, so no further motion is requested.
+            return _Sent(self._pose, WaypointRefusal.WALL_RETURN_CONTACT)
         normal = np.asarray(self.frame.normal, dtype=float)
         _, clearance = self._head(plane_point)
         minimum_m = self.brush.minimum_carrier_clearance_m
@@ -838,9 +848,17 @@ class WindowCleaningExecutor:
                 }
             ),
             head_speed_m_s=snapshot.elastic_mast_head_speed_m_s,
+            wall_return_contacts=self.machine.wall_return_contacts(
+                self.wall_return_ids
+            ),
             accepted=arrival.refusal is None,
             refusal=arrival.refusal,
         )
+
+    @property
+    def wall_return_ids(self) -> tuple[str, ...]:
+        """The scene ids of the wall returns this window owns."""
+        return tuple(item.return_id for item in self.geometry.wall_returns)
 
     def _point_world_frame(
         self, point: PanePoint, pane_surface_depth_m: float, gap_m: float

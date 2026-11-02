@@ -69,10 +69,14 @@ The executor must hold:
     the engaged width at the held compression, the credit is clipped to the
     planned stroke's footprint, and an isolated waypoint credits nothing.
     Any part of the brush that lands on the target counts: a brush cleans
-    wherever it lands, not only under its centre. A frame member's swept area is
-    credited from the brush footprint that passed over the member, clipped to
-    the member's rectangle, so a member swept by the side of the bed credits the
-    side's overlap rather than the engaged width at its centre line.
+    wherever it lands, not only under its centre. A frame member is credited per
+    pass at the height that pass covers: the brush footprint that landed over
+    the member is clipped to the member's rectangle, the passes are united, and
+    the region's credited area is that union. A member swept by the side of the
+    bed credits the side's overlap rather than the engaged width at its centre
+    line, and a pass that covers only part of the member credits only that
+    part. The depth map's layers say which layer the footprint is on at each
+    height, so the member's layer and the glass layer are credited apart.
 11. A waypoint the mast cannot hold — outside the joint travel, the stroke
     envelope, or the mechanism, or closer than the carrier bound allows — is
     recorded as refused and the stroke continues. Each waypoint's pose is

@@ -421,7 +421,11 @@ The executor fails a stroke on a measured wall contact and records the fault.
 Frame-member credit is the brush footprint that passed over the member, clipped
 to the member's rectangle, so a side wipe counts without a gap at its centre.
 Any part of the brush that lands on the target counts: a brush cleans wherever
-it lands, not only under its centre.
+it lands, not only under its centre. Credit accrues per pass at the height that
+pass covers, and the region's credited area is the union of its passes, so a
+stroke that covers part of a member credits that part and not the whole. The
+depth map's layers name the layer under the footprint at each height, which
+is how the member's layer is credited apart from the glass beside it.
 
 2026-11-02
 

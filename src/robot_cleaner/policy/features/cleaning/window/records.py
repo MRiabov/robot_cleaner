@@ -46,6 +46,7 @@ class WaypointRefusal(StrEnum):
     OUTSIDE_STROKE_ENVELOPE = "OUTSIDE_STROKE_ENVELOPE"
     MECHANISM_REJECTED = "MECHANISM_REJECTED"
     CARRIER_CLEARANCE_BOUND = "CARRIER_CLEARANCE_BOUND"
+    WALL_RETURN_CONTACT = "WALL_RETURN_CONTACT"
 
 
 class ContactInputSource(StrEnum):
@@ -91,6 +92,7 @@ class WindowWaypointResult(BaseModel):
     tuft_compression_m: Annotated[float, Field(ge=0.0)] | None = Field(default=None)
     effort_residual: dict[ActuatorId, float] = Field(default_factory=dict)
     head_speed_m_s: Annotated[float, Field(ge=0.0)] | None = Field(default=None)
+    wall_return_contacts: tuple[str, ...] = Field(default=())
     accepted: bool
     refusal: WaypointRefusal | None = Field(default=None)
 
