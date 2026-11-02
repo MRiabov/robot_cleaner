@@ -1,11 +1,11 @@
 # Specification-to-code checklist
 
 Status (2026-11-02): living document, branch
-`implement-proper-deterministic-cleaning` at `ad029e80`, after merging
-`origin/main` (`b3fa3428`) and the documentation consistency pass. Derived by
-reading each commit's diff and then
-checking the named symbol, file, or test in the tree. Commit messages were not
-trusted as evidence.
+`implement-proper-deterministic-cleaning` at `5a19617f`, plus this checklist
+update, after the second merge of `origin/main` (`e8111d19`, including
+`6737a5ef`), the documentation consistency pass, and the manual-verification
+additions. Derived by reading each commit's diff and then checking the named
+symbol, file, or test in the tree. Commit messages were not trusted as evidence.
 
 This is not acceptance. A `CODE` row means the change landed; step 8 acceptance
 is still a recorded pass over each face of a multi-face window from that face's
@@ -28,10 +28,12 @@ the two directions and must be fixed before the branch can claim the decision.
 
 ## What the branch actually changed
 
-The feature branch carries 51 commits before the merge: eight with code,
-forty-three documentation only. The merge adds main's hardware ADR 15 and the
-Tralee scene fix; neither is part of this branch's implementation. The eight
-code commits are:
+The feature branch carries 51 commits before the first merge: eight with code,
+forty-three documentation only. The two merges add main's hardware ADR 15, the
+Tralee scene fix, and the bare-band rename; none is part of this branch's
+implementation. After the first merge the branch adds five documentation
+commits: the merge record, the reconciliation pass, and the three
+manual-verification changes. The eight code commits are:
 
 | Commit | Change | Covering test | State |
 | --- | --- | --- | --- |
@@ -68,6 +70,8 @@ merged tree.
 | Requirement 2: swath is the engaged band, `2√(2Rδ)` | `PARTIAL` | `BrushParameters.engaged_band_m` exists (`brush.py:68`), but the planner and `clean_window.py` still take `0.38 × 0.12 m` as the brush. No code reads `engaged_band_m` when planning. |
 | Requirement 8 and the carrier acceptance case | `DOC` | No acceptance or unit test asserts the carrier bound or `0.002`–`0.020 m` engaged band from a run. |
 | Acceptance: the pass completes from each face's working position | `DOC` + `DRIFT` | The named test `tests/qualification/policy/test_pane_cleaning_pass.py::test_the_pass_completes_from_several_working_positions` does not exist; `tests/qualification/` has no policy test file. |
+| Manual verification: the whole-window plan is drawn in the 3D scene, with the next five uncredited strokes brighter | `DOC` | The case is in `manual-verification.md`; `view_window_plan.py` and the `clean_window.py` viewer mode do not exist, so no plan is drawn. |
+| Manual verification: a window the job does not skip completes from a position in front of it | `DOC` | The case is in `manual-verification.md`; no run has completed a window, and `clean_window.py` still aborts at the first waypoint. |
 | `WindowAssembly`, `PausedPaneProgress` data models | `DOC` | Neither class exists. |
 | `WindowCleaningResult` source labels and per-stroke fields | `PARTIAL` | The result exists (`cleaning.py:249-267`) with the old flat fields; the two source labels and every per-stroke field are absent. |
 | Out of scope: splitting one face across positions | `DOC` | Scope decision only; one position is still the only path. |
@@ -105,7 +109,7 @@ merged tree.
 | Stability ADR open questions: per-edge gate, brush reaction | `DOC` | Recorded as open questions, not decisions. |
 | Runtime: a pause holds partial cleaning progress in memory | `PARTIAL` | `PaneCleaningWorkflow.completed_passes` survives the pause and resume re-enters at the next pass, but there is no `PausedPaneProgress`, no coverage-at-pause, no `next_pass_index`, and no job-summary field. |
 | Policy architecture and perception: faces, named regions, depth per region, depth map only a producer | `DOC` | No face or region-depth representation beyond `WindowGeometry.panels` and `proud_of_glass_m`. |
-| Evaluation: recompute coverage from the episode trace, not the policy's claim | `DOC` | No evaluator recomputes cleaning coverage from a trace; the job-record trace carries references, not carrier pose and gap. |
+| Evaluation: recompute coverage from the episode trace, not the policy's claim | `DOC` | No evaluator recomputes cleaning coverage from a trace; the job-record trace carries references, not carrier pose and gap. The independence decision is ADR 02 on the stacked `capability-evaluation` branch (`76986a21`), not on this branch. |
 | Window order: does the cost include station plans and support cycles? | `DOC` | Open question only; the order code is unchanged. |
 | Preview animation and its documentation | `CODE` | `preview_window_cleaning.py` exists and writes a GIF/MP4; manual only. |
 | Glossary, docs conventions, audit ledger, docs-first rule | `DOC` | Documentation only, no code claim. |
@@ -149,6 +153,9 @@ either a doc fix or an implementation, and should be chosen deliberately.
     particle budget; ADR 12, the simulation requirements, and the simulated
     brush say a tuft bed and a tuft budget. Changing a P0 requirement is an
     owner decision, not a docs cleanup.
+11. **The plan view is specified and absent.** `manual-verification.md` names
+    `view_window_plan.py` and a `clean_window.py` viewer mode; neither exists,
+    so the plan is only in the 2D plot and the preview animation.
 
 ## Documentation consistency pass (2026-11-02)
 
@@ -215,6 +222,9 @@ step. Do not skip ahead because a later item is easier.
       or mark the named tests, and decide whether the six brush fields become
       parameters or leave the data model. This is docs-only unless the owner
       chooses code.
+- [ ] **0b. Plan review instrument.** Draw the plan in the 3D scene and in the
+      `clean_window.py` viewer, with the reward window brighter. It is a review
+      aid, not a rung, and it does not change the order below.
 - [ ] **1. Effort channel and baseline** (blocker 5). Without it the achieved gap
       is unknown and every later number is against a guess.
 - [ ] **2. Carrier-clearance bound** (blocker 1), replacing the tuft press.
