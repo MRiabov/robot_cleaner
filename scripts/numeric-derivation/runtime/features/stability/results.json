@@ -48,7 +48,7 @@
     {
       "scope": "physical",
       "name": "maximum stroke",
-      "declared": "6.000 m",
+      "declared": "5.000 m",
       "study": "5.000 m",
       "origin": "the study: cleaning length minus contracted length"
     },
@@ -62,7 +62,7 @@
     {
       "scope": "physical",
       "name": "mast cases",
-      "declared": "1.5 kg / 5 kg / 8 kg",
+      "declared": "1.5 kg / 4.5 kg",
       "study": "5 kg",
       "origin": "the study quotes one mast mass; three are validation cases"
     },
