@@ -144,11 +144,11 @@ not, so a pose that is stable at the top of the working elevation band tips the
 machine at the bottom of it. At `30` degrees the full stroke puts the centre of
 mass `94 mm` beyond the `0.15 m` line; at `46` degrees it sits on the line.
 
-**Rejected:** one maximum extension for every angle, which the shipped
-parameter set expresses as a `20 N·m` minimum margin. At about `40 kg` that
-margin is `5 cm` of centre-of-mass travel, and it allows full stroke from about
-`40` degrees, where the centre of mass is `11 cm` inside the line against the
-required `15`.
+**Rejected:** one maximum extension for every angle, which the parameter set
+this decision replaced expressed as a `20 N·m` minimum margin. At about `40 kg`
+that margin is `5 cm` of centre-of-mass travel, and it allows full stroke from
+about `40` degrees, where the centre of mass is `11 cm` inside the line against
+the required `15`.
 
 Amended 2026-11-01 by [11](#11-the-mast-extends-sequentially): the stroke
 numbers above are recomputed for the `4.5 kg` sequential design mast. Under the
