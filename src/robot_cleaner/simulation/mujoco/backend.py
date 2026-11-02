@@ -60,6 +60,10 @@ from robot_cleaner.simulation.models import (
     SimulationRuntimeStateSnapshot,
 )
 from robot_cleaner.simulation.mujoco.binding import MuJoCoBinding
+from robot_cleaner.simulation.mujoco.kinematics import (
+    limit_mast_hinges,
+    resolve_mast_stations,
+)
 from robot_cleaner.simulation.mujoco.models import (
     CONTROL_TICK_S,
     DRIVEN_WHEEL_JOINTS,
@@ -252,6 +256,7 @@ class MuJoCoBackend:
         self._wheel_setpoint: tuple[float, float] = (0.0, 0.0)
         self._wheel_target: tuple[float, float] = (0.0, 0.0)
         self._snapshot_cache: SimulationRuntimeStateSnapshot | None = None
+        self._mast_stations = resolve_mast_stations(self._mechanism)
         self._anchor_eq_id = int(self._mechanism.equality("outrigger_anchor").id)
         self._renderer: Any | None = None
         self._render_options: Any | None = None
@@ -333,6 +338,7 @@ class MuJoCoBackend:
             self._ramp_wheel_targets()
             self._apply_mast_velocity()
             self._advance_mast_setpoint()
+            limit_mast_hinges(self._mechanism, self._data, self._mast_stations)
             for _ in range(SUBSTEPS_PER_TICK):
                 mujoco.mj_step(self._mechanism, self._data)
             self.clock.advanced()
@@ -772,6 +778,7 @@ class MuJoCoBackend:
         self._set_wheel_targets(0.0, 0.0)
         self._apply_mast_target()
         self._apply_stabilizer_target()
+        limit_mast_hinges(self._mechanism, self._data, self._mast_stations)
         self.clock.reset()
         for _ in range(SETTLE_TICKS * SUBSTEPS_PER_TICK):
             mujoco.mj_step(self._mechanism, self._data)

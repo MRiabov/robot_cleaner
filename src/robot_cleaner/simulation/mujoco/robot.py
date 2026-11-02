@@ -190,6 +190,11 @@ def _apply_passive_mast(spec: ModuleType) -> None:
             0.0,
         ]
         joint.armature = 1.0e-3
+        # The bending limit is the clearance of the overlap, set by the backend
+        # from the measured slide. It carries load when the section binds on the
+        # tube below, so it is near-rigid rather than the soft default.
+        joint.solref_limit = [PHYSICS_SUBSTEP_S, 1.0]
+        joint.solimp_limit = [0.95, 0.99, 1.0e-3, 0.5, 2.0]
 
 
 def _harden_elevation_stop(spec: ModuleType) -> None:

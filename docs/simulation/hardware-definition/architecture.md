@@ -70,8 +70,13 @@ separate exterior servo body exists and the whole upper assembly turns with it.
 Above it sits the trunnion, then `mast_elevation` — a revolute joint about `+Y`
 with a `0.18 m` pivot height — then the boom and the four telescopic sections.
 Each telescopic section is `1.45 m` long and travels `1.25 m`, leaving `0.20 m`
-of overlap at full extension. The head sits `1.45 m` above the last section,
-which gives `1.50 m` contracted and `6.50 m` fully extended reach. One semantic
+of overlap at full extension. A section's body origin is the top of its own
+tube, so the tube hangs below the origin and the joint that carries the next
+section sits exactly where this one exits. The head sits on the last tube's top,
+which gives `1.50 m` contracted and `6.50 m` fully extended reach. The exit is
+the datum on purpose: the emerging tube's axis passes through the exit point at
+every extension, so a loaded mast steps in width at the collar and never steps
+sideways. One semantic
 extension coordinate, `0..5 m`, drives the four extension joints in sequence:
 the topmost, thinnest, lightest section takes the first `1.25 m` before the
 section below it moves, and so on down, so the runtime and the policy still see
@@ -87,8 +92,14 @@ is outside that pose. The current joint stops still allow `0` to `1.047 rad`;
 requires `0.18` to `1.047 rad`, so the lower end is a known simulation gap.
 
 **Passive bending.** Five fixed stations sit in the mast chain, each carrying
-two orthogonal revolute axes (`+Y` then `+X`) with `±0.20 rad` limits, giving
-ten passive coordinates that never change with extension
+two orthogonal revolute axes (`+Y` then `+X`), giving ten passive coordinates
+that never change with extension. The four upper stations sit at the exit of the
+tube below, and their slide hangs under them; the lowest sits at the trunnion.
+Each station is bounded by the clearance of the overlap it has at that moment:
+`asin(clearance / overlap)`, which is `0.30` to `0.40°` when the sections are
+stacked together and `2.15°` at full extension. The bound is what stops a
+section leaning through the wall of the tube below; before it, the same
+`0.20 rad` limit let a bent mast push a section `100 mm` out of its neighbour
 ([hardware-definition ADR 03](ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)).
 Stiffness is `EI/h` from the overlap-aware tube section, damping is
 `2ζ√(k·J)` from the represented downstream inertia, and `ζ = 0.70`. The topology

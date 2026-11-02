@@ -95,6 +95,23 @@ and requires each solver device — the tuft spheres and the elevation stop pair
 to be group `3`. The build with the merge disabled carries `17` coincident drawn
 pairs, so the first check refuses that frame.
 
+**A telescope's bending limit is the clearance of its overlap.** The four upper
+passive stations sit at the exit of the tube below, so each station's hinge is
+inside the tube its section slides out of. Every control tick the backend sets
+that joint's range to `asin(clearance / overlap)` from the measured slide:
+`0.30` to `0.40°` with the sections stacked, `2.15°` fully extended. Without the
+bound the fixed `0.20 rad` limit let a bent section put its wall `73` to
+`108 mm` outside the tube below at a `0.10 rad` kink, where the clearance is
+`7.5 mm`. The mechanism's exit was the other half: with the hinge at the
+section's foot, the emerging tube's axis missed the exit point by `0.24` to
+`3.64 mm`; with the hinge at the exit it misses by `0.00 mm` at every extension.
+
+**Verification.** `tests/mujoco/simulation/mujoco/test_mast_hinge_limit.py`
+requires the limit to be the clearance angle at six extensions, requires a
+stacked section to be stiffer than an extended one, and requires no section's
+wall to leave the tube below at the limit. A `0.20 rad` kink on the same
+mechanism is the failure case the last check refuses.
+
 **The plan review view draws the planned strokes and never the mechanism.**
 `view_window_plan.py` opens the compiled scene in the viewer, and
 `clean_window.py --viewer` draws the same strokes in the window that follows the
