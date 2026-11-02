@@ -132,7 +132,20 @@ replace-imports-with-any = [
 # the untyped GLFW package.
 [[tool.pyrefly.sub-config]]
 matches = "tests/**"
-replace-imports-with-any = ["glfw", "glfw.*", "pxr", "pxr.*", "OpenImageIO"]
+replace-imports-with-any = [
+    "glfw",
+    "glfw.*",
+    "pxr",
+    "pxr.*",
+    "OpenImageIO",
+    "scipy.spatial.transform",
+]
+
+# The cleaning review draws plan boxes from a SciPy rotation, which has no
+# stubs. The boxes are presentation and carry no simulated result.
+[[tool.pyrefly.sub-config]]
+matches = "src/robot_cleaner/policy/features/cleaning/window/**"
+replace-imports-with-any = ["scipy.spatial.transform"]
 
 [tool.ruff]
 target-version = "py312"
