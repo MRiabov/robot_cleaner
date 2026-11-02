@@ -18,6 +18,29 @@ detail.
 | Contact loss, force, and e-stop reach named outcomes | Not run |
 | A path outside the pane is refused | Not run |
 | An abnormal-soiling region is bounded | Not run |
+| The whole-window plan is drawn in the 3D scene, with the next five uncredited strokes brighter | Not run |
+
+The plan is seen in the 3D scene, not in a separate drawing. Each stroke is a
+line on the pane, coloured by its phase, and the next five uncredited strokes
+in plan order — the reward window — are drawn brighter than the rest. The
+reader orbits, pans, and zooms the same window the
+[scene case](../../../simulation/scene/manual-verification.md) uses, so the plan
+can be read from the working position and from the side.
+
+`scripts/manual-verification/policy/features/cleaning/clean_window.py` draws
+the same plan in its viewer mode, so the expected plan and the current run are
+drawn in one scene. A stroke the run credits leaves the reward window, and the
+next uncredited stroke joins it.
+
+The plan-only entry point is
+`scripts/manual-verification/policy/features/cleaning/view_window_plan.py`.
+Both entry points take the seed, the profile, the window, and the stand-off, so
+a view is reproduced rather than remembered.
+
+For P1, a face wider than one working position is drawn with its range
+boundaries: the part of the face each position is expected to clean is a
+separate region, and the split is visible in the same scene. The P0 case is one
+working position per face and draws no split.
 
 ## Verdict
 
