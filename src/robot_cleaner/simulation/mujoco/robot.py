@@ -881,12 +881,23 @@ def _set_inertial(body: Any, mass_kg: float, inertia_kg_m2: tuple[float, ...]) -
     body.explicitinertial = True
 
 
+# A MuJoCo camera looks along the `-Z` of its own frame. The head camera's body
+# frame has `+X` at the pane, so the camera turns a quarter about `+Y` to look
+# the way the cleaning face points.
+_HEAD_CAMERA_QUAT = [0.7071067811865476, 0.0, -0.7071067811865476, 0.0]
+
+
 def _add_cameras(spec: ModuleType) -> None:
     for body_name, camera_name in CAMERA_BODIES:
         body = spec.body(body_name)
         if body is None:
             continue
-        body.add_camera(name=camera_name, pos=[0.0, 0.0, 0.0], fovy=60.0)
+        quat = (
+            _HEAD_CAMERA_QUAT
+            if camera_name == "cleaning_head_camera"
+            else [1.0, 0.0, 0.0, 0.0]
+        )
+        body.add_camera(name=camera_name, pos=[0.0, 0.0, 0.0], quat=quat, fovy=60.0)
 
 
 def _configure_options(spec: ModuleType) -> None:

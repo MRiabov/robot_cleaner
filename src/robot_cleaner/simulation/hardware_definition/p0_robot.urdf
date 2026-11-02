@@ -362,7 +362,9 @@
          stays a visual detail. -->
     <collision><geometry><box size="0.07 0.05 0.045"/></geometry></collision>
   </link>
-  <joint name="cleaning_head_camera_fixed" type="fixed"><parent link="cleaning_head"/><child link="cleaning_head_camera"/><origin xyz="0.075 0 0.09"/></joint>
+  <!-- Above the bristle arc and behind the tips, so the housing never reaches
+       the pane before the brush does and the lens looks over the bed. -->
+  <joint name="cleaning_head_camera_fixed" type="fixed"><parent link="cleaning_head"/><child link="cleaning_head_camera"/><origin xyz="0.02 0 0.135"/></joint>
 
   <!-- Retracted legs and feet remain inside the drawing-backed chassis shell. -->
   <link name="stabilizer_left_leg">
