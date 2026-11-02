@@ -42,7 +42,9 @@ docs/
 The code, test, script, and manual-verification trees carry the same epic and
 feature suffix as the document tree;
 [verticality](../docs-conventions.md#epics-and-features) is the rule that keeps
-them aligned.
+them aligned. The numeric-derivation tree holds the arithmetic behind a
+document's numbers at the same suffix; [the conventions
+rule](../docs-conventions.md#epics-and-features) says what a file there does.
 
 ### Epics
 
@@ -148,3 +150,6 @@ of every commit. The output stays beside its script so the next run can reuse
 it as an incremental cache and the owner can re-read the case it recorded. A
 curated file that a document cites is copied into `docs/` with its source and
 stops being run output.
+
+A numeric-derivation `results.json` is not run output. It is a small, typed
+value another derivation reads, so it is committed beside its `derive.py`.

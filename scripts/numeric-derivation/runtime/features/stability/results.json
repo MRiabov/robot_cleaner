@@ -1,0 +1,147 @@
+{
+  "derived_at": "2026-11-02",
+  "parameter_revision": "p0-feasibility-v1",
+  "study_revision": "base-internal-layout-v2",
+  "settings": [
+    {
+      "scope": "physical",
+      "name": "chassis mass",
+      "declared": "10.000 kg",
+      "study": "21.813 kg",
+      "origin": "P0 placeholder; the study differs; docs/hardware/todo.md HW-2"
+    },
+    {
+      "scope": "physical",
+      "name": "chassis centre",
+      "declared": "(+0, +0, +200) mm",
+      "study": "(-51, -3, +89) mm",
+      "origin": "P0 placeholder; the study differs; docs/hardware/todo.md HW-2"
+    },
+    {
+      "scope": "physical",
+      "name": "tank water",
+      "declared": "10.000 kg",
+      "study": "9.980 kg",
+      "origin": "the study: usable volume × density"
+    },
+    {
+      "scope": "physical",
+      "name": "tank centre",
+      "declared": "(+0, +0, +120) mm",
+      "study": "(+185, +0, +68) mm",
+      "origin": "the study: tank_shell position"
+    },
+    {
+      "scope": "physical",
+      "name": "mast base",
+      "declared": "(-150, +0, +240) mm",
+      "study": "(-150, +0, +240) mm",
+      "origin": "the study: travel mast base"
+    },
+    {
+      "scope": "physical",
+      "name": "contracted mast",
+      "declared": "1.500 m",
+      "study": "1.500 m",
+      "origin": "the study: travel mast length"
+    },
+    {
+      "scope": "physical",
+      "name": "maximum stroke",
+      "declared": "6.000 m",
+      "study": "5.000 m",
+      "origin": "the study: cleaning length minus contracted length"
+    },
+    {
+      "scope": "physical",
+      "name": "cleaning head",
+      "declared": "0.500 kg",
+      "study": "0.750 kg",
+      "origin": "the study: mast_cases.head_mass_kg"
+    },
+    {
+      "scope": "physical",
+      "name": "mast cases",
+      "declared": "1.5 kg / 5 kg / 8 kg",
+      "study": "5 kg",
+      "origin": "the study quotes one mast mass; three are validation cases"
+    },
+    {
+      "scope": "physical",
+      "name": "support line",
+      "declared": "front 0.550/0.350 rear -0.300/0.200",
+      "study": "front 0.492/0.322 rear -0.300/0.275",
+      "origin": "the reach study proposes this line; review HDL-4"
+    },
+    {
+      "scope": "declared",
+      "name": "stability margin",
+      "declared": "20.0 N·m",
+      "study": "no study value",
+      "origin": "reach study: 20 N·m at about 40 kg is 5 cm of travel"
+    },
+    {
+      "scope": "declared",
+      "name": "minimum support load",
+      "declared": "10.0 N",
+      "study": "no study value",
+      "origin": "no origin named"
+    },
+    {
+      "scope": "declared",
+      "name": "maximum yaw",
+      "declared": "1.57 rad",
+      "study": "no study value",
+      "origin": "90 degree mechanism limit; no origin named"
+    },
+    {
+      "scope": "declared",
+      "name": "maximum elevation",
+      "declared": "1.57 rad",
+      "study": "no study value",
+      "origin": "90 degree mechanism limit; no origin named"
+    },
+    {
+      "scope": "declared",
+      "name": "mobility max extension",
+      "declared": "0.05 m",
+      "study": "no study value",
+      "origin": "no origin named"
+    },
+    {
+      "scope": "declared",
+      "name": "maximum slope",
+      "declared": "0.12 rad",
+      "study": "no study value",
+      "origin": "no origin named"
+    },
+    {
+      "scope": "declared",
+      "name": "maximum wind uncertainty",
+      "declared": "10.0 N",
+      "study": "no study value",
+      "origin": "no origin named"
+    },
+    {
+      "scope": "declared",
+      "name": "wind freshness",
+      "declared": "0.5 s",
+      "study": "no study value",
+      "origin": "no origin named"
+    },
+    {
+      "scope": "declared",
+      "name": "support freshness",
+      "declared": "0.5 s",
+      "study": "no study value",
+      "origin": "no origin named"
+    },
+    {
+      "scope": "declared",
+      "name": "gravity",
+      "declared": "9.81 m/s^2",
+      "study": "no study value",
+      "origin": "physical constant"
+    }
+  ]
+}
