@@ -2,8 +2,8 @@
 """Plot the whole-window cleaning order for one generated window.
 
 The image is the review view of the plan: the top-frame pass comes first,
-then upper/middle/lower bands that cross the whole window, then repeated corner
-scrubs. It uses the same planner the MuJoCo executor runs.
+then upper/middle/lower pane coverage bands that cross the whole window, then
+repeated corner scrubs. It uses the same planner the MuJoCo executor runs.
 """
 
 from __future__ import annotations
@@ -103,7 +103,7 @@ def main() -> int:
     axis.set_xlabel("window-local x (m)")
     axis.set_ylabel("window-local y (m)")
     axis.set_title(
-        f"{window_id}\n{len(plan.strokes)} strokes, top-first bands, "
+        f"{window_id}\n{len(plan.strokes)} strokes, top-first pane coverage bands, "
         f"planned pane coverage {plan.planned_pane_coverage_ratio:.3f}"
     )
     handles = [

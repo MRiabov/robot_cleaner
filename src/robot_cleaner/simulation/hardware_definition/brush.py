@@ -65,8 +65,8 @@ class BrushParameters:
     tuft_slide_travel_m: float = 0.030
     tuft_sphere_radius_m: float = 0.006
 
-    def engaged_band_m(self, compression_m: float) -> float:
-        """Return the pane band the bed engages at a compression.
+    def engaged_width_m(self, compression_m: float) -> float:
+        """Return the engaged width the bed puts on a pane at a compression.
 
         The tips lie on an arc of radius `tip_radius_m`, so a flat pane meets
         them over `2*sqrt(2*R*delta)` — the chord of the arc within `delta` of

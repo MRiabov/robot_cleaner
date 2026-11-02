@@ -59,7 +59,7 @@ def plan_working_position(
     """Choose the working position that reaches the most window.
 
     The stand-off a mast needs depends on the window, not on a constant: a mast
-    that leans at most into its working band has to stand further back for a low
+    that leans at most into its working elevation band has to stand further back for a low
     window whose sill projects, and closer for a high one. The qualified
     approach pose is the search origin, so the smallest change that reaches the
     required glass wins, and a window that cannot reach it reports the best
@@ -151,8 +151,7 @@ def reachable_lower_y_m(
     when the brush point itself is reachable: the boom has to pass through the
     sill's volume to arrive. The lowest reachable point is also bounded by the
     stroke the pose may use at its elevation, so a parked pose that would tip
-    the machine is a floor higher up, not a stroke to sweep. The planner clips
-    bands to this floor and reports the shortfall as a pane coverage number,
+    the machine is a floor higher up, not a stroke to sweep. The planner clips pane coverage bands to this floor and reports the shortfall as a pane coverage number,
     instead of sweeping a stroke that never contacts glass.
     """
     u_m = frame.width_m / 2.0

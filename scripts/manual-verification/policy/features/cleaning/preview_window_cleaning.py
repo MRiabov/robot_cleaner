@@ -2,7 +2,7 @@
 """Animate the whole-window cleaning order for one generated window.
 
 The brush is drawn to scale in window-local coordinates and walks the plan the
-MuJoCo executor runs: the top-frame pass first, then bands that cross the whole
+MuJoCo executor runs: the top-frame pass first, then pane coverage bands that cross the whole
 window, then the corner scrubs. The moving rectangle is what makes a stroke
 order legible; the static plot is in `plot_window_plan.py`.
 

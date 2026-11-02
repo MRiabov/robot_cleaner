@@ -99,10 +99,10 @@ which buys a closed linkage at the cost of a second description; keeping the
 depiction collidable and accepting the false body-to-boom contact.
 
 **Amended (2026-11-01):** hardware ADR 15 chooses a nut-and-bolt elevation
-actuator with a structural stop at each end of the band. The coordinate stays
-independent and still carries the elevation; what remains open is only the
-simulated representation, which is still a visual-only depiction with a joint
-limit as its stop.
+actuator with a structural stop at each end of the working elevation band. The
+coordinate stays independent and still carries the elevation; what remains open
+is only the simulated representation, which is still a visual-only depiction
+with a joint limit as its stop.
 
 2026-07-15
 
@@ -222,9 +222,9 @@ compression is its slide displacement; the measured contact point is the
 centroid of the *engaged* tips for localisation, while pane coverage is credited
 from the carrier's pose and the gap it held
 ([cleaning ADR 03](../../policy/features/cleaning/ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre));
-and a run reports the engaged band beside the compression. The tip envelope —
+and a run reports the engaged width beside the compression. The tip envelope —
 the `0.127 m` arc over `90` degrees plus the tufts on the two flat sides — is
-the collision envelope, and the engaged band on the curved face is the contact
+the collision envelope, and the engaged width on the curved face is the contact
 envelope, `0.101 m` at the `0.010 m` working compression. The two are different
 numbers and are not interchangeable.
 

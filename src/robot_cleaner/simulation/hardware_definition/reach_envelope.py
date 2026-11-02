@@ -2,7 +2,7 @@
 
 Hardware ADR 08 permits less stroke as the mast comes down. The forward offset
 of the mass grows with the cosine of the elevation above the ground while the
-support line does not, so a pose that is stable at the top of the band tips the
+support line does not, so a pose that is stable at the top of the working elevation band tips the
 machine at the bottom of it. The curve is evaluated on the shipped feasibility
 parameter set, which describes the more conservative `10 kg` chassis; the reach
 study's table describes the packaging-study chassis and is more permissive.
@@ -58,7 +58,7 @@ class MastStrokeEnvelope(BaseModel):
         return last.stroke_m
 
     def permits(self, elevation_rad: float, extension_m: float) -> bool:
-        """Return whether a pose is inside the joint band and the stroke limit."""
+        """Return whether a pose is inside the joint travel and the stroke limit."""
         if (
             elevation_rad < MAST_ELEVATION_MIN_RAD
             or elevation_rad > MAST_ELEVATION_MAX_RAD

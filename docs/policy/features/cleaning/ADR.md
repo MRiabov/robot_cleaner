@@ -51,7 +51,7 @@ resume as a continuation of the interrupted pass.
 points it credits to pane coverage, are the centroid of the tufts carrying
 compression. A waypoint is aimed at the planned pane point offset by the design
 compression along the pane normal, and a run reports the engaged tuft count and
-the engaged band beside the compression. The carrier's nominal footprint never
+the engaged width beside the compression. The carrier's nominal footprint never
 stands in for the engaged set.
 
 **Why:** the brush is a convex bed
@@ -67,12 +67,12 @@ that never touched, and a `0.38` by `0.12 m` carrier dimension is not a contact.
 the bed geometry in a constant that changes with wear and elevation; crediting
 the nominal footprint.
 
-**Amended (2026-11-02):** pane coverage is credited from the **carrier's pose
-and the gap it held**, using the band the bed's curvature engages at that gap.
-The centroid of the engaged tufts is retired as the credit basis: it is a
-simulator quantity with no hardware counterpart, so a result scored on it cannot
-be reproduced on the machine. The rejection above still stands — the carrier's
-nominal rectangle is not a contact.
+**Amended (2026-11-02):** pane coverage is credited from the
+**carrier's pose and the gap it held**, using the engaged width the bed's
+curvature gives at that gap. The centroid of the engaged tufts is retired as the
+credit basis: it is a simulator quantity with no hardware counterpart, so a
+result scored on it cannot be reproduced on the machine. The rejection above
+still stands — the carrier's nominal rectangle is not a contact.
 
 2026-11-01
 
@@ -84,9 +84,9 @@ and lintel are cleaned before the glass, and the sill and runoff strip last.
 Across working positions the order is a topological order of that precedence: a
 region above another that shares its water path runs first, while side-by-side
 columns that do not share a water path are unordered and the support-cycle and
-travel cost decides their order. A working position that covers an upper band
-therefore precedes one that covers a lower overlapping band, whatever its index
-is.
+travel cost decides their order. A working position that covers an upper pane
+coverage band therefore precedes one that covers a lower overlapping pane
+coverage band, whatever its index is.
 
 **Why:** the rinse water runs down, so glass cleaned before the region above it
 is re-wetted and streaked. `TopFirstWindowPlanner` already runs top-first for a
@@ -134,10 +134,10 @@ clearance between the rigid carrier and the estimated pane surface. The carrier
 position comes from the commanded and measured joint positions and the mast
 mechanism description, and the bound is the declared
 `minimum_carrier_clearance_m` with the design compression at the middle of the
-accepted band. The engaged-tuft set localises contact and never drives the
-press; pane coverage is credited from the carrier's pose and the gap it held
-([03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre)). A
-result names the origin of its contact channel and the origin of the pane
+accepted compression range. The engaged-tuft set localises contact and never
+drives the press; pane coverage is credited from the carrier's pose and the gap
+it held ([03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre)).
+A result names the origin of its contact channel and the origin of the pane
 surface it was bounded against.
 
 **Why:** bristle compression is not a measurable quantity on this machine
@@ -154,9 +154,9 @@ The carrier is rigid, and the tips stand `0.0762 m` radially off it
 | Carrier gap | Compression | Meaning |
 | --- | --- | --- |
 | `0.0762 m` | `0.000 m` | first bristle contact |
-| `0.0742 m` | `0.002 m` | bottom of the accepted band |
+| `0.0742 m` | `0.002 m` | bottom of the accepted compression range |
 | `0.0662 m` | `0.010 m` | design |
-| `0.0562 m` | `0.020 m` | top of the accepted band |
+| `0.0562 m` | `0.020 m` | top of the accepted compression range |
 | `0.002 m` | bottomed out | hard bound, the plastic must never reach the glass |
 
 So the approach is a tolerance problem, not a measurement problem: an `18 mm`

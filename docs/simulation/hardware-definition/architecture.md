@@ -74,7 +74,7 @@ Mobility uses a contracted, parked pose: yaw zero, elevation at the `0.26 rad`
 (`75` degrees above the ground) mobility pose, extension zero, outriggers and
 elevated camera retracted. A wheel target is refused while the measured assembly
 is outside that pose. The current joint stops still allow `0` to `1.047 rad`;
-[hardware ADR 15](../../hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-band)
+[hardware ADR 15](../../hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band)
 requires `0.18` to `1.047 rad`, so the lower end is a known simulation gap.
 
 **Passive bending.** Five fixed stations sit in the mast chain, each carrying

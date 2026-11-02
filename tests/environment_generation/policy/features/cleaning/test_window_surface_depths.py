@@ -50,7 +50,7 @@ def test_the_projecting_sill_and_lintel_are_recorded_as_approach_obstacles() -> 
 
 
 def test_the_sill_top_sits_only_85_mm_below_the_lowest_glass() -> None:
-    """This ratio is why a straight boom cannot serve the bottom band.
+    """This ratio is why a straight boom cannot serve the bottom pane coverage band.
 
     A boom that must reach glass 85 mm above a sill lip that projects 272.5 mm
     crosses the lip's height while it is still almost at the glass plane, so no

@@ -2,8 +2,9 @@
 """Plan and execute one whole-window cleaning pass on the MuJoCo robot.
 
 The cleaning order is window-wide and top-first: a dedicated top-frame pass,
-then horizontal bands that cross the whole window and visit the panels inside
-each band, then repeated corner scrubs. It is not a pane-by-pane sweep.
+then horizontal pane coverage bands that cross the whole window and visit the
+panels inside each pane coverage band, then repeated corner scrubs. It is not a
+pane-by-pane sweep.
 
 The run is repeatable given the seed, the window, and the standoff. It writes
 the plan, the measured pane coverage, and a recording under the review directory.

@@ -80,8 +80,8 @@ A valid house.
 
 #### Exercise
 
-Move a roof off its walls, reverse an elevation band, or leave a member without
-a parent.
+Move a roof off its walls, reverse a vertical extent band, or leave a member
+without a parent.
 
 #### Verify
 

@@ -113,7 +113,7 @@ class PhraseIndex:
     """The compiled phrases, grouped by the word each one starts with.
 
     A paragraph runs only the phrases whose first word it contains. That is the
-    whole speed of the scan: the table holds 87 bans and 172 covering phrases,
+    whole speed of the scan: the table holds 89 bans and 185 covering phrases,
     and running every one of them over every paragraph is 1.8M `finditer` calls
     for a scan that finds 2068 uses.
     """
@@ -518,7 +518,7 @@ def _segment_matches(
 
     The phrase's first word is the lookup key, so a segment costs one dict
     lookup and a walk, not a window per phrase: a token used to be matched
-    against all 254 phrases. A match whose every segment is in *skip* is
+    against all 274 phrases. A match whose every segment is in *skip* is
     dropped, which is how an external attribute is left alone.
     """
     words = tuple(segment.word for segment in segments)

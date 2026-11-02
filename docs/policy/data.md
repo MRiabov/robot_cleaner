@@ -87,7 +87,7 @@ Each validation set and each fresh policy qualification suite holds at least 100
 unique completion-eligible job manifests and at least 20 eligible attempts in
 every mandatory [job condition quota](../glossary.md#job-condition-quota). The
 quotas cover property form and settlement, front, side, and rear access, target
-height, ground material, the house-to-road grade bands, raised and terraced
+height, ground material, the frontage grade bands, raised and terraced
 frontage access, narrow access, hose-fed and tank operation, and a solvable
 change at the job site. A job may belong to several quotas.
 
