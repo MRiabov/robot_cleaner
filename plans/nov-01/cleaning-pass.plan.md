@@ -38,6 +38,23 @@ RuntimeError: ACTUATOR_COMMAND_EXCEEDS_MECHANISM
   noise while building the pass. It never replaces the step-8 acceptance, which
   stays a recorded window and an owner verdict.
 
+## What this plan does not reach
+
+The ladder below ends at **one window**. Everything it counts is a stroke, and a
+window is the unit it stops at.
+
+P0 is a job-level rate: `30 %` of `EASY` **jobs** completed fully
+([the build order](../../docs/development-plan.md#the-build-order)). Between one
+window and that rate sit three more steps: multi-window job execution (step 9),
+navigation inside the job site edge (step 10), and the frozen `EASY` policy
+qualification suite (step 13). A failure here is not a shortfall in a rate; it is
+a missing link in that chain.
+
+The job step is a different hard problem, not this one repeated: a reposition
+between windows is a support cycle, a failure in one window must not end the job,
+and the window order decides what "the job was completed" means. Nothing in this
+plan measures a job.
+
 ## What counts as a succeeded stroke
 
 A stroke is credited only when all five hold. The window in the next section
