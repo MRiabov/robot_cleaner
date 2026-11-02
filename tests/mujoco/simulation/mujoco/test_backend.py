@@ -223,6 +223,36 @@ def test_support_preload_walks_instead_of_jacking_the_mast_up() -> None:
     backend.close()
 
 
+def test_a_deployed_outrigger_locks_under_a_support_load() -> None:
+    """Simulation ADR 09: the deployed leg is a strut, not a loaded servo."""
+    backend = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.0),
+    )
+    lock_ids = backend.outrigger_lock.equality_ids
+    assert not any(bool(backend.data.eq_active[index]) for index in lock_ids)
+    backend.set_outrigger_anchor(True)
+    backend.set_stabilizers(0.3)
+    backend.step(200)
+    assert all(bool(backend.data.eq_active[index]) for index in lock_ids)
+    held_m = backend.observe().joint_positions[ActuatorId.STABILIZER_LEFT]
+    assert held_m >= 0.24
+
+    # Load the mast at a working pose. The deployed leg's servo ceiling cannot
+    # carry this; the lock must, and the foot contact must still read the load.
+    backend.prime_support(extension_m=1.6, elevation_rad=0.5)
+    observations = backend.step(600)
+    loaded_m = observations.joint_positions[ActuatorId.STABILIZER_LEFT]
+    left_load_n, right_load_n = backend.support_loads_n()
+    assert loaded_m == pytest.approx(held_m, abs=0.002)
+    assert left_load_n >= 50.0
+    assert right_load_n >= 50.0
+
+    backend.set_stabilizers(0.0)
+    assert not any(bool(backend.data.eq_active[index]) for index in lock_ids)
+    backend.close()
+
+
 def test_the_elevation_stop_holds_against_an_overturning_load() -> None:
     """The stroke end supports the mast; a sustained moment cannot pass it."""
     backend = build_mujoco_backend(

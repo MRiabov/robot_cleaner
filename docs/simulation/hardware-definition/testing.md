@@ -133,7 +133,6 @@ A backend that writes `extension / 4` to every joint puts all four sections at
 ### A deployed outrigger carries a load above its actuator ceiling
 
 `tests/mujoco/simulation/mujoco/test_backend.py::test_a_deployed_outrigger_locks_under_a_support_load`
-(planned; the test does not exist yet)
 
 #### Setup
 

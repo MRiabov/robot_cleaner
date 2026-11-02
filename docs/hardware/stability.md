@@ -210,14 +210,14 @@ chassis:
 
 The residue at the corrected mount is the unlocked deployment servo yielding
 under the pad load
-([ADR 14](ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load)); a
-deployed leg that holds its pose removes it, leaving the pad spring's own
+([ADR 14](ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load)); the
+deployed lock holds the pose and removes it, leaving the pad spring's own
 compression.
 
-That same measurement retires the declared support load the cleaning path used
-to feed the interlock. At the support pose the corrected mount carries `61.4 N`
-per pad against the gate's `50 N` front minimum, so the runtime reads the
-measured load rather than a stand-in, which is what
+That measurement retired the declared support load the cleaning path used to
+feed the interlock. At the support pose the corrected mount carries `61.6 N` per
+pad against the gate's `50 N` front minimum, and with the lock carrying the
+load the runtime reads the measured load rather than a stand-in, which is what
 [ADR 09](../simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed)
 requires.
 

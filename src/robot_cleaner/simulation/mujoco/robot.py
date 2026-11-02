@@ -741,3 +741,134 @@ def _configure_options(spec: ModuleType) -> None:
     spec.option.iterations = 100
     spec.visual.global_.offwidth = 1280
     spec.visual.global_.offheight = 720
+
+
+# The chassis anchor and the deployed-leg lock of the outriggers.
+#
+# A deployed leg is a strut (hardware ADR 14): the mast's support load passes
+# through a locked screw into the chassis, and the deployment actuator only has
+# to move an unloaded leg. The lock is one joint equality per leg, held at the
+# extension captured when the deployment settles and released before a
+# retraction. The chassis anchor is a separate weld to the world frame, used for
+# mast operation.
+
+# Hardware ADR 09 and 14: a deployed leg locks at the 0.24 m deployment
+# interlock and carries its own support load.
+OUTRIGGER_LOCK_INTERLOCK_M = 0.24
+# The leg has settled once it moves less than this per tick; the servo overshoots
+# slightly before it holds, so velocity alone is not a sufficient gate.
+OUTRIGGER_LOCK_SETTLED_STEP_M = 0.0005
+OUTRIGGER_LOCK_SETTLED_TICKS = 5
+_OUTRIGGER_JOINTS = ("stabilizer_left", "stabilizer_right")
+
+
+def add_outrigger_anchor(spec: Any) -> None:
+    """Add an inactive world-frame-to-chassis weld for deployed outriggers.
+
+    A deployed outrigger clamps the chassis to the ground. The URDF's spring feet
+    cannot carry the mast's moment on their own, and a free base slides under the
+    brush reaction. The weld is released for every drive actuator command, so it
+    never becomes a way to move the base.
+    """
+    mujoco = native_mujoco()
+    equality = spec.add_equality(type=mujoco.mjtEq.mjEQ_WELD, name="outrigger_anchor")
+    equality.objtype = mujoco.mjtObj.mjOBJ_BODY
+    equality.name1 = "chassis"
+    equality.name2 = "world"
+    equality.active = 0
+    equality.solref = [0.004, 1.0]
+    equality.solimp = [0.9, 0.95, 0.001, 0.5, 2.0]
+
+
+def add_outrigger_locks(spec: Any) -> None:
+    """Add one inactive joint equality per leg, the deployed lock of ADR 14."""
+    mujoco = native_mujoco()
+    for name in _OUTRIGGER_JOINTS:
+        equality = spec.add_equality(type=mujoco.mjtEq.mjEQ_JOINT, name=f"{name}_lock")
+        equality.objtype = mujoco.mjtObj.mjOBJ_JOINT
+        equality.name1 = name
+        equality.active = 0
+        equality.solref = [0.004, 1.0]
+        equality.solimp = [0.9, 0.95, 0.001, 0.5, 2.0]
+
+
+class OutriggerLock:
+    """Engage and release the deployed-leg lock of one compiled mechanism."""
+
+    def __init__(self, mechanism: Any, data: Any) -> None:
+        self._mechanism = mechanism
+        self._data = data
+        self._equality_ids = tuple(
+            int(mechanism.equality(f"{name}_lock").id) for name in _OUTRIGGER_JOINTS
+        )
+        self._last_positions: tuple[float, float] | None = None
+        self._still_ticks = 0
+
+    @property
+    def equality_ids(self) -> tuple[int, ...]:
+        """Return the equality ids the lock toggles, in left/right order."""
+        return self._equality_ids
+
+    @property
+    def engaged(self) -> bool:
+        """Return whether both legs are locked."""
+        return all(bool(self._data.eq_active[index]) for index in self._equality_ids)
+
+    def set(self, engaged: bool) -> None:
+        """Lock or release both legs without moving the machine.
+
+        The equality's target is captured when it engages, so locking holds the
+        leg where it is deployed rather than pulling it back to its spawn pose.
+        """
+        if engaged:
+            self._capture()
+        for equality_id in self._equality_ids:
+            self._data.eq_active[equality_id] = 1 if engaged else 0
+        if not engaged:
+            self._last_positions = None
+            self._still_ticks = 0
+
+    def update(self, target_m: float) -> None:
+        """Engage the lock once a deployment actuator command has settled.
+
+        A leg whose target is below the interlock is being retracted, so the
+        lock is released first; a leg that has stopped at a deployed target is a
+        strut and locks. The gate is the measured extension, not the target, so
+        the lock never freezes a leg part-way through its deployment.
+        """
+        if target_m < OUTRIGGER_LOCK_INTERLOCK_M:
+            if self.engaged:
+                self.set(False)
+            return
+        current: tuple[float, float] = (
+            float(self._data.qpos[int(self._joint("stabilizer_left").qposadr[0])]),
+            float(self._data.qpos[int(self._joint("stabilizer_right").qposadr[0])]),
+        )
+        previous = self._last_positions
+        moved_m = (
+            max(abs(now - before) for now, before in zip(current, previous))
+            if previous is not None
+            else float("inf")
+        )
+        self._last_positions = current
+        self._still_ticks = (
+            self._still_ticks + 1 if moved_m <= OUTRIGGER_LOCK_SETTLED_STEP_M else 0
+        )
+        settled = (
+            min(current) >= OUTRIGGER_LOCK_INTERLOCK_M
+            and self._still_ticks >= OUTRIGGER_LOCK_SETTLED_TICKS
+        )
+        if settled and not self.engaged:
+            self.set(True)
+
+    def _joint(self, name: str) -> Any:
+        return self._mechanism.joint(name)
+
+    def _capture(self) -> None:
+        for name, equality_id in zip(
+            _OUTRIGGER_JOINTS, self._equality_ids, strict=True
+        ):
+            joint = self._joint(name)
+            self._mechanism.eq_data[equality_id][0] = float(
+                self._data.qpos[int(joint.qposadr[0])]
+            )

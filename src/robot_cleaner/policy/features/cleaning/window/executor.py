@@ -94,6 +94,8 @@ class MeasuredMastBackend(Protocol):
 
     def set_stabilizers(self, extension_m: float) -> None: ...
 
+    def mast_setpoint_reached(self) -> bool: ...
+
     def set_parking_brake(self, engaged: bool) -> None: ...
 
     def set_outrigger_anchor(self, engaged: bool) -> None: ...
@@ -134,7 +136,7 @@ def prepare_window_cleaning(
         runtime.transition_physical_mode(PhysicalMode.MOBILITY)
     if runtime.physical_mode is PhysicalMode.MOBILITY:
         runtime.transition_physical_mode(PhysicalMode.STABILIZING)
-    runtime.update_safety_inputs(_measured_safety(machine, runtime, 60.0))
+    runtime.update_safety_inputs(_measured_safety(machine, runtime))
     runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
     runtime.select_control_source(ActuatorCommandAuthority.AUTONOMY)
     runtime.transition_workflow(WorkflowState.ASSISTED)
@@ -142,12 +144,20 @@ def prepare_window_cleaning(
 
 
 def _settle_base(machine: MeasuredMastBackend, *, ticks: int) -> None:
+    """Step until the base is still and the commanded pose has been reached.
+
+    Velocity alone is not enough while the base is anchored: the weld holds the
+    chassis at zero velocity from the first tick, so an early return would leave
+    the mast part-way to its preload pose and the support loads would describe a
+    pose the machine never reached.
+    """
     still_ticks = 0
     for _ in range(ticks):
         snapshot = machine.step(1)
         if (
             abs(snapshot.chassis_velocity[0]) < 0.01
             and abs(snapshot.chassis_velocity[1]) < 0.01
+            and machine.mast_setpoint_reached()
         ):
             still_ticks += 1
             if still_ticks >= 25:
@@ -157,7 +167,7 @@ def _settle_base(machine: MeasuredMastBackend, *, ticks: int) -> None:
 
 
 def _measured_safety(
-    machine: MeasuredMastBackend, runtime: RuntimeController, declared_load_n: float
+    machine: MeasuredMastBackend, runtime: RuntimeController
 ) -> SafetyInputs:
     snapshot = machine.observe()
     left, right = machine.support_loads_n()
@@ -172,8 +182,8 @@ def _measured_safety(
             stations.get(ActuatorId.STABILIZER_LEFT, 0.0) >= 0.24
             and stations.get(ActuatorId.STABILIZER_RIGHT, 0.0) >= 0.24
         ),
-        left_support_load_n=max(left, declared_load_n),
-        right_support_load_n=max(right, declared_load_n),
+        left_support_load_n=left,
+        right_support_load_n=right,
     )
 
 
@@ -223,10 +233,6 @@ class WindowCleaningExecutor:
     # enough that no tuft touches, near enough that the boom's own weight
     # loads the joints as it does at the press.
     baseline_clearance_m: float = 0.02
-    # The URDF outriggers are under-modelled for a measured 50 N preload per
-    # side; the support interlock is therefore fed a declared oracle truth and
-    # the measured loads are recorded beside it. See the job record.
-    declared_support_load_n: float = 60.0
     on_step: Callable[[SimulationRuntimeStateSnapshot], None] | None = None
     on_stroke: Callable[[WindowStrokeResult], None] | None = None
 
@@ -633,6 +639,4 @@ class WindowCleaningExecutor:
         self._base_speeds.append(
             float(np.hypot(snapshot.chassis_velocity[0], snapshot.chassis_velocity[1]))
         )
-        return _measured_safety(
-            self.machine, self.runtime, self.declared_support_load_n
-        )
+        return _measured_safety(self.machine, self.runtime)

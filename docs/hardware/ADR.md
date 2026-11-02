@@ -374,6 +374,12 @@ as a deployment value.
 
 2026-11-01
 
+Amended 2026-11-02: the simulated leg carries the lock as a joint equality,
+engaged when the deployment settles and released before retraction
+([simulation ADR 09](../simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed)).
+The cleaning path feeds the runtime the measured pad loads, so the `60 N`
+declared floor is gone.
+
 ### 15. The elevation stop is structural at each end of the working elevation band
 
 **Decided:** the elevation is a nut-and-bolt (lead-screw) linear actuator

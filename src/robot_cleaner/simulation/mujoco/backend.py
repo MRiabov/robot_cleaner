@@ -79,7 +79,13 @@ from robot_cleaner.simulation.mujoco.models import (
     RobotBuildOptions,
 )
 from robot_cleaner.simulation.mujoco.native import native_mujoco
-from robot_cleaner.simulation.mujoco.robot import build_robot_spec
+from robot_cleaner.simulation.mujoco.robot import (
+    OUTRIGGER_LOCK_INTERLOCK_M,
+    OutriggerLock,
+    add_outrigger_anchor,
+    add_outrigger_locks,
+    build_robot_spec,
+)
 from robot_cleaner.simulation.mujoco.scene import (
     STATIC_CONAFFINITY,
     STATIC_CONTYPE,
@@ -253,6 +259,7 @@ class MuJoCoBackend:
         self._wheel_target: tuple[float, float] = (0.0, 0.0)
         self._snapshot_cache: SimulationRuntimeStateSnapshot | None = None
         self._anchor_eq_id = int(self._mechanism.equality("outrigger_anchor").id)
+        self.outrigger_lock = OutriggerLock(self._mechanism, self._data)
         self._renderer: Any | None = None
         self._render_options: Any | None = None
         self._last_head_position = np.asarray(
@@ -333,6 +340,7 @@ class MuJoCoBackend:
             self._ramp_wheel_targets()
             self._apply_mast_velocity()
             self._advance_mast_setpoint()
+            self.outrigger_lock.update(self._stabilizer_target)
             for _ in range(SUBSTEPS_PER_TICK):
                 mujoco.mj_step(self._mechanism, self._data)
             self.clock.advanced()
@@ -687,6 +695,11 @@ class MuJoCoBackend:
         self._data.eq_active[self._anchor_eq_id] = 1 if engaged else 0
         self._snapshot_cache = None
 
+    def set_outrigger_lock(self, engaged: bool) -> None:
+        """Lock or release both deployed legs; never moves the machine."""
+        self.outrigger_lock.set(engaged)
+        self._snapshot_cache = None
+
     def set_parking_brake(self, engaged: bool) -> None:
         """Engage a wheel hold brake for mast operation; never moves the base."""
         damping = 800.0 if engaged else 0.0
@@ -698,6 +711,8 @@ class MuJoCoBackend:
     def set_stabilizers(self, extension_m: float) -> None:
         """Setup action: deploy or retract the outriggers; never advances time."""
         self._stabilizer_target = max(0.0, min(0.3, extension_m))
+        if self._stabilizer_target < OUTRIGGER_LOCK_INTERLOCK_M:
+            self.set_outrigger_lock(False)
         self._apply_stabilizer_target()
         self._snapshot_cache = None
 
@@ -769,9 +784,12 @@ class MuJoCoBackend:
         self._apply_mast_target()
         self._apply_stabilizer_target()
         self.clock.reset()
+        self.set_outrigger_lock(False)
         for _ in range(SETTLE_TICKS * SUBSTEPS_PER_TICK):
             mujoco.mj_step(self._mechanism, self._data)
         mujoco.mj_forward(self._mechanism, self._data)
+        if self.spawn.stabilizer_m >= OUTRIGGER_LOCK_INTERLOCK_M:
+            self.set_outrigger_lock(True)
         # A settled free base reads a fraction of a millimetre below zero on the
         # telescope; that is what the mechanism does, not what it was told to do.
         self._mast_target = self._measured_mast()
@@ -1082,7 +1100,8 @@ def build_mujoco_backend(
     robot = build_robot_spec(robot_options, brush=brush)
     spec = robot.spec
     add_lighting(spec)
-    _add_outrigger_anchor(spec)
+    add_outrigger_anchor(spec)
+    add_outrigger_locks(spec)
     add_review_boxes(spec, review_boxes)
     if scene is not None:
         scene_build = add_scene(spec, scene)
@@ -1135,24 +1154,6 @@ def _set_free_base_reference(spec: Any, spawn: MuJoCoSpawn) -> None:
         0.0,
         float(np.sin(half_yaw)),
     ]
-
-
-def _add_outrigger_anchor(spec: Any) -> None:
-    """Add an inactive scene-frame-to-chassis weld for deployed outriggers.
-
-    A deployed outrigger clamps the chassis to the ground. The URDF's spring feet
-    cannot carry the mast's moment on their own, and a free base slides under the
-    brush reaction. The weld is released for every drive actuator command, so it never
-    becomes a way to move the base.
-    """
-    mujoco = native_mujoco()
-    equality = spec.add_equality(type=mujoco.mjtEq.mjEQ_WELD, name="outrigger_anchor")
-    equality.objtype = mujoco.mjtObj.mjOBJ_BODY
-    equality.name1 = "chassis"
-    equality.name2 = "world"
-    equality.active = 0
-    equality.solref = [0.004, 1.0]
-    equality.solimp = [0.9, 0.95, 0.001, 0.5, 2.0]
 
 
 def add_lighting(spec: Any) -> None:

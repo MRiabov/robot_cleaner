@@ -99,11 +99,11 @@ merged tree.
 | [Hardware ADR 11](../../docs/hardware/ADR.md#11-the-mast-extends-sequentially): sequential mast, `4.5 kg`, section first moments | `CODE+TEST` | `MastMassApproximation` and the URDF/config section masses; tests below. |
 | [Hardware ADR 12](../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face): convex tuft bed, tufts on the curved face and both flat sides | `CODE+TEST` | `BrushParameters` geometry and `_add_tuft_brush`; geometry and tip-placement tests. |
 | [Hardware ADR 13](../../docs/hardware/ADR.md#13-the-stability-gate-is-a-tipping-margin-per-support-edge): per-edge `a = g·d/h` margin | `CODE+TEST` | `StabilityEvaluator` reports `available_acceleration_g`, `required_acceleration_g`, and `margin_g` for every hull edge, and refuses a pose below the `0.10 g` requirement (`runtime/features/stability/evaluator.py`). `test_hand_calculated_symmetric_fixture_matches_signed_edge_margin` and `test_the_front_edge_limits_a_pose_that_reaches_forward` cover the calculation and the limiting edge. |
-| [Hardware ADR 14](../../docs/hardware/ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load): deployed outrigger locks and carries support load | `DOC` | The stabilizer remains a position servo: the URDF declares `300 N` effort, but the compiled actuator ceiling is `120 N` (`robot.py:413-414`), so the leg compresses to `0.2127 m` under the working load. There is no leg lock constraint. The chassis weld is a different lock: it holds the chassis, and it makes the leg carry more, not less. |
+| [Hardware ADR 14](../../docs/hardware/ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load): deployed outrigger locks and carries support load | `CODE+TEST` | Each leg carries an inactive joint equality, engaged when the deployment settles and released before retraction (`MuJoCoBackend.set_outrigger_lock`), so the servo's `120 N` ceiling no longer bounds the support. `test_a_deployed_outrigger_locks_under_a_support_load` holds the deployed extension within `2 mm` under a working mast load and reads the measured pad loads. |
 | [Hardware ADR 15](../../docs/hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band): elevation stop is structural at each end of the band | `DOC` | Merged from main. The simulated joint stops and spawn poses still disagree, as the commit says; there is no stowed `0°` pose and mobility is `75°`. |
 | [Simulation ADR 07](../../docs/simulation/hardware-definition/ADR.md#07-the-simulated-mast-spends-the-tip-section-first): the simulated mast spends the tip section first | `CODE+TEST` | `mast_extension_section_targets`, spawn/control paths, URDF order, and two tests. |
 | [Simulation ADR 08](../../docs/simulation/hardware-definition/ADR.md#08-the-simulated-brush-is-a-convex-tuft-bed): convex bed, engaged centroid, engaged width reported | `CODE` | Each waypoint result reports `engaged_width_m` and `tuft_compression_m`; the press is the carrier bound, not the first tip. |
-| [Simulation ADR 09](../../docs/simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed): simulated outrigger locks at `0.24 m` | `DOC` + `DRIFT` | No lock constraint. The named test `test_a_deployed_outrigger_locks_under_a_support_load` is marked planned. `halt_motion` holding the chassis weld is not the leg lock. The reported support load is floored at a declared `60 N` (`max(left, 60.0)`, `cleaning.py:244`), so a leg below the measured load still reads as carrying; ADR 09 says the foot contact is the measured load. |
+| [Simulation ADR 09](../../docs/simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed): simulated outrigger locks at `0.24 m` | `CODE+TEST` | The lock is a joint equality on each `stabilizer_left`/`stabilizer_right` axis, activated above the interlock and released for retraction; the named test exists. The cleaning executor feeds the runtime the measured pad loads directly, and the declared `60 N` floor is gone. `_settle_base` now waits for the commanded preload pose as well as a still base, so the loads describe the pose the machine reached. |
 | Brush data-model fields: `bed_arc_length_m`, `bed_chord_m`, `side_face_tufts`, `tuft_count`, `tuft_stiffness_n_m`, `tuft_damping_ratio` | `CODE` | Fields and derived properties on `BrushParameters`; `robot.py` builds the bed from them (commit `8970fb8a`). |
 | Brush contact requirement: engaged width reported beside compression | `CODE` | Every waypoint result carries both; the rung-0 artifact reports them. |
 
@@ -150,7 +150,8 @@ either a doc fix or an implementation, and should be chosen deliberately.
    fields do not exist, and two values live as literals in `robot.py`.
    **Resolved**: they are parameters.
 6. **The outrigger lock is specified twice and built nowhere.** ADR 14 and
-   simulation ADR 09 agree; the backend and URDF still model a servo-held leg.
+   simulation ADR 09 agree. **Resolved** (step 12): each leg carries a joint
+   equality that holds the deployed extension.
 7. **Faces are specified and absent.** `WindowAssembly`, `WindowTargetSet` as a
    per-face target, and the face-scoped working position have no code.
 8. **The plan's solver note is now partly stale.** `MastKinematics.solve`
@@ -174,9 +175,9 @@ either a doc fix or an implementation, and should be chosen deliberately.
     step 0b: `view_window_plan.py` draws the plan in the viewer's window and
     `clean_window.py --viewer` draws the same plan while the run credits it.
 12. **The outrigger mount height pitches the machine.** ADR 16 sets the mount
-    `50.4 mm` higher; the URDF still carries the built height, so the support
-    pose lifts the chassis `17.2 mm` and pitches it `4.75°`. Both numbers, and
-    the `50.4 mm`, come from
+    `50.4 mm` higher. **Resolved** (step 11): the URDF carries the raise, the
+    support pose now holds `2.1 mm` rise and `0.54°` pitch, and the derivation
+    asserts the built mount. Both numbers, and the `50.4 mm`, come from
     [the stance derivation](../../scripts/numeric-derivation/hardware/stability/derive.py).
 13. **The machine cannot see its own tilt.** ADR 17 and `ROB-007` require a
     measured tilt. There is no `SensorId` for it, no part in the URDF, and no
@@ -186,10 +187,10 @@ either a doc fix or an implementation, and should be chosen deliberately.
     simulator's body matrix in `measure_mast_kinematics`, which a physical
     machine does not have.
 14. **The declared support load hides the measured one.**
-    `WindowCleaningExecutor.declared_support_load_n` floors the interlock at
-    `60 N` (`cleaning.py:244`). The measured pad load at the support pose is
-    `61.4 N` against the gate's `50 N` minimum, so the floor goes with the mount
-    and the lock.
+    `WindowCleaningExecutor.declared_support_load_n` floored the interlock at
+    `60 N`. **Resolved** (step 12): the floor is gone and the runtime reads the
+    measured pad loads, which the mount and the lock make sufficient at the
+    preload pose.
 
 ## Documentation consistency pass (2026-11-02)
 
@@ -309,11 +310,15 @@ order, and alongside step 6b.
       seam, the gate's gravity vector from the measurement, and the kinematics
       calibration reading the measurement instead of the simulator body matrix.
       It lands before the gate is trusted on a slope.
-- [ ] **11. Outrigger mount height** ([ADR 16](../../docs/hardware/ADR.md#16-the-outrigger-mount-height-keeps-the-deployed-stance-still)).
+- [x] **11. Outrigger mount height** ([ADR 16](../../docs/hardware/ADR.md#16-the-outrigger-mount-height-keeps-the-deployed-stance-still)).
       `50.4 mm`, derived: the support pose lands the pad on the ground instead
-      of dragging it below the wheel plane.
-- [ ] **12. Outrigger lock.** A deployed leg locks and carries its own load; no
+      of dragging it below the wheel plane. Done: the URDF legs sit at
+      `0.0004 m`, the derivation asserts the built raise, and the built stance
+      holds `2.1 mm` rise and `0.54°` pitch at the support pose.
+- [x] **12. Outrigger lock.** A deployed leg locks and carries its own load; no
       measured-support oracle, and the `60 N` declared floor goes with it.
+      Done: one joint equality per leg engaged above the interlock, released
+      for retraction, with the measured pad loads read directly.
 - [ ] **13. Elevation lower stop.** The `0.18 rad` stop lands before the static
       pass.
 - [ ] **14. Compression and brush design.** The `0.005 m` design compression,

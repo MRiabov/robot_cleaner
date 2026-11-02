@@ -272,6 +272,12 @@ measured foot load. The leg's force ceiling is a deployment value.
 
 2026-11-01
 
+Amended 2026-11-02: the lock is one joint equality per leg, holding the
+prismatic axis at the extension captured when the deployment settles and
+released before a retraction (`MuJoCoBackend.set_outrigger_lock`). The cleaning
+path now reads the measured pad loads directly; the `60 N` declared floor is
+gone.
+
 ### 10. The brush owns its contact stiffness
 
 **Decided:** the brush is the only part that declares a contact pair. The
