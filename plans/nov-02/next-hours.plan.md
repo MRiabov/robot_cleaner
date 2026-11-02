@@ -7,10 +7,10 @@ at the first waypoint, and the measurement is specification only.
 
 Context and decisions:
 
-- [The cleaning pass plan](cleaning-pass.plan.md) — the ladder, the five stroke
-  predicates, the reward window, and the 5-minute simulation budget.
-- [The spec-to-code checklist](spec-to-code-checklist.md) — what is code and
-  what is still specification.
+- [The cleaning pass plan](../nov-01/cleaning-pass.plan.md) — the ladder, the
+  five stroke predicates, the reward window, and the 5-minute simulation budget.
+- [The spec-to-code checklist](../nov-01/spec-to-code-checklist.md) — what is
+  code and what is still specification.
 - [Cleaning ADR 03](../../docs/policy/features/cleaning/ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre)
   and [ADR 06](../../docs/policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)
   — credit on the carrier pose and the gap, never on the engaged tips.
