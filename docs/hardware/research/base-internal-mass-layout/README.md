@@ -214,6 +214,34 @@ separate manual-handling assessment.
 - Lifting handles attach to the structural frame, not the tank, battery cases,
   or decorative blue shell.
 
+## What The Machine Carries
+
+This is a study, not the machine's parameter file. The mechanism build and the
+stability gate read one component list,
+`config/hardware/mass-components.json`, which carries these twenty-seven
+components plus the parts the study does not describe
+([hardware ADR 18](../../ADR.md#18-one-component-list-carries-the-machines-mass)).
+The difference is itemized, not absorbed:
+
+| Part | Mass | Where it comes from |
+| --- | ---: | --- |
+| This study's twenty-seven components | `21.813 kg` | the table above |
+| Two front-wheel steering swivels | `0.08 kg` each | the mechanism, which steers the front pair |
+| Elevated camera sleeve and mast | `0.20 kg` each | `ROB-001`'s elevated camera role |
+| Stabilizer build over the study's assembly | `0.20 kg` per side | the built leg, foot, and pad against the study's `1.0 kg` |
+| **Dry base** | **`22.773 kg`** | |
+
+The centres are the study's, moved into the chassis frame: this document's zero
+is the shell's floor, and the chassis frame's origin is the shell's centre,
+`0.09 m` above it. The gate counts the stabilizer components where they sit with
+the legs deployed, because that is the stance it evaluates. The arithmetic in
+this document is unchanged by that: it is the study's own answer, at its own
+frame, with the legs stowed.
+
+An engineer who recomputes a mass or a position edits the component list and
+reruns the derivations; git is the history, and there is no revision number to
+keep in step.
+
 ## Reproducible Artifacts
 
 - [`layout-v0.json`](layout-v0.json): all dimensions, masses and duty factors.

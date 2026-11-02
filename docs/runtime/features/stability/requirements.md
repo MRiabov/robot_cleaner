@@ -11,7 +11,7 @@ a mast mass case that is named.
 | # | Requirement | Product requirement |
 | --- | --- | --- |
 | 1 | The support polygon is the convex hull of the configured support points, ordered counter-clockwise in the robot ground frame, where `+X` is forward, `+Y` is left, and `+Z` is up. | PHY-012 |
-| 2 | The centre of mass combines the chassis, the tank at its measured fill fraction, the named mast mass case, and the cleaning head. | PHY-008 |
+| 2 | The centre of mass combines the machine's component list, the tank at its measured fill fraction, the named mast mass case, and the cleaning head. Every component is a mass at a centre in the chassis frame, and the gate lifts the same list into the ground frame by the chassis height. | PHY-008 |
 | 3 | Wind enters as a horizontal force at the estimated mast centre of mass, and the measured tilt rotates gravity in the same frame. The terrain slope is the plan's prior for choosing the working position, not the gate's input. | PHY-011, ROB-007 |
 | 4 | The margin is the smallest signed moment about any support edge, minus the configured minimum, in N·m. | — |
 | 5 | The support loads, the wind profile, and the pose are current within 0.5 s of simulation time; a stale or future-dated one is refused. | — |

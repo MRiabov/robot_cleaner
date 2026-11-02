@@ -503,6 +503,57 @@ the prior beyond a bound re-plans rather than silently correcting.
 
 2026-11-02
 
+### 18. One component list carries the machine's mass
+
+**Decided:** the machine's dry mass is one list of components, each with a mass,
+a centre in the chassis frame, and a shape. The build places one mass-only body
+per component rigid to the chassis and sets the mass and inertia of the body
+that carries the rest — the wheels, the front steering swivels, the outrigger
+legs, feet, and pads, and the elevated camera. The chassis link itself carries
+no mass and no inertia. The stability gate reads the same list, lifting it into
+the ground frame by `chassis_height_m`, and the tank's water is one variable
+mass at the tank shell's centre. The declared base mass must equal the sum of
+the components, and the built mechanism must equal the list.
+
+**Why:** the three numbers that described the machine disagreed. The simulator's
+base was `14.93 kg` with its centre at `(+40, 0, +137) mm`; the packaging study
+says `21.81 kg` at `(-51, -3, +89) mm`; and the gate carried a `10 kg` chassis
+at `(0, 0, 0.2)` with its tank at `(0, 0, 0.12)`. A movement decided by the
+policy, refused or allowed by the gate, and carried out in the simulator was
+therefore decided on one machine and performed on another. The components are
+not a gain in simulated dynamics — twenty-seven point masses are dynamically
+equivalent to one body with the same mass, centre, and inertia tensor — they are
+the only way all three descriptions become the same one. They also replace a
+hand-written chassis inertia with a derived one, which is the number the mast
+moment actually fights, and let a half tank move the centre without anyone
+recomputing a lump.
+
+The list is the packaging study's twenty-seven components plus the parts the
+study does not describe, and the difference is itemized rather than absorbed:
+two front-wheel steering swivels at `0.08 kg`, the elevated camera sleeve and
+mast at `0.20 kg` each, and a stabilizer build of `1.2 kg` per side against the
+study's `1.0 kg` assembly. The dry base is `22.773 kg`, `0.96 kg` above the
+study. The gate counts the stabilizer components at their deployed position,
+because the stance it evaluates is the one with the legs down.
+
+**Rejected:** one lumped chassis with a hand-written inertia, which is where the
+drift hid; having the application read the derivation's cached result, which the
+derivation layer forbids because a cache is a value another derivation reads,
+not a program input; versioning the component file and migrating it, which is
+process around a file an engineer edits by hand while git is the history.
+
+**Consequence:** `StabilityParameters` loses `chassis_mass_kg` and
+`chassis_com_m` and gains the components and the chassis height;
+`config/stability/p0-feasibility-v1.json` no longer restates the mass, the tank,
+or the chassis centre; the URDF's `10 kg` chassis and the mass of the
+elevation-actuator depiction, which the study already counts on the chassis, go
+to zero; the stance derivation asserts the built mass against the list instead
+of overwriting the chassis to match the study; and the stroke curve is
+regenerated, so full stroke is available from about `55°` above the ground and
+`3.92 m` at `30°` instead of `3.59 m`.
+
+2026-11-02
+
 ## Open questions
 
 - What are the section masses and strokes of the `4.5 kg` mast? P0 and P1 assume

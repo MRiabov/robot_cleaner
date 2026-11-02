@@ -86,23 +86,25 @@ uneven ground.
 ## Which Machine This Describes
 
 The limits are computed on the packaging study's machine, because that is the
-only mass budget with a component breakdown:
+only mass budget with a component breakdown. The machine now carries that
+breakdown as one component list, and the gate reads the same list:
 
 | Input | Value | Source |
 | --- | --- | --- |
-| Chassis, empty | `21.8 kg` | [the packaging study](../base-internal-mass-layout/README.md) |
-| Tank at full | `10.0 kg` | [the packaging study](../base-internal-mass-layout/README.md) |
+| Chassis, empty | `22.773 kg` | the machine's component list ([ADR 18](../../ADR.md#18-one-component-list-carries-the-machines-mass)); the study is `21.813 kg` |
+| Tank at full | `9.98 kg` | [the packaging study](../base-internal-mass-layout/README.md) |
 | Mast, design case | `4.5 kg` | `PHY-010` |
-| Cleaning head | `0.75 kg` | brush `0.5 kg` plus camera and compliance |
-| Mast pivot height | `0.24 m` | `config/stability/p0-feasibility-v1.json` |
+| Cleaning head | `0.5 kg` | the gate's head mass |
+| Mast pivot height | `0.23 m` above the support plane | the chassis frame's `0.075 m` plus its `0.155 m` height |
 | Pivot behind the chassis front | `0.525 m` | `0.75 m` chassis, pivot `0.15 m` behind centre |
 | Support feet | front `(0.492, ±0.322) m`, rear `(-0.30, ±0.275) m` | `p0_robot.urdf` |
 | Required centre-of-mass clearance | `0.15 m` inside the front support line | proposed here |
 
-The shipped stability parameter set uses a `10 kg` chassis and no water, so it
-reports smaller reach than this table for the same pose. The packaging study's
-mass is the P0 and P1 machine; the `10 kg` chassis is a P2/P3 target
-([hardware ADR 08](../../ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band)).
+The shipped stability parameter set carries the same components and the same
+tank, so it reports the same reach as the recomputed column below. The study's
+own table is kept as the earlier arithmetic on `21.8 kg`; the machine is
+`0.96 kg` heavier because of the parts the study does not describe
+([ADR 18](../../ADR.md#18-one-component-list-carries-the-machines-mass)).
 
 ## The Two Ends Of The Working Elevation Band
 
@@ -187,9 +189,15 @@ The table uses the packaging study's `21.8 kg` chassis, a full tank, and the
 `4.5 kg` sequential design mast
 ([ADR 11](../../ADR.md#11-the-mast-extends-sequentially)) at the required
 `0.15 m` clearance. Its four sections are `0.72`, `1.08`, `1.26`, and `1.44 kg`
-from the top down, the URDF tube proportion scaled to `4.5 kg`. The shipped
-`p0-feasibility-v1` uses a `10 kg` chassis, so it is more conservative at every
-angle.
+from the top down, the URDF tube proportion scaled to `4.5 kg`.
+
+Recomputed on the machine's component list, the same criterion allows less:
+`3.92 m` at `30°`, `4.07` at `35°`, `4.28` at `40°`, `4.54` at `45°`, `4.88` at
+`50°`, and the full `5 m` from `55°`. The difference is `0.31 m` at the bottom
+and closes to zero by `55°`; it is the tank's centre, the trim the study draws
+with the legs stowed, and the parts the study does not describe. The shipped
+`p0-mast-stroke-v1` curve carries the recomputed column, because that is the
+machine the gate refuses a pose on.
 
 ## Reach At Each Clearance
 

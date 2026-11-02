@@ -1,7 +1,8 @@
 # Specification-to-code checklist
 
 Status (2026-11-02): living document, branch
-`implement-proper-deterministic-cleaning` at `11867ef8`, after the third merge
+`implement-proper-deterministic-cleaning` at `11867ef8`, plus the component mass
+model (hardware ADR 18), after the third merge
 of `origin/main` (`dc9c7475`, including the numeric-derivation layer
 `93ee362d`), the outrigger stance derivation, the mount-height decision
 (hardware ADR 16), and the tilt-sensor decision (hardware ADR 17, `ROB-007`).
@@ -238,9 +239,10 @@ The plan's five blockers are the implementation checklist; none is closed.
       and limits, no effort (`simulation/models.py:68-92`).
 
 The P0 mass and curve correction is a sixth prerequisite, outside the plan's
-five: the owner chose the packaging study on 2026-11-02, and the config, the
-URDF, and the envelope are still the `10 kg` drift. It changes the working
-position and the reachable floor and head, so it lands before any rung.
+five: the owner chose the packaging study on 2026-11-02. It landed with the
+component mass model (`22.773 kg` dry, ADR 18), so the config, the URDF, the
+gate, and the stroke envelope now describe one machine. It changes the working
+position and the reachable floor and head, so it stays ahead of every rung.
 
 ## Order of work
 
@@ -253,11 +255,13 @@ step. Do not skip ahead because a later item is easier.
 - [ ] **0b. Plan review instrument.** Draw the plan in the 3D scene and in the
       `clean_window.py` viewer, with the reward window brighter. It is a review
       aid, not a rung, and it does not change the order below.
-- [ ] **0c. Correct the P0 mass and the stroke curve.** The packaging study
-      governs; set `p0-feasibility-v1`, the URDF, and `P0_MAST_STROKE_ENVELOPE`
-      to the study's mass and the research table. Audit the consumers listed in
-      [the next-hours plan](../nov-02/next-hours.plan.md); one change, not a
-      table edit.
+- [x] **0c. Correct the P0 mass and the stroke curve.** Done with
+      [hardware ADR 18](../../docs/hardware/ADR.md#18-one-component-list-carries-the-machines-mass):
+      `config/hardware/mass-components.json` is the one list, the build places
+      it, `p0-feasibility-v1` reads it, the URDF's `10 kg` chassis is zero, and
+      `P0_MAST_STROKE_ENVELOPE` is regenerated (`3.92 m` at `30°`, full from
+      `55°`). The derivations' caches are refreshed and the stance derivation
+      asserts the built mass instead of overwriting the chassis.
 - [ ] **1. Effort channel and baseline** (blocker 5). Without it the achieved gap
       is unknown and every later number is against a guess.
 - [ ] **2. Carrier-clearance bound** (blocker 1), replacing the tuft press.
@@ -339,6 +343,13 @@ evidence of the failure the plan describes, not of progress after it.
 A new run must be recorded with the rung, seed, stand-off, plan, result, reward
 sequence, wall and simulation time, and the recording, before the next rung
 starts.
+
+The component mass model is the branch's answer to drift row 1, the `10 kg`
+chassis: the machine is `22.773 kg` dry with its base centre at `(-7, 0, -11) mm`
+in the chassis frame with the legs deployed, `32.753 kg` at full tank, and the
+gate, the mechanism, and the derivations read the same list. The stabilizer mass
+is counted where the legs sit at the support pose, so the gate evaluates the
+stance the machine is in.
 
 The numeric derivations are the branch's evidence for numbers that are arithmetic
 rather than measured. The outrigger stance derivation reports the pad's drop at

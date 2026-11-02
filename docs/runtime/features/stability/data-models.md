@@ -6,14 +6,19 @@
 
 The versioned feasibility assumptions. Checked in at
 `config/stability/p0-feasibility-v1.json` with `revision` `p0-feasibility-v1`.
+The mass rows, the chassis height, and the tank's capacity and centre are not
+repeated in that file: the loader reads them from
+`config/hardware/mass-components.json`, the one list the mechanism build also
+reads
+([ADR 18](../../../hardware/ADR.md#18-one-component-list-carries-the-machines-mass)).
 
 | Field | Type | Unit | Value in that revision |
 | --- | --- | --- | --- |
 | `revision` | string | — | `p0-feasibility-v1` |
-| `chassis_mass_kg` | float, `> 0` | kg | `10.0` |
-| `chassis_com_m` | `Point3D` | m | chassis centre of mass |
-| `tank_capacity_kg` | float, `>= 0` | kg | `10.0` |
-| `tank_com_m` | `Point3D` | m | tank centre of mass |
+| `components` | tuple of `MassComponent`, `>= 1` | kg, m | the machine's parts, chassis frame |
+| `chassis_height_m` | float, `> 0` | m | `0.155` |
+| `tank_capacity_kg` | float, `>= 0` | kg | `9.98` |
+| `tank_com_m` | `Point3D` | m | the tank shell's centre |
 | `mast_base_m` | `Point3D` | m | where the mast is carried |
 | `mast_retracted_length_m` | float, `>= 0` | m | `1.5` |
 | `mast_cases` | map of `MastMassCase` to `MastMassModel` | kg | three cases |
@@ -27,6 +32,14 @@ The versioned feasibility assumptions. Checked in at
 | `maximum_wind_uncertainty_n` | float, `>= 0` | N | `10.0` |
 | `wind_freshness_s`, `support_freshness_s` | float, `> 0` | s | `0.5` |
 | `gravity_mps2` | float, `> 0` | m/s² | `9.81` |
+
+### `MassComponent`
+
+One part of the machine: `id`, the mechanism `body` that carries it, `mass_kg`,
+`center_m` in the chassis frame, and the `shape` and `size_m` its inertia comes
+from. A component whose `body` is `chassis` becomes a mass-only body at that
+centre in the mechanism; any other body carries the component and the centre
+records where the gate counts it in the operating stance.
 
 ### `SupportPoint` and `SupportLoad`
 

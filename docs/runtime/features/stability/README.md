@@ -24,8 +24,12 @@ N·m, so a refusal names the limiting support edge rather than a vague doubt.
   yaw, and elevation a proposed pose asks for.
 - The measured support loads and chassis attitude from the simulator backend
   adapter, through the [control loop](../control-loop/README.md).
-- The chassis, tank, mast, and cleaning-head mass and geometry from
+- The tank, mast, and cleaning-head mass and geometry from
   [the hardware architecture](../../../hardware/architecture.md).
+- The chassis height and the machine's component mass list from the simulation
+  epic's `hardware_definition/mass_components.py`: one row per part, the list
+  the mechanism build and the gate both read, so neither can describe a
+  different machine.
 
 ## Owns
 

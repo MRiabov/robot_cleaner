@@ -189,20 +189,20 @@ Four wheels hold the chassis height and attitude. The legs are extra contacts
 that must conform to that plane, so deploying them leaves the stance where it
 is: it reinforces the stance the wheels already hold. The leg axis is pitched
 `17.5°` below horizontal, and reaching the `0.285 m` support pose at the
-`0.497 m` front edge drags the pad `59.7 mm` below the wheel plane. That
+`0.497 m` front edge drags the pad `60.4 mm` below the wheel plane. That
 over-travel is absorbed by the pad spring and the mount height, never by lifting
 the chassis:
 
 | Quantity | Value |
 | --- | --- |
-| First pad contact | `0.086 m` of extension |
-| Pad drop below the wheel plane at the support pose | `59.7 mm` |
+| First pad contact | `0.084 m` of extension |
+| Pad drop below the wheel plane at the support pose | `60.4 mm` |
 | Pad compression that carries the gate's `50 N` minimum | `10.0 mm` |
-| Mount height above the built geometry | `49.7 mm` |
-| Chassis rise, built mount, at the support pose | `17.4 mm` |
-| Chassis rise, corrected mount, at the support pose | `2.5 mm` |
-| Pitch, built mount, at the support pose | `4.79°` |
-| Pitch, corrected mount, at the support pose | `0.66°` |
+| Mount height above the built geometry | `50.4 mm` |
+| Chassis rise, built mount, at the support pose | `17.2 mm` |
+| Chassis rise, corrected mount, at the support pose | `2.1 mm` |
+| Pitch, built mount, at the support pose | `4.75°` |
+| Pitch, corrected mount, at the support pose | `0.54°` |
 
 The residue at the corrected mount is the unlocked deployment servo yielding
 under the pad load
@@ -211,22 +211,24 @@ deployed leg that holds its pose removes it, leaving the pad spring's own
 compression.
 
 That same measurement retires the declared support load the cleaning path used
-to feed the interlock. At the support pose the pad carries `54.3 N` against the
-gate's `50 N` front minimum, so the runtime reads the measured load rather than
-a stand-in, which is what
+to feed the interlock. At the support pose the corrected mount carries `61.4 N`
+per pad against the gate's `50 N` front minimum, so the runtime reads the
+measured load rather than a stand-in, which is what
 [ADR 09](../simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed)
 requires.
 
 The numbers above come from
 [the stance derivation](../../scripts/numeric-derivation/hardware/stability/derive.py),
-which measures them on the packaging study's mass. Rerun it when the leg
-geometry, the pad spring, the mount height, or the study mass changes.
+which measures them on the machine's component list and refuses to run if the
+built mechanism does not add up to it. Rerun it when the leg geometry, the pad
+spring, the mount height, or a component mass changes.
 
 Anchoring the chassis changes the failure, not the geometry. With a weld from
 the chassis to the world frame the over-travel cannot lift it, so the same
-`59.7 mm` becomes `208 N` per pad of contact force, about `1.06` times the
-machine's own weight. That number is a property of the anchor and the rigid pad,
-not of the support the machine needs.
+`60.4 mm` becomes pad contact force instead: `548 N` across the two pads at the
+support pose in this measurement, about `1.4` times the machine's own weight.
+That number is a property of the anchor and the rigid pad, not of the support
+the machine needs.
 
 ## Stability sensing
 
@@ -315,27 +317,25 @@ tipping margin per support edge, quoted as the horizontal acceleration the pose
 can absorb, `g·d/h`, and the front edge's requirement is `0.10 g`
 ([ADR 13](ADR.md#13-the-stability-gate-is-a-tipping-margin-per-support-edge)).
 `0.15 m` inside the front line is that requirement's form at full stroke. On the
-packaging-study machine the full `5 m` is available from about `46°`, falling to
-about `4.2 m` of the `5 m` at the bottom of the working elevation band. The
-shipped `p0-feasibility-v1` parameter set and the `p0-mast-stroke-v1` curve
-still use a `10 kg` chassis, so they are more conservative at every angle: full
-stroke only from about `60°`, and `3.6 m` at the bottom. That is the drift: the
-P0 and P1 machine is the packaging study's `21.8 kg` chassis plus its `10 kg`
-tank, and the `10 kg` chassis is a P2/P3 target
+machine's component list the full `5 m` is available from about `55°` above the
+ground, falling to `3.92 m` at the bottom of the working elevation band
 ([ADR 08](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band)).
-[The reach study](research/mast-reach-limits/README.md) holds both tables, and
-[the hardware decisions](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band)
-set out the rule.
+The curve is regenerated from the same parameters the gate reads, so the stroke
+a pose may use and the margin that pose is refused on describe one machine. The
+reach study's table is the earlier arithmetic on the study's `21.8 kg` chassis:
+it is `0.31 m` more permissive at `30°`, which is the tank centre and a trim the
+study draws with the legs stowed. [The reach
+study](research/mast-reach-limits/README.md) keeps both columns.
 
-The base packaging study seeds the mass and centre-of-mass side of this
-calculation. Its recommended arrangement reaches `26.8 kg` at half tank with the
-centre of mass `7 mm` behind the axle midpoint and `31.8 kg` at full tank with
-the centre of mass `23 mm` ahead of it, and rises to `232 mm` with the retracted
-`4.5 kg` mast and head fitted. Those are static point-mass results: they exclude
-suspension, acceleration, slope, hose drag, wind, slosh transients, brush
-contact, structural deflection, and measured support reactions. The complete
-assumption set and the reproducible outputs are in
-[the study](research/base-internal-mass-layout/README.md).
+The mass and centre-of-mass side of this calculation is one list of components
+([ADR 18](ADR.md#18-one-component-list-carries-the-machines-mass)): the study's
+twenty-seven parts plus the swivels, the elevated camera, and the stabilizer
+build the study does not describe, `22.773 kg` dry at `(-7, 0, -11) mm` in the
+chassis frame with the legs deployed, and `32.753 kg` at full tank. It is static
+point-mass arithmetic: it excludes suspension, acceleration, slope, hose drag,
+wind, slosh transients, brush contact, structural deflection, and measured
+support reactions. The complete assumption set and the reproducible outputs are
+in [the study](research/base-internal-mass-layout/README.md).
 
 ## Mast-tip thrust
 
