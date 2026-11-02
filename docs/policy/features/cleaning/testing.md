@@ -105,6 +105,7 @@ reported beside the compression.
 ### The pass completes from each window face's working position
 
 `tests/qualification/policy/test_pane_cleaning_pass.py::test_the_pass_completes_from_several_working_positions`
+(planned; the test does not exist yet)
 
 #### Setup
 

@@ -221,8 +221,14 @@ is what measures whichever drive is in place.
   time at which it was raised. The two-rate split is in
   [timing](simulation-loop/timing.md).
 - **Measurement.** Contact on each wheel and each outrigger foot, chassis pose
-  and velocity, joint positions and limits, brush compression, and mast
-  deflection are read from the solver and returned as measured values. The
+  and velocity, joint positions, limits, and efforts, brush compression, and
+  mast deflection are read from the solver and returned as measured values. A
+  joint's effort is the actuator force at its degree of freedom, in newtons or
+  newton-metres; the telescope reports its tip section, which carries the head
+  load in series through every section above the first that is still at home.
+  The carrier pose — the bed's axis, its arc's mid direction, and its root
+  radius — is returned in the world frame so the executor can bound the
+  carrier's clearance to a pane surface. The
   backend resolves its own indexes from semantic ids and never returns them.
 - **Rendering, optionally.** A run may render through MuJoCo's OpenGL renderer,
   through Filament, through the offline renderer behind the render contract, or

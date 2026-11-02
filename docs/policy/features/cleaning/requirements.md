@@ -51,6 +51,27 @@ The executor must hold:
    ([ADR 03](ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre)).
    The result names the contact channel and the pane surface origin
    ([ADR 06](ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
+9. A stroke is credited only when five predicates hold, each read from the run's
+   own `WindowWaypointRecord` list
+   ([data models](data-models.md#strokepredicate)): **carried** — every accepted
+   waypoint held a carrier gap inside the accepted compression range and
+   reported an engaged tip; **continuous** — no waypoint between the first and
+   the last was refused; **on plan** — every accepted carrier point lies within
+   the credit margin of its planned point; **seated** — every accepted waypoint
+   carries a contact load on the effort residual and the head has settled;
+   **complete** — the last waypoint was accepted. A partial stroke is a partial
+   result, reported as such.
+10. Pane coverage is credited per stroke from the carrier's pose and the gap it
+    held: consecutive accepted waypoints of one stroke are joined, the swath is
+    the engaged width at the held compression, the credit is clipped to the
+    planned stroke's footprint, and an isolated waypoint credits nothing.
+11. A waypoint the mast cannot hold — outside the joint travel, the stroke
+    envelope, or the mechanism, or closer than the carrier bound allows — is
+    recorded as refused and the stroke continues. Each waypoint's pose is
+    solved from the previous waypoint's pose, never re-seeded globally.
+12. The contact channel is the joint effort residual against a free-space
+    baseline taken at the same waypoint before the stroke presses. The result
+    records the residual per waypoint.
 
 The pass is planned only for a window face the policy's
 [window face workability predicate](../../architecture.md#the-workable-window-face-decision)

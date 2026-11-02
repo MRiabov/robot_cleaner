@@ -109,7 +109,7 @@ The versioned brush geometry, compliance, capability, and acceptance set.
 | `tuft_count`, `tuft_sphere_radius_m` | `40`, `0.006` | tufts and the sphere that stands for one bristle cluster |
 | `tuft_stiffness_n_m`, `tuft_damping_ratio` | `100.0`, `0.5` | the compliance one tuft reports |
 | `tuft_slide_travel_m` | `0.030` | the travel a tuft may compress along its own axis |
-| `engaged_band_m` | `2√(2·tip_radius_m·δ)` | the contact patch at compression `δ`: `0.045`, `0.101`, and `0.143 m` at `0.002`, `0.010`, and `0.020 m` |
+| `engaged_width_m(δ)` | `2√(2·tip_radius_m·δ)` | the contact patch at compression `δ`: `0.045`, `0.101`, and `0.143 m` at `0.002`, `0.010`, and `0.020 m` |
 | `minimum_compression_m`, `maximum_compression_m` | `0.002`, `0.020` | accepted compression against a pane |
 | `minimum_carrier_clearance_m` | `0.002` | the rigid carrier never touches the glass |
 | `maximum_recovery_error_m`, `maximum_attachment_error_m` | `0.002`, `0.001` | recovery and attachment after release |
@@ -120,7 +120,7 @@ The versioned brush geometry, compliance, capability, and acceptance set.
 The bed has two envelopes and a run must keep them apart. The collision
 envelope is the tip envelope — the `tip_radius_m` arc over `carrier_arc_deg`,
 plus the tufts on the two flat sides — and the contact envelope is
-`engaged_band_m` on the curved face. A reach or clearance check uses the first,
+`engaged_width_m` on the curved face. A reach or clearance check uses the first,
 and a pane-coverage plan uses the second
 ([hardware ADR 12](../../hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
 

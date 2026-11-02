@@ -97,26 +97,77 @@ before anyone may read a number from it as a measurement.
 | `window_id` | text, non-empty | The window the run belongs to |
 | `executed_strokes` | count, `>= 0` | Strokes the executor attempted |
 | `ticks` | count, `>= 0` | Simulation ticks the run consumed |
+| `simulation_time_s` | seconds, `>= 0` | Simulation time the run consumed |
 | `wall_time_s` | seconds, `>= 0` | Run duration, not a simulation quantity |
-| `contact_points` | ordered `PanePoint` list | Where contact was localised |
-| `pane_coverage_ratio` | ratio in `[0.0, 1.0]` | Swept fraction of the planned pane |
+| `strokes` | ordered `WindowStrokeResult` list | One per attempted stroke, in attempt order |
+| `reward_sequence` | ordered list of `0` or `1` | The reward window's score per attempt (invariant 12) |
+| `pane_coverage_ratio` | ratio in `[0.0, 1.0]` | Credited fraction of the reachable glass |
 | `breakdown` | `WindowPaneCoverageBreakdown` | Per-panel pane coverage, split by pane coverage band |
 | `maximum_compression_m` | metres, `>= 0` | Worst engaged-set compression |
 | `mean_compression_m` | metres, `>= 0` | Mean engaged-set compression |
-| `contact_sample_count` | count, `>= 0` | Contact localisations credited |
+| `contact_sample_count` | count, `>= 0` | Waypoints that reported an engaged tip |
 | `maximum_base_speed_m_s` | metres per second, `>= 0` | Fastest chassis motion during the pass |
 | `minimum_measured_support_load_n` | newtons, `>= 0` | Lowest measured support load |
 | `maximum_measured_support_load_n` | newtons, `>= 0` | Highest measured support load |
 | `support_input_source` | text, non-empty | Where the support decision's input came from |
-| `contact_input_source` | text, non-empty | The channel that bounded contact |
-| `pane_surface_source` | text, non-empty | Where the pane surface estimate came from |
+| `contact_input_source` | `ContactInputSource` | The channel that bounded contact |
+| `pane_surface_source` | `PaneSurfaceSource` | Where the pane surface estimate came from |
+| `tool_pose_source` | `ToolPoseSource` | Where the carrier pose the bound and the credit read came from |
 
 `contact_input_source` names `carrier_clearance` for a run bounded on geometry
 ([ADR 06](ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
 `pane_surface_source` names `declared_job_specification` for a run bounded
 against the declared window and `reconstructed_depth` once the pane surface
-comes from perception. The compression fields are the engaged-set reading that
-locates contact for credit; they never drive the press.
+comes from perception. `tool_pose_source` names `simulator_carrier_oracle` at
+P0: the simulated carrier pose stands in for the head camera on the mount, and
+it is oracle truth, as ADR 06's credit row says. The compression fields are the
+engaged-set reading that locates contact; they never drive the press and never
+credit.
+
+### `WindowStrokeResult`
+
+One attempted stroke, judged on its own waypoints.
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `stroke_index` | index, `>= 0` | The planned stroke this attempt ran |
+| `phase` | `CleaningStrokePhase` | The planned stroke's phase |
+| `contact_region` | `CleaningStrokeRegion` | The pane surface or frame member the stroke was bounded against |
+| `waypoints` | ordered `WindowWaypointRecord` list | Every waypoint attempted, in stroke order |
+| `attempted_waypoint_count` | count, `>= 0` | Waypoints the executor tried |
+| `accepted_waypoint_count` | count, `>= 0` | Waypoints whose pose was held without a refusal |
+| `contact_waypoint_count` | count, `>= 0` | Accepted waypoints that reported an engaged tip |
+| `minimum_held_compression_m`, `maximum_held_compression_m` | metres, or none | The range of `bristle_length_m - carrier_gap_m` over the accepted waypoints |
+| `first_refused_waypoint_index` | index, or none | The first waypoint the executor refused |
+| `failed_predicates` | `StrokePredicate` list | The predicates the stroke did not meet; empty when credited |
+| `credited` | boolean | All five predicates hold |
+| `credited_pane_coverage_ratio` | ratio in `[0.0, 1.0]` | Fraction of the planned stroke's footprint its credited segments swept |
+
+### `WindowWaypointRecord`
+
+What the executor measured at one waypoint. It is the run's own measurement,
+not a restatement of the plan it was given.
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `stroke_index`, `waypoint_index` | index, `>= 0` | Which stroke and which of its waypoints |
+| `planned` | `PanePoint` | The planned carrier contact point |
+| `simulation_time_s` | seconds, `>= 0` | When the waypoint was measured |
+| `commanded_pose` | `MastJointPose`, or none | The last yaw, elevation, and extension commanded |
+| `carrier_point` | `PanePoint`, or none | The carrier's closest point to the pane, projected onto it |
+| `carrier_gap_m` | metres, or none | That point's clearance to the region's pane surface |
+| `held_compression_m` | metres, or none | `bristle_length_m - carrier_gap_m`, clipped at zero |
+| `engaged_width_m` | metres, `>= 0` | `2√(2Rδ)` at the held compression |
+| `in_plane_error_m` | metres, or none | Carrier point to planned point, in the pane plane |
+| `engaged_tip_count` | count, `>= 0` | Tufts carrying compression; localises, never credits |
+| `effort_residual` | map of actuator to newtons or newton-metres | Joint effort minus the free-space baseline at the same waypoint |
+| `head_speed_m_s` | metres per second, or none | The head's speed when the waypoint was measured |
+| `accepted` | boolean | The pose was held without a refusal |
+| `refusal` | `WaypointRefusal`, or none | Why the waypoint was not accepted |
+
+### `MastJointPose`
+
+One commanded mast pose: `yaw_rad`, `elevation_rad`, and `extension_m`.
 
 ## Enums
 
@@ -134,6 +185,29 @@ The phase is a task-level value and is deliberately separate from the runtime's
 
 `AVAILABLE`, `LOW`, `UNAVAILABLE`. It describes whether water is available, not
 whether the valve is commanded open.
+
+### `StrokePredicate`
+
+The five conditions a credited stroke meets.
+
+| Value | Holds when |
+| --- | --- |
+| `CARRIED` | Every accepted waypoint held a carrier gap inside the accepted compression range and reported an engaged tip |
+| `CONTINUOUS` | No waypoint between the first and the last was refused |
+| `ON_PLAN` | Every accepted waypoint's carrier point is within the credit margin of its planned point |
+| `SEATED` | Every accepted waypoint carries a contact load on the effort residual and the head has settled |
+| `COMPLETE` | The stroke's last waypoint was accepted |
+
+### `WaypointRefusal`
+
+`OUTSIDE_JOINT_TRAVEL`, `OUTSIDE_STROKE_ENVELOPE`, `MECHANISM_REJECTED`,
+`CARRIER_CLEARANCE_BOUND`. A refused waypoint is recorded and the stroke
+continues; a refusal is a property of the plan at that pose, not an exception.
+
+### `ContactInputSource`, `PaneSurfaceSource`, `ToolPoseSource`
+
+`carrier_clearance`; `declared_job_specification` or `reconstructed_depth`;
+`simulator_carrier_oracle` or `head_camera`.
 
 ## Invariants
 
@@ -163,3 +237,14 @@ whether the valve is commanded open.
 10. A window has at least one window face. `window_id` identifies the window and
     a `window_face_id` names the window face; the pane identifier prefix is not
     a window identifier.
+11. Pane coverage is credited per stroke: a swept segment joins two consecutive
+    accepted waypoints of the same stroke whose held compression is inside the
+    accepted range, it is clipped to the planned stroke's footprint, and an
+    isolated waypoint credits nothing. No segment joins two strokes.
+12. The reward window scores each attempt. Strokes are numbered in plan order,
+    the frontier is the lowest stroke not yet credited, and the window is the
+    first five uncredited strokes from it. An attempt scores `1` when its stroke
+    was uncredited and inside the window and the attempt was credited;
+    otherwise it scores `0`. A zero says the attempt was outside the window or
+    failed; it is not a verdict on the stroke
+    ([the cleaning pass plan](../../../../plans/nov-01/cleaning-pass.plan.md#the-reward-model)).
