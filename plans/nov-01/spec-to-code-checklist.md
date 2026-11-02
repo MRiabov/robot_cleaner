@@ -1,0 +1,234 @@
+# Specification-to-code checklist
+
+Status (2026-11-02): living document, branch
+`implement-proper-deterministic-cleaning` at `b4e79daf` against `origin/main`.
+Derived by reading each commit's diff and then checking the named symbol, file,
+or test in the tree. Commit messages were not trusted as evidence.
+
+This is not acceptance. A `CODE` row means the change landed; step 8 acceptance
+is still a recorded pass from several working positions, watched by the owner
+([manual verification](../../docs/policy/features/cleaning/manual-verification.md)).
+
+## How to read this
+
+| Mark | Meaning |
+| --- | --- |
+| `CODE+TEST` | The behaviour exists and a covering test exists and passed on this branch. |
+| `CODE` | The behaviour exists, but no test covers it directly. |
+| `PARTIAL` | Code exists and one clause of the same decision is still missing. |
+| `DOC` | The decision is committed and no code acknowledges it. |
+| `DRIFT` | A document claims behaviour or a named test that the tree does not contain. |
+
+A `DOC` row is not a defect by itself: the repository rule says a specification
+change is reviewed before implementation. A `DRIFT` row is a defect in one of
+the two directions and must be fixed before the branch can claim the decision.
+
+## What the branch actually changed
+
+Fifty commits: eight with code, forty-two documentation only. The eight code
+commits are:
+
+| Commit | Change | Covering test | State |
+| --- | --- | --- | --- |
+| `1e4a80aa` | Mast stroke envelope per elevation, wired into the executor and the reachable floor/head search | `test_reach_envelope.py` (7 tests) | `CODE+TEST`, with the curve drift below |
+| `b0e1572a` | `preview_window_cleaning.py`, a brush-first animation of the plan | none (manual script) | `CODE`, manual only |
+| `2ba47681` | `halt_motion` no longer releases the chassis weld | none directly; runtime lifecycle tests exercise halts, not the weld | `CODE` |
+| `eefcc5f4` | Sequential mast mass centre at `4.5 kg`, `MastMassCase` reduced to `LIGHT`/`DESIGN` | `test_the_mast_mass_centre_is_the_first_moment_of_its_sections` | `CODE+TEST` |
+| `4d694a18` | Section masses rescaled to the URDF proportion and the envelope table recomputed | `test_reach_envelope.py`, stability policy tests | `CODE+TEST` |
+| `b4e33230` | One semantic extension spent from the tip section down, in spawn and control paths | `test_mast_extension_sections.py`, `test_the_mast_spends_the_tip_section_before_the_section_below_it` | `CODE+TEST` |
+| `b4bc5b36` | Convex tuft bed on a quarter cylinder; press on engaged tips; reachable head | `test_brush_bed.py`, `test_the_brush_tips_lie_on_the_quarter_cylinder` | `CODE+TEST` for geometry; executor press is untested |
+| `f4b89827` | Working position moved to navigation; stand-off search against reach and clearance | `test_working_position.py` (3 tests) | `CODE+TEST` for reach/clearance; no margin |
+
+The forty-two documentation commits are the decisions and questions below.
+`3dcd7fac` also added the docs-first rule to `AGENTS.md`: implementation follows
+an owner-reviewed specification change.
+
+Verification run on this branch: `uv run --locked pytest -q` over
+`tests/general/simulation/hardware_definition`,
+`tests/general/runtime/features/stability/test_stability_policy.py`,
+`tests/mujoco/policy/features/navigation/test_working_position.py`, and
+`tests/mujoco/simulation/mujoco/test_backend.py` — `69 passed in 20.81s`.
+
+## Cleaning specification
+
+| Decision or claim | State | Evidence or gap |
+| --- | --- | --- |
+| [ADR 03](../../docs/policy/features/cleaning/ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre), pre-amendment: correct on the engaged tips, not the brush centre | `CODE` | `_reach_waypoint` presses until `engaged_tip_count() > 0` and closes on `contact_center_world_frame` (`cleaning.py:372-406`). |
+| ADR 03 amendment: credit coverage from the carrier pose and the gap it held | `DOC` | The executor still credits the engaged-tip centroid and passes a flat point list to the planner. |
+| [ADR 04](../../docs/policy/features/cleaning/ADR.md#04-the-water-path-orders-the-working-positions): water path orders regions across working positions | `DOC` | One window, one working position; no region precedence or position sequence exists. |
+| [ADR 05](../../docs/policy/features/cleaning/ADR.md#05-the-region-partition-is-a-policy-decision-job-completion-is-the-whole-window): partition is policy, completion is the whole window | `DOC` | The plan still emits strokes for one rectangle set; no required/best-effort region model. |
+| [ADR 06](../../docs/policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression): contact bound is carrier clearance; result names its channels | `DOC` | `minimum_carrier_clearance_m` is declared and validated in `brush.py:49` and read nowhere else. `WindowCleaningResult` has no `contact_input_source` or `pane_surface_source`. |
+| [ADR 07](../../docs/policy/features/cleaning/ADR.md#07-the-job-counts-windows-and-a-face-is-the-unit-of-a-working-position): a window has faces; a face is the unit of a working position | `DOC` | No cleaning `WindowAssembly` model and no face layer; the scene's `WindowAssemblyInput` is a different contract, and `WindowTargetSet` is still one face-shaped target (`cleaning.py:133`). |
+| Requirement 2: swath is the engaged band, `2√(2Rδ)` | `PARTIAL` | `BrushParameters.engaged_band_m` exists (`brush.py:68`), but the planner and `clean_window.py` still take `0.38 × 0.12 m` as the brush. No code reads `engaged_band_m` when planning. |
+| Requirement 8 and the carrier acceptance case | `DOC` | No acceptance or unit test asserts the carrier bound or `0.002`–`0.020 m` engaged band from a run. |
+| Acceptance: the pass completes from several working positions | `DOC` + `DRIFT` | The named test `tests/qualification/policy/test_pane_cleaning_pass.py::test_the_pass_completes_from_several_working_positions` does not exist; `tests/qualification/` has no policy test file. |
+| `WindowAssembly`, `PausedPaneProgress` data models | `DOC` | Neither class exists. |
+| `WindowCleaningResult` source labels and per-stroke fields | `PARTIAL` | The result exists (`cleaning.py:249-267`) with the old flat fields; the two source labels and every per-stroke field are absent. |
+| Out of scope: splitting one face across positions | `DOC` | Scope decision only; one position is still the only path. |
+
+## Navigation specification
+
+| Decision or claim | State | Evidence or gap |
+| --- | --- | --- |
+| [ADR 03](../../docs/policy/features/navigation/ADR.md#03-the-working-position-is-derived-not-a-constant): accept a position only when stroke, clearance, and tipping margin hold | `PARTIAL` | `plan_working_position` checks permitted stroke and boom clearance (`working_position.py:46-118`). It does not consume a stability or tipping margin and does not name a refused condition. |
+| [ADR 04](../../docs/policy/features/navigation/ADR.md#04-the-working-position-cost-is-a-lexicographic-order-not-a-weighted-score): feasible set, then worst-edge margin, then support/travel cost, then angle | `DOC` | The search minimises the reachable floor and breaks ties on the smallest stand-off. It has no feasible set, support cycle, travel cost, or angle band. |
+| `ARM-005` and the `WorkingPosition` data model | `PARTIAL` / `CODE` | The model and fields are live; the requirement's third condition is not. |
+| Testing: working position meets reach, clearance, and margin | `PARTIAL` | Three unit tests cover reach and sill clearance; the named E2E and margin case are absent. |
+
+## Hardware and simulation specification
+
+| Decision or claim | State | Evidence or gap |
+| --- | --- | --- |
+| [Hardware ADR 08](../../docs/hardware/ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-band): full stroke from about `46°`, about `4.2 m` at the bottom | `CODE` + `DRIFT` | `P0_MAST_STROKE_ENVELOPE` is `3.59 m` at `30°` and full only from `60°` (`reach_envelope.py:73-84`). The code table is derived from `config/stability/p0-feasibility-v1.json`, which the reach study calls more conservative, so the two numbers are not the same curve. |
+| [Hardware ADR 11](../../docs/hardware/ADR.md#11-the-mast-extends-sequentially): sequential mast, `4.5 kg`, section first moments | `CODE+TEST` | `MastMassApproximation` and the URDF/config section masses; tests below. |
+| [Hardware ADR 12](../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face): convex tuft bed, tufts on the curved face and both flat sides | `CODE+TEST` | `BrushParameters` geometry and `_add_tuft_brush`; geometry and tip-placement tests. |
+| [Hardware ADR 13](../../docs/hardware/ADR.md#13-the-stability-gate-is-a-tipping-margin-per-support-edge): per-edge `a = g·d/h` margin | `DOC` | The evaluator still reports `stability_margin_nm` against `minimum_margin_nm`; there is no per-edge acceleration margin. |
+| [Hardware ADR 14](../../docs/hardware/ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load): deployed outrigger locks and carries support load | `DOC` | The stabilizer remains a position servo with a `300 N` effort limit; there is no leg lock constraint. The chassis weld is a different lock. |
+| [Simulation ADR 07](../../docs/simulation/hardware-definition/ADR.md#07-the-simulated-mast-spends-the-tip-section-first): the simulated mast spends the tip section first | `CODE+TEST` | `mast_extension_section_targets`, spawn/control paths, URDF order, and two tests. |
+| [Simulation ADR 08](../../docs/simulation/hardware-definition/ADR.md#08-the-simulated-brush-is-a-convex-tuft-bed): convex bed, engaged centroid, engaged band reported | `PARTIAL` | Geometry and engaged centroid exist; no result reports the engaged band, and the executor still uses the press-on-first-tip loop. |
+| [Simulation ADR 09](../../docs/simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed): simulated outrigger locks at `0.24 m` | `DOC` + `DRIFT` | No lock constraint. The named test `test_a_deployed_outrigger_locks_under_a_support_load` does not exist. `halt_motion` holding the chassis weld is not the leg lock. |
+| Brush data-model fields: `bed_arc_length_m`, `bed_chord_m`, `side_face_tufts`, `tuft_count`, `tuft_stiffness_n_m`, `tuft_damping_ratio` | `DRIFT` | These are not fields on `BrushParameters`. Tuft stiffness `100.0` and damping ratio `0.5` are hard-coded in `robot.py:314`, and the count follows the loop, not a parameter. |
+| Brush contact requirement: engaged band reported beside compression | `PARTIAL` | The band formula is tested; no run reports it. |
+
+## Stability, runtime, representation, evaluation
+
+| Decision or claim | State | Evidence or gap |
+| --- | --- | --- |
+| `PHY-010`: `4.5 kg` design mast, `1.5 kg` reference, first-moment mass centre | `CODE+TEST` | `MastMassApproximation.center_offset_m`; `test_the_mast_mass_centre_is_the_first_moment_of_its_sections`. Product text and `MastMassCase`/config agree. |
+| Stability ADR open questions: per-edge gate, brush reaction | `DOC` | Recorded as open questions, not decisions. |
+| Runtime: a pause holds partial cleaning progress in memory | `PARTIAL` | `PaneCleaningWorkflow.completed_passes` survives the pause and resume re-enters at the next pass, but there is no `PausedPaneProgress`, no coverage-at-pause, no `next_pass_index`, and no job-summary field. |
+| Policy architecture and perception: faces, named regions, depth per region, depth map only a producer | `DOC` | No face or region-depth representation beyond `WindowGeometry.panels` and `proud_of_glass_m`. |
+| Evaluation: recompute coverage from the episode trace, not the policy's claim | `DOC` | No evaluator recomputes cleaning coverage from a trace; the job-record trace carries references, not carrier pose and gap. |
+| Window order: does the cost include station plans and support cycles? | `DOC` | Open question only; the order code is unchanged. |
+| Preview animation and its documentation | `CODE` | `preview_window_cleaning.py` exists and writes a GIF/MP4; manual only. |
+| Glossary, docs conventions, audit ledger, docs-first rule | `DOC` | Documentation only, no code claim. |
+
+## Doc-versus-tree drift to resolve
+
+These are the places where the branch currently makes a reader guess. Each is
+either a doc fix or an implementation, and should be chosen deliberately.
+
+1. **The stroke curve has two numbers.** Hardware ADR 08 and the reach study say
+   full stroke from about `46°` and `4.2 m` at the bottom; the code and the
+   shipped `p0-feasibility-v1` say `60°` and `3.59 m`. The reach study explains
+   that the shipped config is more conservative, but no document says which one
+   governs a cleaning run. Decide that before rung 0.
+2. **Two testing documents name tests that do not exist**: the multi-position
+   cleaning qualification test and the deployed-outrigger lock test. Either add
+   the tests or mark them planned.
+3. **The contact bound is specified and unused.** `minimum_carrier_clearance_m`
+   is validated but nothing reads it; `WindowCleaningResult` cannot say which
+   contact channel bounded the press.
+4. **The coverage credit is still the old one.** ADR 03's amendment retires the
+   engaged-tip centroid as the credit basis, but the executor still credits it.
+5. **The brush parameter set is narrower than its data model.** Six documented
+   fields do not exist, and two values live as literals in `robot.py`.
+6. **The outrigger lock is specified twice and built nowhere.** ADR 14 and
+   simulation ADR 09 agree; the backend and URDF still model a servo-held leg.
+7. **Faces are specified and absent.** `WindowAssembly`, `WindowTargetSet` as a
+   per-face target, and the face-scoped working position have no code.
+8. **The plan's solver note is now partly stale.** `MastKinematics.solve`
+   already clamps to the mechanism envelope, and the executor refuses an
+   out-of-envelope pose. What remains true is the global re-seed
+   (`initial=None` at `cleaning.py:415` and `440`), the unclamped
+   `_joint_increment` addition, no yaw check in `MastStrokeEnvelope.permits`, and
+   no per-waypoint record of the refusal.
+
+## Rung 0 blockers, as the plan defines them
+
+The plan's five blockers are the implementation checklist; none is closed.
+
+- [ ] **1. Carrier-clearance press.** Replace the press-until-a-tuft-reports
+      loop with the closest carrier clearance to the estimated pane surface,
+      bounded by `minimum_carrier_clearance_m` and the accepted compression
+      band. Keep the engaged set for credit only.
+      Current: `_reach_waypoint` (`cleaning.py:372-406`).
+- [ ] **2. Per-stroke result.** Add the waypoints attempted and accepted, contact
+      count, compression range, first refused waypoint, and the reward sequence
+      per stroke. Current: one aggregate result and a flat `contact_points`
+      tuple (`cleaning.py:249-267`, `325-370`).
+- [ ] **3. Per-stroke coverage credit.** Credit against the planned stroke's
+      region, join only inside a stroke, never stamp an isolated point, and
+      never join across a stroke boundary. Current:
+      `swept_pane_coverage_ratio` (`planning.py:811-863`) still takes a flat
+      tuple, joins any consecutive points within `0.30 m`, and stamps every
+      point.
+- [ ] **4. Survivable refusal and local seeding.** Record a refused waypoint and
+      continue the stroke; seed each waypoint from the previous solution; clamp
+      the joint increment; include yaw in the envelope check. Current: refusal
+      returns `False`, the stroke still counts as executed, and both solve calls
+      pass `initial=None`.
+- [ ] **5. Effort channel and free-space baseline.** Add joint effort to the
+      observation contract and record a baseline, so the residual can bound
+      contact. Current: `SimulationRuntimeStateSnapshot` carries joint positions
+      and limits, no effort (`simulation/models.py:68-92`).
+
+## Order of work
+
+The plan's order is unchanged; this is the same order with a gate before each
+step. Do not skip ahead because a later item is easier.
+
+- [ ] **0. Reconcile the drift above.** Choose the governing stroke curve, fix
+      or mark the named tests, and decide whether the six brush fields become
+      parameters or leave the data model. This is docs-only unless the owner
+      chooses code.
+- [ ] **1. Effort channel and baseline** (blocker 5). Without it the achieved gap
+      is unknown and every later number is against a guess.
+- [ ] **2. Carrier-clearance bound** (blocker 1), replacing the tuft press.
+- [ ] **3. Per-stroke identity and reward sequence** (blocker 2).
+- [ ] **4. Per-stroke coverage credit** (blocker 3).
+- [ ] **5. Survivable refusal with local seeding** (blocker 4).
+- [ ] **6. Rung 0**: one stroke, plan cut with `--max-strokes 1`, recorded in
+      `artifacts/` and as a row beside the plan.
+- [ ] **7. Rungs 1 to 3**, one run each: 2, 4, and 10 strokes.
+- [ ] **8. Rung 4**: the whole static pass, the recording, and the
+      `manual-verification.md` row.
+- [ ] **9. Several working positions** on the same window: near, far, lateral,
+      as the acceptance case requires. This follows a sweeping rung 4, not a
+      rung that has not swept.
+- [ ] **10. Faces and multi-face windows**: the canted bay and the reposition
+      between faces. This follows the position acceptance.
+
+## What not to do yet
+
+- Do not touch planner stroke geometry while a rung's strokes fail to sweep
+  ([plan](cleaning-pass.plan.md#rules)).
+- Do not raise a rung to make a lower one pass.
+- Do not trade settle time, waypoint spacing, correction steps, or tick budget
+  for wall time.
+- Do not implement ADR 04's water order, ADR 05's region partition, ADR 07's
+  faces, the per-edge stability gate, or the outrigger lock until the static
+  pass sweeps. They are real decisions, but they are downstream of rung 0.
+
+## Owner decisions still open
+
+These change a product requirement, an acceptance criterion, or a safety
+invariant, so they are asked rather than decided in code:
+
+1. Which stroke curve governs: the research table (`46°`, `4.2 m`) or the
+   shipped conservative config (`60°`, `3.59 m`)?
+2. Does the stability gate move to the per-edge `g` margin now, or stay in
+   `N·m` until the static pass runs?
+3. Is the outrigger lock part of rung 0, or does the measured support oracle
+   stand in until a window sweeps?
+4. Is the window frame, including the top pass, part of P0 pane completion, or
+   is completion glass-only?
+5. Does the P0 cleaning acceptance run the water and rinse path, or is the dry
+   mechanism pass a separate case?
+6. Is the coverage swath taken at the design compression (`0.010 m`) or at the
+   compression the pass actually holds?
+7. What tolerance invalidates a claim when the policy's coverage and the
+   independent measurement disagree?
+
+## Recorded evidence on the branch
+
+There is no rung-0 result. The only stored run is
+`artifacts/verification/clean/window-cleaning.json`, written on 2026-11-01
+10:52, before the convex bed and the reach-envelope commits. It is stale and it
+does not meet the plan's gate: `38` strokes, pane coverage `0.219`, worst
+compression `0.127 m` against the accepted `0.020 m`, wall time `21.8 s`. It is
+evidence of the failure the plan describes, not of progress after it.
+
+A new run must be recorded with the rung, seed, stand-off, plan, result, reward
+sequence, wall and simulation time, and the recording, before the next rung
+starts.

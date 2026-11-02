@@ -6,6 +6,13 @@ produces strokes that are credited for the wrong reason: scattered incidental
 contact on glass, joined wherever two samples happen to be close, counted as if
 the planned stroke had run.
 
+**Execution status:** tracked in
+[the specification-to-code checklist](spec-to-code-checklist.md). Read it before
+this plan: it separates the decisions that have code from the ones that are
+still specification only, and it lists the places where a document currently
+claims more than the tree contains. As of 2026-11-02 there is no rung-0 result;
+the stored artifact predates the convex bed and the reach envelope.
+
 ```
 Working position: stand-off +0.40 m, reachable floor 0.141 m, reachable glass 0.901
 Planned 38 strokes, planned pane coverage 0.901
