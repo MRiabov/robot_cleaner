@@ -25,8 +25,10 @@ NUMERIC_DERIVATION_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(NUMERIC_DERIVATION_ROOT))
 
 from hardware.stability.models import (  # noqa: E402
+    BUILT_MOUNT_RAISE_M,
     CHASSIS_HALF_HEIGHT_M,
     FLOATING_Z_M,
+    LEGACY_MOUNT_Z_M,
     PAD_HALF_HEIGHT_M,
     SEED,
     SETTLE_TICKS,
@@ -96,6 +98,18 @@ def apply_mount_raise(mechanism: Any, raise_m: float) -> None:
         mechanism.body_pos[int(mechanism.body(name).id)][2] += raise_m
 
 
+def check_built_mount_raise(mechanism: Any) -> None:
+    """Fail loudly if the built legs do not carry ADR 16's mount raise."""
+    expected_z_m = LEGACY_MOUNT_Z_M + BUILT_MOUNT_RAISE_M
+    for name in ("stabilizer_left_leg", "stabilizer_right_leg"):
+        built_z_m = float(mechanism.body_pos[int(mechanism.body(name).id)][2])
+        if abs(built_z_m - expected_z_m) > 1.0e-4:
+            raise ValueError(
+                "BUILT_MOUNT_DOES_NOT_CARRY_ADR_16: "
+                f"{name} at {built_z_m:+.4f} m, expected {expected_z_m:+.4f} m"
+            )
+
+
 def check_mass_components(backend: MuJoCoBackend, components: MassComponents) -> None:
     """Fail loudly if the built chassis does not carry the declared mass.
 
@@ -159,17 +173,19 @@ def built_base_mass_kg(components: MassComponents) -> float:
         backend.close()
 
 
-def free_geometry(stowed_height_m: float) -> FreeGeometry:
+def free_geometry(stowed_height_m: float, raise_m: float = 0.0) -> FreeGeometry:
     """Return the pad's free position by moving the legs with the machine raised.
 
     Heights are reported as if the chassis sat at its stowed height on the
     ground, because the wheels set that height and the legs are what must not
-    change it.
+    change it. A negative raise reconstructs the pre-ADR-16 mount.
     """
     backend = build(FLOATING_Z_M, 0.0)
     try:
         mechanism, data = backend.mechanism, backend.data
         mujoco = native_mujoco()
+        check_built_mount_raise(mechanism)
+        apply_mount_raise(mechanism, raise_m)
 
         pad = int(mechanism.body("stabilizer_left_foot_pad").id)
         chassis = int(mechanism.body("chassis").id)
@@ -261,6 +277,7 @@ def stance_row(extension_m: float, raise_m: float, stowed_z_m: float) -> StanceR
     backend = build(SPAWN_Z_M, extension_m)
     try:
         mechanism, data = backend.mechanism, backend.data
+        check_built_mount_raise(mechanism)
         apply_mount_raise(mechanism, raise_m)
         for _ in range(SETTLE_TICKS):
             backend.step(1)
@@ -323,12 +340,13 @@ def main(argv: list[str] | None = None) -> int:
     base_mass_kg = built_base_mass_kg(components)
     stowed_height = stowed_height_m()
     geometry = free_geometry(stowed_height)
+    before_mount_geometry = free_geometry(stowed_height, raise_m=-BUILT_MOUNT_RAISE_M)
     compression_m = minimum_load_n / pad_stiffness_n_m()
     raise_m = geometry.pad_drop_at_support_m - compression_m
 
-    as_built = stance_sweep(0.0, stowed_height)
-    raised = stance_sweep(raise_m, stowed_height)
-    stowed = as_built.rows[0]
+    built = stance_sweep(0.0, stowed_height)
+    before_mount = stance_sweep(-BUILT_MOUNT_RAISE_M, stowed_height)
+    stowed = built.rows[0]
 
     stance = OutriggerStanceResults(
         derived_at=date.today(),
@@ -336,7 +354,9 @@ def main(argv: list[str] | None = None) -> int:
         support_pose_m=SUPPORT_POSE_M,
         contact_extension_m=geometry.contact_extension_m,
         pad_drop_at_support_m=geometry.pad_drop_at_support_m,
+        pad_drop_before_mount_m=before_mount_geometry.pad_drop_at_support_m,
         preload_compression_m=compression_m,
+        built_mount_raise_m=BUILT_MOUNT_RAISE_M,
         mount_raise_m=raise_m,
         pad_x_at_contact_m=geometry.pad_x_at_contact_m,
         pad_x_at_support_m=geometry.pad_x_at_support_m,
@@ -344,8 +364,8 @@ def main(argv: list[str] | None = None) -> int:
         stowed_pad_below_chassis_m=(
             stowed.chassis_z_m - CHASSIS_HALF_HEIGHT_M - stowed.pad_clearance_m
         ),
-        as_built=as_built,
-        raised=raised,
+        built=built,
+        before_mount=before_mount,
     )
     destination = Path(__file__).with_name("results.json")
     destination.write_text(stance.model_dump_json(indent=2) + "\n", encoding="utf-8")

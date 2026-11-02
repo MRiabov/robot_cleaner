@@ -433,9 +433,11 @@ better, and it would win if stop rigidity outweighed them.
 ### 16. The outrigger mount height keeps the deployed stance still
 
 **Decided:** both leg mounts sit `50.4 mm` higher in the chassis frame than the
-built geometry. The deployment distances do not change: the pad first touches at
-`0.084 m` of extension, the support pose stays at `0.285 m`, and the front
-support edge stays at `0.497 m`. At that mount height the chassis does not move
+built geometry. The support pose stays at `0.285 m` and the front support edge
+stays at `0.497 m`. Raising the mount moves the first pad contact from
+`0.084 m` to `0.252 m` of extension, because the pad now has `50.4 mm` further
+to drop before it meets the ground; the pad's compression at the support pose is
+unchanged at `10.0 mm`. At that mount height the chassis does not move
 when the legs deploy: the measured rise at the support pose is `2.1 mm` and the
 pitch is `0.54°` against `17.2 mm` and `4.75°` as built, and the residue is the
 unlocked servo yielding under the pad load, which the deployed lock

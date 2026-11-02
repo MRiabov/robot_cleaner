@@ -370,7 +370,7 @@
   </link>
   <joint name="stabilizer_left" type="prismatic">
     <parent link="chassis"/><child link="stabilizer_left_leg"/>
-    <origin xyz="0.30 0.13 -0.05" rpy="0 0.305 0.7854"/><axis xyz="1 0 0"/>
+    <origin xyz="0.30 0.13 0.0004" rpy="0 0.305 0.7854"/><axis xyz="1 0 0"/>
     <limit lower="0" upper="0.3" effort="300" velocity="0.2"/>
   </joint>
   <link name="stabilizer_left_foot">
@@ -387,7 +387,7 @@
   </link>
   <joint name="stabilizer_right" type="prismatic">
     <parent link="chassis"/><child link="stabilizer_right_leg"/>
-    <origin xyz="0.30 -0.13 -0.05" rpy="0 0.305 -0.7854"/><axis xyz="1 0 0"/>
+    <origin xyz="0.30 -0.13 0.0004" rpy="0 0.305 -0.7854"/><axis xyz="1 0 0"/>
     <limit lower="0" upper="0.3" effort="300" velocity="0.2"/>
   </joint>
   <link name="stabilizer_right_foot">

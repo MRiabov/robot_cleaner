@@ -188,15 +188,19 @@ rear and side support, rather than a leg that cannot deploy.
 Four wheels hold the chassis height and attitude. The legs are extra contacts
 that must conform to that plane, so deploying them leaves the stance where it
 is: it reinforces the stance the wheels already hold. The leg axis is pitched
-`17.5°` below horizontal, and reaching the `0.285 m` support pose at the
-`0.497 m` front edge drags the pad `60.4 mm` below the wheel plane. That
-over-travel is absorbed by the pad spring and the mount height, never by lifting
-the chassis:
+`17.5°` below horizontal. Before the mount raise, reaching the `0.285 m` support
+pose at the `0.497 m` front edge dragged the pad `60.4 mm` below the wheel
+plane; the built mount now carries `50.4 mm` of that as mount height, so the
+support pose leaves only the pad spring's `10.0 mm` preload compression. The
+over-travel is absorbed by the mount and the pad spring, never by lifting the
+chassis:
 
 | Quantity | Value |
 | --- | --- |
-| First pad contact | `0.084 m` of extension |
-| Pad drop below the wheel plane at the support pose | `60.4 mm` |
+| First pad contact, corrected mount | `0.252 m` of extension |
+| First pad contact, before the mount raise | `0.084 m` of extension |
+| Pad drop below the wheel plane, before the mount raise | `60.4 mm` |
+| Pad drop at the support pose, corrected mount | `10.0 mm` |
 | Pad compression that carries the gate's `50 N` minimum | `10.0 mm` |
 | Mount height above the built geometry | `50.4 mm` |
 | Chassis rise, built mount, at the support pose | `17.2 mm` |
@@ -219,9 +223,10 @@ requires.
 
 The numbers above come from
 [the stance derivation](../../scripts/numeric-derivation/hardware/stability/derive.py),
-which measures them on the machine's component list and refuses to run if the
-built mechanism does not add up to it. Rerun it when the leg geometry, the pad
-spring, the mount height, or a component mass changes.
+which measures them on the machine's component list, refuses to run if the
+built mechanism does not add up to it, and checks that the built legs carry
+ADR 16's mount raise. Rerun it when the leg geometry, the pad spring, the mount
+height, or a component mass changes.
 
 They are the **stub's** numbers. The leg in the mechanism is a `0.3 m` stroke
 at `17.5°` with a cylinder foot and an `80 × 80 × 60 mm` compliant pad, chosen
