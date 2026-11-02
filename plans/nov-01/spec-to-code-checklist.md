@@ -1,8 +1,11 @@
 # Specification-to-code checklist
 
 Status (2026-11-02): living document, branch
-`implement-proper-deterministic-cleaning` at `5a19617f`, plus this checklist
-update, after the second merge of `origin/main` (`e8111d19`, including
+`implement-proper-deterministic-cleaning` at `11867ef8`, after the third merge
+of `origin/main` (`dc9c7475`, including the numeric-derivation layer
+`93ee362d`), the outrigger stance derivation, the mount-height decision
+(hardware ADR 16), and the tilt-sensor decision (hardware ADR 17, `ROB-007`).
+Earlier phases recorded here: the second merge (`e8111d19`, including
 `6737a5ef`), the documentation consistency pass, the manual-verification
 additions, and the P0 mass decision (the packaging study's `21.8 kg` plus tank).
 Derived by reading each commit's diff and then checking the named symbol, file,
@@ -160,6 +163,23 @@ either a doc fix or an implementation, and should be chosen deliberately.
 11. **The plan view is specified and absent.** `manual-verification.md` names
     `view_window_plan.py` and a `clean_window.py` viewer mode; neither exists,
     so the plan is only in the 2D plot and the preview animation.
+12. **The outrigger mount height pitches the machine.** ADR 16 sets the mount
+    `49.7 mm` higher; the URDF still carries the built height, so the support
+    pose lifts the chassis `17.4 mm` and pitches it `4.79°`. Both numbers, and
+    the `49.7 mm`, come from
+    [the stance derivation](../../scripts/numeric-derivation/hardware/stability/derive.py).
+13. **The machine cannot see its own tilt.** ADR 17 and `ROB-007` require a
+    measured tilt. There is no `SensorId` for it, no part in the URDF, and no
+    field in `SafetyInputs`; `SinglePaneStabilityInputSource` leaves
+    `slope_pitch_rad` and `slope_roll_rad` at `0.0`, so the gate evaluates a
+    level chassis. The planning path does compensate, but by reading the
+    simulator's body matrix in `measure_mast_kinematics`, which a physical
+    machine does not have.
+14. **The declared support load hides the measured one.**
+    `WindowCleaningExecutor.declared_support_load_n` floors the interlock at
+    `60 N` (`cleaning.py:244`). The measured pad load at the support pose is
+    `54.3 N` against the gate's `50 N` minimum, so the floor goes with the mount
+    and the lock.
 
 ## Documentation consistency pass (2026-11-02)
 
@@ -251,16 +271,24 @@ step. Do not skip ahead because a later item is easier.
       pane completion; the acceptance and the manual-verification case name it.
 - [ ] **9. Per-edge stability gate.** Replace the `20 N·m` margin with the
       per-edge `0.10 g` margin; keep `0.15 m` as its full-stroke form.
-- [ ] **10. Outrigger lock.** A deployed leg locks and carries its own load; no
-      measured-support oracle.
-- [ ] **11. Elevation lower stop.** The `0.18 rad` stop lands before the static
+- [ ] **10. Measured chassis tilt** ([ADR 17](../../docs/hardware/ADR.md#17-the-machine-measures-its-own-tilt)).
+      The sensor in the mechanism, the tilt and its freshness in the safety
+      seam, the gate's gravity vector from the measurement, and the kinematics
+      calibration reading the measurement instead of the simulator body matrix.
+      It lands before the gate is trusted on a slope.
+- [ ] **11. Outrigger mount height** ([ADR 16](../../docs/hardware/ADR.md#16-the-outrigger-mount-height-keeps-the-deployed-stance-still)).
+      `49.7 mm`, derived: the support pose lands the pad on the ground instead
+      of dragging it below the wheel plane.
+- [ ] **12. Outrigger lock.** A deployed leg locks and carries its own load; no
+      measured-support oracle, and the `60 N` declared floor goes with it.
+- [ ] **13. Elevation lower stop.** The `0.18 rad` stop lands before the static
       pass.
-- [ ] **12. Compression and brush design.** The `0.005 m` design compression,
+- [ ] **14. Compression and brush design.** The `0.005 m` design compression,
       the held-compression swath, the `90` degree tuft bed, and `ROB-006`'s
       tuft budget.
-- [ ] **13. Faces and named regions.** ADR 05's partition and ADR 07's faces;
+- [ ] **15. Faces and named regions.** ADR 05's partition and ADR 07's faces;
       the canted bay and the reposition between faces.
-- [ ] **14. Rung 4**: the whole static pass, the recording, and the
+- [ ] **16. Rung 4**: the whole static pass, the recording, and the
       `manual-verification.md` row. This is the last acceptance.
 
 ## What not to do yet
@@ -291,6 +319,13 @@ The code and the curve are the drift, not a decision.
 | Claim tolerance | Set with the measurement; low priority, not a blocker. |
 | `ROB-006` | A `90` degree tuft bed and a tuft budget. |
 | Elevation lower stop | Before the static pass. |
+| Outrigger mount height | `49.7 mm` above the built geometry, derived, not the `52.7 mm` a hand formula gave. |
+| Stance acceptance | Deploying the legs leaves the station where the wheels put it. The load split is not a stability input. |
+| Equal preload per leg | Not required; the target is a stable stance, and the compression is sized to the gate's `50 N` minimum. |
+| Leg lock and preload | Approved, for as long as the chassis does not move. |
+| Reposition nudge | Dropped as de minimis; uneven ground refuses and the pane is skipped. |
+| Folded outrigger clearance | P2: the pad level with the chassis underside, a fixed stop, `PHY-009`. |
+| Chassis tilt | Measure it: `ROB-007`, a six-axis sensor, `0.1 s` freshness (ADR 17). |
 
 ## Recorded evidence on the branch
 
@@ -304,3 +339,14 @@ evidence of the failure the plan describes, not of progress after it.
 A new run must be recorded with the rung, seed, stand-off, plan, result, reward
 sequence, wall and simulation time, and the recording, before the next rung
 starts.
+
+The numeric derivations are the branch's evidence for numbers that are arithmetic
+rather than measured. The outrigger stance derivation reports the pad's drop at
+the support pose, the mount raise, and the stance as built and corrected; the
+reach derivation reports the stroke table against the research document. Merging
+main exposed three defects in that layer, all fixed: the reach derivation read a
+`MastMassCase` member that does not exist, its comparison column held numbers the
+document never states, and the stability audit cache was stale against the
+parameter file it reads. The reach derivation now computes `3.82 m` at `30°`
+against the document's `4.23 m`; that `-0.41 m` is the tank centre the document's
+table used, and correcting it is `HDL-2`.
