@@ -21,10 +21,13 @@ RuntimeError: ACTUATOR_COMMAND_EXCEEDS_MECHANISM
 - The July failure is still the shape of the problem: the attempt reached
   contact without sweeping the pane, and reported a contact fault instead of a
   result ([abandoned pull request triage](../oct-29/abandoned-pr-triage-2026-07.md)).
-- **The July explanations are not carried forward.** That triage's causal stories
-  were written by agents that could not reason about the geometry, so its numbers
-  are observations at most and its explanations are unverified. Anything built on
-  them is re-measured rather than inherited.
+- **The July numbers are claims, not observations.** That attempt reported `37`
+  of `37` strokes and `0.827` pane coverage, and its recording shows about half
+  the window, biased to one side. So the failure was not only the motion: the
+  measurement agreed with the plan and disagreed with the video, and the number
+  was believed. The evaluator now recomputes pane coverage from the tuft poses in the
+  episode trace and invalidates an attempt whose claim and measurement disagree
+  ([evaluation architecture](../../docs/evaluation/architecture.md#the-measurement-is-not-the-policys-claim)).
 - **Decision: succeed on a forward window, not on a perfect sequence.** A stroke
   may be attempted anywhere in the next five uncompleted strokes. Order is not
   strict; running away from a hole is what is not allowed.

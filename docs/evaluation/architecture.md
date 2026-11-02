@@ -119,6 +119,43 @@ The loop is the point. Step 7 is not a report; it is the instruction that sends
 work back to the epic that can fix it, and the loop repeats until the candidate
 meets the bar or the product scope changes deliberately.
 
+## The measurement is not the policy's claim
+
+An attempt produces a number about itself: the policy's pane coverage. That
+number is a claim, and this epic never reads it as the measurement. The
+evaluator measures from the episode trace, whose samples carry the pose of every
+engaged tuft in the world frame, and the claim is kept beside it.
+
+1. **Independent truth.** Pane coverage is recomputed from those tuft poses: a
+   cell of the pane counts as swept when a tuft carrying compression passed
+   through it. The computation reads the episode replay, not the executor's
+   credited points, joins, or projections.
+2. **A disagreement invalidates the attempt.** When the claim and the
+   independent measurement differ beyond the recorded tolerance, the attempt is
+   unmeasured, not worse. It is attributed to its earliest owner — the
+   projection, the join rule, the base of the ratio, or the frame — and repaired
+   there. This is not hypothetical: a July 2026 attempt reported `37` of `37`
+   strokes and `0.827` pane coverage against a recording that showed about half
+   the window, biased to one side.
+3. **Both bases are named.** Pane coverage over the whole pane and pane coverage
+   over the reachable pane are separate numbers, reported separately. A base
+   that shrinks with reach is not allowed to become the headline.
+4. **A ratio is not a result.** Every reported pane coverage carries its panel,
+   band, and column profile, because one ratio cannot show a gradient. A
+   strongly one-sided profile is a defect even when the ratio looks healthy.
+5. **The trace must carry what the measurement needs.** A trace that cannot
+   reproduce the measurement without the policy's help is a defect in the trace,
+   not a reason to trust the policy.
+
+A person must be able to check the number in minutes: the evaluator draws the
+credited cells over a frame from the recording, and the person compares the
+drawing with the recording. A drawing that cannot be read against the recording
+is a defect in the evaluator.
+
+The scorer is not the mover. Pane coverage that decides an outcome is computed
+in this epic; a planner may compute a figure for its own control, and that
+figure is not the one reported.
+
 ## Failure behaviour
 
 An outcome is never inferred from the absence of a job record. A missing result,
