@@ -520,8 +520,8 @@ def plan_window_parking(
     """Choose the parking distance that puts the most window in reach.
 
     The stand-off a mast needs depends on the window, not on a constant: a mast
-    that leans at most into its working band has to stand further back for a low
-    window whose sill projects, and closer for a high one. The qualified
+    that leans at most into its working elevation band has to stand further back
+    for a low window whose sill projects, and closer for a high one. The qualified
     approach pose is the search origin, so the smallest change that reaches the
     required glass wins, and a window that cannot reach it reports the best
     parking rather than a fictional one.
@@ -840,9 +840,9 @@ def reachable_lower_y_m(
     A tall window under a low elevation limit has an unreachable strip at the
     sill, and a projecting sill blocks a straight boom for a further strip even
     when the brush point itself is reachable: the boom has to pass through the
-    sill's volume to arrive. The planner clips bands to this floor and reports
-    the shortfall as a pane coverage number, instead of sweeping a stroke that never
-    contacts glass.
+    sill's volume to arrive. The planner clips pane coverage bands to this floor
+    and reports the shortfall as a pane coverage number, instead of sweeping a
+    stroke that never contacts glass.
     """
     u_m = frame.width_m / 2.0
     steps = max(1, int(geometry.height_m / sample_step_m))

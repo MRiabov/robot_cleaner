@@ -209,7 +209,7 @@ is what measures whichever drive is in place.
   Both use a `2 ×` substep reference, so a faulted or unpowered axis rests on a
   unilateral support instead of following gravity past it. Measured:
   `0.006 rad` overshoot at `50 N·m`, `0.032 rad` at `200 N·m`, and `0.094 rad`
-  at `500 N·m`; the pair does not touch anywhere in the working band.
+  at `500 N·m`; the pair does not touch anywhere in the working elevation band.
 - **Simulation time.** Every `SimulationRuntimeStateSnapshot` carries the step
   index and the simulation timestamp, and every fault carries the simulation
   time at which it was raised. The two-rate split is in

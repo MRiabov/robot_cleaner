@@ -64,47 +64,66 @@ _BOX_PHASES = {
 }
 
 
-def test_bands_run_top_to_bottom_across_the_whole_window() -> None:
+def test_pane_coverage_bands_run_top_to_bottom_across_the_whole_window() -> None:
     plan = _planner().plan(_window())
-    band_strokes = [stroke for stroke in plan.strokes if stroke.phase in _BOX_PHASES]
-    band_indices = [stroke.band_index for stroke in band_strokes]
-    assert band_indices == sorted(band_indices)
-    first_band = [stroke for stroke in band_strokes if stroke.band_index == 0]
-    assert {stroke.contact_region_id for stroke in first_band} == {
+    pane_coverage_band_strokes = [
+        stroke for stroke in plan.strokes if stroke.phase in _BOX_PHASES
+    ]
+    pane_coverage_band_indices = [
+        stroke.pane_coverage_band_index for stroke in pane_coverage_band_strokes
+    ]
+    assert pane_coverage_band_indices == sorted(pane_coverage_band_indices)
+    first_pane_coverage_band = [
+        stroke
+        for stroke in pane_coverage_band_strokes
+        if stroke.pane_coverage_band_index == 0
+    ]
+    assert {stroke.contact_region_id for stroke in first_pane_coverage_band} == {
         "pane.left",
         "pane.right",
     }
-    for band in sorted({stroke.band_index for stroke in band_strokes}):
-        strokes = [stroke for stroke in band_strokes if stroke.band_index == band]
+    for pane_coverage_band in sorted(
+        {stroke.pane_coverage_band_index for stroke in pane_coverage_band_strokes}
+    ):
+        strokes = [
+            stroke
+            for stroke in pane_coverage_band_strokes
+            if stroke.pane_coverage_band_index == pane_coverage_band
+        ]
         assert {stroke.contact_region_id for stroke in strokes} == {
             "pane.left",
             "pane.right",
         }
 
 
-def test_a_band_is_finished_before_the_next_band_starts() -> None:
+def test_a_pane_coverage_band_is_finished_before_the_next_one_starts() -> None:
     plan = _planner().plan(_window())
     last_index = -1
-    for band in sorted({s.band_index for s in plan.strokes if s.phase in _BOX_PHASES}):
+    for pane_coverage_band in sorted(
+        {s.pane_coverage_band_index for s in plan.strokes if s.phase in _BOX_PHASES}
+    ):
         indices = [
             s.stroke_index
             for s in plan.strokes
-            if s.phase in _BOX_PHASES and s.band_index == band
+            if s.phase in _BOX_PHASES
+            and s.pane_coverage_band_index == pane_coverage_band
         ]
         assert min(indices) > last_index
         last_index = max(indices)
 
 
-def test_corner_scrubs_come_after_every_band() -> None:
+def test_corner_scrubs_come_after_every_pane_coverage_band() -> None:
     plan = _planner().plan(_window())
     scrub_indices = [
         s.stroke_index
         for s in plan.strokes
         if s.phase is CleaningStrokePhase.TOP_CORNER_SCRUB
     ]
-    band_indices = [s.stroke_index for s in plan.strokes if s.phase in _BOX_PHASES]
+    box_stroke_indices = [
+        s.stroke_index for s in plan.strokes if s.phase in _BOX_PHASES
+    ]
     assert scrub_indices
-    assert min(scrub_indices) > max(band_indices)
+    assert min(scrub_indices) > max(box_stroke_indices)
 
 
 def test_every_stroke_stays_inside_the_window() -> None:

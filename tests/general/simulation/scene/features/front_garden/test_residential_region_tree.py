@@ -8,7 +8,6 @@ from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon
 from robot_cleaner.simulation.scene.features.front_garden.regions import (
     DeliberateRegionConnection,
     DerivedRegionRelationship,
-    ElevationBand,
     RegionCapabilityManifest,
     RegionTreeError,
     RegionTreeReason,
@@ -16,6 +15,9 @@ from robot_cleaner.simulation.scene.features.front_garden.regions import (
     ResidentialRegion,
     ResidentialRegionTree,
     compile_region_tree,
+)
+from robot_cleaner.simulation.scene.features.terrain.models import (
+    VerticalExtentBand,
 )
 from robot_cleaner.simulation.scene.infrastructure.materials import (
     MountingSurfaceMaterial,
@@ -40,14 +42,16 @@ def _region(
     use: RegionUse,
     *,
     traversable: bool = True,
-    elevation: ElevationBand = ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+    vertical_extent: VerticalExtentBand = VerticalExtentBand(
+        minimum_z_m=0.0, maximum_z_m=0.0
+    ),
     anchors: tuple[str, ...] = (),
 ) -> ResidentialRegion:
     return ResidentialRegion(
         region_id=region_id,
         parent_region_id=parent_region_id,
         polygon=polygon,
-        elevation_band=elevation,
+        vertical_extent_band=vertical_extent,
         material=MountingSurfaceMaterial.GRASS,
         use=use,
         traversable=traversable,
@@ -80,7 +84,7 @@ def _tree() -> ResidentialRegionTree:
                 "job-site",
                 _rectangle(7.0, 0.0, 9.0, 5.0),
                 RegionUse.PATIO,
-                elevation=ElevationBand(minimum_z_m=0.2, maximum_z_m=0.2),
+                vertical_extent=VerticalExtentBand(minimum_z_m=0.2, maximum_z_m=0.2),
                 anchors=("patio.gate",),
             ),
             _region(

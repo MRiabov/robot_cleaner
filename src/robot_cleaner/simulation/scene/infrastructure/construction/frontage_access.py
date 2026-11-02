@@ -257,9 +257,9 @@ def _steep_grade_access_geometry(
     # - two flanks close the space either side of that access path; and
     #
     # The native upper pad carries the house foundation itself.  This
-    # explicit band is therefore deliberately limited to the final run before
-    # that pad, where the terrain is lower and the path/stair transition needs
-    # a visible retained face.
+    # explicit retained platform strip is therefore deliberately limited to the
+    # final run before that pad, where the terrain is lower and the path/stair
+    # transition needs a visible retained face.
     #
     # These are adjacent, not overlapping, volumes.  That keeps the stair
     # readable, gives the support a real continuous load path, and prevents

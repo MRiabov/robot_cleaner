@@ -748,7 +748,7 @@ def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:
     wall_outer_x_m = max(
         item.geometry.world_frame_bounds.maximum.x_m
         for semantic_id, item in objects.items()
-        if semantic_id.startswith("rear.extension.wall.front-right.band.")
+        if semantic_id.startswith("rear.extension.wall.front-right.wall-band.")
     )
 
     assert pane.geometry.size_x_m == pytest.approx(0.035)

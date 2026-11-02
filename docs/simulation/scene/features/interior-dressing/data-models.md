@@ -25,9 +25,10 @@ validator checks.
 
 ### Room shell
 
-The shell is the set of closure members for one storey: a floor band, a ceiling
-band, and the walls that terminate a sightline. The shell is inset from the
-exterior wall so curtains and radiators clear sills, frames, and wall members.
+The shell is the set of closure members for one storey: a floor closure, a
+ceiling closure, and the walls that terminate a sightline. The shell is inset
+from the exterior wall so curtains and radiators clear sills, frames, and wall
+members.
 
 Invariants: the closure depth reaches the full camera-visible depth; a storey
 separation exists exactly between two storeys; a single-storey house has no

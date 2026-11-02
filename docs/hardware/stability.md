@@ -225,9 +225,9 @@ It represents:
   compliance hardware, fittings, sensors, local hose and cable, and retained
   water, summed into the complete moving head;
 - extension, yaw, elevation, and horizontal wall stand-off;
-- elevation cases across the `30°` to `80°` band and the `75°` mobility pose,
-  with the stroke each angle allows, including forward pitch moment, raised
-  centre of mass, and roll margin across a slope;
+- elevation cases across the `30°` to `80°` working elevation band and the `75°`
+  mobility pose, with the stroke each angle allows, including forward pitch
+  moment, raised centre of mass, and roll margin across a slope;
 - empty, half-full, and full tank, with an allowance for slosh;
 - chassis slope and acceleration in mobility;
 - the narrow-passage cases: mast attached and detached, cross-slope, one wheel
@@ -252,9 +252,9 @@ required centre-of-mass clearance inside the front support line, not an absolute
 moment: `20 N·m` at about `40 kg` is `5 cm` of travel, which allows full stroke
 at `50°` where the centre of mass is `6 cm` inside the line. With a `0.15 m`
 clearance the machine allows full stroke only from about `60°`, falling to about
-`2.5 m` of the `5 m` at the bottom of the band.
+`2.5 m` of the `5 m` at the bottom of the working elevation band.
 [The reach study](research/mast-reach-limits/README.md) holds the table, and
-[the hardware decisions](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-band)
+[the hardware decisions](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band)
 set out the rule.
 
 The base packaging study seeds the mass and centre-of-mass side of this

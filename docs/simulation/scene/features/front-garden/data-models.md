@@ -12,7 +12,7 @@ The rooted containment tree of the garden and the job site.
 | `regions` | at most `128` entries | every region in the tree |
 | `region_id`, `parent_region_id` | — | containment |
 | `polygon` | metres | the region footprint in the job site frame |
-| `elevation_band` | metres | inclusive `minimum_z_m` and `maximum_z_m` |
+| `vertical_extent_band` | metres | inclusive `minimum_z_m` and `maximum_z_m` |
 | `material` | — | `SurfaceMaterial` |
 | `use` | — | `FRONT`, `SIDE`, `REAR`, `LAWN`, `BED`, `DRIVE`, `PATH`, `PATIO`, `DECK`, `GRAVEL`, `RETAINING`, `WATER_EXCLUSION`, `STRUCTURE` |
 | `traversable` | — | whether the robot may cross it |
@@ -94,7 +94,7 @@ own moving assembly; the moving ids are unique.
 
 ## Invariants
 
-- A region polygon is simple and its elevation band is ordered.
+- A region polygon is simple and its vertical extent band is ordered.
 - Region order never changes the compiled result.
 - One panel has one hinge and one moving assembly.
 - The region tree is the only owner of a garden footprint.

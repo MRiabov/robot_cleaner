@@ -683,6 +683,16 @@ ground bodies.
 
 ---
 
+#### Vertical extent band
+
+An inclusive pair of heights in metres (`minimum_z_m`, `maximum_z_m`) that a
+scene region or a terrain contract occupies. A reversed vertical extent band is
+refused.
+
+`In code:` `VerticalExtentBand`, `vertical_extent_band`.
+
+---
+
 #### Scene object
 
 A thing the scene contains that a document can name: a pane, a door, a wall, an
@@ -811,6 +821,14 @@ In code: `frontage_grade_deg`.
 
 ---
 
+#### Frontage grade band
+
+One of the three positive [frontage grade](#frontage-grade) intervals a job
+condition quota names: `1` to `5`, over `5` to `15`, and over `15` to `30`
+degrees. The quota names the interval, never the bare word.
+
+---
+
 #### Setback
 
 The horizontal distance from the job site edge to the front elevation. Zero
@@ -876,6 +894,16 @@ storey of Irish and UK houses, and often the highest pane on the job site.
 The aperture in the shell and the assembly that fills it: the hole, the frame,
 the sill, the lintel, the reveal, and the opening panel, in its closed, open,
 obstructed, or restricted condition.
+
+---
+
+#### Wall band
+
+A horizontal strip of a structural wall between two opening levels: the wall
+above or below a window or a door, emitted as separate piers around the
+apertures. It is a strip of wall, not a numeric range.
+
+`In code:` `wall_band_index`.
 
 ---
 
@@ -959,6 +987,16 @@ poses needed to reach it.
 
 The part of one pane a cleaning pass has actually brushed. It is a property of
 the motion, not a claim about the result: a pane can be covered and still dirty.
+
+---
+
+#### Pane coverage band
+
+One horizontal pane coverage band of a pane that a set of cleaning strokes
+crosses, ordered from the top of the window down. A window taller than the
+named three emits more pane coverage bands and repeats `LOWER_BOX`.
+
+`In code:` `pane_coverage_band_index`.
 
 ---
 
@@ -1364,6 +1402,14 @@ cleaning head (what the mast carries).
 
 ---
 
+#### Working elevation band
+
+The mast elevation range the brush may work in: `30` to `80` degrees above the
+ground, with `75` degrees the mobility pose. Outside the working elevation band
+the machine refuses the pose, and each end is a structural stop.
+
+---
+
 #### Cleaning head
 
 The assembly at the top of the mast: the brush, its backing, the rinse jets, and
@@ -1431,6 +1477,14 @@ named condition is ambiguous.
 
 `In code:` `ENV_012_JOB_CONDITION_QUOTA_MINIMA`,
 `mandatory_job_condition_quota_counts`, `derive_synthesis_strata()`.
+
+---
+
+#### Target height band
+
+The range of window height a [job condition quota](#job-condition-quota)
+covers. A multi-storey job exercises more than one target height band, so a
+policy cannot pass on ground-storey windows alone.
 
 ---
 
@@ -1870,6 +1924,7 @@ for how a row is matched.
 | surface / surfaced / surfacing | pane surface, mounting surface, road surface — say which |
 | state / state machine | workflow state, channel state, run state — say which |
 | artifact | scene artifacts, artifact reference, or the specific deliverable — say which |
+| band / bands | name the band: working elevation band, vertical extent band, frontage grade band, target height band, wall band, pane coverage band, working elevation bands, vertical extent bands, frontage grade bands, target height bands, wall bands, pane coverage bands |
 | provenance | where it came from |
 | deterministic | name the guarantee |
 | fail closed | reject / refuse with a reason |

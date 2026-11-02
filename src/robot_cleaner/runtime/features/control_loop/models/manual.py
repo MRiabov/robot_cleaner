@@ -19,9 +19,10 @@ MAST_ENTRY_ELEVATION_RAD = 0.08
 MAST_YAW_MIN_RAD = -1.57
 MAST_YAW_MAX_RAD = 1.57
 MAST_ELEVATION_MIN_RAD = 0.0
-# ADR 07: the working band is 30 to 80 degrees above the ground, which is
-# 0.18 to 1.047 rad of forward tilt from vertical. The lower joint stop stays
-# at the stowed upright pose; the parked and working poses are all inside it.
+# ADR 07: the working elevation band is 30 to 80 degrees above the ground,
+# which is 0.18 to 1.047 rad of forward tilt from vertical. The lower joint stop
+# stays at the stowed upright pose; the parked and working poses are all inside
+# it.
 MAST_ELEVATION_MAX_RAD = 1.047
 MAST_EXTENSION_MIN_M = 0.0
 MAST_EXTENSION_MAX_M = 5.0
