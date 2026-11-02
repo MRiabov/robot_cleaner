@@ -21,6 +21,10 @@ RuntimeError: ACTUATOR_COMMAND_EXCEEDS_MECHANISM
 - The July failure is still the shape of the problem: the attempt reached
   contact without sweeping the pane, and reported a contact fault instead of a
   result ([abandoned pull request triage](../oct-29/abandoned-pr-triage-2026-07.md)).
+- **The July explanations are not carried forward.** That triage's causal stories
+  were written by agents that could not reason about the geometry, so its numbers
+  are observations at most and its explanations are unverified. Anything built on
+  them is re-measured rather than inherited.
 - **Decision: succeed on a forward window, not on a perfect sequence.** A stroke
   may be attempted anywhere in the next five uncompleted strokes. Order is not
   strict; running away from a hole is what is not allowed.
@@ -106,6 +110,16 @@ and they mean different things.
 | --- | --- | --- |
 | Into the glass, along the pane normal | The preload that seats the head. The loaded beam is a spring and the head sits in it. | Command the carrier gap, hold it, let it settle. This is the load path, and it is not an error. |
 | Across the pane, sideways | An oscillation. The tip swings along the glass while the beam is loaded, so the contact point moves in a way that is hard to predict. | Do not chase it with the arm. Bound it, record it per waypoint, and reduce the stroke's credit when it exceeds the credit margin. |
+
+The deflection is not one load, and it is not a sag. Gravity acts vertically and
+its component perpendicular to the boom pulls the tip across the pane. The
+contact reaction acts along the pane normal and pushes the head back from the
+glass. The first grows with extension and changes direction with elevation; the
+second is the seat itself.
+
+So the tip sits behind the rigid kinematic prediction by a vector that depends on
+elevation, extension, and contact load, with one component across the pane and
+one along the normal. The two are not interchangeable, and neither is a constant.
 
 The normal component is the useful one. Pressing the carrier to the design
 clearance loads the beam by a few newtons, inside the validated `5` to `10 N`
