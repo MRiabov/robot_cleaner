@@ -46,39 +46,49 @@ decides *which* stroke may be attempted; these decide whether it is done.
    gap larger than one waypoint spacing.
 3. **On plan.** Credit belongs to the planned stroke's region. Contact on glass
    elsewhere in the pane is not coverage of this stroke.
-4. **Seated.** The mast is loaded and settled at every accepted waypoint, so the
-   deflection is non-zero and the beam is what holds the contact, not a
-   correction step run against an unloaded head.
+4. **Seated.** The mast is loaded and settled at every accepted waypoint: the
+   deflection along the pane normal is non-zero and the beam holds the contact,
+   not a correction step run against an unloaded head. The sideways excursion is
+   recorded, and a stroke whose excursion exceeds the credit margin is credited
+   lower rather than rounded up.
 5. **Complete.** The stroke's last waypoint is reached. A partial stroke is a
    partial result, reported as such.
 
-## The mast's compliance seats the head
+## The mast's compliance seats the head, and it wobbles sideways
 
-The loaded mast bends. The code treats that deflection as an error and servos it
-away. It is also the mechanism that holds the head against the glass.
+The loaded mast bends. That deflection is not one quantity, and treating it as
+one is where the confusion starts. It has a component along each of two axes,
+and they mean different things.
 
-Pressing the carrier to the design clearance loads the beam by a few newtons,
-inside the validated `5` to `10 N` lateral envelope with a damping ratio of
-`0.70`. That loaded beam is a spring, and the head sits in it. While it is
-loaded, small base motion, joint play, slip, and tracking error change the
-deflection instead of breaking contact — which is what "the mast holds its
-position" means mechanically. An unloaded head has nothing holding it against
-the pane, so every small disturbance is a loss of contact.
+| Axis | What the deflection is | What the executor does |
+| --- | --- | --- |
+| Into the glass, along the pane normal | The preload that seats the head. The loaded beam is a spring and the head sits in it. | Command the carrier gap, hold it, let it settle. This is the load path, and it is not an error. |
+| Across the pane, sideways | An oscillation. The tip swings along the glass while the beam is loaded, so the contact point moves in a way that is hard to predict. | Do not chase it with the arm. Bound it, record it per waypoint, and reduce the stroke's credit when it exceeds the credit margin. |
 
-So the control law is: command the carrier gap, hold it, and let the deflection
-settle. Do not chase the measured tip to cancel every error, which unloads the
-beam and turns the seat back into a search. Record the deflection at every
-accepted waypoint, because a stroke with no deflection is a stroke that never
-pressed.
+The normal component is the useful one. Pressing the carrier to the design
+clearance loads the beam by a few newtons, inside the validated `5` to `10 N`
+envelope at damping ratio `0.70`. While it is loaded, small base motion, joint
+play, and slip change the deflection instead of breaking contact. An unloaded
+head has nothing holding it against the pane, so every small disturbance is a
+loss of contact.
 
-The preload is bounded, not maximised: the carrier clearance sets the maximum
-and the elastic model's validated load and `maximum_head_deflection_m` set the
-rest.
+The sideways component is not an error either, but it is not a seat. It is
+movement the plan did not ask for and the model cannot predict, and it is why a
+commanded position cannot be credited as a swept point: the tip is not where it
+was told to be, and where it went is a wobble. Chasing it with a four metre arm
+turns a small oscillation into a large one, so the answer is to bound and record
+it rather than to correct it away.
+
+A stroke is therefore credited on the normal load and is honest about the
+sideways excursion. The preload is bounded, not maximised: the carrier clearance
+sets the maximum, and the elastic model's validated load and
+`maximum_head_deflection_m` set the rest.
 
 This is the part agents miss. The code calls the quantity
-`elastic_mast_deflection_m` and the reviewer reads it as tracking error to
-remove; nothing in the tree asks what the deflection is *for*. It is a load
-path, not only an error.
+`elastic_mast_deflection_m` and every reader treats it as tracking error to
+remove; nothing in the tree asks what the deflection is *for*. Along the pane
+normal it is a load path. Across the pane it is a disturbance bounded by the
+credit margin. It is never simply an error.
 
 ## The reward model
 
