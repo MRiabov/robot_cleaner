@@ -3,9 +3,10 @@
 Status (2026-11-02): living document, branch
 `implement-proper-deterministic-cleaning` at `5a19617f`, plus this checklist
 update, after the second merge of `origin/main` (`e8111d19`, including
-`6737a5ef`), the documentation consistency pass, and the manual-verification
-additions. Derived by reading each commit's diff and then checking the named
-symbol, file, or test in the tree. Commit messages were not trusted as evidence.
+`6737a5ef`), the documentation consistency pass, the manual-verification
+additions, and the P0 mass decision (the packaging study's `21.8 kg` plus tank).
+Derived by reading each commit's diff and then checking the named symbol, file,
+or test in the tree. Commit messages were not trusted as evidence.
 
 This is not acceptance. A `CODE` row means the change landed; step 8 acceptance
 is still a recorded pass over each face of a multi-face window from that face's
@@ -89,7 +90,7 @@ merged tree.
 
 | Decision or claim | State | Evidence or gap |
 | --- | --- | --- |
-| [Hardware ADR 08](../../docs/hardware/ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band): full stroke from about `46°`, about `4.2 m` at the bottom | `CODE` + `DRIFT` | `P0_MAST_STROKE_ENVELOPE` is `3.59 m` at `30°` and full only from `60°` (`reach_envelope.py:73-84`). The code table is derived from `config/stability/p0-feasibility-v1.json`, which the reach study calls more conservative, so the two numbers are not the same curve. |
+| [Hardware ADR 08](../../docs/hardware/ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band): full stroke from about `46°`, about `4.2 m` at the bottom; the packaging study's `21.8 kg` plus tank is the P0/P1 machine | `CODE` + `DRIFT` | `P0_MAST_STROKE_ENVELOPE` is `3.59 m` at `30°` and full only from `60°` (`reach_envelope.py:73-84`). The code table is derived from `config/stability/p0-feasibility-v1.json`, which carries the `10 kg` chassis; the owner chose the study on 2026-11-02. The code is the drift; the config and the curve must be corrected. |
 | [Hardware ADR 11](../../docs/hardware/ADR.md#11-the-mast-extends-sequentially): sequential mast, `4.5 kg`, section first moments | `CODE+TEST` | `MastMassApproximation` and the URDF/config section masses; tests below. |
 | [Hardware ADR 12](../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face): convex tuft bed, tufts on the curved face and both flat sides | `CODE+TEST` | `BrushParameters` geometry and `_add_tuft_brush`; geometry and tip-placement tests. |
 | [Hardware ADR 13](../../docs/hardware/ADR.md#13-the-stability-gate-is-a-tipping-margin-per-support-edge): per-edge `a = g·d/h` margin | `DOC` | The evaluator still reports `stability_margin_nm` against `minimum_margin_nm`; there is no per-edge acceleration margin. |
@@ -119,11 +120,14 @@ merged tree.
 These are the places where the branch currently makes a reader guess. Each is
 either a doc fix or an implementation, and should be chosen deliberately.
 
-1. **The stroke curve has two numbers.** Hardware ADR 08 and the reach study say
-   full stroke from about `46°` and `4.2 m` at the bottom; the code and the
-   shipped `p0-feasibility-v1` say `60°` and `3.59 m`. The reach study explains
-   that the shipped config is more conservative, but no document says which one
-   governs a cleaning run. Decide that before rung 0.
+1. **The stroke curve has two numbers, and the decision is made.** Hardware ADR
+   08 and the reach study say full stroke from about `46°` and `4.2 m` at the
+   bottom, on the packaging study's `21.8 kg` chassis plus tank. The code and
+   the shipped `p0-feasibility-v1` say `60°` and `3.59 m`, on a `10 kg` chassis.
+   The owner chose the packaging study on 2026-11-02; the code, the config, and
+   the curve are the drift to fix. This is a major change: the stability gate,
+   the reach envelope, the working position, and the executor all read it. See
+   [the next-hours plan](../nov-02/next-hours.plan.md).
 2. **Two testing documents name tests that do not exist**: the multi-position
    cleaning qualification test and the deployed-outrigger lock test. Either add
    the tests or mark them planned.
@@ -213,18 +217,27 @@ The plan's five blockers are the implementation checklist; none is closed.
       contact. Current: `SimulationRuntimeStateSnapshot` carries joint positions
       and limits, no effort (`simulation/models.py:68-92`).
 
+The P0 mass and curve correction is a sixth prerequisite, outside the plan's
+five: the owner chose the packaging study on 2026-11-02, and the config, the
+URDF, and the envelope are still the `10 kg` drift. It changes the working
+position and the reachable floor and head, so it lands before any rung.
+
 ## Order of work
 
 The plan's order is unchanged; this is the same order with a gate before each
 step. Do not skip ahead because a later item is easier.
 
-- [ ] **0. Reconcile the drift above.** Choose the governing stroke curve, fix
-      or mark the named tests, and decide whether the six brush fields become
-      parameters or leave the data model. This is docs-only unless the owner
-      chooses code.
+- [ ] **0. Reconcile the drift above.** Fix or mark the named tests, and decide
+      whether the six brush fields become parameters or leave the data model.
+      The stroke curve is decided (the packaging study); it is corrected in 0c.
 - [ ] **0b. Plan review instrument.** Draw the plan in the 3D scene and in the
       `clean_window.py` viewer, with the reward window brighter. It is a review
       aid, not a rung, and it does not change the order below.
+- [ ] **0c. Correct the P0 mass and the stroke curve.** The packaging study
+      governs; set `p0-feasibility-v1`, the URDF, and `P0_MAST_STROKE_ENVELOPE`
+      to the study's mass and the research table. Audit the consumers listed in
+      [the next-hours plan](../nov-02/next-hours.plan.md); one change, not a
+      table edit.
 - [ ] **1. Effort channel and baseline** (blocker 5). Without it the achieved gap
       is unknown and every later number is against a guess.
 - [ ] **2. Carrier-clearance bound** (blocker 1), replacing the tuft press.
@@ -253,28 +266,31 @@ step. Do not skip ahead because a later item is easier.
   faces, the per-edge stability gate, or the outrigger lock until the static
   pass sweeps. They are real decisions, but they are downstream of rung 0.
 
+The P0 mass question is resolved: the packaging study's `21.8 kg` chassis plus
+its `10 kg` tank governs; the `10 kg` chassis is a P2/P3 target
+([hardware ADR 08](../../docs/hardware/ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band)).
+The code and the curve are the drift, not a decision.
+
 ## Owner decisions still open
 
 These change a product requirement, an acceptance criterion, or a safety
-invariant, so they are asked rather than decided in code:
+invariant, so they are asked rather than decided in code.
 
-1. Which stroke curve governs: the research table (`46°`, `4.2 m`) or the
-   shipped conservative config (`60°`, `3.59 m`)?
-2. Does the stability gate move to the per-edge `g` margin now, or stay in
+1. Does the stability gate move to the per-edge `g` margin now, or stay in
    `N·m` until the static pass runs?
-3. Is the outrigger lock part of rung 0, or does the measured support oracle
+2. Is the outrigger lock part of rung 0, or does the measured support oracle
    stand in until a window sweeps?
-4. Is the window frame, including the top pass, part of P0 pane completion, or
+3. Is the window frame, including the top pass, part of P0 pane completion, or
    is completion glass-only?
-5. Does the P0 cleaning acceptance run the water and rinse path, or is the dry
+4. Does the P0 cleaning acceptance run the water and rinse path, or is the dry
    mechanism pass a separate case?
-6. Is the coverage swath taken at the design compression (`0.010 m`) or at the
+5. Is the coverage swath taken at the design compression (`0.010 m`) or at the
    compression the pass actually holds?
-7. What tolerance invalidates a claim when the policy's coverage and the
+6. What tolerance invalidates a claim when the policy's coverage and the
    independent measurement disagree?
-8. Does `ROB-006` change from a particle budget to a tuft budget, so the PRD
+7. Does `ROB-006` change from a particle budget to a tuft budget, so the PRD
    matches ADR 12 and the simulation requirements?
-9. Does the elevation lower stop land at `0.18 rad` before rung 0, or after the
+8. Does the elevation lower stop land at `0.18 rad` before rung 0, or after the
    static pass sweeps?
 
 ## Recorded evidence on the branch

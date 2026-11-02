@@ -155,6 +155,13 @@ numbers above are recomputed for the `4.5 kg` sequential design mast. Under the
 previous point-mass approximation the full stroke was available only from about
 `60` degrees, falling to `2.5 m` at the bottom.
 
+Amended 2026-11-02: the curve is evaluated on the packaging study's `21.8 kg`
+chassis plus its `10 kg` tank, which is the P0 and P1 machine. The `10 kg`
+chassis is a P2/P3 mass-reduction target; it does not govern the stability gate
+or the stroke curve. The shipped `p0-feasibility-v1` still carries the `10 kg`
+chassis, and `p0-mast-stroke-v1` still carries its conservative numbers; both
+must be corrected to the packaging-study mass before they govern a run.
+
 2026-10-30
 
 ### 09. The robot's mechanism proof comes from the P0 backend

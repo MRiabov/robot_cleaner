@@ -100,8 +100,9 @@ only mass budget with a component breakdown:
 | Required centre-of-mass clearance | `0.15 m` inside the front support line | proposed here |
 
 The shipped stability parameter set uses a `10 kg` chassis and no water, so it
-reports smaller reach than this table for the same pose. Which mass the gate
-describes is not settled; it is in the open questions.
+reports smaller reach than this table for the same pose. The packaging study's
+mass is the P0 and P1 machine; the `10 kg` chassis is a P2/P3 target
+([hardware ADR 08](../../ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band)).
 
 ## The Two Ends Of The Working Elevation Band
 
@@ -283,8 +284,6 @@ the extension in `1 cm` steps and keep the largest one whose
   travel and a fixed mount covers about `20°`. If it does not, the low half is
   unreachable and the working elevation band must be narrowed to what the head
   does.
-- Which mass does the stability gate use? This table uses the packaging study;
-  `p0-feasibility-v1` uses a `10 kg` chassis and no water.
 - Is `0.15 m` the required centre-of-mass clearance? `0.10 m` allows full stroke
   from `38°`, `0.20 m` from `53°`.
 - Are garden-level windows at `0.45 m` in scope? They are excluded today, and
@@ -292,3 +291,10 @@ the extension in `1 cm` steps and keep the largest one whose
 - What lateral wind is the working elevation band expected to work in? At full
   stroke the lateral limit is about `10 m/s`, so the top of the working
   elevation band is a calm-weather pose.
+
+## Resolved questions
+
+- Which mass does the stability gate use? *Answered (owner, 2026-11-02):* the
+  packaging study's `21.8 kg` chassis plus its `10 kg` tank, which is the P0 and
+  P1 machine. The `10 kg` chassis is a P2/P3 target; `p0-feasibility-v1` must be
+  corrected to the packaging-study mass.

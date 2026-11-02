@@ -2,8 +2,11 @@
 
 Status (2026-11-02): branch `implement-proper-deterministic-cleaning` at
 `94bea0f0`, docs-only; the evaluation decision is on the stacked
-`capability-evaluation` branch at `aff47972`. No rung-0 result. The run aborts
-at the first waypoint, and the measurement is specification only.
+`capability-evaluation` branch at `aff47972`. The owner chose the packaging
+study's `21.8 kg` chassis plus its `10 kg` tank as the P0 and P1 machine; the
+shipped config and the stroke curve are still the `10 kg` drift. No rung-0
+result. The run aborts at the first waypoint, and the measurement is
+specification only.
 
 Context and decisions:
 
@@ -48,6 +51,9 @@ to 5 minutes of simulation time; there is no wall-time target.
    for wall time.
 7. A run is repeatable from the seed, the profile, the window, and the
    stand-off.
+8. The P0 and P1 machine is the packaging study's `21.8 kg` chassis plus its
+   `10 kg` tank. The `10 kg` chassis is a P2/P3 target and does not govern a
+   run.
 
 ## PR 1 — Freeze the credited stroke (docs)
 
@@ -61,6 +67,45 @@ Out of scope: code.
 
 Acceptance: the docs checks pass, the five predicates appear in the cleaning
 requirements, and no document credits coverage from the engaged-tip centroid.
+
+## PR 1b — Correct the P0 mass and the stroke curve (code and config)
+
+Goal: the config, the URDF, and the stroke curve carry the packaging study's
+mass and centre of mass; the curve matches the research table.
+
+This is not a table edit. The mass and the curve are read by the stability gate,
+the reach envelope, the working-position search, the executor, and the
+stability review. Change them in one PR, not piecemeal.
+
+Consumers to audit:
+
+- `config/stability/p0-feasibility-v1.json` — `chassis_mass_kg` and
+  `chassis_com_m`; keep `tank_capacity_kg`.
+- `P0_MAST_STROKE_ENVELOPE` in
+  `simulation/hardware_definition/reach_envelope.py` — regenerate to the
+  research table: `4.23 m` at `30°`, `4.41` at `35°`, `4.65` at `40°`, `4.95`
+  at `45°`, `5.00` from `50°`.
+- `tests/general/simulation/hardware_definition/test_reach_envelope.py` — the
+  `3.59` and `3.77`/`3.96` assertions and the "sixty degrees" name.
+- `tests/general/runtime/features/stability/test_stability_policy.py` and
+  `test_stability_review_artifacts.py` — the shipped config's mass and margin.
+- `src/robot_cleaner/policy/features/cleaning/single_pane.py`,
+  `.../window/cleaning.py`, and
+  `.../navigation/planning/working_position.py` — the executor's envelope and
+  the reachable floor and head.
+- `scripts/robot/render_stability_review.py` — the review's mass.
+- `docs/runtime/features/stability/{README,data-models,file-trees}.md` — the
+  config's mass.
+- `docs/hardware/{stability,todo}.md`, `docs/development-context.md`, and
+  `docs/hardware/research/mast-reach-limits/README.md` — the mass basis.
+- the URDF's `22.56 kg` total — reconcile with the study's `21.8 kg` and the
+  config's centre of mass.
+
+Acceptance: the config, the URDF, and the study carry one mass and one centre of
+mass; the envelope matches the research table; the stability-review artifacts
+are regenerated; the working position and the reachable floor and head for a
+known window are recorded; the hardware, stability, navigation, and cleaning
+tests pass.
 
 ## PR 2 — The measurement function (code, no simulator)
 
@@ -147,27 +192,32 @@ job does not skip at or above the `0.80` pane coverage minimum.
 ## Order and handoff
 
 1. PR 1 lands first; the owner reviews the five predicates before code.
-2. PR 2 and PR 4 run in parallel. PR 6 runs beside them, because it changes no
+2. PR 1b follows PR 1 and lands before any rung. The mass and the curve change
+   the working position and the reachable floor and head; a rung run before it
+   measures the wrong machine.
+3. PR 2 and PR 4 run in parallel. PR 6 runs beside them, because it changes no
    pass behaviour.
-3. PR 3 follows PR 2 and PR 4; it is the join between the record and the
+4. PR 3 follows PR 2 and PR 4; it is the join between the record and the
    measurement.
-4. PR 5 follows PR 3; rung 0 is the first result.
-5. PR 7 follows PR 5, one run per rung, each measured before the next starts.
+5. PR 5 follows PR 3; rung 0 is the first result.
+6. PR 7 follows PR 5, one run per rung, each measured before the next starts.
 
 Do not start a rung until the measurement can fail on a known-bad record.
 
 ## Decisions needed before the batch
 
-- The governing stroke curve: the research table or the shipped conservative
-  config. The batch uses the shipped config until the owner says otherwise.
 - The stop condition `N`: after `N` rung-0 attempts, stop and attribute to the
   mechanism or the approach. Proposed `N = 5`.
 - The viewer before rung 0, or after it: proposed parallel, because it changes no
   pass behaviour.
 
+The governing curve is decided: the research table and the packaging study's
+mass. PR 1b carries the correction.
+
 ## What not to do
 
 - No multi-face windows, multi-window execution, navigation, water, or P1
   splits.
+- No `10 kg` chassis and no mixing the research curve with the shipped config.
 - No new shared evaluation framework.
 - No wall-time target and no raising a rung to make a lower one pass.

@@ -261,9 +261,12 @@ can absorb, `g·d/h`, and the front edge's requirement is `0.10 g`
 `0.15 m` inside the front line is that requirement's form at full stroke. On the
 packaging-study machine the full `5 m` is available from about `46°`, falling to
 about `4.2 m` of the `5 m` at the bottom of the working elevation band. The
-shipped `p0-feasibility-v1` parameter set and the `p0-mast-stroke-v1` curve use
-a `10 kg` chassis, so they are more conservative at every angle: full stroke
-only from about `60°`, and `3.6 m` at the bottom.
+shipped `p0-feasibility-v1` parameter set and the `p0-mast-stroke-v1` curve
+still use a `10 kg` chassis, so they are more conservative at every angle: full
+stroke only from about `60°`, and `3.6 m` at the bottom. That is the drift: the
+P0 and P1 machine is the packaging study's `21.8 kg` chassis plus its `10 kg`
+tank, and the `10 kg` chassis is a P2/P3 target
+([ADR 08](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band)).
 [The reach study](research/mast-reach-limits/README.md) holds both tables, and
 [the hardware decisions](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band)
 set out the rule.
