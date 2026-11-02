@@ -171,6 +171,23 @@ not a restatement of the plan it was given.
 
 One commanded mast pose: `yaw_rad`, `elevation_rad`, and `extension_m`.
 
+### The plan view
+
+`plan_review_boxes` in
+`src/robot_cleaner/policy/features/cleaning/window/presentation.py` turns a plan
+into the boxes a 3D review window draws. Each stroke is one `ReviewBox`
+on its region's face: the depth is the glass depth plus the region's
+`proud_of_glass_m`, the long axis is the stroke, and the colour is the stroke's
+phase. The reward window — the first five uncredited strokes from the frontier —
+is drawn opaque, the rest of the uncredited plan at `0.45`, and a credited
+stroke at `0.20`, so a stroke leaving the window is visible without reading the
+result. The drawn box is a review line, not the brush swath: the swath is the
+engaged width at the held compression, which the stroke result carries.
+
+`plan_window_pass` in `.../window/review.py` is how both entry points plan: the
+same reachable floor and head, the same top-frame decision, and the same
+diagnostic cut, so the plan a review draws is the plan the executor runs.
+
 ## Enums
 
 ### `PaneCleaningPhase`

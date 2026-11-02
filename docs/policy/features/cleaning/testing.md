@@ -79,6 +79,28 @@ and an e-stop.
 Contact loss and low water pause; a force transient and an actuator limit lock
 out; an e-stop preempts. Water is off and the fault carries its simulation time.
 
+### The plan view draws the run's plan
+
+`tests/general/policy/features/cleaning/test_window_plan_view.py` and
+`tests/mujoco/simulation/mujoco/test_review_boxes.py`
+
+#### Setup
+
+A planned whole-window pass, a window frame, and an empty review scene.
+
+#### Exercise
+
+Turn the plan into review boxes, credit strokes from the frontier, and append
+the boxes to a MuJoCo view scene.
+
+#### Verify
+
+Every planned stroke is drawn once, the reward window is opaque and the rest of
+the plan dimmer, a credited stroke leaves the window and the next uncredited one
+joins it, each box sits on its region's face along the stroke's axis, and the
+boxes reach the view scene while the compiled mechanism keeps its geometry
+([manual verification](manual-verification.md#cases)).
+
 ### One glass stroke writes waypoints that read back
 
 `tests/mujoco/policy/features/cleaning/test_window_stroke_record.py::test_one_glass_stroke_writes_a_carrier_record_that_reads_back`

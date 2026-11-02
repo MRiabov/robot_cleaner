@@ -52,6 +52,23 @@ brush is an active contact at that place, and its disappearance is the contact
 ending. Read a yellow cluster there as a contact marker; the scene never draws
 one.
 
+**The plan review view draws the planned strokes and never the mechanism.**
+`view_window_plan.py` opens the compiled scene in the viewer, and
+`clean_window.py --viewer` draws the same strokes in the window that follows the
+run. Each stroke is one thin box on its region's face, coloured by its phase;
+the next five uncredited strokes — the reward window — are drawn opaque, the
+rest of the uncredited plan is dimmed, and a credited stroke dims further. The
+boxes are appended to the viewer's own scene on the frame that shows them, so
+they follow a run that credits a stroke without rebuilding the mechanism. They
+are presentation only: no collision, no mass, no effect on a step, and the
+compiled mechanism never carries one. `ReviewBox` in
+`src/robot_cleaner/simulation/models.py` carries the box's centre, orientation,
+half extents, and colour, and `simulation/mujoco/review_boxes.py` appends it
+to a view scene. The camera that shows the plan stands outside the pane and
+looks back along its normal. MuJoCo's azimuth names the direction the camera
+looks, not the side it stands on, so passing the normal itself puts the view
+inside the house, where the glass hides the plan.
+
 Appearance in the window comes from the declared `MountingSurfaceMaterial`
 through the material table in `infrastructure/rendering/appearance.py`, and from
 nothing else. It is not read from the semantic id or the interaction role:

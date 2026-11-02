@@ -102,6 +102,10 @@ resume reauthorizes it before the next pass.
   `ActuatorId` from `src/robot_cleaner/simulation/models.py`, published by the
   hardware-definition feature of the simulation epic. The whole-window executor
   turns a planned stroke into a mast position the mechanism can reach.
+- `ReviewBox` from `src/robot_cleaner/simulation/models.py`, the box a
+  review window draws. The plan view emits one per stroke; the MuJoCo viewer
+  appends them to its own scene, so the plan is drawn over the window without
+  entering the mechanism.
 - `WorkingPosition` from
   `src/robot_cleaner/policy/features/navigation/planning/working_position.py`,
   published by the navigation feature. The entry point that runs a window stands
