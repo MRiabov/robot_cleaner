@@ -463,6 +463,46 @@ comes from
 
 2026-11-02
 
+### 17. The machine measures its own tilt
+
+**Decided:** a six-axis inertial sensor — three-axis accelerometer and
+three-axis gyroscope — is mounted rigidly to the chassis and reports the gravity
+direction in the chassis frame, fused to a pitch and a roll, within a `0.1 s`
+freshness bound. Three consumers read it: the mast kinematics calibration, which
+needs the chassis rotation to turn a target in the world frame into joint
+angles; the
+stability gate, whose gravity vector is otherwise assumed vertical; and the
+runtime safety seam, which has no tilt field today and so cannot refuse an
+unsafe stance.
+
+**Why:** the angle is an input, not a consequence. The planning path reads the
+chassis rotation from the simulator's body matrix, so a pitched machine plans
+correctly in simulation and a physical machine would have nothing to read. The
+stability gate takes a slope and the cleaning path leaves it at zero, so the
+gate computes a margin for a level chassis on level ground: on a `6.9°`
+cross-slope, or after a deployment that leaves the chassis at an angle, the
+number describes a stance the machine is not in. The accelerometer gives the
+steady gravity direction and the gyroscope covers the transients — leg
+deployment, mast acceleration, brush contact — where acceleration alone corrupts
+the accelerometer. The accepted slope of `0.12 rad` already exists as a refusal,
+so the measurement has a bound to land in.
+
+**Rejected:** deriving the tilt from wheel and joint geometry, which turns a
+`1 mm` wheel-radius error into a permanent angle error and cannot see the legs'
+compression; using the mast's own attitude, which deflects under load by more
+than the angle being measured; assuming level, which is what the gate does now
+and is wrong on every slope and after every deployment.
+
+**Consequence:** the safety seam carries the measured tilt with its freshness
+bound, and a stale tilt is a refusal beside the support and wind freshness
+checks; the stability gate's slope input becomes the measured gravity direction
+in the chassis frame and is renamed to say so; the terrain slope stays as the
+plan's prior, so the working position is chosen before deployment and the
+measurement corrects the pose afterwards, and a measurement that disagrees with
+the prior beyond a bound re-plans rather than silently correcting.
+
+2026-11-02
+
 ## Open questions
 
 - What are the section masses and strokes of the `4.5 kg` mast? P0 and P1 assume

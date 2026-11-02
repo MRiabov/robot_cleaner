@@ -12,7 +12,7 @@ a mast mass case that is named.
 | --- | --- | --- |
 | 1 | The support polygon is the convex hull of the configured support points, ordered counter-clockwise in the robot ground frame, where `+X` is forward, `+Y` is left, and `+Z` is up. | PHY-012 |
 | 2 | The centre of mass combines the chassis, the tank at its measured fill fraction, the named mast mass case, and the cleaning head. | PHY-008 |
-| 3 | Wind enters as a horizontal force at the estimated mast centre of mass, and slope rotates gravity in the same frame. | PHY-011 |
+| 3 | Wind enters as a horizontal force at the estimated mast centre of mass, and the measured tilt rotates gravity in the same frame. The terrain slope is the plan's prior for choosing the working position, not the gate's input. | PHY-011, ROB-007 |
 | 4 | The margin is the smallest signed moment about any support edge, minus the configured minimum, in N·m. | — |
 | 5 | The support loads, the wind profile, and the pose are current within 0.5 s of simulation time; a stale or future-dated one is refused. | — |
 | 6 | A missing support load, a load below its minimum, wind uncertainty above 10 N, slope above 0.12 rad, or a margin below 20 N·m is refused with the matching `StabilityReason`. | MOB-007 |
@@ -20,6 +20,7 @@ a mast mass case that is named.
 | 8 | `safe_to_move` additionally requires the extension to be at most 0.05 m, which is the mobility envelope. | MOB-009 |
 | 9 | Every assessment carries the revision of the parameter set it used. | — |
 | 10 | The mast mass cases are `1.5 kg` unpowered reference and `4.5 kg` design, and a caller names the one it used. The mast mass centre is the first moment of its telescopic sections, extended lightest first. | PHY-010 |
+| 11 | The measured tilt is current within `0.1 s` of simulation time. A stale tilt is refused with `STALE_TILT`, and a tilt above the accepted slope is refused with `UNSAFE_SLOPE`. | ROB-007 |
 
 The front outriggers carry a higher minimum than the wheels — `50 N` each
 against `10 N` in the checked-in parameter set — because they are what the mast

@@ -223,6 +223,17 @@ not of the support the machine needs.
 
 ## Stability sensing
 
+The chassis tilt is decided rather than candidate: a six-axis inertial sensor
+reports the gravity direction in the chassis frame within `0.1 s`
+([ADR 17](ADR.md#17-the-machine-measures-its-own-tilt)). It is the first
+measurement the gate needs, because every margin below is a function of which
+way gravity points in the chassis frame, and assuming level is a claim about a
+stance the machine has no way to check. The plan uses the measured attitude to
+solve a target in the world frame into joint angles and to place the stroke; the
+terrain
+slope stays the prior for choosing the working position, before the legs are on
+the ground.
+
 A multi-axis force and torque sensor directly under the mast fits a test rig and
 is not assumed to fit the production turret. The candidate measurements, in the
 order they earn their place:

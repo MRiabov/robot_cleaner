@@ -52,6 +52,35 @@ Each returns the matching reason — `STALE_WIND`, `STALE_SUPPORT_LOAD`,
 An evaluator that assumed an unmeasured support carried its share, or that
 treated a stale measurement as current, would pass with a usable margin.
 
+### A stale or excessive measured tilt refuses the pose
+
+`tests/general/runtime/features/stability/test_stability_policy.py::test_stale_or_excessive_tilt_fails_closed`
+
+#### Setup
+
+A safe baseline assessment on a level chassis, then three variants: a tilt
+measurement older than the `0.1 s` bound, a measured pitch of `0.2 rad`, and a
+measured roll of `0.2 rad`.
+
+#### Exercise
+
+Evaluate each variant, then evaluate the baseline again with a measured pitch of
+`0.11 rad` and a full-extension pose.
+
+#### Verify
+
+The stale measurement returns `STALE_TILT`; the two over-slope measurements
+return `UNSAFE_SLOPE`; each has `stable_now` and `safe_to_clean` false with the
+extension limit at zero. The `0.11 rad` pitch is accepted, and its margin
+differs from the level chassis at the same pose with the same support loads and
+wind, so the gate is reading the measurement rather than the prior.
+
+#### Fail
+
+An evaluator that read the terrain slope instead of the measurement, or that
+treated a stale tilt as current, would report a level stance the machine is not
+in.
+
 ### A negative margin refuses the pose and names the edge
 
 `tests/general/runtime/features/stability/test_stability_policy.py::test_negative_margin_fails_closed_with_zero_operating_limits`
