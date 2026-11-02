@@ -217,10 +217,10 @@ def declared_settings(parameters: StabilityParameters) -> tuple[Setting, ...]:
     return (
         Setting(
             scope=SettingScope.DECLARED,
-            name="stability margin",
-            declared=f"{parameters.minimum_margin_nm:.1f} N·m",
+            name="tipping acceleration",
+            declared=f"{parameters.minimum_tipping_acceleration_g:.2f} g",
             study="no study value",
-            origin="reach study: 20 N·m at about 40 kg is 5 cm of travel",
+            origin="hardware ADR 13: the front edge's 0.10 g requirement",
         ),
         Setting(
             scope=SettingScope.DECLARED,

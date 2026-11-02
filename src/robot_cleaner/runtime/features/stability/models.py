@@ -128,7 +128,9 @@ class StabilityParameters(BaseModel):
     mast_cases: dict[MastMassCase, MastMassApproximation]
     cleaning_head_mass_kg: Annotated[float, Field(ge=0.0)]
     support_points: tuple[SupportPoint, ...]
-    minimum_margin_nm: Annotated[float, Field(ge=0.0)]
+    # The horizontal acceleration every support edge must be able to absorb for
+    # the pose to be permitted, quoted in multiples of standard gravity.
+    minimum_tipping_acceleration_g: Annotated[float, Field(ge=0.0)]
     minimum_support_load_n: Annotated[float, Field(ge=0.0)]
     maximum_extension_m: Annotated[float, Field(gt=0.0)]
     maximum_yaw_rad: Annotated[float, Field(gt=0.0)]
@@ -184,6 +186,17 @@ class StabilityInput(BaseModel):
     wind: WindProfile
 
 
+class SupportEdgeAcceleration(BaseModel):
+    """The horizontal acceleration one support edge can absorb."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    support_edge: tuple[str, str]
+    available_acceleration_g: float
+    required_acceleration_g: Annotated[float, Field(ge=0.0)]
+    margin_g: float
+
+
 class StabilityAssessment(BaseModel):
     """Interpretable safety result with explicit limits and failure reasons."""
 
@@ -196,7 +209,8 @@ class StabilityAssessment(BaseModel):
     maximum_extension_m: Annotated[float, Field(ge=0.0)]
     maximum_yaw_rad: Annotated[float, Field(ge=0.0)]
     maximum_elevation_rad: Annotated[float, Field(ge=0.0)]
-    stability_margin_nm: float
+    stability_margin_g: float
+    support_edge_accelerations: tuple[SupportEdgeAcceleration, ...]
     limiting_support_edge: tuple[str, str] | None
     wind_force_x_n: float
     wind_force_y_n: float

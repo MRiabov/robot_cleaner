@@ -68,7 +68,7 @@ def parameters() -> StabilityParameters:
             SupportPoint(support_id="front_left", x_m=1.0, y_m=1.0),
             SupportPoint(support_id="front_right", x_m=1.0, y_m=-1.0),
         ),
-        minimum_margin_nm=20.0,
+        minimum_tipping_acceleration_g=0.10,
         minimum_support_load_n=10.0,
         maximum_extension_m=6.0,
         maximum_yaw_rad=pi / 2,
@@ -105,13 +105,41 @@ def stability_input(
 
 
 def test_hand_calculated_symmetric_fixture_matches_signed_edge_margin() -> None:
-    """12 kg at the centre of a 2 m square yields 117.72 Nm per edge."""
+    """12 kg at the centre of a 2 m square yields 1.5267 g per edge."""
     result = StabilityEvaluator(parameters()).evaluate(stability_input())
 
     assert result.stable_now
-    assert result.stability_margin_nm == pytest.approx(97.72)
+    assert result.stability_margin_g == pytest.approx(1.4267, rel=1.0e-4)
     assert result.limiting_support_edge is not None
     assert result.reasons == ()
+    assert len(result.support_edge_accelerations) == 4
+    for edge in result.support_edge_accelerations:
+        assert edge.available_acceleration_g == pytest.approx(1.5267, rel=1.0e-4)
+        assert edge.required_acceleration_g == pytest.approx(0.10)
+        assert edge.margin_g == pytest.approx(result.stability_margin_g)
+
+
+def test_the_front_edge_limits_a_pose_that_reaches_forward() -> None:
+    """A forward mast makes the front edge the one the pose is refused on."""
+    evaluator = StabilityEvaluator(parameters())
+    inputs = stability_input().model_copy(
+        update={"extension_m": 5.0, "elevation_rad": 0.0}
+    )
+
+    result = evaluator.evaluate(inputs)
+    com = evaluator.center_of_mass(inputs)
+
+    front = next(
+        edge
+        for edge in result.support_edge_accelerations
+        if set(edge.support_edge) == {"front_left", "front_right"}
+    )
+    assert result.limiting_support_edge is not None
+    assert set(result.limiting_support_edge) == {"front_left", "front_right"}
+    assert front.margin_g == pytest.approx(result.stability_margin_g)
+    assert front.available_acceleration_g == pytest.approx(
+        (1.0 - com.x_m) / com.z_m, rel=1.0e-6
+    )
 
 
 @pytest.mark.parametrize(
@@ -257,8 +285,8 @@ def test_increasing_adverse_lateral_force_cannot_improve_margin(
     )
 
     assert (
-        evaluator.evaluate(increased).stability_margin_nm
-        <= evaluator.evaluate(initial).stability_margin_nm + 1e-9
+        evaluator.evaluate(increased).stability_margin_g
+        <= evaluator.evaluate(initial).stability_margin_g + 1e-9
     )
 
 

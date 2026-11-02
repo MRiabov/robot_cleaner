@@ -82,10 +82,10 @@
     },
     {
       "scope": "declared",
-      "name": "stability margin",
-      "declared": "20.0 N·m",
+      "name": "tipping acceleration",
+      "declared": "0.10 g",
       "study": "no study value",
-      "origin": "reach study: 20 N·m at about 40 kg is 5 cm of travel"
+      "origin": "hardware ADR 13: the front edge's 0.10 g requirement"
     },
     {
       "scope": "declared",
