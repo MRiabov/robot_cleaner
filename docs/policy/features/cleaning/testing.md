@@ -105,6 +105,30 @@ is tuned to one working position
 A pass that completes only from the single position the planner was tuned on
 fails.
 
+### The carrier bounds the approach and the run names its contact origin
+
+#### Setup
+
+A frozen scene manifest, a qualified robot, and a pane surface declared by the
+job specification.
+
+#### Exercise
+
+Run a pass on the simulator backend with the mast loaded.
+
+#### Verify
+
+The press stops on the carrier's clearance, the engaged-set compression stays
+inside `0.002` to `0.020 m`, the carrier never comes closer than
+`minimum_carrier_clearance_m`, and the result reports `carrier_clearance` and
+`declared_job_specification` as its contact and pane surface origins.
+
+#### Fail
+
+A run that presses past the accepted band, that lets the carrier reach the
+glass, or that presents an engaged-set reading as the bound that stopped the
+press.
+
 ### A second pass over one bounded region stays inside the budget
 
 #### Setup

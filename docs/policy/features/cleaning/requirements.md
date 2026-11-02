@@ -42,6 +42,12 @@ The executor must hold:
 7. For [CLN-009](../../../prd.md#cleaning): the pane-coverage path aims for the
    sill and stops where the pose allows. The lowest `0.25 m` may be left, is
    recorded, and is not a failure.
+8. Contact is bounded by the closest clearance between the rigid carrier and the
+   estimated pane surface, never by a bristle-deflection reading, and the bound
+   is never closer than `minimum_carrier_clearance_m`. The engaged tufts locate
+   the contact for pane coverage credit and do not drive the press. The result
+   names the contact channel and the pane surface origin
+   ([ADR 06](ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
 
 ## Acceptance
 
@@ -56,6 +62,16 @@ The executor must hold:
   pane coverage, and the completed passes. Every point credited to pane coverage
   came from a tuft that was carrying compression, and the result reports the
   engaged band it swept.
+
+### The carrier bounds the approach and the contact origin is named
+
+- Given a pane surface, a sagging mast, and an approach that would otherwise
+  press past the accepted compression band.
+- When the executor runs a pass.
+- Then the press stops on the carrier's clearance to the estimated pane surface,
+  the compression stays inside `0.002` to `0.020 m`, the carrier never comes
+  closer than `minimum_carrier_clearance_m`, and the result names the contact
+  channel and the pane surface origin.
 
 ### A refused assessment stops motion, and a resume reauthorizes water
 

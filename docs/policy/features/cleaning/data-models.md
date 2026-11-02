@@ -73,6 +73,37 @@ The cleaning workflow holds it in memory for the run; it is not a stored result
 and does not survive a process restart. It is carried into the job summary at
 the pause and into the job record when the attempt is evaluated.
 
+### `WindowCleaningResult`
+
+What one whole-window run actually did. It carries the origin labels a run needs
+before anyone may read a number from it as a measurement.
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `window_id` | text, non-empty | The window the run belongs to |
+| `executed_strokes` | count, `>= 0` | Strokes the executor attempted |
+| `ticks` | count, `>= 0` | Simulation ticks the run consumed |
+| `wall_time_s` | seconds, `>= 0` | Run duration, not a simulation quantity |
+| `contact_points` | ordered `PanePoint` list | Where contact was localised |
+| `pane_coverage_ratio` | ratio in `[0.0, 1.0]` | Swept fraction of the reachable pane |
+| `breakdown` | `WindowPaneCoverageBreakdown` | Per-panel, per-band pane coverage |
+| `maximum_compression_m` | metres, `>= 0` | Worst engaged-set compression |
+| `mean_compression_m` | metres, `>= 0` | Mean engaged-set compression |
+| `contact_sample_count` | count, `>= 0` | Contact localisations credited |
+| `maximum_base_speed_m_s` | metres per second, `>= 0` | Fastest chassis motion during the pass |
+| `minimum_measured_support_load_n` | newtons, `>= 0` | Lowest measured support load |
+| `maximum_measured_support_load_n` | newtons, `>= 0` | Highest measured support load |
+| `support_input_source` | text, non-empty | Where the support decision's input came from |
+| `contact_input_source` | text, non-empty | The channel that bounded contact |
+| `pane_surface_source` | text, non-empty | Where the pane surface estimate came from |
+
+`contact_input_source` names `carrier_clearance` for a run bounded on geometry
+([ADR 06](ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
+`pane_surface_source` names `declared_job_specification` for a run bounded
+against the declared window and `reconstructed_depth` once the pane surface
+comes from perception. The compression fields are the engaged-set reading that
+locates contact for credit; they never drive the press.
+
 ## Enums
 
 ### `PaneCleaningPhase`
@@ -108,3 +139,10 @@ whether the valve is commanded open.
 7. An exterior member splits the path around it. An internal or printed grid
    does not, because it is behind the glass and does not stand in the brush's
    way.
+8. A run's contact bound is the carrier's clearance to the estimated pane
+   surface, and the carrier never comes closer than
+   `minimum_carrier_clearance_m`. An engaged-set compression reading locates
+   the contact for credit and is never the input that stops the press.
+9. A result carries `contact_input_source` and `pane_surface_source`, and a run
+   bounded against a declared pane surface is not reported as a measured
+   contact.

@@ -25,6 +25,11 @@ clipped brush swaths, not from the commanded path, so a pass that leaves the
 pane contributes nothing; a swath is the band the tips actually engage, credited
 only where a tuft was carrying compression
 ([ADR 03](ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre)).
+The approach itself is bounded by the carrier's clearance to the estimated pane
+surface, not by a bristle reading: compression is not a measurable quantity on
+this machine, and the engaged tufts locate the contact for credit without ever
+stopping the press
+([ADR 06](ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
 The lowest `0.25 m` is best-effort: the pass aims for
 the sill, and a pose that cannot reach it still completes the pane
 ([CLN-009](../../../prd.md#cleaning)).

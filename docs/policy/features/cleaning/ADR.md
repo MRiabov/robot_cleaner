@@ -120,6 +120,58 @@ terrain and reach.
 
 2026-11-01
 
+### 06. The contact bound is the carrier's clearance, not the bristle's compression
+
+**Decided:** the executor's contact detection and its hard stop are the closest
+clearance between the rigid carrier and the estimated pane surface. The carrier
+position comes from the commanded and measured joint positions and the mast
+mechanism description, and the bound is the declared
+`minimum_carrier_clearance_m` with the design compression at the middle of the
+accepted band. The engaged-tuft set localises contact for pane coverage credit
+and never drives the press. A result names the origin of its contact channel and
+the origin of the pane surface it was bounded against.
+
+**Why:** bristle compression is not a measurable quantity on this machine
+([hardware mechanism](../../../hardware/mechanism.md#cleaning-head)).
+No candidate sensor observes the head's true pose, and a sensor placed at the
+head reports mast bending, joint play, head compliance, and bristle deflection
+together, so no measurement separates the bristles from the chain that carries
+them. A `0.002 m` threshold on that sum is a control input the machine will
+never produce.
+
+The carrier is rigid, and the tips stand `0.0762 m` radially off it
+([hardware ADR 12](../../../hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)):
+
+| Carrier gap | Compression | Meaning |
+| --- | --- | --- |
+| `0.0762 m` | `0.000 m` | first bristle contact |
+| `0.0742 m` | `0.002 m` | bottom of the accepted band |
+| `0.0662 m` | `0.010 m` | design |
+| `0.0562 m` | `0.020 m` | top of the accepted band |
+| `0.002 m` | bottomed out | hard bound, the plastic must never reach the glass |
+
+So the approach is a tolerance problem, not a measurement problem: an `18 mm`
+operating window below first contact, and `64 mm` of slack between the design
+point and the hard bound. That budget is spent on the two estimates the approach
+actually needs — the pane surface and the mast sag — instead of on a sensor that
+cannot exist.
+
+**Rejected:** tuft slide displacement as the control channel, which is a
+simulator definition with no hardware counterpart; a head-mounted sensor as the
+primary contact channel, because it cannot separate bristle deflection from the
+rest of the chain; correcting on the mean tip with a calibrated offset, which
+[03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre) already
+rejects.
+
+**Consequence:** at P0 the pane surface is declared by the job specification and
+at P1 it comes from the depth and normal channels of the policy observation. The
+bound is therefore only as good as that estimate plus the sag estimate, and both
+are reported with the result rather than folded into the press. A bound against
+a declared pane surface is not a measurement of contact and is never reported as
+one.
+
+2026-11-02
+
 ## Open questions
 
 - [02](#02-water-is-enabled-only-inside-an-authorized-cleaning-pass) leaves a

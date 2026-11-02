@@ -251,6 +251,14 @@ spring-deflection sensor, motor-current inference from mast and elevation load,
 and a small camera near the brush. No single one of them observes the head's
 true pose.
 
+Bristle deflection is not a channel of its own. A sensor at the head reports
+mast bending, joint play, head compliance, and bristle deflection as one sum,
+and nothing in that sum identifies the bristles, so compression is never
+measured directly. Contact is bounded on geometry the machine can produce — the
+carrier's clearance to the pane surface — and the deflection only locates the
+contact for pane coverage credit
+([cleaning ADR 06](../policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
+
 ## Brush pose
 
 Actuator feedback reconstructs a nominal head pose from yaw, elevation, and

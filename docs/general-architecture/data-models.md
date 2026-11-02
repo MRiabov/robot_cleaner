@@ -69,6 +69,7 @@ The index answers "who owns this name". The owning document holds the fields.
 | `PaneGeometry`, `PaneTarget`, `MastTargetPose` | the target and the pose that reaches it | [cleaning](../policy/features/cleaning/data-models.md) |
 | `CleaningPathPlan`, `VerticalPass` | the motion across the pane | [cleaning](../policy/features/cleaning/data-models.md) |
 | `PausedPaneProgress` | the partial progress of a paused pane | [cleaning](../policy/features/cleaning/data-models.md) |
+| `WindowCleaningResult`, `WindowPaneCoverageBreakdown`, `PaneCoverage` | what one whole-window run swept, and its origin labels | [cleaning](../policy/features/cleaning/data-models.md) |
 | `SiteGeometry`, `Trajectory2D`, `WindowApproachPose` | where the robot may go | [navigation](../policy/features/navigation/data-models.md) |
 | `LocalizationEstimate` | where the robot thinks it is | [navigation](../policy/features/navigation/data-models.md) |
 | `NavigationAuthorization`, `NavigationRejectionReason` | whether a trajectory may run | [navigation](../policy/features/navigation/data-models.md) |
