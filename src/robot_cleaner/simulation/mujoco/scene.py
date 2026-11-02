@@ -291,7 +291,7 @@ def _add_static_geom(
         rgba=rgba,
         contype=STATIC_CONTYPE,
         conaffinity=STATIC_CONAFFINITY,
-        **_contact_kwargs(material),
+        **_friction_kwargs(material),
     )
 
 
@@ -330,7 +330,7 @@ def _add_dynamic_body(
         rgba=rgba,
         contype=DYNAMIC_CONTYPE,
         conaffinity=DYNAMIC_CONAFFINITY,
-        **_contact_kwargs(material),
+        **_friction_kwargs(material),
         **geom_kwargs,
     )
     return body
@@ -388,12 +388,9 @@ def _geom_kwargs(shape: _GeomShape) -> dict[str, object]:
     return kwargs
 
 
-def _contact_kwargs(material: MaterialPhysics) -> dict[str, object]:
-    return {
-        "friction": list(material.friction),
-        "solref": list(material.contact_solref),
-        "solimp": list(material.contact_solimp),
-    }
+def _friction_kwargs(material: MaterialPhysics) -> dict[str, object]:
+    """Carry the material's friction and leave contact softness to the solver."""
+    return {"friction": list(material.friction)}
 
 
 def _quat(

@@ -283,7 +283,11 @@ the rigid carrier keeps at least `0.002 m` clearance; the hold stays attached
 and finite; the exposed face returns within `0.002 m` of rest within `1.0 s`;
 the chassis stays inside its drift and tilt bounds; and the paired benchmark
 stays inside the declared median step time and added memory budget against
-`visual_only`.
+`visual_only`. An actuator command that would otherwise drive the head through
+the pane leaves the tuft's outer face within `1 mm` of the exterior face and the
+slide inside its travel, because the tuft pair owns the contact
+([ADR 10](ADR.md#10-the-brush-owns-its-contact-stiffness)). The same run reads
+the deepest tuft, so an edge-loaded bed cannot report a bed average.
 
 #### Fail
 

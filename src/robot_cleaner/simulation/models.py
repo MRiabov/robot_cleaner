@@ -87,6 +87,8 @@ class SimulationRuntimeStateSnapshot(BaseModel):
     brush_capability_mode: BrushCapabilityMode = BrushCapabilityMode.VISUAL_ONLY
     brush_revision: str | None = None
     brush_compression_m: float | None = None
+    # The deepest tuft, because the mean hides an edge-loaded bed.
+    maximum_brush_compression_m: float | None = None
     elastic_mast_revision: str | None = None
     elastic_mast_deflection_m: tuple[float, float, float] | None = None
     elastic_mast_deflection_magnitude_m: float | None = None

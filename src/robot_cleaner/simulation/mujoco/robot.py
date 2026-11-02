@@ -65,6 +65,16 @@ ELEVATION_STOP_BLOCK_POS = (0.228, 0.0, 0.237)
 ELEVATION_STOP_BLOCK_SIZE = (0.010, 0.060, 0.020)
 ELEVATION_STOP_SPHERE_POS = (0.050, 0.0, 0.200)
 ELEVATION_STOP_SPHERE_RADIUS = 0.020
+# The tuft pair is the one contact the mechanism declares. The tip is hard
+# against a pane and the tuft's slide is the compliance the acceptance bounds,
+# so the contact needs a one-substep reference time to act as rigid at the 2 ms
+# substep. The slide stop uses the same pair, or a loaded servo would push the
+# tuft past its travel and the tip through the glass.
+TUFT_CONTACT_SOLREF = [PHYSICS_SUBSTEP_S, 1.0]
+TUFT_CONTACT_SOLIMP = [0.99, 0.999, 1.0e-4, 0.5, 2.0]
+# The tuft spheres are the collision shapes; the visible bed is their envelope.
+HIDDEN_GEOM_GROUP = 3
+BRUSH_BED_RGBA = [0.10, 0.53, 0.49, 1.0]
 # One URDF elastic station spans the 1.5 m boom in five steps.
 _STATION_LENGTH_M = 1.25
 _DAMPING_RATIO = 0.70
@@ -377,6 +387,7 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
                 parameters=parameters,
                 mass=tuft_mass,
             )
+    _add_brush_bed(spec, head, parameters)
     return tufts
 
 
@@ -397,6 +408,8 @@ def _add_tuft(
     joint = body.add_joint(name=name, type=mujoco.mjtJoint.mjJNT_SLIDE, axis=axis)
     joint.range = [-parameters.tuft_slide_travel_m, 0.0]
     joint.limited = 1
+    joint.solref_limit = TUFT_CONTACT_SOLREF
+    joint.solimp_limit = TUFT_CONTACT_SOLIMP
     stiffness = parameters.tuft_stiffness_n_m
     joint.stiffness = [stiffness, 0.0, 0.0]
     joint.damping = [
@@ -408,13 +421,84 @@ def _add_tuft(
     body.add_geom(
         type=mujoco.mjtGeom.mjGEOM_SPHERE,
         size=[parameters.tuft_sphere_radius_m, 0.0, 0.0],
-        pos=[0.0, 0.0, 0.0],
+        # The tuft's outer face, not its centre, is the tip the bed declares.
+        pos=[-parameters.tuft_sphere_radius_m * float(component) for component in axis],
         contype=ROBOT_CONTYPE,
         conaffinity=ROBOT_CONAFFINITY,
+        priority=1,
         friction=[parameters.static_friction, 0.01, 0.001],
-        solref=[-5000.0, -5.0],
+        solref=TUFT_CONTACT_SOLREF,
+        solimp=TUFT_CONTACT_SOLIMP,
+        group=HIDDEN_GEOM_GROUP,
     )
     return 1
+
+
+def _add_brush_bed(spec: ModuleType, head: Any, parameters: BrushParameters) -> None:
+    """Draw one curved bed whose outer face is the tip envelope.
+
+    The tuft spheres are the collision shapes and are hidden. The visible bed is
+    the envelope they lie on, so the brush a reviewer watches is the geometry
+    the solver touches instead of a second, non-colliding pad.
+    """
+    mujoco = native_mujoco()
+    vertices, faces = _brush_bed_mesh(parameters)
+    spec.add_mesh(
+        name="brush_bed",
+        uservert=[coordinate for vertex in vertices for coordinate in vertex],
+        userface=[index for face in faces for index in face],
+    )
+    head.add_geom(
+        name="brush_bed",
+        type=mujoco.mjtGeom.mjGEOM_MESH,
+        meshname="brush_bed",
+        rgba=BRUSH_BED_RGBA,
+        contype=0,
+        conaffinity=0,
+        group=1,
+    )
+
+
+def _brush_bed_mesh(
+    parameters: BrushParameters,
+) -> tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]]:
+    """Return the annular sector between the root and tip envelopes, extruded.
+
+    The cross-section is the `carrier_arc_deg` sector whose radial extent runs
+    from `root_radius_m` to `tip_radius_m`, swept along the head's lateral axis.
+    """
+    centre_x_m = parameters.brush_face_standoff_m - parameters.tip_radius_m
+    half_angle_rad = radians(parameters.carrier_arc_deg) / 2.0
+    angles = np.linspace(-half_angle_rad, half_angle_rad, 9)
+    tip = [
+        (
+            centre_x_m + parameters.tip_radius_m * cos(float(angle)),
+            parameters.tip_radius_m * sin(float(angle)),
+        )
+        for angle in angles
+    ]
+    root = [
+        (
+            centre_x_m + parameters.root_radius_m * cos(float(angle)),
+            parameters.root_radius_m * sin(float(angle)),
+        )
+        for angle in angles
+    ]
+    outline = tip + root[::-1]
+    count = len(outline)
+    half_length_m = BED_HALF_LENGTH_M
+    vertices = [(x, -half_length_m, z) for x, z in outline] + [
+        (x, half_length_m, z) for x, z in outline
+    ]
+    faces: list[tuple[int, int, int]] = []
+    for index in range(1, count - 1):
+        faces.append((0, index + 1, index))
+        faces.append((count, count + index, count + index + 1))
+    for index in range(count):
+        following = (index + 1) % count
+        faces.append((index, following, count + following))
+        faces.append((index, count + following, count + index))
+    return vertices, faces
 
 
 def _add_actuators(spec: ModuleType, settings: RobotBuildOptions) -> None:

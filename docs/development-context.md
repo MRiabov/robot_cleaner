@@ -41,6 +41,30 @@ on the P0 simulator backend, no policy result counts as robot execution.
 Contract, scene, generator, and fake-environment work may continue; none of it
 may be reported as a robot doing a job.
 
+The first contact table did not collide. `p0-scene-physics-v1` copied MuJoCo's
+default contact softness into every material and flipped the sign of
+`solref`, so `(-0.02, -1.0)` meant `0.02 N/m` and `1 N·s/m`; every
+`STATIC_COLLIDABLE` box behaved as if absent, and the head passed into window
+members and the robot through the building on a run that looked merely badly
+framed. Removing solver softness from the material table, and the brush's own
+contact pair, are specified in
+[the MuJoCo backend](simulation/backend-mujoco.md#scene-contact-is-not-configured)
+and
+[hardware-definition ADR 10](simulation/hardware-definition/ADR.md#10-the-brush-owns-its-contact-stiffness),
+and are not implemented. Until they are, no contact result from this backend is
+a mechanism result.
+
+A support-feasible stand-off is not yet a reach-feasible one. At seed `801` on
+`house.window.front.centre-east`, the front planter stops the left outrigger at
+`0.164 m`, below its `0.24 m` interlock, at a `+0.40 m` stand-off. At `+0.20 m`
+both outriggers deploy, but the loaded mast reaches the `1.047 rad` elevation
+stop with the top-frame waypoint still `0.14 m` short. At `+0.30 m` the top pass
+instead stops against the lintel: `cleaning_head`, `tuft_2_5`, and `tuft_3_5`
+are in contact with `house.window.front.centre-east.lintel`, and the stroke
+refuses. The reported `reachable_upper_y_m` of `1.53 m` is measured on the
+unloaded kinematics and checks the boom line, not the bed's tip envelope, so it
+is optimistic on both counts.
+
 ## What is proven
 
 These claims are backed by a test or a measurement in this repository.

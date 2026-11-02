@@ -54,6 +54,15 @@ and water off; the run writes the job record and a recording, and the recording
 is what the owner watches. A run that completes only the default window, or only
 one stand-off, fails the case.
 
+The recording's brush view is derived from the pane frame: it sits on the
+pane's tangent, `0.45 m` from the carrier, and looks at the carrier, so the bed
+is seen edge-on and the gap to the pane is visible. A fixed compass azimuth is
+not equivalent. Measured on seed `801`, an azimuth of `0` degrees at the carrier
+put the camera `0.20 m` in front of the front wall, looking along it at a `5`
+degree depression, and the wall filled the frame. The second view is the window
+from the front elevation, at the working elevation, so the same frame shows the
+bed and the pane it meets.
+
 ## Verdict
 
 The brush-contact case is a mechanism case and it is **not accepted**
