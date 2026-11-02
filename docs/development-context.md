@@ -65,6 +65,14 @@ refuses. The reported `reachable_upper_y_m` of `1.53 m` is measured on the
 unloaded kinematics and checks the boom line, not the bed's tip envelope, so it
 is optimistic on both counts.
 
+The frame regions inherit that limit. At the same position the reachable floor
+is `0.262 m`, and the plastic bottom rail's lane sits at `-0.055 m`, below it:
+the plan emits no bottom-rail stroke, records the region best-effort, and
+`frame_pass_complete` is false. The stiles and mullions are swept from the
+floor up, and the east stile's lowest waypoint still misses joint travel by
+`0.067 m`. The plan is right; the working position or the elevation lower stop
+is what has to change before the frame acceptance can pass.
+
 ## What is proven
 
 These claims are backed by a test or a measurement in this repository.
