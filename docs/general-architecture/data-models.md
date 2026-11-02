@@ -66,6 +66,7 @@ The index answers "who owns this name". The owning document holds the fields.
 | --- | --- | --- |
 | `CleaningJob`, `JobWindow`, `JobPane`, `JobSummary` | the job and its windows | [window order](../policy/features/window-order/data-models.md) |
 | `PaneJobStatus` | one window's status in a job | [window order](../policy/features/window-order/data-models.md) |
+| `WindowAssembly` | one window, which is one or more faces | [cleaning](../policy/features/cleaning/data-models.md) |
 | `PaneGeometry`, `PaneTarget`, `MastTargetPose` | the target and the pose that reaches it | [cleaning](../policy/features/cleaning/data-models.md) |
 | `CleaningPathPlan`, `VerticalPass` | the motion across the pane | [cleaning](../policy/features/cleaning/data-models.md) |
 | `PausedPaneProgress` | the partial progress of a paused pane | [cleaning](../policy/features/cleaning/data-models.md) |

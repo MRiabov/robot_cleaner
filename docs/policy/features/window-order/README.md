@@ -8,11 +8,11 @@ which pane is next, what happened to the pane before, and whether the job is
 done.
 
 Three properties define it. The job definition is fixed before the job starts,
-and a pane belongs to exactly one window. The order is a stable cost ordering
-over the panes that are still open, so the same job with the same costs always
-yields the same sequence. Every transition is appended to the job event stream
-with its simulation time, so the pane statuses and the summary can be rebuilt
-from the events alone.
+and a pane belongs to exactly one face of exactly one window. The order is a
+stable cost ordering over the panes that are still open, so the same job with
+the same costs always yields the same sequence. Every transition is appended to
+the job event stream with its simulation time, so the pane statuses and the
+summary can be rebuilt from the events alone.
 
 A skip does not end the job. An unreachable pane is marked skipped when the job
 starts, an unsafe pane is marked skipped when the attempt reaches it, and either

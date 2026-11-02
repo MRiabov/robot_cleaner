@@ -194,6 +194,35 @@ fails loudly.
 
 2026-11-02
 
+### 07. The job counts windows, and a face is the unit of a working position
+
+**Decided:** a window is the unit of the job — the job counts it, the window
+order orders it, and job completion judges it. A window carries one or more
+faces, and a face is the unit of a working position: each face is approached,
+planned, and cleaned from its own position. Within a window the faces are
+ordered by the same rules that order windows.
+
+**Why:** the glossary already calls a bay one window with its own roof, cheeks,
+and glazing. A canted bay's cheeks sit at `45` degrees to the front, and a cheek
+cannot be reached square-on from the position that reaches the front: the brush
+meets it at grazing incidence and the carrier approaches obliquely. So the robot
+repositions per face, and the face, not the window, is what a working position
+reaches. Counting faces as separate windows would compute three independent
+positions for one projection and let the window order interleave them with the
+rest of the house.
+
+**Rejected:** a bay as three windows, which is what the pane-id prefix produces
+today; one working position per window with the mast yawing to the cheeks, which
+meets a cheek at `45` degrees and foreshortens the brush by the same factor.
+
+**Consequence:** the pane-id prefix no longer identifies a window. `window_id`
+identifies the window, a face identifier names the face, and `WindowTargetSet`
+is per face with the window as the group of them. A window order entry expands
+to its faces' working positions, and the reposition between faces is a support
+cycle like any other.
+
+2026-11-02
+
 ## Open questions
 
 - [02](#02-water-is-enabled-only-inside-an-authorized-cleaning-pass) leaves a
@@ -213,6 +242,10 @@ fails loudly.
 - Does the P0 cleaning acceptance run the water and rinse path, or is the dry
   whole-window mechanism pass a separate case? It changes the acceptance case in
   [testing](testing.md) and the executor's water handling.
+- Is a canted bay part of P0? The scene builds one with three faces and the
+  policy excludes it by rule: `compile_o3_pane_surfaces` keeps only
+  `house.window.*` panes without the `complex-glazing` tag. Including it changes
+  what `O3` covers and moves the P0/P2 split.
 - Is pane coverage measured with the swath at the design compression (`0.010 m`)
   or at the compression the pass actually holds? The pass has exceeded the
   design compression, and the answer changes

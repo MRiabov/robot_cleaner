@@ -2,6 +2,20 @@
 
 ## Models
 
+### `WindowAssembly`
+
+One window, which is one or more faces. It is what the job counts, the window
+order orders, and job completion judges
+([ADR 07](ADR.md#07-the-job-counts-windows-and-a-face-is-the-unit-of-a-working-position)).
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `window_id` | text, non-empty | The window the job counts |
+| `faces` | ordered face list, at least one | Each face is a `WindowTargetSet`: its geometry, its frame, and its qualified approach pose |
+
+An ordinary window has one face. A canted bay has three — a front and two cheeks
+at `45` degrees — and each is cleaned from its own working position.
+
 ### `PaneGeometry`
 
 The cleanable rectangle of one pane, in a named pane-local frame.
@@ -146,3 +160,6 @@ whether the valve is commanded open.
 9. A result carries `contact_input_source` and `pane_surface_source`, and a run
    bounded against a declared pane surface is not reported as a measured
    contact.
+10. A window has at least one face. `window_id` identifies the window and a face
+    identifier names the face; the pane identifier prefix is not a window
+    identifier.

@@ -172,8 +172,29 @@ windows, and a window is more than its glass: the frame and the sill are part of
 it. The [pane](#pane) is only the glass. The terms below name its parts and the
 ways it is built.
 
+A window may carry more than one [face](#window-face). An ordinary window has
+one; a canted bay has three; a bow bay has several. A job counts windows, not
+faces.
+
 Distinct from: [pane](#pane) (one sheet of glass), [opening](#opening) (the hole
 in the wall).
+
+---
+
+#### Window face
+
+One plane of a [window](#window) that carries panes: a normal, a plane, and the
+panes and frame regions on it. An ordinary window has one face, a canted bay has
+a front and two cheeks, and a bow bay has several.
+
+Each face is cleaned from its own [working position](#working-position). A cheek
+turned `45` degrees to the front cannot be reached square-on from the position
+that reaches the front, so the face, not the window, is what a working position
+reaches.
+
+`In code:` `WindowTargetSet`, `WindowFrame`, `WindowGeometry`.
+
+Distinct from: [pane](#pane) (one sheet of glass on a face).
 
 ---
 
@@ -885,7 +906,8 @@ obstructed, or restricted condition.
 
 A window volume that projects out from the wall, with its own roof, cheeks, and
 glazing. A canted bay projects on angled cheeks, a box bay projects square, and
-a bow bay projects on a curve.
+a bow bay projects on a curve. A canted bay is one window with three
+[faces](#window-face): a front and two cheeks at `45` degrees.
 
 ---
 
@@ -974,11 +996,11 @@ one input to job completion, never the whole of it.
 
 #### Working position
 
-Where a window is worked from: the chassis position and heading the robot stops
-at before it raises the mast, expressed as a stand-off from the window's
-qualified approach pose. It is searched, not fixed, because the stand-off that
-reaches a pane and the stand-off that leaves the mast upright are different at
-different heights.
+Where a [window face](#window-face) is worked from: the chassis position and
+heading the robot stops at before it raises the mast, expressed as a stand-off
+from the window's qualified approach pose. It is searched, not fixed, because
+the stand-off that reaches a pane and the stand-off that leaves the mast upright
+are different at different heights.
 
 `In code:` `WorkingPosition`, `plan_working_position`.
 
@@ -986,7 +1008,7 @@ different heights.
 
 #### Working stand-off
 
-The signed distance from a window's qualified approach pose to its
+The signed distance from a window face's qualified approach pose to its
 [working position](#working-position), along the approach heading. Positive is
 closer to the wall.
 
