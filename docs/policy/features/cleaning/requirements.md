@@ -74,14 +74,16 @@ The executor must hold:
     records the residual per waypoint.
 13. The plan sweeps every derived frame region, not only the glass and the top
     pass
-    ([ADR 09](ADR.md#09-every-proud-member-of-the-window-is-a-frame-region-and-the-sill-is-best-effort)).
-    `build_window_target` derives one region per window member whose exterior
-    face stands proud of the glass and is parallel to the window face; the head
-    is swept by the top pass and every region carries its own
-    `proud_of_glass_m`. Every derived region is required: a region the working
-    position cannot seat on fails the plan with `FRAME_REGION_UNREACHABLE`
-    rather than being dropped. The projecting sill is not a region; it is
-    recorded best-effort as requirement 7 records the lowest `0.25 m`.
+    ([ADR 09](ADR.md#09-every-plastic-member-on-the-glass-is-a-frame-region-and-the-sill-is-best-effort)).
+    `build_window_target` derives one region per window-owned `WINDOW_FRAME`
+    scene box — every plastic member on the glass — and the top rail is swept by
+    the top pass. Every region carries its own `proud_of_glass_m`, and every
+    region above the reachable floor is required: one the working position
+    cannot seat on fails the plan with `FRAME_REGION_UNREACHABLE` rather than
+    being dropped. A region below the reachable floor is best-effort, as
+    requirement 7 records the lowest `0.25 m`. The lintel, the reveal, and the
+    projecting sill are not plastic members and are not regions; the sill is
+    recorded best-effort the same way.
 
 The pass is planned only for a window face the policy's
 [window face workability predicate](../../architecture.md#the-workable-window-face-decision)
@@ -94,17 +96,17 @@ region the plan cannot cover is a planning failure, not a path to clip.
 
 ### A rectangular pane and its frame complete inside their bounds
 
-- Given a pane with known width and height, its frame — head, bottom rail,
-  jambs, any mullion or transom, and the lintel — and an assessment that allows
-  the cleaning-start pose.
+- Given a pane with known width and height, its plastic frame — top rail,
+  bottom rail, stiles, and any mullion or transom — and an assessment that
+  allows the cleaning-start pose.
 - When the workflow stabilizes, aligns, runs the dry mechanism pass over the
   glass and the frame, and retracts.
 - Then every path point is inside the pane or the frame region it belongs to,
-  the pane coverage ratio meets the minimum, every derived frame region has a
-  credited stroke and `frame_pass_complete` is true, and the result names the
-  pane, its pane coverage, and the completed passes. Every point credited to
-  pane coverage came from a carrier held inside the accepted gap range, and the
-  result reports the engaged width it swept.
+  the pane coverage ratio meets the minimum, every frame region above the
+  reachable floor has a credited stroke, `frame_pass_complete` is true, and the
+  result names the pane, its pane coverage, and the completed passes. Every
+  point credited to pane coverage came from a carrier held inside the accepted
+  gap range, and the result reports the engaged width it swept.
 - And the projecting sill is recorded best-effort whether or not it ran, and it
   does not make the pass fail.
 

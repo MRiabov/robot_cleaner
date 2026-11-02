@@ -263,13 +263,12 @@ risks the brush and the pane.
 
 2026-11-02
 
-### 09. Every proud member of the window is a frame region, and the sill is best-effort
+### 09. Every plastic member on the glass is a frame region, and the sill is best-effort
 
 **Decided:** `build_window_target` derives one `FrameRegion` for every
-window-owned scene box whose exterior face stands proud of the glass front and
-is parallel to the window face. The rectangle is the box projected onto the
-window face, the region carries the member's `proud_of_glass_m`, and the class
-comes from the member's semantic id:
+window-owned scene box whose `scene_object_type` is `WINDOW_FRAME` — the plastic
+members that hold the glass. The rectangle is the box projected onto the window
+face, and the region carries the member's `proud_of_glass_m`:
 
 | Scene member | `CleaningStrokeRegion` |
 | --- | --- |
@@ -278,49 +277,50 @@ comes from the member's semantic id:
 | `{window}.frame.west`, `{window}.frame.east` | `FRAME_STILE` |
 | `{window}.mullion.*` | `FRAME_MULLION` |
 | `{window}.transom.*` | `FRAME_TRANSOM` |
-| `{window}.lintel` | `LINTEL` |
 
-A window-owned box that is not proud of the glass yields no region. On a
-recessed window the reveal is behind the frame front, so it has no face the
-brush can reach and it is not a region. The projecting sill is not a region
-either, even though its front stands proud: its cleanable face is its top, not
-a plane parallel to the glass, and ADR 06 already makes it an obstruction with
-its own case. It is recorded best-effort beside the lowest `0.25 m` of glass
-([CLN-009](../../../prd.md#cleaning)) and no stroke is planned for it until that
-case exists. An unrecognised proud member is a scene error rather than a
-silently skipped region.
+The lintel and the reveal are `ELEVATION_WALL` wall returns, and the projecting
+sill is `WINDOW_SILL`; none of them is a plastic member, so none of them is a
+region. The sill is recorded best-effort beside the lowest `0.25 m` of glass
+([CLN-009](../../../prd.md#cleaning)) and no stroke is planned for it until its
+own case exists.
 
-The head is a region like every other member, and the top pass is its repeated
-horizontal sweep; `top_sweep_count` stays the repeat count. A top-pass stroke
-names the head region's `region_id`.
+The top rail is a region like every other plastic member, and the top pass is
+its repeated horizontal sweep; `top_sweep_count` stays the repeat count. A
+top-pass stroke names the top rail's `region_id`.
 
-Every derived region is required. `plan_window_pass` preflights each region on
-the measured mast at the working position: every lane target must solve inside
-the stroke envelope and the joint travel, and the boom line must clear every
-other window member by `BOOM_CLEARANCE_M`. A required region that fails is a
-planning failure (`FRAME_REGION_UNREACHABLE`) and the window face is not
-attempted; the plan never drops the region and cleans the glass alone.
+Every region above the reachable floor is required. `plan_window_pass`
+preflights each region on the measured mast at the working position: every lane
+target must solve inside the stroke envelope and the joint travel, and the boom
+line must clear every other window member by `BOOM_CLEARANCE_M`. A required
+region that fails is a planning failure (`FRAME_REGION_UNREACHABLE`) and the
+window face is not attempted; the plan never drops the region and cleans the
+glass alone. A region whose lanes lie below the reachable floor is best-effort,
+exactly as the lowest `0.25 m` of glass is
+([CLN-009](../../../prd.md#cleaning)): its lane stops at the floor or it emits
+none, and the result records it.
 
-The pass is complete when every region has a credited stroke.
+The pass is complete when every region above the reachable floor has a credited
+stroke.
 `WindowCleaningResult` carries one `FrameRegionOutcome` per region — its
 `region_id`, its planned and credited strokes, and whether it is complete — and
 `frame_pass_complete` is true only when every outcome is complete.
 
-**Why:** the glossary's [frame](../../../glossary.md#frame) is the head, the
-jambs, the sill, and any subdividing bars, and the owner's answer of 2026-11-02
-makes the frame part of P0 pane completion. Before this, `frame_regions` was
-always empty and `frame_surfaces` was never widened, so the planner could emit
-only the top pass and the glass, and a glass-only pass reported itself complete.
+**Why:** the frame the robot cleans is the plastic on the glass: the top rail,
+the bottom rail, the stiles, the mullions, and the transoms. The lintel and the
+reveal are wall returns, and the sill is the stone ledge; all three are outside
+the plastic member set the scene already types as `WINDOW_FRAME`. Before this,
+`frame_regions` was always empty and `frame_surfaces` was never widened, so the
+planner could emit only the top pass and the glass, and a glass-only pass
+reported itself complete.
 
 The members stand at different depths along the shared normal, so one plane
 presses through the member it aims at
 ([06](#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
-The scene already emits every member as a box with its exterior depth, so the
-derivation is exact at P0 and needs no segmentation.
+The scene already emits every plastic member as a box with its exterior depth,
+so the derivation is exact at P0 and needs no segmentation.
 
-**Rejected:** a fixed member list per window, because windows differ; enabling
-only the classes the code already names, which leaves the bottom rail and the
-transoms outside the plan; deriving the reveal, whose face is behind the frame;
+**Rejected:** deriving every proud box, which pulls in the stone lintel and the
+projecting sill; a fixed member list per window, because windows differ;
 treating the frame as best-effort, which is what let a glass-only pass call
 itself complete; deriving the regions from perception at P0, when the declared
 scene is exact and perception is a P1 channel.

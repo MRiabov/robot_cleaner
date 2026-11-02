@@ -22,7 +22,7 @@
   `WindowFrame`, `WindowTargetSet`, `build_window_target`, and
   `lateral_correction`: it derives the window frame, the panel geometry, and
   the frame regions from the scene, one region per proud window member
-  ([ADR 09](ADR.md#09-every-proud-member-of-the-window-is-a-frame-region-and-the-sill-is-best-effort)).
+  ([ADR 09](ADR.md#09-every-plastic-member-on-the-glass-is-a-frame-region-and-the-sill-is-best-effort)).
   Where the chassis stands to work the window is navigation's decision
   ([navigation ADR 03](../navigation/ADR.md#03-the-working-position-is-derived-not-a-constant)).
 - `src/robot_cleaner/policy/features/cleaning/window/executor.py` —

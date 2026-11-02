@@ -40,10 +40,10 @@ The upper bound must exceed the lower bound, otherwise the interval is refused.
 
 ### `FrameRegion`
 
-One cleanable member of the window that is not glass, in the window-local frame.
+One cleanable plastic member of the window, in the window-local frame.
 `build_window_target` derives one from every window-owned scene box whose
-exterior face stands proud of the glass front and is parallel to the window face
-([ADR 09](ADR.md#09-every-proud-member-of-the-window-is-a-frame-region-and-the-sill-is-best-effort)).
+`scene_object_type` is `WINDOW_FRAME`
+([ADR 09](ADR.md#09-every-plastic-member-on-the-glass-is-a-frame-region-and-the-sill-is-best-effort)).
 
 | Field | Type and unit | Meaning |
 | --- | --- | --- |
@@ -251,10 +251,10 @@ whether the valve is commanded open.
 ### `CleaningStrokeRegion`
 
 `FRAME_TOP`, `FRAME_BOTTOM`, `FRAME_STILE`, `FRAME_MULLION`,
-`FRAME_TRANSOM`, `REVEAL`, `LINTEL`, `GLASS`. The scene-derived set is
-`FRAME_TOP`, `FRAME_BOTTOM`, `FRAME_STILE`, `FRAME_MULLION`, `FRAME_TRANSOM`,
-and `LINTEL`; `REVEAL` stays for a window whose reveal stands proud of its
-frame, and `GLASS` is the pane-coverage class.
+`FRAME_TRANSOM`, `REVEAL`, `LINTEL`, `GLASS`. The scene-derived set is the
+plastic members: `FRAME_TOP`, `FRAME_BOTTOM`, `FRAME_STILE`, `FRAME_MULLION`,
+and `FRAME_TRANSOM`. `REVEAL` and `LINTEL` are wall returns and are not
+derived; `GLASS` is the pane-coverage class.
 
 ### `StrokePredicate`
 
@@ -321,4 +321,4 @@ continues; a refusal is a property of the plan at that pose, not an exception.
 13. Every derived frame region is required. A run's `frame_pass_complete` is
     true only when every `FrameRegionOutcome` is complete, so a run with
     credited glass and an uncredited frame region is not a completed pass
-    ([ADR 09](ADR.md#09-every-proud-member-of-the-window-is-a-frame-region-and-the-sill-is-best-effort)).
+    ([ADR 09](ADR.md#09-every-plastic-member-on-the-glass-is-a-frame-region-and-the-sill-is-best-effort)).
