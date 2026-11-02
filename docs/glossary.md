@@ -396,6 +396,21 @@ elevation band. The brush is a compliant contact bed, not a rigid tool
 
 ---
 
+#### Tuft
+
+One cluster of bristles on the brush. The brush carries many, and each sits on a
+short slide of its own, so a tuft reports its own compression and the load is
+shared across the bed rather than applied at a single point. A tuft is
+*engaged* when it carries compression, and the engaged tufts are what a pass
+measures and credits — never the carrier's outline.
+
+`In code:` `BrushParameters`, `engaged_tip_count`, `brush_tuft_qpos_addresses`.
+
+Distinct from: [brush](#brush) (the whole compliant element),
+[pane coverage](#pane-coverage) (what the engaged tufts show was swept).
+
+---
+
 #### Water supply
 
 The purified water the robot cleans from: the cleaning company's vehicle-mounted
