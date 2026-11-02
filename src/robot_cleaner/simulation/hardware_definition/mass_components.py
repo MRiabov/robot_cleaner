@@ -27,12 +27,21 @@ from robot_cleaner.shared.machine_parameters import mass_components_path
 
 CHASSIS_BODY = "chassis"
 TANK_SHELL_ID = "tank_shell"
+TANK_WATER_BODY = "tank_water"
 # A `point` component has no extent; a 5 mm sphere keeps its inertia finite.
 _POINT_RADIUS_M = 0.005
 _MASS_TOLERANCE_KG = 1.0e-6
 
 Vec3 = tuple[float, float, float]
-TANK_WATER_BODY = "tank_water"
+
+
+class ComponentShape(StrEnum):
+    """How a component's mass is spread about its centre."""
+
+    BOX = "box"
+    CYLINDER_Y = "cylinder_y"
+    CYLINDER_Z = "cylinder_z"
+    POINT = "point"
 
 
 def component_inertia_kg_m2(
@@ -61,15 +70,6 @@ def component_inertia_kg_m2(
         case ComponentShape.POINT:
             isotropic = 0.4 * mass_kg * _POINT_RADIUS_M**2
             return (isotropic, isotropic, isotropic)
-
-
-class ComponentShape(StrEnum):
-    """How a component's mass is spread about its centre."""
-
-    BOX = "box"
-    CYLINDER_Y = "cylinder_y"
-    CYLINDER_Z = "cylinder_z"
-    POINT = "point"
 
 
 class MassComponent(BaseModel):
@@ -171,30 +171,25 @@ class MassComponents(BaseModel):
     @property
     def chassis_center_m(self) -> Vec3:
         """Return the chassis-rigid mass centre in the chassis frame."""
-        components = self.chassis_components
-        mass = sum(component.mass_kg for component in components)
-        x_m = sum(component.mass_kg * component.center_m[0] for component in components)
-        y_m = sum(component.mass_kg * component.center_m[1] for component in components)
-        z_m = sum(component.mass_kg * component.center_m[2] for component in components)
-        return (x_m / mass, y_m / mass, z_m / mass)
+        return _center_of(self.chassis_components)
 
     @property
     def base_center_m(self) -> Vec3:
         """Return the whole base's mass centre in the chassis frame."""
-        x_m = sum(
-            component.mass_kg * component.center_m[0] for component in self.components
-        )
-        y_m = sum(
-            component.mass_kg * component.center_m[1] for component in self.components
-        )
-        z_m = sum(
-            component.mass_kg * component.center_m[2] for component in self.components
-        )
-        return (
-            x_m / self.base_mass_kg,
-            y_m / self.base_mass_kg,
-            z_m / self.base_mass_kg,
-        )
+        return _center_of(self.components)
+
+
+def _center_of(components: tuple[MassComponent, ...]) -> Vec3:
+    """Return the mass centre of a set of components in the chassis frame."""
+    mass_kg = sum(component.mass_kg for component in components)
+    return (
+        sum(component.mass_kg * component.center_m[0] for component in components)
+        / mass_kg,
+        sum(component.mass_kg * component.center_m[1] for component in components)
+        / mass_kg,
+        sum(component.mass_kg * component.center_m[2] for component in components)
+        / mass_kg,
+    )
 
 
 def load_mass_components(path: Path | None = None) -> MassComponents:
