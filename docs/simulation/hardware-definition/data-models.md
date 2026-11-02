@@ -17,10 +17,10 @@ inertias.
 | elevation | `mast_trunnion`, revolute `mast_elevation` about `+Y`; current joint stops `0` to `1.047 rad`, and `0.18` to `1.047 rad` is required | forward tilt from vertical; `0` is the coordinate's upright datum, not a reachable machine pose, and `0.18` to `1.047 rad` is the `30` to `80` degree working elevation band above the ground ([hardware ADR 15](../../hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band), [07](../../hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)); the `0` to `0.18 rad` travel is a known simulation gap; `0.18 m` pivot height |
 | extension | `mast_boom` and four prismatic extension joints, `0..1.25 m` each | four sections, `0.20 m` overlap at full travel, one `0..5 m` semantic coordinate |
 | passive bending | five station pairs of revolute `mast_elastic_y_n` and `mast_elastic_x_n`, limits `±0.20 rad` | ten passive coordinates with fixed topology |
-| cleaning head | `cleaning_head`, `brush_tuft_face` | rigid carrier; the brush face points along the front-elevation normal |
+| cleaning head | `cleaning_head`, `brush_carrier`, `brush_bed` | rigid link; the visible brush is a solid quarter cylinder (plastic carrier to `0.0508 m`, tuft shell to `0.127 m`) built at MuJoCo build time, and the brush face points along the front-elevation normal |
 | outriggers | `stabilizer_left`, `stabilizer_right` prismatic `0..0.30 m`, `stabilizer_*_leg`, `stabilizer_*_foot` | `0.305 rad` down, `45` degrees outward, `0.06 m` foot |
 | cameras | `front_chassis_camera`, `rear_chassis_camera`, `elevated_camera`, `cleaning_head_camera` | four named frames, rear one turned to face backwards, elevated one on a `0.25 m` prismatic extension |
-| visual only | elevation actuator body and rod, camera housings and lenses, brush tuft detail | no collision, no inertial claim |
+| visual only | elevation actuator body and rod, camera housings and lenses, brush carrier and tuft shell | no collision, no inertial claim |
 
 Fields are metres, radians, kilograms, and seconds. `mast_elevation` is forward
 tilt from vertical, not an angle above the ground, and the two are related by

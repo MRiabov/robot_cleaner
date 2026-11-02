@@ -88,12 +88,14 @@ rebuilds the scene, swaps robots, or assigns an elastic coordinate.
 
 **The cleaning head and the brush.** The head is a rigid link whose cleaning
 face and head camera point along the front-elevation normal. It carries a
-visible tufted brush face and exactly one coarse compliant tuft bed whose
-backing layer is attached to the head; each tuft has its own slide, and the
-exposed bed compresses and recovers. Two capability modes are recorded with a
-run: `visual_only` creates no tuft bed and may carry navigation, and
-`soft_contact` creates it and is the only mode that can supply brush contact or
-pane cleaning.
+visible quarter-cylinder brush — the solid `0.0508 m` plastic carrier and the
+tuft shell out to the `0.127 m` tip envelope — and exactly one coarse compliant
+tuft bed whose backing layer is attached to the head; each tuft has its own
+slide, and the exposed bed compresses and recovers. Two capability modes are
+recorded with a run: `visual_only` creates no tuft bed and may carry navigation,
+and `soft_contact` creates it and is the only mode that can supply brush contact
+or pane cleaning. The brush is drawn in both modes, because it is part of the
+head a reviewer is looking at.
 
 **The outriggers.** Two prismatic legs leave the chassis at `+0.30 m` forward,
 `±0.13 m` lateral, angled `0.305 rad` downward and `45` degrees outward, with

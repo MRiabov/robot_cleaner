@@ -72,9 +72,10 @@ ELEVATION_STOP_SPHERE_RADIUS = 0.020
 # tuft past its travel and the tip through the glass.
 TUFT_CONTACT_SOLREF = [PHYSICS_SUBSTEP_S, 1.0]
 TUFT_CONTACT_SOLIMP = [0.99, 0.999, 1.0e-4, 0.5, 2.0]
-# The tuft spheres are the collision shapes; the visible bed is their envelope.
+# The tuft spheres are the collision shapes; the visible brush is their envelope.
 HIDDEN_GEOM_GROUP = 3
 BRUSH_BED_RGBA = [0.10, 0.53, 0.49, 1.0]
+BRUSH_CARRIER_RGBA = [0.06, 0.07, 0.09, 1.0]
 # One URDF elastic station spans the 1.5 m boom in five steps.
 _STATION_LENGTH_M = 1.25
 _DAMPING_RATIO = 0.70
@@ -122,6 +123,9 @@ def build_robot_spec(
         if settings.brush_representation is BrushRepresentation.TUFT_ARRAY
         else 0
     )
+    # The brush is a part of the head in every mode. A run without contact
+    # physics still shows the mechanism it is reviewing.
+    _add_brush_visual(spec, parameters)
     mass = load_mass_components()
     _add_outrigger_pads(spec, mass)
     _add_elevation_stop(spec)
@@ -299,6 +303,14 @@ def _filter_robot_collisions(spec: ModuleType) -> None:
         geom.contype = ROBOT_CONTYPE if collidable else 0
         geom.conaffinity = ROBOT_CONAFFINITY
         geom.friction = [1.0, 0.01, 0.001]
+    # The head's collision box is a conservative bound on the rigid carrier, not
+    # the head a reviewer should see: the visible head is the brush. Keep it
+    # collidable and take it out of the rendered groups.
+    head = spec.body("cleaning_head")
+    if head is not None:
+        for geom in head.geoms:
+            if geom.group == 0:
+                geom.group = HIDDEN_GEOM_GROUP
 
 
 def _round_wheel_contacts(spec: ModuleType) -> None:
@@ -324,7 +336,7 @@ def _round_wheel_contacts(spec: ModuleType) -> None:
 
 
 def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
-    """Add the compliant bed the brush requirements bound.
+    """Add the compliant tuft array the brush requirements bound.
 
     The tips lie on a quarter cylinder: a `90` degree sector of radius
     `0.127 m` centred behind the head face, with the tufts standing `0.0762 m`
@@ -333,6 +345,8 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
     Individual bristles are out of scope; one spring-mounted sphere stands for a
     tuft cluster, and its slide displacement is the compression
     ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
+    The visible quarter cylinder is `_add_brush_visual`; this function adds only
+    the collision and compliance bodies.
     """
     mujoco = native_mujoco()
     head = spec.body("cleaning_head")
@@ -387,7 +401,6 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
                 parameters=parameters,
                 mass=tuft_mass,
             )
-    _add_brush_bed(spec, head, parameters)
     return tufts
 
 
@@ -434,70 +447,144 @@ def _add_tuft(
     return 1
 
 
-def _add_brush_bed(spec: ModuleType, head: Any, parameters: BrushParameters) -> None:
-    """Draw one curved bed whose outer face is the tip envelope.
+def _add_brush_visual(spec: ModuleType, parameters: BrushParameters) -> None:
+    """Draw the brush the head carries: a plastic quarter cylinder and its tufts.
 
-    The tuft spheres are the collision shapes and are hidden. The visible bed is
-    the envelope they lie on, so the brush a reviewer watches is the geometry
-    the solver touches instead of a second, non-colliding pad.
+    The carrier is the solid `90` degree sector of radius `root_radius_m`
+    ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face));
+    the tufts stand radially on its curved face and reach the `tip_radius_m`
+    envelope. It is one quarter cylinder end-on, which is the shape of the real
+    plastic body, not a box. The tuft spheres are the collision shapes and stay
+    hidden, so the visible curved face is what the solver touches.
     """
-    mujoco = native_mujoco()
-    vertices, faces = _brush_bed_mesh(parameters)
-    spec.add_mesh(
+    _add_brush_sector(
+        spec,
+        parameters,
+        name="brush_carrier",
+        inner_radius_m=0.0,
+        outer_radius_m=parameters.root_radius_m,
+        rgba=BRUSH_CARRIER_RGBA,
+    )
+    _add_brush_sector(
+        spec,
+        parameters,
         name="brush_bed",
-        uservert=[coordinate for vertex in vertices for coordinate in vertex],
+        inner_radius_m=parameters.root_radius_m,
+        outer_radius_m=parameters.tip_radius_m,
+        rgba=BRUSH_BED_RGBA,
+    )
+
+
+def _add_brush_sector(
+    spec: ModuleType,
+    parameters: BrushParameters,
+    *,
+    name: str,
+    inner_radius_m: float,
+    outer_radius_m: float,
+    rgba: list[float],
+) -> None:
+    """Add one extruded sector of the brush to the head as a visible mesh."""
+    _add_brush_mesh(
+        spec,
+        name=name,
+        vertices=_brush_sector_mesh(
+            parameters,
+            inner_radius_m=inner_radius_m,
+            outer_radius_m=outer_radius_m,
+        ),
+        rgba=rgba,
+    )
+
+
+def _add_brush_mesh(
+    spec: ModuleType,
+    *,
+    name: str,
+    vertices: tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]],
+    rgba: list[float],
+) -> None:
+    """Add one brush mesh and its visible geom to the cleaning head."""
+    mujoco = native_mujoco()
+    points, faces = vertices
+    spec.add_mesh(
+        name=name,
+        uservert=[coordinate for point in points for coordinate in point],
         userface=[index for face in faces for index in face],
     )
-    head.add_geom(
-        name="brush_bed",
+    spec.body("cleaning_head").add_geom(
+        name=name,
         type=mujoco.mjtGeom.mjGEOM_MESH,
-        meshname="brush_bed",
-        rgba=BRUSH_BED_RGBA,
+        meshname=name,
+        rgba=rgba,
         contype=0,
         conaffinity=0,
         group=1,
     )
 
 
-def _brush_bed_mesh(
+def _brush_sector_mesh(
     parameters: BrushParameters,
+    *,
+    inner_radius_m: float,
+    outer_radius_m: float,
 ) -> tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]]:
-    """Return the annular sector between the root and tip envelopes, extruded.
+    """Return one sector of the brush between two radii, extruded.
 
     The cross-section is the `carrier_arc_deg` sector whose radial extent runs
-    from `root_radius_m` to `tip_radius_m`, swept along the head's lateral axis.
+    from `inner_radius_m` to `outer_radius_m`, swept along the head's lateral
+    axis. A zero inner radius is the solid carrier: the section closes at the
+    axis instead of leaving a hole. The section is built counter-clockwise in
+    `x`/`z` and every face is wound outward, because MuJoCo hides a mesh wound
+    the other way and the brush then reads as the head box behind it.
     """
     centre_x_m = parameters.brush_face_standoff_m - parameters.tip_radius_m
     half_angle_rad = radians(parameters.carrier_arc_deg) / 2.0
-    angles = np.linspace(-half_angle_rad, half_angle_rad, 9)
-    tip = [
+    angles = np.linspace(-half_angle_rad, half_angle_rad, 17)
+    outer = [
         (
-            centre_x_m + parameters.tip_radius_m * cos(float(angle)),
-            parameters.tip_radius_m * sin(float(angle)),
+            centre_x_m + outer_radius_m * cos(float(angle)),
+            outer_radius_m * sin(float(angle)),
         )
         for angle in angles
     ]
-    root = [
-        (
-            centre_x_m + parameters.root_radius_m * cos(float(angle)),
-            parameters.root_radius_m * sin(float(angle)),
-        )
-        for angle in angles
-    ]
-    outline = tip + root[::-1]
-    count = len(outline)
+    count = len(outer)
+    if inner_radius_m <= 0.0:
+        outline = outer + [(centre_x_m, 0.0)]
+        axis = count
+        section = [(axis, index, index + 1) for index in range(count - 1)]
+    else:
+        inner = [
+            (
+                centre_x_m + inner_radius_m * cos(float(angle)),
+                inner_radius_m * sin(float(angle)),
+            )
+            for angle in angles
+        ]
+        outline = outer + inner[::-1]
+        section = [
+            face
+            for index in range(count - 1)
+            for face in (
+                (index, index + 1, 2 * count - 2 - index),
+                (index, 2 * count - 2 - index, 2 * count - 1 - index),
+            )
+        ]
+
     half_length_m = BED_HALF_LENGTH_M
+    bottom = len(outline)
     vertices = [(x, -half_length_m, z) for x, z in outline] + [
         (x, half_length_m, z) for x, z in outline
     ]
     faces: list[tuple[int, int, int]] = []
-    for index in range(1, count - 1):
-        faces.append((0, index + 1, index))
-        faces.append((count, count + index, count + index + 1))
-    for index in range(count):
-        following = (index + 1) % count
-        faces.append((index, following, count + following))
-        faces.append((index, count + following, count + index))
+    for a, b, c in section:
+        # The -y cap keeps the counter-clockwise order; the +y cap reverses it.
+        faces.append((a, b, c))
+        faces.append((bottom + a, bottom + c, bottom + b))
+    for index in range(bottom):
+        following = (index + 1) % bottom
+        faces.append((index, bottom + index, bottom + following))
+        faces.append((index, bottom + following, following))
     return vertices, faces
 
 

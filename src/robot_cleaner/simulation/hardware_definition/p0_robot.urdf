@@ -304,8 +304,7 @@
 
   <link name="cleaning_head">
     <inertial><origin xyz="0 0 0"/><mass value="0.5"/><inertia ixx="0.001" ixy="0" ixz="0" iyy="0.006" iyz="0" izz="0.006"/></inertial>
-    <visual><geometry><box size="0.11 0.42 0.14"/></geometry><material name="chassis_blue"/></visual>
-    <visual><origin xyz="0.075 0 0"/><geometry><box size="0.04 0.39 0.11"/></geometry><material name="support_gray"/></visual>
+    <!-- The visible head is the brush the backend builds; a box here hides it. -->
     <collision><geometry><box size="0.11 0.42 0.14"/></geometry></collision>
   </link>
   <joint name="cleaning_head_fixed" type="fixed">
@@ -314,9 +313,10 @@
   </joint>
 
   <!--
-    The brush bed is not described here. The convex tuft bed has no flat URDF
-    primitive: the backend builds its collision spheres and its visible shell
-    from BrushParameters at MuJoCo build time.
+    The brush is not described here. It has no flat URDF primitive: the backend
+    builds the solid quarter cylinder from BrushParameters at MuJoCo build time,
+    so the visible carrier and bristles are the geometry the tuft spheres
+    collide on. A flat backing box here would cover the tip envelope.
   -->
 
   <!-- Visual-only camera housings, retained as stable semantic frames. -->
