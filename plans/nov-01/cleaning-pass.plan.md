@@ -36,8 +36,11 @@ RuntimeError: ACTUATOR_COMMAND_EXCEEDS_MECHANISM
 A stroke is credited only when all four hold. The window in the next section
 decides *which* stroke may be attempted; these decide whether it is done.
 
-1. **Carried.** Every accepted waypoint reports an engaged tip and a compression
-   inside `0.005` to `0.015 m`.
+1. **Carried.** Every accepted waypoint reports an engaged tip, and the
+   engaged-set compression is inside `0.005` to `0.015 m`. This is the credit
+   rule, not the control rule: the press itself is bounded on the carrier's
+   clearance to the estimated pane surface
+   ([cleaning ADR 06](../../docs/policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
 2. **Continuous.** A swept segment exists only between two consecutive accepted
    waypoints of the same stroke. Never across a stroke boundary, never across a
    gap larger than one waypoint spacing.
@@ -111,7 +114,7 @@ its gate passes.
 
 | Rung | Strokes | What it proves | Gate |
 | --- | --- | --- | --- |
-| 0 | 1 | The head reaches the planned start, presses to the design compression, and runs one stroke end to end | The stroke is credited; no refused pose; it retracts and stops |
+| 0 | 1 | The head reaches the planned start, holds the design carrier clearance, and runs one stroke end to end | The stroke is credited; no refused pose; it retracts and stops |
 | 1 | 2 | The same twice, with the band change between them | Both credited; the second does not degrade the first; no join across the stroke boundary |
 | 2 | 4 | Two band changes and both stroke directions | Four of four credited; per-stroke contact is level, not falling |
 | 3 | 10 | The top-frame pass plus the first body band | Ten of ten credited; the frame strokes do not spend the body strokes' contact |
@@ -127,21 +130,27 @@ to 3 exit `1` by definition. Read the stroke measurements, not the exit code.
 
 ## What blocks rung 0
 
-Three things, all small, and none is the planner's geometry.
+Four things, all small, and none is the planner's geometry.
 
-1. **No per-stroke result.** `WindowCleaningResult` aggregates every stroke into
+1. **The press is closed on a state the machine cannot produce.** The approach
+   stops when a tuft reports `0.002 m` of slide displacement, and
+   `BrushParameters.minimum_carrier_clearance_m` is declared, validated, and
+   connected to nothing. Replace the bound with the carrier clearance from
+   [cleaning ADR 06](../../docs/policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression),
+   and keep the engaged set for credit only.
+2. **No per-stroke result.** `WindowCleaningResult` aggregates every stroke into
    one compression pair and one contact count, and `contact_points` is a flat
    tuple. Rung 0 needs, per stroke: the waypoints attempted, which were
    accepted, the contact count, the compression range, the first refused
-   waypoint, and the reward sequence. This is the first change, because every
-   gate above is per stroke.
-2. **The credit is not attached to the plan.** Coverage must be computed per
+   waypoint, and the reward sequence. Every gate above is per stroke, so this is
+   the second change.
+3. **The credit is not attached to the plan.** Coverage must be computed per
    stroke against that stroke's planned region, with joins only inside a stroke
    and no isolated-point stamp. That is the change that makes a random run score
    like a random run. It belongs in `planning.py` beside the existing metric,
    with the July observations kept: consecutive samples are still joined, because
    point stamping under-counts a correct sweep.
-3. **A refused pose kills the run.** `_execute_pose` gates on
+4. **A refused pose kills the run.** `_execute_pose` gates on
    `MastStrokeEnvelope.permits`, which checks the elevation band and the stroke
    and does not check yaw or the extension lower bound. `_servo_to` adds
    `_joint_increment` steps without clamping back to the joint band, so the
@@ -169,22 +178,22 @@ Three things, all small, and none is the planner's geometry.
 
 ## Order and handoff
 
-Items 1 to 3 below are specification changes before they are code changes. The
-per-stroke result, the window reward, and the refused pose belong in
-[cleaning data models](../../docs/policy/features/cleaning/data-models.md),
-[requirements](../../docs/policy/features/cleaning/requirements.md), and
-[testing](../../docs/policy/features/cleaning/testing.md), reviewed before the
-code moves.
+All four are specification changes before they are code changes, and the
+specification change is committed: [ADR 06](../../docs/policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression),
+the requirement, the two origin labels, and the case in
+[testing](../../docs/policy/features/cleaning/testing.md). Implementation waits
+for the owner's review, as the repository rule requires.
 
-1. Per-stroke identity and the reward sequence in the result.
-2. Per-stroke coverage credit against the planned stroke, replacing the flat
+1. The carrier-clearance bound, replacing the tuft-displacement press.
+2. Per-stroke identity and the reward sequence in the result.
+3. Per-stroke coverage credit against the planned stroke, replacing the flat
    tuple.
-3. The survivable refusal.
-4. Run rung 0 and record it. If one stroke sweeps, rung 1 is next and nothing
+4. The survivable refusal.
+5. Run rung 0 and record it. If one stroke sweeps, rung 1 is next and nothing
    else changes. If it does not, the failure is in `_reach_waypoint` or the
    engaged-tip measurement, and it is fixed there.
-5. Rungs 1 to 3 in order, one run each.
-6. Rung 4, the recording, and the `manual-verification.md` row.
+6. Rungs 1 to 3 in order, one run each.
+7. Rung 4, the recording, and the `manual-verification.md` row.
 
 The rung that first fails is the branch's scope boundary. Everything past it
 (the runoff strip, the second-pass box, the fake safety gate yaw in
