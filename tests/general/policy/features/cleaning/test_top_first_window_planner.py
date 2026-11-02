@@ -6,7 +6,10 @@ import pytest
 
 from robot_cleaner.policy.features.cleaning.models import PanePoint
 from robot_cleaner.policy.features.cleaning.window.models import (
+    CleaningStroke,
     CleaningStrokePhase,
+    CreditedSegment,
+    CreditedStrokeSweep,
     ExteriorMemberInterval,
     WindowGeometry,
     WindowPanelGeometry,
@@ -143,29 +146,84 @@ def test_measured_coverage_meets_the_minimum() -> None:
     assert planner.measured_pane_coverage_ratio(window, plan.strokes) >= 0.80
 
 
-def test_observed_contact_sweeps_the_same_glass() -> None:
+def _sweep(
+    stroke: CleaningStroke, points: list[PanePoint], width_m: float = 0.12
+) -> CreditedStrokeSweep:
+    return CreditedStrokeSweep(
+        stroke=stroke,
+        segments=tuple(
+            CreditedSegment(start=start, end=end, engaged_width_m=width_m)
+            for start, end in zip(points, points[1:], strict=False)
+        ),
+    )
+
+
+def _along(stroke: CleaningStroke, count: int = 21) -> list[PanePoint]:
+    return [
+        PanePoint(
+            x_m=stroke.start.x_m
+            + (stroke.end.x_m - stroke.start.x_m) * index / (count - 1),
+            y_m=stroke.start.y_m
+            + (stroke.end.y_m - stroke.start.y_m) * index / (count - 1),
+        )
+        for index in range(count)
+    ]
+
+
+def test_a_run_that_sweeps_every_planned_stroke_is_credited_like_the_plan() -> None:
     window = _window()
     planner = _planner()
     plan = planner.plan(window)
-    points: list[PanePoint] = []
-    for stroke in plan.strokes:
-        if not stroke.pane_coverage_credit:
-            continue
-        for index in range(21):
-            points.append(
-                PanePoint(
-                    x_m=stroke.start.x_m
-                    + (stroke.end.x_m - stroke.start.x_m) * index / 20,
-                    y_m=stroke.start.y_m
-                    + (stroke.end.y_m - stroke.start.y_m) * index / 20,
-                )
-            )
-    assert (
-        planner.swept_pane_coverage_ratio(
-            window, tuple(points), samples_across=32, samples_up=32
-        )
-        >= 0.80
+    sweeps = tuple(_sweep(stroke, _along(stroke)) for stroke in plan.strokes)
+
+    credited = planner.credited_pane_coverage_ratio(
+        window, sweeps, samples_across=32, samples_up=32
     )
+
+    assert credited >= 0.80
+    assert credited == pytest.approx(
+        planner.measured_pane_coverage_ratio(
+            window, plan.strokes, samples_across=32, samples_up=32
+        )
+    )
+
+
+def test_an_isolated_contact_credits_nothing() -> None:
+    planner = _planner()
+    plan = planner.plan(_window())
+    glass = next(stroke for stroke in plan.strokes if stroke.pane_coverage_credit)
+    lone = _sweep(glass, [glass.start])
+
+    assert planner.stroke_credit_ratio(lone) == 0.0
+    assert planner.credited_pane_coverage_ratio(_window(), (lone,)) == 0.0
+
+
+def test_contact_off_the_planned_stroke_is_not_its_coverage() -> None:
+    """Glass swept 0.5 m below the stroke is not coverage of that stroke."""
+    planner = _planner()
+    plan = planner.plan(_window())
+    glass = next(stroke for stroke in plan.strokes if stroke.pane_coverage_credit)
+    shifted = [PanePoint(x_m=point.x_m, y_m=point.y_m - 0.5) for point in _along(glass)]
+
+    assert planner.stroke_credit_ratio(_sweep(glass, shifted)) == 0.0
+    assert planner.stroke_credit_ratio(_sweep(glass, _along(glass))) > 0.9
+
+
+def test_the_swath_is_the_engaged_width_not_the_carrier() -> None:
+    """A 5 mm hold engages 0.071 m of the 0.12 m footprint (cleaning ADR 08)."""
+    planner = _planner()
+    glass = CleaningStroke(
+        stroke_index=0,
+        phase=CleaningStrokePhase.UPPER_BOX,
+        contact_region_id="window.test",
+        start=PanePoint(x_m=0.2, y_m=0.8),
+        end=PanePoint(x_m=1.0, y_m=0.8),
+        nominal_scale_m=0.8,
+    )
+
+    held = planner.stroke_credit_ratio(_sweep(glass, _along(glass), width_m=0.071))
+
+    assert held == pytest.approx((0.071 - 0.010) / (0.12 - 0.010), abs=0.05)
 
 
 def test_unreachable_upper_glass_is_refused_not_swept() -> None:

@@ -21,9 +21,11 @@ from pathlib import Path
 import structlog
 
 from robot_cleaner.policy.features.cleaning.window.cleaning import (
-    WindowCleaningExecutor,
     WindowTargetSet,
     build_window_target,
+)
+from robot_cleaner.policy.features.cleaning.window.executor import (
+    WindowCleaningExecutor,
     prepare_window_cleaning,
 )
 from robot_cleaner.policy.features.cleaning.window.models import RegionContactDepths
@@ -118,9 +120,14 @@ def main() -> int:
         reachable_lower_y_m=lower_y_m,
         reachable_upper_y_m=min(upper_y_m, target.geometry.height_m),
     )
-    if arguments.max_strokes:
+    if arguments.first_stroke or arguments.max_strokes:
+        last = arguments.first_stroke + arguments.max_strokes
         plan = plan.model_copy(
-            update={"strokes": plan.strokes[: arguments.max_strokes]}
+            update={
+                "strokes": plan.strokes[
+                    arguments.first_stroke : last if arguments.max_strokes else None
+                ]
+            }
         )
     print(
         f"Planned {len(plan.strokes)} strokes for {window_id}: "
@@ -283,10 +290,16 @@ def _parser() -> ArgumentParser:
     parser.add_argument("--overlap", type=float, default=0.20)
     parser.add_argument("--minimum-pane-coverage", type=float, default=0.80)
     parser.add_argument("--pane-coverage-width-fraction", type=float, default=0.90)
-    parser.add_argument("--compression", type=float, default=0.010)
-    parser.add_argument("--ticks-per-waypoint", type=int, default=40)
+    parser.add_argument("--compression", type=float, default=0.005)
+    parser.add_argument("--ticks-per-waypoint", type=int, default=300)
     parser.add_argument("--waypoint-spacing", type=float, default=0.16)
     parser.add_argument("--max-strokes", type=int, default=0)
+    parser.add_argument(
+        "--first-stroke",
+        type=int,
+        default=0,
+        help="start the cut at this planned stroke; a diagnostic, not a rung",
+    )
     parser.add_argument("--video", default="")
     parser.add_argument(
         "--artifacts-dir",

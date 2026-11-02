@@ -40,15 +40,18 @@ def test_below_the_working_elevation_band_no_stroke_is_permitted() -> None:
 
 
 def test_a_pose_outside_the_joint_travel_is_refused() -> None:
-    assert not P0_MAST_STROKE_ENVELOPE.permits(radians(70.0), 0.0)
-    assert P0_MAST_STROKE_ENVELOPE.permits(radians(90.0 - 45.0), 3.5)
+    assert not P0_MAST_STROKE_ENVELOPE.permits(0.0, radians(70.0), 0.0)
+    assert P0_MAST_STROKE_ENVELOPE.permits(0.0, radians(90.0 - 45.0), 3.5)
+    # Yaw and the telescope's lower stop are part of the joint travel too.
+    assert not P0_MAST_STROKE_ENVELOPE.permits(3.5, radians(90.0 - 45.0), 3.5)
+    assert not P0_MAST_STROKE_ENVELOPE.permits(0.0, radians(90.0 - 45.0), -0.01)
 
 
 def test_the_extension_limit_is_refused_above_the_curve() -> None:
     elevation_rad = radians(90.0 - 40.0)
     allowed = P0_MAST_STROKE_ENVELOPE.allowed_stroke_m(elevation_rad)
-    assert P0_MAST_STROKE_ENVELOPE.permits(elevation_rad, allowed)
-    assert not P0_MAST_STROKE_ENVELOPE.permits(elevation_rad, allowed + 0.01)
+    assert P0_MAST_STROKE_ENVELOPE.permits(0.0, elevation_rad, allowed)
+    assert not P0_MAST_STROKE_ENVELOPE.permits(0.0, elevation_rad, allowed + 0.01)
 
 
 def test_a_flat_envelope_does_not_raise_the_limit() -> None:
@@ -60,4 +63,4 @@ def test_a_flat_envelope_does_not_raise_the_limit() -> None:
         ),
     )
     assert envelope.allowed_stroke_m(radians(90.0 - 45.0)) == 2.0
-    assert not envelope.permits(radians(90.0 - 45.0), 2.01)
+    assert not envelope.permits(0.0, radians(90.0 - 45.0), 2.01)

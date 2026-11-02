@@ -5,11 +5,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from math import ceil, hypot, radians, tan
 
+import numpy as np
+
 from robot_cleaner.policy.features.cleaning.models import PanePoint
 from robot_cleaner.policy.features.cleaning.window.models import (
     CleaningStroke,
     CleaningStrokePhase,
     CleaningStrokeRegion,
+    CreditedSegment,
+    CreditedStrokeSweep,
     FrameRegion,
     PaneCoverage,
     WindowCleaningPathPlan,
@@ -827,75 +831,57 @@ class TopFirstWindowPlanner:
         )
         return min(1.0, covered_area_m2 / window.cleanable_area_m2)
 
-    def swept_pane_coverage_ratio(
+    def credited_pane_coverage_ratio(
         self,
         window: WindowGeometry,
-        contact_points: tuple[PanePoint, ...],
+        sweeps: tuple[CreditedStrokeSweep, ...],
         *,
         reachable_lower_y_m: float = 0.0,
         samples_across: int = 160,
         samples_up: int = 160,
-        max_join_m: float = 0.30,
     ) -> float:
-        """Measure reachable glass swept by *observed* in-contact brush positions.
+        """Measure reachable glass credited by the strokes a run actually swept.
 
-        Unlike `measured_pane_coverage_ratio`, which rasterises commanded stroke
-        geometry and so is a repeatable function of the plan, this takes the
-        waypoints at which contact was actually measured and accepted. An
-        execution that stops short scores lower even though its plan was complete:
-        that distinction is what a 163 mm unswept pane coverage band needed and
-        did not have.
+        Credit is per stroke (cleaning requirement 10). A segment joins two
+        consecutive accepted waypoints of one stroke and is never drawn across
+        from one stroke to the next, so a jump between strokes credits nothing; an
+        isolated waypoint has no segment and credits nothing; and a segment
+        credits only the part of the pane inside its own planned stroke's
+        footprint, so contact elsewhere is not pane coverage of that stroke.
 
-        Consecutive observed points are joined into swept segments rather than
-        stamped as isolated footprints. Stamping points alone is not merely
-        conservative, it is structurally unable to score a correct run: waypoints
-        are 250 mm apart while the brush is 120 mm tall, so a flawless execution
-        stamped pointwise scores 0.497 and the metric could never distinguish that
-        from a real shortfall. Joining consecutive samples within one stroke
-        recovers the swept pane coverage band, and the join is skipped across a
-        gap too long to be continuous motion so a jump between strokes credits
-        nothing.
+        Consecutive samples are still joined: stamping waypoints alone is
+        structurally unable to score a correct run, because the waypoints are
+        further apart than the swath is tall.
         """
-        swept: list[tuple[PanePoint, PanePoint]] = []
-        for start, end in zip(contact_points, contact_points[1:]):
-            if hypot(end.x_m - start.x_m, end.y_m - start.y_m) <= max_join_m:
-                swept.append((start, end))
-        swept.extend((point, point) for point in contact_points)
         covered = 0
         total = 0
         for panel in window.panels:
-            lower_y_m = max(panel.lower_y_m, reachable_lower_y_m)
-            if lower_y_m >= panel.upper_y_m:
+            mask = self._panel_credit_mask(
+                window,
+                panel,
+                sweeps,
+                reachable_lower_y_m=reachable_lower_y_m,
+                samples_across=samples_across,
+                samples_up=samples_up,
+            )
+            if mask is None:
                 continue
-            for across in range(samples_across):
-                x_m = panel.lower_x_m + panel.width_m * (across + 0.5) / samples_across
-                for up in range(samples_up):
-                    y_m = lower_y_m + (panel.upper_y_m - lower_y_m) * (
-                        (up + 0.5) / samples_up
-                    )
-                    total += 1
-                    if any(
-                        self._point_within_stroke(x_m, y_m, start, end)
-                        for start, end in swept
-                    ):
-                        covered += 1
-        if total == 0:
-            return 0.0
-        return covered / total
+            covered += int(mask[0].sum())
+            total += mask[0].size
+        return _ratio(covered, total)
 
-    def swept_pane_coverage_breakdown(
+    def credited_pane_coverage_breakdown(
         self,
         window: WindowGeometry,
-        contact_points: tuple[PanePoint, ...],
+        sweeps: tuple[CreditedStrokeSweep, ...],
         *,
         reachable_lower_y_m: float = 0.0,
         top_pane_coverage_band_fraction: float = 0.60,
         samples_across: int = 160,
         samples_up: int = 160,
-        max_join_m: float = 0.30,
     ) -> WindowPaneCoverageBreakdown:
-        """Measure swept glass per panel, and per pane coverage band within each
-        panel.
+        """Measure credited glass per panel, and per pane coverage band within
+        each panel.
 
         A window-level mean does not show that any particular region was
         cleaned. A run scoring 0.827 overall had its right panel at 0.612 with the
@@ -908,42 +894,35 @@ class TopFirstWindowPlanner:
         missed strip at the sill is far less costly than a missed strip at the
         head.
         """
-        swept: list[tuple[PanePoint, PanePoint]] = []
-        for start, end in zip(contact_points, contact_points[1:]):
-            if hypot(end.x_m - start.x_m, end.y_m - start.y_m) <= max_join_m:
-                swept.append((start, end))
-        swept.extend((point, point) for point in contact_points)
-
         panels: list[PaneCoverage] = []
         for panel in window.panels:
-            lower_y_m = max(panel.lower_y_m, reachable_lower_y_m)
-            if lower_y_m >= panel.upper_y_m:
-                continue
-            reachable_height_m = panel.upper_y_m - lower_y_m
-            pane_coverage_band_split_y_m = (
-                panel.upper_y_m - reachable_height_m * top_pane_coverage_band_fraction
+            mask = self._panel_credit_mask(
+                window,
+                panel,
+                sweeps,
+                reachable_lower_y_m=reachable_lower_y_m,
+                samples_across=samples_across,
+                samples_up=samples_up,
             )
-            counts = {"all": [0, 0], "top": [0, 0], "bottom": [0, 0]}
-            for across in range(samples_across):
-                x_m = panel.lower_x_m + panel.width_m * (across + 0.5) / samples_across
-                for up in range(samples_up):
-                    y_m = lower_y_m + reachable_height_m * ((up + 0.5) / samples_up)
-                    hit = any(
-                        self._point_within_stroke(x_m, y_m, start, end)
-                        for start, end in swept
-                    )
-                    pane_coverage_band = (
-                        "top" if y_m >= pane_coverage_band_split_y_m else "bottom"
-                    )
-                    for key in ("all", pane_coverage_band):
-                        counts[key][1] += 1
-                        counts[key][0] += 1 if hit else 0
+            if mask is None:
+                continue
+            covered, grid_y = mask
+            lower_y_m = max(panel.lower_y_m, reachable_lower_y_m)
+            split_y_m = (
+                panel.upper_y_m
+                - (panel.upper_y_m - lower_y_m) * top_pane_coverage_band_fraction
+            )
+            top = grid_y >= split_y_m
             panels.append(
                 PaneCoverage(
                     panel_id=panel.panel_id,
-                    pane_coverage_ratio=_ratio(*counts["all"]),
-                    top_pane_coverage_band_ratio=_ratio(*counts["top"]),
-                    bottom_pane_coverage_band_ratio=_ratio(*counts["bottom"]),
+                    pane_coverage_ratio=_ratio(int(covered.sum()), covered.size),
+                    top_pane_coverage_band_ratio=_ratio(
+                        int(covered[top].sum()), int(top.sum())
+                    ),
+                    bottom_pane_coverage_band_ratio=_ratio(
+                        int(covered[~top].sum()), int((~top).sum())
+                    ),
                     reachable_lower_y_m=lower_y_m,
                     unreached_lower_pane_coverage_band_m=max(
                         0.0, lower_y_m - panel.lower_y_m
@@ -956,6 +935,31 @@ class TopFirstWindowPlanner:
             panels=tuple(panels),
         )
 
+    def stroke_credit_ratio(
+        self, sweep: CreditedStrokeSweep, *, samples_along: int = 96
+    ) -> float:
+        """Return the fraction of a planned stroke's footprint its run swept.
+
+        This is the stroke's own number, whatever region it contacts, so a
+        frame stroke is read the same way as a glass one.
+        """
+        half_width_m = self._credited_half_width_m()
+        half_height_m = self.brush_height_m / 2.0 - self.pane_coverage_margin_m
+        stroke = sweep.stroke
+        lower_x_m = min(stroke.start.x_m, stroke.end.x_m) - half_width_m
+        upper_x_m = max(stroke.start.x_m, stroke.end.x_m) + half_width_m
+        lower_y_m = min(stroke.start.y_m, stroke.end.y_m) - half_height_m
+        upper_y_m = max(stroke.start.y_m, stroke.end.y_m) + half_height_m
+        grid_x, grid_y = np.meshgrid(
+            np.linspace(lower_x_m, upper_x_m, samples_along),
+            np.linspace(lower_y_m, upper_y_m, samples_along),
+        )
+        planned = self._footprint_mask(
+            grid_x, grid_y, stroke.start, stroke.end, half_height_m
+        )
+        swept = self._sweep_mask(grid_x, grid_y, sweep) & planned
+        return _ratio(int(swept.sum()), int(planned.sum()))
+
     def measured_pane_coverage_ratio(
         self,
         window: WindowGeometry,
@@ -965,75 +969,124 @@ class TopFirstWindowPlanner:
         samples_across: int = 160,
         samples_up: int = 160,
     ) -> float:
-        """Measure the reachable glass actually swept by the emitted strokes.
+        """Measure the reachable glass the emitted strokes would sweep.
 
-        Sampling beats analytic union here: stroke footprints are rotated
-        rectangles that overlap heavily by design, so an exact union would be far
-        more code for a number only used as an acceptance signal. The grid is
-        laid over reachable glass only, so an unreachable sill pane coverage band
-        does not count against the score.
+        The plan is credited as if every stroke ran end to end at the planned
+        footprint, through the same raster the run's credit uses. The grid is
+        laid over reachable glass only, so an unreachable sill pane coverage
+        band does not count against the score.
         """
-        covered = 0
-        total = 0
-        swept = tuple(
-            (stroke.start, stroke.end)
+        sweeps = tuple(
+            CreditedStrokeSweep(
+                stroke=stroke,
+                segments=(
+                    CreditedSegment(
+                        start=stroke.start,
+                        end=stroke.end,
+                        engaged_width_m=self.brush_height_m,
+                    ),
+                ),
+            )
             for stroke in strokes
-            if stroke.pane_coverage_credit
-            and stroke.contact_region is CleaningStrokeRegion.GLASS
         )
-        for panel in window.panels:
-            lower_y_m = max(panel.lower_y_m, reachable_lower_y_m)
-            if lower_y_m >= panel.upper_y_m:
-                continue
-            for across in range(samples_across):
-                x_m = panel.lower_x_m + panel.width_m * (across + 0.5) / samples_across
-                for up in range(samples_up):
-                    y_m = lower_y_m + (panel.upper_y_m - lower_y_m) * (
-                        (up + 0.5) / samples_up
-                    )
-                    total += 1
-                    if any(
-                        self._point_within_stroke(x_m, y_m, start, end)
-                        for start, end in swept
-                    ):
-                        covered += 1
-        if total == 0:
-            return 0.0
-        return covered / total
+        return self.credited_pane_coverage_ratio(
+            window,
+            sweeps,
+            reachable_lower_y_m=reachable_lower_y_m,
+            samples_across=samples_across,
+            samples_up=samples_up,
+        )
 
-    def _point_within_stroke(
-        self, x_m: float, y_m: float, start: PanePoint, end: PanePoint
-    ) -> bool:
-        """Whether a point falls inside the brush footprint swept along a stroke."""
+    def _panel_credit_mask(
+        self,
+        window: WindowGeometry,
+        panel: WindowPanelGeometry,
+        sweeps: tuple[CreditedStrokeSweep, ...],
+        *,
+        reachable_lower_y_m: float,
+        samples_across: int,
+        samples_up: int,
+    ) -> tuple[np.ndarray, np.ndarray] | None:
+        """Return the credited grid over one panel's reachable glass and its y."""
+        del window
+        lower_y_m = max(panel.lower_y_m, reachable_lower_y_m)
+        if lower_y_m >= panel.upper_y_m:
+            return None
+        grid_x, grid_y = np.meshgrid(
+            panel.lower_x_m
+            + panel.width_m * (np.arange(samples_across) + 0.5) / samples_across,
+            lower_y_m
+            + (panel.upper_y_m - lower_y_m)
+            * (np.arange(samples_up) + 0.5)
+            / samples_up,
+        )
+        covered = np.zeros(grid_x.shape, dtype=bool)
+        half_height_m = self.brush_height_m / 2.0 - self.pane_coverage_margin_m
+        for sweep in sweeps:
+            if (
+                not sweep.stroke.pane_coverage_credit
+                or sweep.stroke.contact_region is not CleaningStrokeRegion.GLASS
+            ):
+                continue
+            planned = self._footprint_mask(
+                grid_x, grid_y, sweep.stroke.start, sweep.stroke.end, half_height_m
+            )
+            covered |= planned & self._sweep_mask(grid_x, grid_y, sweep)
+        return covered, grid_y
+
+    def _sweep_mask(
+        self, grid_x: np.ndarray, grid_y: np.ndarray, sweep: CreditedStrokeSweep
+    ) -> np.ndarray:
+        swept = np.zeros(grid_x.shape, dtype=bool)
+        for segment in sweep.segments:
+            half_height_m = segment.engaged_width_m / 2.0 - self.pane_coverage_margin_m
+            if half_height_m <= 0.0:
+                continue
+            swept |= self._footprint_mask(
+                grid_x, grid_y, segment.start, segment.end, half_height_m
+            )
+        return swept
+
+    def _footprint_mask(
+        self,
+        grid_x: np.ndarray,
+        grid_y: np.ndarray,
+        start: PanePoint,
+        end: PanePoint,
+        half_height_m: float,
+    ) -> np.ndarray:
+        """Whether each grid point falls inside the footprint swept along a segment.
+
+        Credit only the part of the footprint that survives tracking error.
+        Crediting the full half-brush assumes the brush arrives exactly where it
+        was commanded, and the extreme corners of a window are covered by
+        nothing else: the top-right sample sat at stroke centre + 0.175 m in x
+        and + 0.060 m in y, both exactly the half-brush, so the credit had zero
+        margin in either axis. A rectangle the brush must overlap by the pane
+        coverage margin is the honest footprint.
+        """
+        half_width_m = self._credited_half_width_m()
+        if half_width_m <= 0.0 or half_height_m <= 0.0:
+            raise ValueError("pane coverage margin exceeds the brush footprint")
         segment_x_m = end.x_m - start.x_m
         segment_y_m = end.y_m - start.y_m
         length_squared = segment_x_m**2 + segment_y_m**2
         if length_squared <= 1.0e-12:
-            nearest_x_m, nearest_y_m = start.x_m, start.y_m
+            travel = np.zeros(grid_x.shape)
         else:
-            travel = (
-                (x_m - start.x_m) * segment_x_m + (y_m - start.y_m) * segment_y_m
-            ) / length_squared
-            travel = min(1.0, max(0.0, travel))
-            nearest_x_m = start.x_m + travel * segment_x_m
-            nearest_y_m = start.y_m + travel * segment_y_m
-        # Credit only the part of the footprint that survives tracking error.
-        # Crediting the full half-brush assumes the brush arrives exactly where it
-        # was commanded, and the extreme corners of a window are covered by
-        # nothing else: the top-right sample sat at stroke centre + 0.175 m in x
-        # and + 0.060 m in y, both exactly the half-brush, so the credit had zero
-        # margin in either axis. Measured mast lag during cleaning is 18.8 mm mean
-        # and 35.7 mm peak, and the contract tolerates 5 mm of tangential error,
-        # so that corner was scored as swept while the brush never reached it.
-        # A rectangle that the brush must overlap by `effective_margin_m` is the
-        # honest footprint.
-        usable_half_width_m = self._credited_half_width_m()
-        usable_half_height_m = self.brush_height_m / 2.0 - self.pane_coverage_margin_m
-        if usable_half_width_m <= 0.0 or usable_half_height_m <= 0.0:
-            raise ValueError("pane coverage margin exceeds the brush footprint")
-        return (
-            abs(x_m - nearest_x_m) <= usable_half_width_m + 1.0e-9
-            and abs(y_m - nearest_y_m) <= usable_half_height_m + 1.0e-9
+            travel = np.clip(
+                (
+                    (grid_x - start.x_m) * segment_x_m
+                    + (grid_y - start.y_m) * segment_y_m
+                )
+                / length_squared,
+                0.0,
+                1.0,
+            )
+        nearest_x_m = start.x_m + travel * segment_x_m
+        nearest_y_m = start.y_m + travel * segment_y_m
+        return (np.abs(grid_x - nearest_x_m) <= half_width_m + 1.0e-9) & (
+            np.abs(grid_y - nearest_y_m) <= half_height_m + 1.0e-9
         )
 
 

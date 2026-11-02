@@ -22,6 +22,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from robot_cleaner.runtime.features.control_loop.models.manual import (
     MAST_ELEVATION_MAX_RAD,
     MAST_ELEVATION_MIN_RAD,
+    MAST_EXTENSION_MIN_M,
+    MAST_YAW_MAX_RAD,
+    MAST_YAW_MIN_RAD,
 )
 
 
@@ -57,11 +60,12 @@ class MastStrokeEnvelope(BaseModel):
                 return lower.stroke_m + fraction * (upper.stroke_m - lower.stroke_m)
         return last.stroke_m
 
-    def permits(self, elevation_rad: float, extension_m: float) -> bool:
+    def permits(self, yaw_rad: float, elevation_rad: float, extension_m: float) -> bool:
         """Return whether a pose is inside the joint travel and the stroke limit."""
         if (
-            elevation_rad < MAST_ELEVATION_MIN_RAD
-            or elevation_rad > MAST_ELEVATION_MAX_RAD
+            not MAST_YAW_MIN_RAD <= yaw_rad <= MAST_YAW_MAX_RAD
+            or not MAST_ELEVATION_MIN_RAD <= elevation_rad <= MAST_ELEVATION_MAX_RAD
+            or extension_m < MAST_EXTENSION_MIN_M - 1.0e-9
         ):
             return False
         return extension_m <= self.allowed_stroke_m(elevation_rad) + 1.0e-9

@@ -124,7 +124,7 @@ class MastKinematics:
                 update = np.linalg.solve(jacobian, -residual)
             except np.linalg.LinAlgError:
                 update = np.linalg.lstsq(jacobian, -residual, rcond=None)[0]
-            yaw, elevation, extension = _clamp(
+            yaw, elevation, extension = clamp_mast_pose(
                 yaw + float(update[0]),
                 elevation + float(update[1]),
                 extension + float(update[2]),
@@ -198,7 +198,7 @@ def _boom_side(rotation: np.ndarray, yaw: float, elevation: float) -> np.ndarray
     return rotation @ local
 
 
-def _clamp(
+def clamp_mast_pose(
     yaw: float, elevation: float, extension: float
 ) -> tuple[float, float, float]:
     return (

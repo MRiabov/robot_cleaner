@@ -161,7 +161,7 @@ def reachable_lower_y_m(
         v_m = geometry.height_m * index / steps
         target = frame.to_world_frame(u_m, v_m, frame.glass_depth_m)
         yaw, elevation, extension = kinematics.solve(target)
-        if not envelope.permits(elevation, extension):
+        if not envelope.permits(yaw, elevation, extension):
             continue
         if (
             float(
@@ -207,7 +207,7 @@ def reachable_upper_y_m(
         v_m = ceiling_m * index / steps
         target = frame.to_world_frame(u_m, v_m, frame.glass_depth_m)
         yaw, elevation, extension = kinematics.solve(target)
-        if not envelope.permits(elevation, extension):
+        if not envelope.permits(yaw, elevation, extension):
             continue
         if (
             float(
