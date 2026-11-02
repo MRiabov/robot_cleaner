@@ -65,8 +65,8 @@ The executor must hold:
 
 ### The carrier bounds the approach and the contact origin is named
 
-- Given a pane surface, a sagging mast, and an approach that would otherwise
-  press past the accepted compression band.
+- Given a pane surface, a mast that deflects under load, and an approach that
+  would otherwise press past the accepted compression band.
 - When the executor runs a pass.
 - Then the press stops on the carrier's clearance to the estimated pane surface,
   the compression stays inside `0.002` to `0.020 m`, the carrier never comes

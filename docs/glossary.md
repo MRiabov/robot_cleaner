@@ -1424,6 +1424,28 @@ cleaning head (what the mast carries).
 
 ---
 
+#### Mast deflection
+
+The displacement of the cleaning head from the pose the rigid kinematic
+description predicts, caused by the loads the boom carries. Two loads dominate:
+the weight of the mast and head, which acts vertically, and the contact
+reaction, which acts along the pane normal. Both bend the boom about its own
+axis, so the deflection is a vector whose magnitude grows with extension and
+whose direction rotates with elevation. It is not a downward drop, and it has no
+single direction.
+
+The consequence is that the commanded pose and the achieved pose differ: a gap
+commanded against a pane is not the gap achieved, and the error is the
+deflection's component along the pane normal.
+
+`In code:` `elastic_mast_deflection_m`, `elastic_mast_deflection_magnitude_m`,
+`maximum_head_deflection_m`.
+
+Distinct from: [tuft](#tuft) compression, which is the brush's own compliance
+and acts the other way.
+
+---
+
 #### Cleaning head
 
 The assembly at the top of the mast: the brush, its backing, the rinse jets, and

@@ -160,7 +160,8 @@ The carrier is rigid, and the tips stand `0.0762 m` radially off it
 So the approach is a tolerance problem, not a measurement problem: an `18 mm`
 operating window below first contact, and `64 mm` of slack between the design
 point and the hard bound. That budget is spent on the two estimates the approach
-actually needs — the pane surface and the mast sag — instead of on a sensor that
+actually needs — the pane surface and the mast deflection — instead of on a
+sensor that
 cannot exist.
 
 **Rejected:** tuft slide displacement as the control channel, which is a
@@ -187,7 +188,7 @@ The channels are then named rather than implied:
 | Contact | the effort residual against a free-space baseline |
 | Pane coverage credit | the engaged set, oracle truth at P0 |
 
-The bound is therefore only as good as the normal estimate plus the sag
+The bound is therefore only as good as the normal estimate plus the deflection
 estimate, and both are reported with the result rather than folded into the
 press. A bound against a declared pane surface is not a measurement of contact
 and is never reported as one.

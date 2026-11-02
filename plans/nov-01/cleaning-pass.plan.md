@@ -118,7 +118,7 @@ and they mean different things.
 | Into the glass, along the pane normal | The preload that seats the head. The loaded beam is a spring and the head sits in it. | Command the carrier gap, hold it, let it settle. This is the load path, and it is not an error. |
 | Across the pane, sideways | An oscillation. The tip swings along the glass while the beam is loaded, so the contact point moves in a way that is hard to predict. | Do not chase it with the arm. Bound it, record it per waypoint, and reduce the stroke's credit when it exceeds the credit margin. |
 
-The deflection is not one load, and it is not a sag. Gravity acts vertically and
+The deflection is not one load and it has no single direction. Gravity acts vertically and
 its component perpendicular to the boom pulls the tip across the pane. The
 contact reaction acts along the pane normal and pushes the head back from the
 glass. The first grows with extension and changes direction with elevation; the
