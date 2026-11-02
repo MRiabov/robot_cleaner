@@ -90,6 +90,30 @@ on the mount watches emitters on the head
 brush is does not depend on the window model. That camera observes the tool, not
 the glass, and the two must not be confused.
 
+## The planning representation is faces and regions, not a depth map
+
+Planning reads a `WindowAssembly`: faces, each a plane with a normal; on each
+face, named 2D regions (panels, frame regions, member intervals) and a depth
+offset per region. That is a vector model, not a raster.
+
+"2.5D" invites the wrong reading. In vision it means a depth map; in machining
+it means planar islands at different depths. This is the second, and the word is
+not used here.
+
+A depth map is not the planning representation and does not become one:
+
+- A stroke's behaviour depends on its **region**. A glass stroke is credited to
+  pane coverage; a frame stroke is not. A depth map carries no region identity,
+  so planning on it means segmenting every frame, and a segmentation error lands
+  directly in the plan.
+- The model must be stable across a five-minute pass. A depth map is per-frame
+  and noisy.
+
+What perception should supply is narrower: the face normals, one reference depth
+per face, and an uncertainty per region. Not more resolution. At P1 a depth map
+is the leading candidate for producing those, and it is a producer, not the
+representation.
+
 ## The mast's compliance seats the head, and it wobbles sideways
 
 The loaded mast bends. That deflection is not one quantity, and treating it as
