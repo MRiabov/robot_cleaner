@@ -85,7 +85,7 @@ def stability_input(
         extension_m=extension_m,
         yaw_rad=0.0,
         elevation_rad=math.radians(elevation_deg),
-        mast_case=MastMassCase.HEAVY,
+        mast_case=MastMassCase.DESIGN,
         tank_fill_fraction=1.0,
         support_observed_at_s=1.0,
         support_loads=tuple(
