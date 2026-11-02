@@ -25,6 +25,7 @@ working position, watched by the owner
 | `CODE` | The behaviour exists, but no test covers it directly. |
 | `PARTIAL` | Code exists and one clause of the same decision is still missing. |
 | `DOC` | The decision is committed and no code acknowledges it. |
+| `DEFERRED` | The decision is committed and the owner has deferred it; it is not a gap and it does not gate the static pass. |
 | `DRIFT` | A document claims behaviour or a named test that the tree does not contain. |
 
 A `DOC` row is not a defect by itself: the repository rule says a specification
@@ -114,7 +115,7 @@ merged tree.
 | Stability ADR open questions: per-edge gate, brush reaction | `DOC` | Recorded as open questions, not decisions. |
 | Runtime: a pause holds partial cleaning progress in memory | `PARTIAL` | `PaneCleaningWorkflow.completed_passes` survives the pause and resume re-enters at the next pass, but there is no `PausedPaneProgress`, no coverage-at-pause, no `next_pass_index`, and no job-summary field. |
 | Policy architecture and perception: faces, named regions, depth per region, depth map only a producer | `DOC` | No face or region-depth representation beyond `WindowGeometry.panels` and `proud_of_glass_m`. |
-| Evaluation: recompute coverage from the episode trace, not the policy's claim | `DOC` | No evaluator recomputes cleaning coverage from a trace; the job-record trace carries references, not carrier pose and gap. The independence decision is ADR 02 on the stacked `capability-evaluation` branch (`76986a21`), not on this branch. |
+| Evaluation: recompute coverage from the episode trace, not the policy's claim | `DEFERRED` | Owner decision, 2026-11-02: evaluation is per capability and custom to each policy evaluation, never a shared framework, and the cleaning evaluator is built with the cleaning capability when it is built. Nothing on this branch waits on the stacked `capability-evaluation` branch. The run's own record comes first (next-hours PR 3), so the data an evaluator would read exists before the evaluator does. |
 | Window order: does the cost include station plans and support cycles? | `DOC` | Open question only; the order code is unchanged. |
 | Preview animation and its documentation | `CODE` | `preview_window_cleaning.py` exists and writes a GIF/MP4; manual only. |
 | Glossary, docs conventions, audit ledger, docs-first rule | `DOC` | Documentation only, no code claim. |
@@ -323,7 +324,7 @@ The code and the curve are the drift, not a decision.
 | Frame in P0 completion | Yes; glass alone is incomplete. |
 | Water and rinse in P0 | Not modelled; the P0 pass is dry. |
 | Swath compression | `0.005 m` design; credit the compression the pass holds. |
-| Claim tolerance | Set with the measurement; low priority, not a blocker. |
+| Claim tolerance | Deferred with the measurement; not a blocker. |
 | `ROB-006` | A `90` degree tuft bed and a tuft budget. |
 | Elevation lower stop | Before the static pass. |
 | Outrigger mount height | `50.4 mm` above the built geometry, derived, not the `52.7 mm` a hand formula gave. |
