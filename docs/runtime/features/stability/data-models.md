@@ -24,7 +24,7 @@ reads
 | `mast_cases` | map of `MastMassCase` to `MastMassModel` | kg | three cases |
 | `cleaning_head_mass_kg` | float, `>= 0` | kg | `0.5` |
 | `support_points` | tuple of `SupportPoint` | m | four points |
-| `minimum_margin_nm` | float, `>= 0` | N·m | `20.0` |
+| `minimum_tipping_acceleration_g` | float, `>= 0` | g | `0.10` |
 | `minimum_support_load_n` | float, `>= 0` | N | `10.0` |
 | `maximum_extension_m`, `maximum_yaw_rad`, `maximum_elevation_rad` | float, `> 0` | m, rad | operating envelope |
 | `mobility_max_extension_m` | float, `>= 0` | m | `0.05` |
@@ -47,6 +47,16 @@ A support is a named ground contact: `support_id`, `x_m`, `y_m`, and its own
 `minimum_load_n`. A load is `support_id` and `load_n` in newtons, measured or
 supplied by the scenario. A support with no load entry is refused, not treated
 as carrying zero.
+
+### `SupportEdgeAcceleration`
+
+One bounding support edge and what it can take: the pair of `support_id`s that
+bounds it, `available_acceleration_g`, `required_acceleration_g`, and their
+signed difference `margin_g`. The available value is the restoring moment about
+that edge, after the wind moment at its application height, divided by the
+machine's mass and centre-of-mass height; the required value is the parameter
+set's `minimum_tipping_acceleration_g`. The edges are reported in the convex
+hull's counter-clockwise order.
 
 ### `MastMassModel`
 
@@ -80,7 +90,8 @@ The decision. Published to the policy's cleaning feature.
 | `parameter_revision` | string | — | which parameter set made this decision |
 | `stable_now`, `safe_to_move`, `safe_to_clean` | bool | — | the three decisions |
 | `maximum_extension_m`, `maximum_yaw_rad`, `maximum_elevation_rad` | float | m, rad | what may still move; zero when refused |
-| `stability_margin_nm` | float | N·m | smallest signed edge moment minus the minimum |
+| `stability_margin_g` | float | g | smallest edge margin, after its required acceleration |
+| `support_edge_accelerations` | tuple of `SupportEdgeAcceleration` | g | every bounding edge, its available and required acceleration, and its margin |
 | `limiting_support_edge` | pair of `support_id` or absent | — | the edge that limits the pose |
 | `wind_force_x_n`, `wind_force_y_n` | float | N | the sampled wind used |
 | `reasons` | tuple of `StabilityReason` | — | every failed input, in the order checked |
@@ -98,8 +109,11 @@ The decision. Published to the policy's cleaning feature.
 ## Invariants
 
 - Every mass is positive, every length is a metre, every angle a radian, every
-  force a newton, and the margin a newton-metre. A field's name carries its
-  unit.
+  force a newton, and every acceleration a multiple of standard gravity. A
+  field's name carries its unit.
+- Every bounding support edge reports its available acceleration, its required
+  acceleration, and its margin; the reported margin is the smallest of those
+  edges, and the limiting edge is the one that carries it.
 - A load below `max(support.minimum_load_n, minimum_support_load_n)` is
   insufficient; a load that is absent is missing. Both are refused.
 - Reasons accumulate over the input checks, and `NEGATIVE_MARGIN` is added after

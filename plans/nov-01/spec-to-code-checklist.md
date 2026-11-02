@@ -98,7 +98,7 @@ merged tree.
 | [Hardware ADR 08](../../docs/hardware/ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band): full stroke from about `46°`, about `4.2 m` at the bottom; the packaging study's `21.8 kg` plus tank is the P0/P1 machine | `CODE` + `DRIFT` | `P0_MAST_STROKE_ENVELOPE` is `3.59 m` at `30°` and full only from `60°` (`reach_envelope.py:73-84`). The code table is derived from `config/stability/p0-feasibility-v1.json`, which carries the `10 kg` chassis; the owner chose the study on 2026-11-02. The code is the drift; the config and the curve must be corrected. |
 | [Hardware ADR 11](../../docs/hardware/ADR.md#11-the-mast-extends-sequentially): sequential mast, `4.5 kg`, section first moments | `CODE+TEST` | `MastMassApproximation` and the URDF/config section masses; tests below. |
 | [Hardware ADR 12](../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face): convex tuft bed, tufts on the curved face and both flat sides | `CODE+TEST` | `BrushParameters` geometry and `_add_tuft_brush`; geometry and tip-placement tests. |
-| [Hardware ADR 13](../../docs/hardware/ADR.md#13-the-stability-gate-is-a-tipping-margin-per-support-edge): per-edge `a = g·d/h` margin | `DOC` | The evaluator still reports `stability_margin_nm` against `minimum_margin_nm`; there is no per-edge acceleration margin. |
+| [Hardware ADR 13](../../docs/hardware/ADR.md#13-the-stability-gate-is-a-tipping-margin-per-support-edge): per-edge `a = g·d/h` margin | `CODE+TEST` | `StabilityEvaluator` reports `available_acceleration_g`, `required_acceleration_g`, and `margin_g` for every hull edge, and refuses a pose below the `0.10 g` requirement (`runtime/features/stability/evaluator.py`). `test_hand_calculated_symmetric_fixture_matches_signed_edge_margin` and `test_the_front_edge_limits_a_pose_that_reaches_forward` cover the calculation and the limiting edge. |
 | [Hardware ADR 14](../../docs/hardware/ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load): deployed outrigger locks and carries support load | `DOC` | The stabilizer remains a position servo: the URDF declares `300 N` effort, but the compiled actuator ceiling is `120 N` (`robot.py:413-414`), so the leg compresses to `0.2127 m` under the working load. There is no leg lock constraint. The chassis weld is a different lock: it holds the chassis, and it makes the leg carry more, not less. |
 | [Hardware ADR 15](../../docs/hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band): elevation stop is structural at each end of the band | `DOC` | Merged from main. The simulated joint stops and spawn poses still disagree, as the commit says; there is no stowed `0°` pose and mobility is `75°`. |
 | [Simulation ADR 07](../../docs/simulation/hardware-definition/ADR.md#07-the-simulated-mast-spends-the-tip-section-first): the simulated mast spends the tip section first | `CODE+TEST` | `mast_extension_section_targets`, spawn/control paths, URDF order, and two tests. |
@@ -299,8 +299,11 @@ order, and alongside step 6b.
       viewer's Rendering panel shows and hides the plan; the recording's first
       view looks at the carrier along the pane's outward normal from the
       exterior side, so the bed and the pane it meets share one frame.
-- [ ] **9. Per-edge stability gate.** Replace the `20 N·m` margin with the
-      per-edge `0.10 g` margin; keep `0.15 m` as its full-stroke form.
+- [x] **9. Per-edge stability gate.** Replace the `20 N·m` margin with the
+      per-edge `0.10 g` margin; keep `0.15 m` as its full-stroke form. Done:
+      each bounding edge reports the acceleration it can absorb and its margin,
+      `p0-feasibility-v1` carries `minimum_tipping_acceleration_g: 0.10`, and
+      the reach curve's `0.15 m` clearance is unchanged.
 - [ ] **10. Measured chassis tilt** ([ADR 17](../../docs/hardware/ADR.md#17-the-machine-measures-its-own-tilt)).
       The sensor in the mechanism, the tilt and its freshness in the safety
       seam, the gate's gravity vector from the measurement, and the kinematics

@@ -257,8 +257,8 @@ The brush has to stay on the glass across the working elevation band, which is
 `73°` of pitch: at `30°` above the ground the head is `60°` off the glass, and
 at `80°` it is `10°`. A flat face would be parallel at one angle only. The tips
 therefore lie on a quarter-cylinder bed of radius `0.127 m`, with tufts on the
-curved face and on both flat sides, so the tangent point moves around the arc
-and out onto a side face as the mast pitches
+curved face, so the tangent point moves around the arc as the mast pitches; the
+two end faces also carry tufts, which cover the pane edge
 ([hardware ADR 12](ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
 The brush stays on the glass without a swivel. Passive compliance absorbs a few
 degrees of positioning error and is still required; it is not what provides the

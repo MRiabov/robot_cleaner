@@ -55,7 +55,7 @@
       "minimum_load_n": 50.0
     }
   ],
-  "minimum_margin_nm": 20.0,
+  "minimum_tipping_acceleration_g": 0.10,
   "minimum_support_load_n": 10.0,
   "maximum_extension_m": 5.0,
   "maximum_yaw_rad": 1.57,

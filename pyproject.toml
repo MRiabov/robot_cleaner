@@ -129,7 +129,8 @@ replace-imports-with-any = [
 
 # The OpenUSD tests read the exported stage through `pxr` and the EXR passes
 # through `OpenImageIO`; neither publishes types. The MuJoCo tests also import
-# the untyped GLFW package.
+# the untyped GLFW package, and the plan-view test imports SciPy's rotation
+# module.
 [[tool.pyrefly.sub-config]]
 matches = "tests/**"
 replace-imports-with-any = [

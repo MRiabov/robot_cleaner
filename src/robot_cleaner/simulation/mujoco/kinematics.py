@@ -19,7 +19,7 @@ def measure_mast_kinematics(backend: Any) -> MastKinematics:
     head = np.asarray(
         data.xpos[backend.binding.cleaning_head_body_id], dtype=float
     ).copy()
-    brush = _brush_center(backend)
+    brush = np.asarray(backend.brush_center_world_frame(), dtype=float)
     rotation = np.asarray(
         data.xmat[backend.binding.chassis_body_id], dtype=float
     ).reshape(3, 3)
@@ -40,23 +40,6 @@ def measure_mast_kinematics(backend: Any) -> MastKinematics:
         side_offset_m=float((brush - pivot) @ side),
         reference_extension_m=float(extension),
     )
-
-
-def _brush_center(backend: Any) -> np.ndarray:
-    data = backend.data
-    mechanism = backend.mechanism
-    positions = [
-        np.asarray(data.geom_xpos[index], dtype=float)
-        for index in range(int(mechanism.ngeom))
-        if (mechanism.body(int(mechanism.geom_bodyid[index])).name or "").startswith(
-            "tuft_"
-        )
-    ]
-    if not positions:
-        return np.asarray(
-            data.xpos[backend.binding.cleaning_head_body_id], dtype=float
-        ).copy()
-    return np.mean(positions, axis=0)
 
 
 def _boom_axis(rotation: np.ndarray, yaw: float, elevation: float) -> np.ndarray:

@@ -19,7 +19,7 @@ from robot_cleaner.simulation.hardware_definition.brush import (
     BED_HALF_LENGTH_M,
     CURVED_FACE_TUFT_COLUMNS,
     CURVED_FACE_TUFT_ROWS,
-    SIDE_FACE_TUFT_COLUMNS,
+    END_FACE_TUFT_COLUMNS,
     BrushParameters,
 )
 from robot_cleaner.simulation.hardware_definition.mass_components import (
@@ -76,6 +76,9 @@ TUFT_CONTACT_SOLIMP = [0.99, 0.999, 1.0e-4, 0.5, 2.0]
 HIDDEN_GEOM_GROUP = 3
 BRUSH_BED_RGBA = [0.10, 0.53, 0.49, 1.0]
 BRUSH_CARRIER_RGBA = [0.06, 0.07, 0.09, 1.0]
+# One visible bristle cluster per tuft; wide enough to read as a tuft, narrow
+# enough that the array still looks like separate bristles rather than a shell.
+BRUSH_TUFT_VISUAL_RADIUS_M = 0.010
 # One URDF elastic station spans the 1.5 m boom in five steps.
 _STATION_LENGTH_M = 1.25
 _DAMPING_RATIO = 0.70
@@ -340,8 +343,8 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
 
     The tips lie on a quarter cylinder: a `90` degree sector of radius
     `0.127 m` centred behind the head face, with the tufts standing `0.0762 m`
-    radially off a `0.0508 m` carrier. Both flat sides of the sector carry tufts
-    as well, so the tangent point stays on the bed as the mast pitches.
+    radially off a `0.0508 m` carrier. Both end faces carry a row that stands
+    along the axis, so the bed also covers the pane edge.
     Individual bristles are out of scope; one spring-mounted sphere stands for a
     tuft cluster, and its slide displacement is the compression
     ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
@@ -376,28 +379,26 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
                 parameters=parameters,
                 mass=tuft_mass,
             )
-    # Each flat side of the sector carries a row that points along its own
-    # normal, so a pane more than 45 degrees off the face still meets bristles.
-    sides = (("upper", 1.0), ("lower", -1.0)) if parameters.side_face_tufts else ()
-    for side, sign in sides:
-        angle = sign * half_angle_rad
-        radial = (cos(angle), 0.0, sin(angle))
-        normal = (-sin(angle) * sign, 0.0, cos(angle) * sign)
-        for column, y_m in enumerate(
-            np.linspace(-BED_HALF_LENGTH_M, BED_HALF_LENGTH_M, SIDE_FACE_TUFT_COLUMNS)
+    # The two end faces are perpendicular to the carrier axis; the long flat
+    # faces are the mount and carry no tufts. Each end carries a row standing on
+    # the end face and pointing along the axis, so the bed covers the pane edge
+    # beyond the last lateral column.
+    ends = (("left", 1.0), ("right", -1.0)) if parameters.end_face_tufts else ()
+    for end, sign in ends:
+        for index, angle in enumerate(
+            np.linspace(-half_angle_rad, half_angle_rad, END_FACE_TUFT_COLUMNS)
         ):
+            radial = (cos(float(angle)), 0.0, sin(float(angle)))
             tufts += _add_tuft(
                 head,
                 mujoco=mujoco,
-                name=f"tuft_side_{side}_{column}",
+                name=f"tuft_end_{end}_{index}",
                 tip=[
-                    centre_x_m
-                    + tip_radius_m * radial[0]
-                    + parameters.bristle_length_m * normal[0],
-                    float(y_m),
-                    tip_radius_m * radial[2] + parameters.bristle_length_m * normal[2],
+                    centre_x_m + parameters.root_radius_m * radial[0],
+                    sign * (BED_HALF_LENGTH_M + parameters.bristle_length_m),
+                    parameters.root_radius_m * radial[2],
                 ],
-                axis=list(normal),
+                axis=[0.0, sign, 0.0],
                 parameters=parameters,
                 mass=tuft_mass,
             )
@@ -432,6 +433,25 @@ def _add_tuft(
     ]
     joint.armature = 1.0e-4
     body.add_geom(
+        name=f"bristle_{name}",
+        type=mujoco.mjtGeom.mjGEOM_CAPSULE,
+        # The cluster runs from the carrier's curved face to the tip envelope;
+        # the radius is the cluster's, so both ends land on those bounds.
+        fromto=[
+            float(component)
+            * -(parameters.bristle_length_m - BRUSH_TUFT_VISUAL_RADIUS_M)
+            for component in axis
+        ]
+        + [float(component) * -BRUSH_TUFT_VISUAL_RADIUS_M for component in axis],
+        size=[BRUSH_TUFT_VISUAL_RADIUS_M, 0.0, 0.0],
+        # A visible proxy carries no mass; the tuft's mass stays its declared 5 g.
+        density=0.0,
+        rgba=BRUSH_BED_RGBA,
+        contype=0,
+        conaffinity=0,
+        group=1,
+    )
+    body.add_geom(
         type=mujoco.mjtGeom.mjGEOM_SPHERE,
         size=[parameters.tuft_sphere_radius_m, 0.0, 0.0],
         # The tuft's outer face, not its centre, is the tip the bed declares.
@@ -448,14 +468,14 @@ def _add_tuft(
 
 
 def _add_brush_visual(spec: ModuleType, parameters: BrushParameters) -> None:
-    """Draw the brush the head carries: a plastic quarter cylinder and its tufts.
+    """Draw the plastic carrier; each tuft draws its own bristle cluster.
 
     The carrier is the solid `90` degree sector of radius `root_radius_m`
-    ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face));
-    the tufts stand radially on its curved face and reach the `tip_radius_m`
-    envelope. It is one quarter cylinder end-on, which is the shape of the real
-    plastic body, not a box. The tuft spheres are the collision shapes and stay
-    hidden, so the visible curved face is what the solver touches.
+    ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)),
+    the shape of the real plastic body, not a box. The bristles are not one
+    contiguous shell: every spring-mounted tuft body carries its own visible
+    cluster in `_add_tuft`, so a compressed tuft retracts with its measured
+    slide instead of hiding behind a rigid face.
     """
     _add_brush_sector(
         spec,
@@ -464,14 +484,6 @@ def _add_brush_visual(spec: ModuleType, parameters: BrushParameters) -> None:
         inner_radius_m=0.0,
         outer_radius_m=parameters.root_radius_m,
         rgba=BRUSH_CARRIER_RGBA,
-    )
-    _add_brush_sector(
-        spec,
-        parameters,
-        name="brush_bed",
-        inner_radius_m=parameters.root_radius_m,
-        outer_radius_m=parameters.tip_radius_m,
-        rgba=BRUSH_BED_RGBA,
     )
 
 

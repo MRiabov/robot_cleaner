@@ -33,8 +33,8 @@ def test_the_bed_parameters_carry_the_documented_layout_and_compliance() -> None
 
     assert parameters.bed_arc_length_m == pytest.approx(0.1995, abs=1e-3)
     assert parameters.bed_chord_m == pytest.approx(0.1796, abs=1e-3)
-    assert parameters.side_face_tufts
+    assert parameters.end_face_tufts
     assert parameters.tuft_count == 40
-    assert BrushParameters(side_face_tufts=False).tuft_count == 30
+    assert BrushParameters(end_face_tufts=False).tuft_count == 30
     assert parameters.tuft_stiffness_n_m == 100.0
     assert parameters.tuft_damping_ratio == 0.5

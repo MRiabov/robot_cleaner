@@ -17,10 +17,10 @@ inertias.
 | elevation | `mast_trunnion`, revolute `mast_elevation` about `+Y`; current joint stops `0` to `1.047 rad`, and `0.18` to `1.047 rad` is required | forward tilt from vertical; `0` is the coordinate's upright datum, not a reachable machine pose, and `0.18` to `1.047 rad` is the `30` to `80` degree working elevation band above the ground ([hardware ADR 15](../../hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band), [07](../../hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)); the `0` to `0.18 rad` travel is a known simulation gap; `0.18 m` pivot height |
 | extension | `mast_boom` and four prismatic extension joints, `0..1.25 m` each | four sections, `0.20 m` overlap at full travel, one `0..5 m` semantic coordinate |
 | passive bending | five station pairs of revolute `mast_elastic_y_n` and `mast_elastic_x_n`, limits `±0.20 rad` | ten passive coordinates with fixed topology |
-| cleaning head | `cleaning_head`, `brush_carrier`, `brush_bed` | rigid link; the visible brush is a solid quarter cylinder (plastic carrier to `0.0508 m`, tuft shell to `0.127 m`) built at MuJoCo build time, and the brush face points along the front-elevation normal |
+| cleaning head | `cleaning_head`, `brush_carrier`, `tuft_*` with `bristle_*` | rigid link; the visible brush is a solid `0.0508 m` plastic quarter cylinder plus one bristle cluster on each spring-mounted tuft, built at MuJoCo build time, and the brush face points along the front-elevation normal |
 | outriggers | `stabilizer_left`, `stabilizer_right` prismatic `0..0.30 m`, `stabilizer_*_leg`, `stabilizer_*_foot` | `0.305 rad` down, `45` degrees outward, `0.06 m` foot |
 | cameras | `front_chassis_camera`, `rear_chassis_camera`, `elevated_camera`, `cleaning_head_camera` | four named frames, rear one turned to face backwards, elevated one on a `0.25 m` prismatic extension |
-| visual only | elevation actuator body and rod, camera housings and lenses, brush carrier and tuft shell | no collision, no inertial claim |
+| visual only | elevation actuator body and rod, camera housings and lenses, brush carrier and bristle clusters | no collision, no inertial claim |
 
 Fields are metres, radians, kilograms, and seconds. `mast_elevation` is forward
 tilt from vertical, not an angle above the ground, and the two are related by
@@ -105,7 +105,7 @@ The versioned brush geometry, compliance, capability, and acceptance set.
 | `bristle_length_m` | `0.0762` | radial bristle between the two (3 in) |
 | `carrier_arc_deg` | `90` | the carrier's quarter-cylinder section; it fixes the bed's extent |
 | `bed_arc_length_m`, `bed_chord_m` | `0.200`, `0.180` | derived at the tip radius over `90` degrees |
-| `side_face_tufts` | yes | both flat faces carry tufts, which is what covers tilt beyond `45` degrees |
+| `end_face_tufts` | yes | both end faces carry tufts standing along the carrier axis, which covers the pane edge |
 | `tuft_count`, `tuft_sphere_radius_m` | `40`, `0.006` | tufts and the sphere that stands for one bristle cluster |
 | `tuft_stiffness_n_m`, `tuft_damping_ratio` | `100.0`, `0.5` | the compliance one tuft reports |
 | `tuft_slide_travel_m` | `0.030` | the travel a tuft may compress along its own axis |
@@ -119,7 +119,7 @@ The versioned brush geometry, compliance, capability, and acceptance set.
 
 The bed has two envelopes and a run must keep them apart. The collision
 envelope is the tip envelope — the `tip_radius_m` arc over `carrier_arc_deg`,
-plus the tufts on the two flat sides — and the contact envelope is
+plus the tufts on the two end faces — and the contact envelope is
 `engaged_width_m` on the curved face. A reach or clearance check uses the first,
 and a pane-coverage plan uses the second
 ([hardware ADR 12](../../hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).

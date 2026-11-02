@@ -186,7 +186,7 @@ def _draw_limiting_edge(
         _text(
             draw,
             project(midpoint),
-            f"margin {assessment.stability_margin_nm:.1f} N·m",
+            f"margin {assessment.stability_margin_g:.2f} g",
             1,
             fill="#991b1b",
         )
@@ -238,8 +238,8 @@ def _draw_margin_plot(
         assessment = evaluator.evaluate(
             inputs.model_copy(update={"extension_m": extension})
         )
-        values.append((extension, assessment.stability_margin_nm))
-    maximum_abs = max(20.0, *(abs(value) for _, value in values))
+        values.append((extension, assessment.stability_margin_g))
+    maximum_abs = max(0.2, *(abs(value) for _, value in values))
     zero_y = _plot_y(0.0, maximum_abs, plot)
     draw.line((plot[0], zero_y, plot[2], zero_y), fill="#dc2626", width=3)
     _text(draw, (plot[0] + 8, zero_y + 6), "reject threshold", 0, fill="#991b1b")
@@ -262,8 +262,8 @@ def _draw_margin_plot(
         f"{evaluator.parameters.maximum_extension_m:.1f} m",
         0,
     )
-    _text(draw, (plot[0] - 75, plot[1]), f"+{maximum_abs:.0f}", 0)
-    _text(draw, (plot[0] - 75, plot[3] - 10), f"-{maximum_abs:.0f}", 0)
+    _text(draw, (plot[0] - 75, plot[1]), f"+{maximum_abs:.1f}", 0)
+    _text(draw, (plot[0] - 75, plot[3] - 10), f"-{maximum_abs:.1f}", 0)
     image.save(path)
 
 
@@ -281,7 +281,7 @@ def _summary_row(
         "tank_fill_fraction": inputs.tank_fill_fraction,
         "stable_now": assessment.stable_now,
         "safe_to_clean": assessment.safe_to_clean,
-        "stability_margin_nm": assessment.stability_margin_nm,
+        "stability_margin_g": assessment.stability_margin_g,
         "reason_codes": ";".join(reason.value for reason in assessment.reasons),
     }
 

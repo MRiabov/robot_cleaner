@@ -19,13 +19,33 @@ Evaluate the assessment.
 
 #### Verify
 
-The reported margin is `97.72 N·m`, which is `117.72 N·m` per edge minus the
-`20 N·m` minimum, a limiting support edge is named, and no reason is reported.
+Each of the four edges reports `1.5267 g`, which is `g·d/h` for `d = 1 m` and
+`h = 0.655 m`; the reported margin is `1.4267 g` after the `0.10 g`
+requirement, a limiting support edge is named, and no reason is reported.
 
 #### Mocked
 
 Nothing. The evaluator and the parameter set are real, and no paid external
 dependency is involved.
+
+### A forward mast is limited by the front support edge
+
+`tests/general/runtime/features/stability/test_stability_policy.py::test_the_front_edge_limits_a_pose_that_reaches_forward`
+
+#### Setup
+
+The symmetric fixture with its mast extended `5 m` horizontally, which moves the
+centre of mass toward the front edge.
+
+#### Exercise
+
+Evaluate the assessment and read the centre of mass.
+
+#### Verify
+
+The limiting edge is the front pair, and its available acceleration equals
+`(1 m - centre-of-mass x) / centre-of-mass height` in `g`, so the reported
+margin is the front edge's own calculation rather than a polygon-wide average.
 
 ### PHY-011: a stale, unloaded, or over-sloped input refuses the pose
 
