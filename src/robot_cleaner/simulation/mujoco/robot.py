@@ -76,6 +76,9 @@ TUFT_CONTACT_SOLIMP = [0.99, 0.999, 1.0e-4, 0.5, 2.0]
 HIDDEN_GEOM_GROUP = 3
 BRUSH_BED_RGBA = [0.10, 0.53, 0.49, 1.0]
 BRUSH_CARRIER_RGBA = [0.06, 0.07, 0.09, 1.0]
+# One visible bristle cluster per tuft; wide enough to read as a tuft, narrow
+# enough that the array still looks like separate bristles rather than a shell.
+BRUSH_TUFT_VISUAL_RADIUS_M = 0.010
 # One URDF elastic station spans the 1.5 m boom in five steps.
 _STATION_LENGTH_M = 1.25
 _DAMPING_RATIO = 0.70
@@ -432,6 +435,25 @@ def _add_tuft(
     ]
     joint.armature = 1.0e-4
     body.add_geom(
+        name=f"bristle_{name}",
+        type=mujoco.mjtGeom.mjGEOM_CAPSULE,
+        # The cluster runs from the carrier's curved face to the tip envelope;
+        # the radius is the cluster's, so both ends land on those bounds.
+        fromto=[
+            float(component)
+            * -(parameters.bristle_length_m - BRUSH_TUFT_VISUAL_RADIUS_M)
+            for component in axis
+        ]
+        + [float(component) * -BRUSH_TUFT_VISUAL_RADIUS_M for component in axis],
+        size=[BRUSH_TUFT_VISUAL_RADIUS_M, 0.0, 0.0],
+        # A visible proxy carries no mass; the tuft's mass stays its declared 5 g.
+        density=0.0,
+        rgba=BRUSH_BED_RGBA,
+        contype=0,
+        conaffinity=0,
+        group=1,
+    )
+    body.add_geom(
         type=mujoco.mjtGeom.mjGEOM_SPHERE,
         size=[parameters.tuft_sphere_radius_m, 0.0, 0.0],
         # The tuft's outer face, not its centre, is the tip the bed declares.
@@ -448,14 +470,14 @@ def _add_tuft(
 
 
 def _add_brush_visual(spec: ModuleType, parameters: BrushParameters) -> None:
-    """Draw the brush the head carries: a plastic quarter cylinder and its tufts.
+    """Draw the plastic carrier; each tuft draws its own bristle cluster.
 
     The carrier is the solid `90` degree sector of radius `root_radius_m`
-    ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face));
-    the tufts stand radially on its curved face and reach the `tip_radius_m`
-    envelope. It is one quarter cylinder end-on, which is the shape of the real
-    plastic body, not a box. The tuft spheres are the collision shapes and stay
-    hidden, so the visible curved face is what the solver touches.
+    ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)),
+    the shape of the real plastic body, not a box. The bristles are not one
+    contiguous shell: every spring-mounted tuft body carries its own visible
+    cluster in `_add_tuft`, so a compressed tuft retracts with its measured
+    slide instead of hiding behind a rigid face.
     """
     _add_brush_sector(
         spec,
@@ -464,14 +486,6 @@ def _add_brush_visual(spec: ModuleType, parameters: BrushParameters) -> None:
         inner_radius_m=0.0,
         outer_radius_m=parameters.root_radius_m,
         rgba=BRUSH_CARRIER_RGBA,
-    )
-    _add_brush_sector(
-        spec,
-        parameters,
-        name="brush_bed",
-        inner_radius_m=parameters.root_radius_m,
-        outer_radius_m=parameters.tip_radius_m,
-        rgba=BRUSH_BED_RGBA,
     )
 
 

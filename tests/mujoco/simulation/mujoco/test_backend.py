@@ -302,8 +302,8 @@ def test_the_brush_tips_lie_on_the_quarter_cylinder() -> None:
     backend.close()
 
 
-def test_the_visible_brush_is_a_rendered_quarter_cylinder() -> None:
-    """ADR 10: the head shows the carrier and tuft shell, not a box over it."""
+def test_the_visible_brush_is_a_carrier_and_a_cluster_per_tuft() -> None:
+    """ADR 10: the carrier is solid and every sliding tuft draws its bristles."""
     mujoco = native_mujoco()
     backend = build_mujoco_backend(
         seed=801,
@@ -315,25 +315,37 @@ def test_the_visible_brush_is_a_rendered_quarter_cylinder() -> None:
         for index in range(model.ngeom)
     }
 
-    assert {"brush_carrier", "brush_bed"} <= names.keys()
-    for name in ("brush_carrier", "brush_bed"):
-        geom = names[name]
-        assert model.geom_type[geom] == mujoco.mjtGeom.mjGEOM_MESH
+    carrier = names["brush_carrier"]
+    assert model.geom_type[carrier] == mujoco.mjtGeom.mjGEOM_MESH
+    assert model.geom_group[carrier] == 1
+    assert model.geom_contype[carrier] == 0
+    # An inward-wound mesh is culled and the head shows through it instead.
+    mesh = int(model.geom_dataid[carrier])
+    vertex_adr = int(model.mesh_vertadr[mesh])
+    vertices = model.mesh_vert[vertex_adr : vertex_adr + int(model.mesh_vertnum[mesh])]
+    face_adr = int(model.mesh_faceadr[mesh])
+    faces = model.mesh_face[face_adr : face_adr + int(model.mesh_facenum[mesh])]
+    volume = sum(
+        float(np.dot(vertices[a], np.cross(vertices[b], vertices[c])))
+        for a, b, c in faces
+    )
+    assert volume > 0.0
+
+    bristles = {
+        name: index
+        for name, index in names.items()
+        if name is not None and name.startswith("bristle_")
+    }
+    assert len(bristles) == 40
+    for geom in bristles.values():
+        assert model.geom_type[geom] == mujoco.mjtGeom.mjGEOM_CAPSULE
         assert model.geom_group[geom] == 1
         assert model.geom_contype[geom] == 0
-        # An inward-wound mesh is culled and the head shows through it instead.
-        mesh = int(model.geom_dataid[geom])
-        vertex_adr = int(model.mesh_vertadr[mesh])
-        vertices = model.mesh_vert[
-            vertex_adr : vertex_adr + int(model.mesh_vertnum[mesh])
-        ]
-        face_adr = int(model.mesh_faceadr[mesh])
-        faces = model.mesh_face[face_adr : face_adr + int(model.mesh_facenum[mesh])]
-        volume = sum(
-            float(np.dot(vertices[a], np.cross(vertices[b], vertices[c])))
-            for a, b, c in faces
-        )
-        assert volume > 0.0
+        # The cluster rides the tuft's own slide, so it retracts when it compresses.
+        body = int(model.geom_bodyid[geom])
+        assert int(model.body_jntnum[body]) == 1
+        joint = int(model.body_jntadr[body])
+        assert model.jnt_type[joint] == mujoco.mjtJoint.mjJNT_SLIDE
 
     head = backend.binding.cleaning_head_body_id
     visible = sorted(
@@ -342,7 +354,7 @@ def test_the_visible_brush_is_a_rendered_quarter_cylinder() -> None:
         if model.geom_bodyid[index] == head and model.geom_group[index] < 3
         for drawn in (mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, index),)
     )
-    assert visible == ["brush_bed", "brush_carrier"]
+    assert visible == ["brush_carrier"]
     backend.close()
 
 
