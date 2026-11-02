@@ -86,6 +86,7 @@ _DAMPING_RATIO = 0.70
 
 ROBOT_CONTYPE = 1
 ROBOT_CONAFFINITY = 0
+CHASSIS_IMU_FRAME = "chassis_imu"
 CAMERA_BODIES = (
     ("front_chassis_camera", "front_camera"),
     ("rear_chassis_camera", "rear_camera"),
@@ -135,6 +136,7 @@ def build_robot_spec(
     _add_elevation_stop(spec)
     _apply_mass_components(spec, mass, settings.tank_fill_fraction)
     _add_actuators(spec, settings)
+    _add_chassis_imu(spec)
     if settings.include_cameras:
         _add_cameras(spec)
     _configure_options(spec)
@@ -731,6 +733,33 @@ def _set_inertial(body: Any, mass_kg: float, inertia_kg_m2: tuple[float, ...]) -
     body.inertia = [0.0, 0.0, 0.0]
     body.fullinertia = [*inertia_kg_m2, 0.0, 0.0, 0.0]
     body.explicitinertial = True
+
+
+def _add_chassis_imu(spec: ModuleType) -> None:
+    """Mount the six-axis sensor that measures the chassis attitude (ADR 17).
+
+    The sensor frame is rigid to the chassis at the frame origin, so the
+    accelerometer reads the gravity direction in the chassis frame whatever the
+    mast is doing.
+    The two sensor axes are separate so the gyroscope's transient is available
+    to the fusion and the accelerometer's steady reading is not its only input.
+    """
+    mujoco = native_mujoco()
+    chassis = spec.body(CHASSIS_BODY)
+    if chassis is None:
+        return
+    imu_frame = chassis.add_site(name=CHASSIS_IMU_FRAME, pos=[0.0, 0.0, 0.0])
+    for name, sensor_type in (
+        ("chassis_imu_accelerometer", mujoco.mjtSensor.mjSENS_ACCELEROMETER),
+        ("chassis_imu_gyroscope", mujoco.mjtSensor.mjSENS_GYRO),
+    ):
+        sensor = spec.add_sensor(
+            name=name,
+            type=sensor_type,
+            objtype=mujoco.mjtObj.mjOBJ_SITE,
+            objname=imu_frame.name,
+        )
+        sensor.dim = 3
 
 
 def _add_cameras(spec: ModuleType) -> None:

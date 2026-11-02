@@ -29,6 +29,7 @@ reads
 | `maximum_extension_m`, `maximum_yaw_rad`, `maximum_elevation_rad` | float, `> 0` | m, rad | operating envelope |
 | `mobility_max_extension_m` | float, `>= 0` | m | `0.05` |
 | `maximum_slope_rad` | float, `> 0` | rad | `0.12` |
+| `tilt_freshness_s` | float, `> 0` | s | `0.1` |
 | `maximum_wind_uncertainty_n` | float, `>= 0` | N | `10.0` |
 | `wind_freshness_s`, `support_freshness_s` | float, `> 0` | s | `0.5` |
 | `gravity_mps2` | float, `> 0` | m/s² | `9.81` |
@@ -78,8 +79,10 @@ does not resolve the mass at each extension step.
 ### `StabilityInput`
 
 One pose and its current measurements: `evaluated_at_s`, `mast_case`,
-`extension_m`, `yaw_rad`, `elevation_rad`, `tank_fill_fraction`, the roll and
-pitch slope in radians, `support_observed_at_s`, `support_loads`, and `wind`.
+`extension_m`, `yaw_rad`, `elevation_rad`, `tank_fill_fraction`, the measured
+roll and pitch in radians with `tilt_observed_at_s`, `support_observed_at_s`,
+`support_loads`, and `wind`. The terrain slope is the plan's prior for choosing
+the working position; the gate reads the measurement.
 
 ### `StabilityAssessment`
 
@@ -103,8 +106,8 @@ The decision. Published to the policy's cleaning feature.
 `WindProfileKind`: `mean`, `ramp`, `step`, `repeated`, `direction_reversal`.
 
 `StabilityReason`: `MISSING_SUPPORT_LOAD`, `INSUFFICIENT_SUPPORT_LOAD`,
-`STALE_SUPPORT_LOAD`, `STALE_WIND`, `EXCESSIVE_WIND_UNCERTAINTY`,
-`UNSAFE_SLOPE`, `NEGATIVE_MARGIN`.
+`STALE_SUPPORT_LOAD`, `STALE_WIND`, `STALE_TILT`,
+`EXCESSIVE_WIND_UNCERTAINTY`, `UNSAFE_SLOPE`, `NEGATIVE_MARGIN`.
 
 ## Invariants
 

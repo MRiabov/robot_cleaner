@@ -31,6 +31,8 @@ class SensorId(StrEnum):
 
     CHASSIS_POSE = "chassis.pose"
     CHASSIS_VELOCITY = "chassis.velocity"
+    CHASSIS_IMU_ACCELEROMETER = "chassis.imu.accelerometer"
+    CHASSIS_IMU_GYROSCOPE = "chassis.imu.gyroscope"
     JOINT_POSITIONS = "joints.position"
     STABILIZER_LEFT_CONTACT = "stabilizer.left.contact"
     STABILIZER_RIGHT_CONTACT = "stabilizer.right.contact"
@@ -67,6 +69,22 @@ class SimulationFault(BaseModel):
     detail: str
 
 
+class ChassisTilt(BaseModel):
+    """The measured chassis attitude from the IMU, in the chassis frame.
+
+    `pitch_rad` is positive nose-down about `+Y` and `roll_rad` is positive
+    about `+X`, matching the ZYX rotation `Rz(yaw) Ry(pitch) Rx(roll)`. The
+    accelerometer supplies the steady gravity direction and the gyroscope the
+    transient, so the value is a measurement rather than a simulator pose.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    roll_rad: Annotated[float, Field(ge=-np.pi / 2.0, le=np.pi / 2.0)]
+    pitch_rad: Annotated[float, Field(ge=-np.pi / 2.0, le=np.pi / 2.0)]
+    observed_at_s: Annotated[float, Field(ge=0.0)]
+
+
 class SimulationRuntimeStateSnapshot(BaseModel):
     """A repeatable simulator-neutral snapshot of the primitive robot."""
 
@@ -77,6 +95,9 @@ class SimulationRuntimeStateSnapshot(BaseModel):
     chassis_position_m: tuple[float, float, float]
     chassis_quaternion_wxyz: tuple[float, float, float, float]
     chassis_velocity: tuple[float, float, float, float, float, float]
+    # The measured gravity direction, fused from the chassis IMU. A machine that
+    # cannot measure its tilt reports none rather than a level default.
+    chassis_tilt: ChassisTilt | None = None
     joint_positions: dict[ActuatorId, float]
     joint_limits: dict[ActuatorId, tuple[float, float]]
     # Actuator effort at each joint, in newtons or newton-metres. The telescope

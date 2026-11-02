@@ -129,7 +129,8 @@ class RuntimeController:
         if (
             target is PhysicalMode.MAST_OPERATION
             and not self.safety_gate.mast_preconditions_met(
-                self._current_safety_inputs()
+                self._current_safety_inputs(),
+                simulation_time_s=self.clock.now_s,
             )
         ):
             reason = "MAST_PRECONDITIONS_NOT_MET"

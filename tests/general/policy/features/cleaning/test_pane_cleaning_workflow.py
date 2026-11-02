@@ -61,6 +61,9 @@ def make_workflow(
             front_stabilizers_deployed=True,
             left_support_load_n=60.0,
             right_support_load_n=60.0,
+            tilt_roll_rad=0.0,
+            tilt_pitch_rad=0.0,
+            tilt_observed_at_s=clock.now_s,
         )
     )
     runtime.transition_workflow(WorkflowState.ASSISTED)

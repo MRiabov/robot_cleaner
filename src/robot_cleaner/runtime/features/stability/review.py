@@ -210,7 +210,7 @@ def _panel(
         ("Tank fill", f"{inputs.tank_fill_fraction:.0%}"),
         (
             "Slope",
-            f"roll {inputs.slope_roll_rad:.2f}, pitch {inputs.slope_pitch_rad:.2f} rad",
+            f"roll {inputs.tilt_roll_rad:.2f}, pitch {inputs.tilt_pitch_rad:.2f} rad",
         ),
         ("Safe now", str(assessment.stable_now)),
         ("Safe to move", str(assessment.safe_to_move)),

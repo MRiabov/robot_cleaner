@@ -1,5 +1,7 @@
 """Milestone 2 deterministic safety and operator-authority acceptance tests."""
 
+from typing import Any
+
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
@@ -68,9 +70,47 @@ def mast_ready(controller: RuntimeController, clock: FakeSimulationClock) -> Non
             front_stabilizers_deployed=True,
             left_support_load_n=55.0,
             right_support_load_n=55.0,
+            tilt_roll_rad=0.0,
+            tilt_pitch_rad=0.0,
+            tilt_observed_at_s=clock.now_s,
         )
     )
     controller.transition_physical_mode(PhysicalMode.MAST_OPERATION)
+
+
+def test_a_stale_missing_or_unsafe_tilt_refuses_mast_operation() -> None:
+    """ROB-007: a level default or an old measurement is not a measured stance."""
+    controller, simulator_backend, clock = runtime()
+    mast_ready(controller, clock)
+    safety = SafetyInputs(
+        observed_at_s=clock.now_s,
+        mast_head_mobility_safe=False,
+        stabilizers_retracted=False,
+        chassis_stationary=True,
+        drive_hold_engaged=True,
+        front_stabilizers_deployed=True,
+        left_support_load_n=55.0,
+        right_support_load_n=55.0,
+        tilt_roll_rad=0.0,
+        tilt_pitch_rad=0.0,
+        tilt_observed_at_s=clock.now_s,
+    )
+    mast = MastPositionActuatorCommand(
+        sequence_id=controller.safety_gate.last_accepted_sequence_id + 1,
+        issued_at_s=clock.now_s,
+        yaw_rad=0.0,
+        elevation_rad=0.5,
+        extension_m=1.0,
+    )
+    cases: tuple[tuple[dict[str, Any], CommandRejectionReason], ...] = (
+        ({"tilt_observed_at_s": clock.now_s - 0.2}, CommandRejectionReason.STALE_TILT),
+        ({"tilt_observed_at_s": None}, CommandRejectionReason.MISSING_TILT),
+        ({"tilt_roll_rad": 0.2}, CommandRejectionReason.UNSAFE_TILT),
+    )
+    for update, reason in cases:
+        controller.update_safety_inputs(safety.model_copy(update=update))
+        assert controller.execute_mast(mast) is reason
+    assert simulator_backend.received_mast_commands == []
 
 
 def test_cross_mode_drive_mast_and_water_commands_never_reach_adapter() -> None:

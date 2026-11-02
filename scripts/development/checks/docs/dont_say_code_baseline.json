@@ -4,7 +4,8 @@
     "scripts/development/checks/run_checks.py": 1,
     "scripts/development/plan_tiers.py": 2,
     "scripts/hardware/render_base_internal_layout.py": 3,
-    "scripts/qualification/capture_final_scene_corpus.py": 2
+    "scripts/qualification/capture_final_scene_corpus.py": 2,
+    "src/robot_cleaner/simulation/mujoco/robot.py": 2
   },
   "schema_version": 1
 }

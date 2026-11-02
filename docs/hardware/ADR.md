@@ -527,6 +527,16 @@ the prior beyond a bound re-plans rather than silently correcting.
 
 2026-11-02
 
+Amended 2026-11-02: the simulated machine carries a three-axis accelerometer
+and gyroscope rigid to the chassis, fused by a complementary filter into a roll
+and a pitch with the sample's simulation time. The runtime safety seam carries
+the measurement and refuses mast operation with `MISSING_TILT`, `STALE_TILT`, or
+`UNSAFE_TILT`; the stability gate reads it as its gravity direction; and the
+mast kinematics calibration takes its roll and pitch from the measurement, with
+only the heading from the base pose. See
+[hardware data models](../simulation/hardware-definition/data-models.md#enums)
+and the stability requirements' 3 and 11.
+
 ### 18. One component list carries the machine's mass
 
 **Decided:** the machine's dry mass is one list of components, each with a mass,

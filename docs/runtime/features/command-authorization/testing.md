@@ -55,6 +55,30 @@ The drive request returns `DRIVE_PRECONDITION_FAILED` and the mast request
 request with a sufficient load is accepted, and the adapter receives exactly
 one mast-velocity request.
 
+### ROB-007: a missing, stale, or excessive measured tilt refuses mast operation
+
+`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_a_stale_missing_or_unsafe_tilt_refuses_mast_operation`
+
+#### Setup
+
+A runtime in `MAST_OPERATION` with the stationary, held, and loaded support
+preconditions satisfied and a current level tilt.
+
+#### Exercise
+
+Replace the safety input with a tilt observed `0.2 s` ago, then with no tilt
+sample, then with a `0.2 rad` roll; submit the same mast sequence each time.
+
+#### Verify
+
+The three requests return `STALE_TILT`, `MISSING_TILT`, and `UNSAFE_TILT`
+respectively, and none reaches the adapter.
+
+#### Fail
+
+A gate that defaulted to a level chassis, or that read the tilt without its
+freshness, would accept a stance the machine is not in.
+
 ### AUT-002: the emergency stop preempts every actuator path and workflow state
 
 `tests/general/runtime/features/command_authorization/test_safety_authority.py::test_e_stop_preempts_every_actuator_path_and_explicit_reset_is_required`

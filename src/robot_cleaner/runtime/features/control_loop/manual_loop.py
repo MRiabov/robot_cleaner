@@ -460,6 +460,7 @@ class ManualDriveLoop:
         left_load, right_load = loads()
         if self.runtime.physical_mode is PhysicalMode.MOBILITY:
             return self._mobility_inputs()
+        tilt = snapshot.chassis_tilt
         return SafetyInputs(
             observed_at_s=observed_at,
             mast_head_mobility_safe=False,
@@ -471,8 +472,11 @@ class ManualDriveLoop:
                 and snapshot.joint_positions.get(ActuatorId.STABILIZER_RIGHT, 0.0)
                 >= 0.24
             ),
-            left_support_load_n=max(left_load, 60.0),
-            right_support_load_n=max(right_load, 60.0),
+            left_support_load_n=left_load,
+            right_support_load_n=right_load,
+            tilt_roll_rad=0.0 if tilt is None else tilt.roll_rad,
+            tilt_pitch_rad=0.0 if tilt is None else tilt.pitch_rad,
+            tilt_observed_at_s=None if tilt is None else tilt.observed_at_s,
         )
 
     def _require_drive(self, target: DriveTarget) -> None:

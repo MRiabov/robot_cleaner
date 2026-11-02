@@ -89,6 +89,7 @@ def stability_input(
         yaw_rad=0.0,
         elevation_rad=0.0,
         tank_fill_fraction=0.0,
+        tilt_observed_at_s=now_s,
         support_observed_at_s=now_s,
         support_loads=tuple(
             SupportLoad(support_id=name, load_n=100.0)
@@ -196,7 +197,56 @@ def _unloaded_front_support(item: StabilityInput) -> StabilityInput:
 
 
 def _unsafe_slope(item: StabilityInput) -> StabilityInput:
-    return item.model_copy(update={"slope_roll_rad": 0.2})
+    return item.model_copy(update={"tilt_roll_rad": 0.2})
+
+
+def _stale_tilt(item: StabilityInput) -> StabilityInput:
+    return item.model_copy(update={"tilt_observed_at_s": item.evaluated_at_s - 1.0})
+
+
+def test_stale_or_excessive_tilt_fails_closed() -> None:
+    """ROB-007: the measured tilt is the gravity input, current within 0.1 s."""
+    evaluator = StabilityEvaluator(parameters())
+    baseline = stability_input()
+
+    stale = evaluator.evaluate(
+        baseline.model_copy(
+            update={"tilt_observed_at_s": baseline.evaluated_at_s - 0.5}
+        )
+    )
+    excessive_pitch = evaluator.evaluate(
+        baseline.model_copy(update={"tilt_pitch_rad": 0.2})
+    )
+    excessive_roll = evaluator.evaluate(
+        baseline.model_copy(update={"tilt_roll_rad": 0.2})
+    )
+    for assessment in (stale, excessive_pitch, excessive_roll):
+        assert not assessment.stable_now
+        assert not assessment.safe_to_clean
+        assert assessment.maximum_extension_m == 0.0
+    assert stale.reasons == (StabilityReason.STALE_TILT,)
+    assert StabilityReason.UNSAFE_SLOPE in excessive_pitch.reasons
+    assert StabilityReason.UNSAFE_SLOPE in excessive_roll.reasons
+
+    full_extension = baseline.model_copy(update={"extension_m": 5.0})
+    level = evaluator.evaluate(full_extension)
+    tilted = evaluator.evaluate(
+        full_extension.model_copy(update={"tilt_pitch_rad": 0.11})
+    )
+    assert tilted.stable_now
+    assert tilted.stability_margin_g != level.stability_margin_g
+
+
+def test_a_measured_forward_tilt_makes_the_front_edge_limiting() -> None:
+    """The gate's gravity vector is the measured tilt, not a level default."""
+    evaluator = StabilityEvaluator(parameters())
+    level = evaluator.evaluate(stability_input())
+    tilted = evaluator.evaluate(
+        stability_input().model_copy(update={"tilt_pitch_rad": 0.05})
+    )
+
+    assert tilted.stability_margin_g < level.stability_margin_g
+    assert tilted.limiting_support_edge == ("front_right", "front_left")
 
 
 @pytest.mark.parametrize(
@@ -336,7 +386,7 @@ def test_generated_pose_ranges_return_bounded_interpretable_outputs(
             "yaw_rad": yaw_rad,
             "elevation_rad": elevation_rad,
             "tank_fill_fraction": tank_fill,
-            "slope_roll_rad": slope_rad,
+            "tilt_roll_rad": slope_rad,
         }
     )
     result = StabilityEvaluator(parameters()).evaluate(inputs)

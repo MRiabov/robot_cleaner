@@ -130,6 +130,30 @@ not the reach.
 A backend that writes `extension / 4` to every joint puts all four sections at
 `0.40 m` and fails.
 
+### The chassis IMU measures the tilt
+
+`tests/mujoco/simulation/mujoco/test_backend.py::test_the_chassis_imu_measures_the_chassis_tilt`
+
+#### Setup
+
+The built robot on the flat scene, spawned at a known pitch and roll and held by
+the outrigger anchor.
+
+#### Exercise
+
+Settle the machine and read the snapshot's chassis tilt.
+
+#### Verify
+
+The measured roll and pitch are within `0.005 rad` of the spawned attitude, and
+the sample's simulation time equals the snapshot time. The accelerometer and
+gyroscope are resolved by name from the chassis frame, not from the body matrix.
+
+#### Fail
+
+Reading the chassis rotation from the solver, or defaulting to level, would
+report an attitude the machine does not measure.
+
 ### A deployed outrigger carries a load above its actuator ceiling
 
 `tests/mujoco/simulation/mujoco/test_backend.py::test_a_deployed_outrigger_locks_under_a_support_load`

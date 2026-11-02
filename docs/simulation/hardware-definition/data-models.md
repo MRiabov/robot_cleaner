@@ -20,6 +20,7 @@ inertias.
 | cleaning head | `cleaning_head`, `brush_carrier`, `brush_bed` | rigid link; the visible brush is a solid quarter cylinder (plastic carrier to `0.0508 m`, tuft shell to `0.127 m`) built at MuJoCo build time, and the brush face points along the front-elevation normal |
 | outriggers | `stabilizer_left`, `stabilizer_right` prismatic `0..0.30 m`, `stabilizer_*_leg`, `stabilizer_*_foot` | `0.305 rad` down, `45` degrees outward, `0.06 m` foot |
 | cameras | `front_chassis_camera`, `rear_chassis_camera`, `elevated_camera`, `cleaning_head_camera` | four named frames, rear one turned to face backwards, elevated one on a `0.25 m` prismatic extension |
+| inertial sensor | `chassis_imu` frame on the chassis, `chassis_imu_accelerometer` and `chassis_imu_gyroscope` | three-axis accelerometer and gyroscope, rigid to the chassis, fused into the measured tilt ([hardware ADR 17](../../hardware/ADR.md#17-the-machine-measures-its-own-tilt)) |
 | visual only | elevation actuator body and rod, camera housings and lenses, brush carrier and tuft shell | no collision, no inertial claim |
 
 Fields are metres, radians, kilograms, and seconds. `mast_elevation` is forward
@@ -173,7 +174,7 @@ lateral component, and a `0.15 N/m` distributed hose drag.
 | Enum | Values | Meaning |
 | --- | --- | --- |
 | `ActuatorId` | `chassis.linear`, `chassis.angular`, `mast.yaw`, `mast.elevation`, `mast.extension`, `stabilizer.left`, `stabilizer.right`, `camera.elevated.extension` | the actuators an actuator command may address |
-| `SensorId` | `chassis.pose`, `chassis.velocity`, `joints.position`, the four wheel contacts, `stabilizer.left.contact`, `stabilizer.right.contact`, `chassis.contact`, and the four camera frames | the measured values and contacts a runtime state snapshot carries |
+| `SensorId` | `chassis.pose`, `chassis.velocity`, `chassis.imu.accelerometer`, `chassis.imu.gyroscope`, `joints.position`, the four wheel contacts, `stabilizer.left.contact`, `stabilizer.right.contact`, `chassis.contact`, and the four camera frames | the measured values and contacts a runtime state snapshot carries |
 | `SimulationFaultCode` | `JOINT_LIMIT`, `ACTUATOR_LIMIT`, `MODEL_CONTRACT`, `ELASTIC_MAST_EXCESSIVE_DEFLECTION`, `ELASTIC_MAST_INVALID_MECHANICS`, `ELASTIC_MAST_NON_RECOVERY` | the faults the mechanism can raise |
 | `BrushCapabilityMode` | `visual_only`, `soft_contact` | whether the run carries a compliant brush |
 | `ElasticMastRepresentation` | `reduced_rigid_beam` | the selected passive mechanics |

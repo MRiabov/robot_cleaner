@@ -253,6 +253,29 @@ def test_a_deployed_outrigger_locks_under_a_support_load() -> None:
     backend.close()
 
 
+def test_the_chassis_imu_measures_the_chassis_tilt() -> None:
+    """Hardware ADR 17: the tilt is the measured gravity direction, not a pose."""
+    for pitch_rad, roll_rad in ((0.05, 0.0), (0.0, 0.04), (0.03, -0.02)):
+        backend = build_mujoco_backend(
+            seed=801,
+            spawn=MuJoCoSpawn(
+                x_m=0.0,
+                y_m=0.0,
+                z_m=0.16,
+                pitch_rad=pitch_rad,
+                roll_rad=roll_rad,
+            ),
+        )
+        backend.set_outrigger_anchor(True)
+        backend.step(200)
+        tilt = backend.observe().chassis_tilt
+        assert tilt is not None
+        assert tilt.pitch_rad == pytest.approx(pitch_rad, abs=5.0e-3)
+        assert tilt.roll_rad == pytest.approx(roll_rad, abs=5.0e-3)
+        assert tilt.observed_at_s == pytest.approx(backend.clock.now_s)
+        backend.close()
+
+
 def test_the_elevation_stop_holds_against_an_overturning_load() -> None:
     """The stroke end supports the mast; a sustained moment cannot pass it."""
     backend = build_mujoco_backend(

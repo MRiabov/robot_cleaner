@@ -105,7 +105,10 @@ names the one check that refused, in the order the check runs.
 | `INVALID_PHYSICAL_MODE` | the physical mode does not admit this actuator |
 | `INVALID_WORKFLOW_STATE` | the workflow state does not admit motion, or water is enabled outside `CLEANING` |
 | `DRIVE_PRECONDITION_FAILED` | the mast, head, or an outrigger is not in its mobility hold |
-| `MAST_PRECONDITION_FAILED` | the chassis is not stationary and held, or an outrigger is not deployed and loaded |
+| `MAST_PRECONDITION_FAILED` | the chassis is not stationary and held, an outrigger is not deployed and loaded, or the tilt is not current and safe |
+| `MISSING_TILT` | no measured chassis tilt was supplied |
+| `STALE_TILT` | the measured tilt is older than `0.1 s` or future-dated |
+| `UNSAFE_TILT` | the measured roll or pitch exceeds the accepted `0.12 rad` slope |
 | `WATCHDOG_EXPIRED` | the keepalive expired while motion was active; the expiry itself is recorded as `runtime.watchdog_timeout` |
 
 ## Invariants

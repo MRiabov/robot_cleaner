@@ -70,6 +70,7 @@ def stability_input(
         elevation_rad=math.radians(elevation_deg),
         mast_case=MastMassCase.DESIGN,
         tank_fill_fraction=1.0,
+        tilt_observed_at_s=1.0,
         support_observed_at_s=1.0,
         support_loads=tuple(
             SupportLoad(support_id=p.support_id, load_n=p.minimum_load_n)

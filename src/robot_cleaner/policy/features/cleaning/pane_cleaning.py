@@ -1,5 +1,6 @@
 """Runtime-authorized repeatable workflow for cleaning one pane from oracle truth."""
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -35,6 +36,9 @@ from robot_cleaner.runtime.features.command_authorization.models.results import 
 from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
     PhysicalMode,
     WorkflowState,
+)
+from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
+    SafetyInputs,
 )
 from robot_cleaner.runtime.features.stability.models import StabilityAssessment
 from robot_cleaner.runtime.models import EventName
@@ -84,6 +88,9 @@ class PaneCleaningWorkflow:
     pane_target_source: PaneTargetSource
     safety_gate: CleaningSafetyGate
     planner: VerticalPassPlanner
+    # Supplies a current safety input before each actuator command. A scenario
+    # without a measurement source keeps whatever the runtime already holds.
+    safety_input_source: Callable[[], SafetyInputs] | None = None
     phase: PaneCleaningPhase = PaneCleaningPhase.IDLE
     water_availability: WaterAvailability = WaterAvailability.AVAILABLE
     target: PaneTarget | None = field(default=None, init=False)
@@ -253,6 +260,7 @@ class PaneCleaningWorkflow:
         if not self._safe_to_clean(target.cleaning_start_pose):
             return
         self.runtime.transition_workflow(WorkflowState.CLEANING)
+        self._refresh_safety_inputs()
         result = self.runtime.execute_water(
             WaterSetActuatorCommand(
                 sequence_id=self._sequence_id(),
@@ -294,6 +302,7 @@ class PaneCleaningWorkflow:
             self._transition(PaneCleaningPhase.DISABLING_WATER)
 
     def _disable_water(self) -> None:
+        self._refresh_safety_inputs()
         result = self.runtime.execute_water(
             WaterSetActuatorCommand(
                 sequence_id=self._sequence_id(),
@@ -364,6 +373,7 @@ class PaneCleaningWorkflow:
         return None
 
     def _execute_mast(self, target_pose: MastTargetPose) -> bool:
+        self._refresh_safety_inputs()
         result = self.runtime.execute_mast(
             MastPositionActuatorCommand(
                 sequence_id=self._sequence_id(),
@@ -384,6 +394,10 @@ class PaneCleaningWorkflow:
             )
         )
         return False
+
+    def _refresh_safety_inputs(self) -> None:
+        if self.safety_input_source is not None:
+            self.runtime.update_safety_inputs(self.safety_input_source())
 
     @staticmethod
     def _actuator_command_succeeded(

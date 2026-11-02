@@ -112,7 +112,7 @@ merged tree.
 | Decision or claim | State | Evidence or gap |
 | --- | --- | --- |
 | `PHY-010`: `4.5 kg` design mast, `1.5 kg` reference, first-moment mass centre | `CODE+TEST` | `MastMassApproximation.center_offset_m`; `test_the_mast_mass_centre_is_the_first_moment_of_its_sections`. Product text and `MastMassCase`/config agree. |
-| Stability ADR open questions: per-edge gate, brush reaction | `DOC` | Recorded as open questions, not decisions. |
+| Stability ADR open questions: per-edge gate, brush reaction | `PARTIAL` | The per-edge gate is decided and implemented (step 9); the brush-reaction question remains open. |
 | Runtime: a pause holds partial cleaning progress in memory | `PARTIAL` | `PaneCleaningWorkflow.completed_passes` survives the pause and resume re-enters at the next pass, but there is no `PausedPaneProgress`, no coverage-at-pause, no `next_pass_index`, and no job-summary field. |
 | Policy architecture and perception: faces, named regions, depth per region, depth map only a producer | `DOC` | No face or region-depth representation beyond `WindowGeometry.panels` and `proud_of_glass_m`. |
 | Evaluation: recompute coverage from the episode trace, not the policy's claim | `DEFERRED` | Owner decision, 2026-11-02: evaluation is per capability and custom to each policy evaluation, never a shared framework, and the cleaning evaluator is built with the cleaning capability when it is built. Nothing on this branch waits on the stacked `capability-evaluation` branch. The run's own record comes first (next-hours PR 3), so the data an evaluator would read exists before the evaluator does. |
@@ -180,12 +180,12 @@ either a doc fix or an implementation, and should be chosen deliberately.
     asserts the built mount. Both numbers, and the `50.4 mm`, come from
     [the stance derivation](../../scripts/numeric-derivation/hardware/stability/derive.py).
 13. **The machine cannot see its own tilt.** ADR 17 and `ROB-007` require a
-    measured tilt. There is no `SensorId` for it, no part in the URDF, and no
-    field in `SafetyInputs`; `SinglePaneStabilityInputSource` leaves
-    `slope_pitch_rad` and `slope_roll_rad` at `0.0`, so the gate evaluates a
-    level chassis. The planning path does compensate, but by reading the
-    simulator's body matrix in `measure_mast_kinematics`, which a physical
-    machine does not have.
+    measured tilt. **Resolved** (step 10): `SensorId` names the two IMU channels,
+    the chassis carries them, the snapshot and `SafetyInputs` carry the tilt and
+    its sample time with `0.1 s` freshness, the gate reads it, and the
+    kinematics calibration takes roll and pitch from the measurement. The
+    single-pane workflow case supplies a fresh level tilt as its fixed scenario
+    input and does not assess a stance.
 14. **The declared support load hides the measured one.**
     `WindowCleaningExecutor.declared_support_load_n` floored the interlock at
     `60 N`. **Resolved** (step 12): the floor is gone and the runtime reads the
@@ -305,11 +305,16 @@ order, and alongside step 6b.
       each bounding edge reports the acceleration it can absorb and its margin,
       `p0-feasibility-v1` carries `minimum_tipping_acceleration_g: 0.10`, and
       the reach curve's `0.15 m` clearance is unchanged.
-- [ ] **10. Measured chassis tilt** ([ADR 17](../../docs/hardware/ADR.md#17-the-machine-measures-its-own-tilt)).
+- [x] **10. Measured chassis tilt** ([ADR 17](../../docs/hardware/ADR.md#17-the-machine-measures-its-own-tilt)).
       The sensor in the mechanism, the tilt and its freshness in the safety
       seam, the gate's gravity vector from the measurement, and the kinematics
       calibration reading the measurement instead of the simulator body matrix.
-      It lands before the gate is trusted on a slope.
+      It lands before the gate is trusted on a slope. Done: the chassis carries
+      an accelerometer and gyroscope fused by a complementary filter, the
+      snapshot carries the tilt and its sample time, `SafetyInputs` refuses
+      `MISSING_TILT`, `STALE_TILT`, and `UNSAFE_TILT`, the stability gate reads
+      the measurement, and `measure_mast_kinematics` takes roll and pitch from
+      it.
 - [x] **11. Outrigger mount height** ([ADR 16](../../docs/hardware/ADR.md#16-the-outrigger-mount-height-keeps-the-deployed-stance-still)).
       `50.4 mm`, derived: the support pose lands the pad on the ground instead
       of dragging it below the wheel plane. Done: the URDF legs sit at

@@ -32,6 +32,7 @@ class StabilityReason(StrEnum):
     INSUFFICIENT_SUPPORT_LOAD = "INSUFFICIENT_SUPPORT_LOAD"
     STALE_SUPPORT_LOAD = "STALE_SUPPORT_LOAD"
     STALE_WIND = "STALE_WIND"
+    STALE_TILT = "STALE_TILT"
     EXCESSIVE_WIND_UNCERTAINTY = "EXCESSIVE_WIND_UNCERTAINTY"
     UNSAFE_SLOPE = "UNSAFE_SLOPE"
     NEGATIVE_MARGIN = "NEGATIVE_MARGIN"
@@ -140,6 +141,7 @@ class StabilityParameters(BaseModel):
     maximum_wind_uncertainty_n: Annotated[float, Field(ge=0.0)] = 10.0
     wind_freshness_s: Annotated[float, Field(gt=0.0)] = 0.5
     support_freshness_s: Annotated[float, Field(gt=0.0)] = 0.5
+    tilt_freshness_s: Annotated[float, Field(gt=0.0)] = 0.1
     gravity_mps2: Annotated[float, Field(gt=0.0)] = 9.81
 
 
@@ -179,8 +181,11 @@ class StabilityInput(BaseModel):
     yaw_rad: float
     elevation_rad: Annotated[float, Field(ge=0.0)]
     tank_fill_fraction: Annotated[float, Field(ge=0.0, le=1.0)]
-    slope_roll_rad: float = 0.0
-    slope_pitch_rad: float = 0.0
+    # The measured chassis tilt (hardware ADR 17): the gravity direction in the
+    # chassis frame. The terrain slope is the plan's prior, not this input.
+    tilt_roll_rad: float = 0.0
+    tilt_pitch_rad: float = 0.0
+    tilt_observed_at_s: Annotated[float, Field(ge=0.0)]
     support_observed_at_s: Annotated[float, Field(ge=0.0)]
     support_loads: tuple[SupportLoad, ...]
     wind: WindProfile

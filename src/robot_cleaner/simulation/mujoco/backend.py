@@ -6,13 +6,12 @@ only apply targets; time advances only when the caller asks for steps.
 
 from __future__ import annotations
 
-from math import atan2, copysign, isfinite, radians
+from math import copysign, isfinite, radians
 from time import perf_counter
-from typing import Annotated, Any
+from typing import Any
 
 import numpy as np
 import structlog
-from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
     DriveVelocityActuatorCommand,
@@ -28,7 +27,6 @@ from robot_cleaner.runtime.features.command_authorization.models.results import 
 from robot_cleaner.runtime.features.control_loop.models.manual import (
     MAST_ELEVATION_MAX_RAD,
     MAST_ELEVATION_MIN_RAD,
-    MAST_ENTRY_ELEVATION_RAD,
     MAST_EXTENSION_MAX_M,
     MAST_EXTENSION_MIN_M,
     MAST_YAW_MAX_RAD,
@@ -53,6 +51,7 @@ from robot_cleaner.simulation.hardware_definition.kinematics import (
 from robot_cleaner.simulation.models import (
     ActuatorId,
     BrushCarrierPose,
+    ChassisTilt,
     ReviewBox,
     SensorId,
     SimulationFault,
@@ -61,6 +60,7 @@ from robot_cleaner.simulation.models import (
 )
 from robot_cleaner.simulation.mujoco.binding import MuJoCoBinding
 from robot_cleaner.simulation.mujoco.models import (
+    BASE_CLEARANCE_M,
     CONTROL_TICK_S,
     DRIVEN_WHEEL_JOINTS,
     MAST_EXTENSION_JOINTS,
@@ -75,8 +75,13 @@ from robot_cleaner.simulation.mujoco.models import (
     WHEEL_RADIUS_M,
     BrushRepresentation,
     MastRepresentation,
+    MuJoCoCamera,
     MuJoCoSceneStats,
+    MuJoCoSimulationClock,
+    MuJoCoSpawn,
     RobotBuildOptions,
+    TiltFilter,
+    spawn_quaternion,
 )
 from robot_cleaner.simulation.mujoco.native import native_mujoco
 from robot_cleaner.simulation.mujoco.robot import (
@@ -96,109 +101,10 @@ from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 logger = structlog.get_logger(__name__)
 
-# The chassis centre sits this high above the support when its wheels rest.
-BASE_CLEARANCE_M = 0.160
 # Measured on the built URDF: a positive wheel angular target about the +Y axle
 # drives the chassis along +X. The sign is a measured fact, verified by
 # `test_wheel_direction_matches_the_actuator_command`.
 WHEEL_DIRECTION = 1.0
-
-
-class MuJoCoSpawn(BaseModel):
-    """A validated spawn pose and initial mechanism values."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-
-    x_m: float
-    y_m: float
-    z_m: Annotated[float, Field(ge=0.0)]
-    yaw_rad: float = 0.0
-    mast_yaw_rad: float = 0.0
-    mast_elevation_rad: Annotated[float, Field(ge=0.0, le=MAST_ELEVATION_MAX_RAD)] = (
-        MAST_ENTRY_ELEVATION_RAD
-    )
-    mast_extension_m: Annotated[float, Field(ge=0.0, le=5.0)] = 0.0
-    stabilizer_m: Annotated[float, Field(ge=0.0, le=0.3)] = 0.0
-
-    @classmethod
-    def for_scene(cls, scene: ResidentialSceneSpec) -> "MuJoCoSpawn":
-        """Use the scene's qualified spawn candidate, with its initial joints."""
-        candidate = scene.access_plan.spawn_candidates[0]
-        pose = candidate.initial_pose
-        x, y, z, w = pose.quaternion_xyzw
-        yaw = atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
-        positions = pose.actuator_positions
-        return cls(
-            x_m=pose.position_job_site_m.x_m,
-            y_m=pose.position_job_site_m.y_m,
-            z_m=scene.terrain.height_at_m(
-                pose.position_job_site_m.x_m, pose.position_job_site_m.y_m
-            )
-            + BASE_CLEARANCE_M,
-            yaw_rad=yaw,
-            mast_yaw_rad=positions.get("mast.yaw", 0.0),
-            mast_elevation_rad=positions.get("mast.elevation", 0.26),
-            mast_extension_m=positions.get("mast.extension", 0.0),
-            stabilizer_m=positions.get("stabilizer.left", 0.0),
-        )
-
-    @classmethod
-    def in_front_of_window(
-        cls,
-        *,
-        x_m: float,
-        y_m: float,
-        ground_z_m: float,
-        heading_rad: float,
-        standoff_m: float = 0.0,
-        mast_extension_m: float = 0.0,
-        mast_elevation_rad: float = MAST_ENTRY_ELEVATION_RAD,
-    ) -> "MuJoCoSpawn":
-        """Return a setup pose on the window's outward normal.
-
-        `standoff_m` is signed toward the front elevation; zero is the qualified approach
-        pose. The base is not teleported during a run: this is where a job starts.
-        """
-        normal_x = float(np.cos(heading_rad))
-        normal_y = float(np.sin(heading_rad))
-        return cls(
-            x_m=x_m + normal_x * standoff_m,
-            y_m=y_m + normal_y * standoff_m,
-            z_m=ground_z_m + BASE_CLEARANCE_M,
-            yaw_rad=heading_rad,
-            mast_yaw_rad=0.0,
-            mast_elevation_rad=mast_elevation_rad,
-            mast_extension_m=mast_extension_m,
-        )
-
-
-class MuJoCoCamera(BaseModel):
-    """A free-camera view used by recordings and review frames."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-
-    lookat: tuple[float, float, float]
-    distance_m: Annotated[float, Field(gt=0.0)] = 4.0
-    azimuth_deg: float = 130.0
-    elevation_deg: float = -20.0
-
-
-class MuJoCoSimulationClock:
-    """Simulator-owned time; only a step advances it."""
-
-    def __init__(self, time_step_s: float = CONTROL_TICK_S) -> None:
-        self.time_step_s = time_step_s
-        self._now_s = 0.0
-
-    @property
-    def now_s(self) -> float:
-        return self._now_s
-
-    def reset(self) -> None:
-        self._now_s = 0.0
-
-    def advanced(self, ticks: int = 1) -> None:
-        self._now_s = round(self._now_s + ticks * self.time_step_s, 12)
 
 
 class MuJoCoBackend:
@@ -260,6 +166,7 @@ class MuJoCoBackend:
         self._snapshot_cache: SimulationRuntimeStateSnapshot | None = None
         self._anchor_eq_id = int(self._mechanism.equality("outrigger_anchor").id)
         self.outrigger_lock = OutriggerLock(self._mechanism, self._data)
+        self.tilt_filter = TiltFilter()
         self._renderer: Any | None = None
         self._render_options: Any | None = None
         self._last_head_position = np.asarray(
@@ -345,6 +252,14 @@ class MuJoCoBackend:
                 mujoco.mj_step(self._mechanism, self._data)
             self.clock.advanced()
             self._sequence_id += 1
+            # The sensor data belongs to the step that just ended, so its
+            # timestamp is the new simulation time.
+            self.tilt_filter.update(
+                self._sensor_vector(SensorId.CHASSIS_IMU_ACCELEROMETER),
+                self._sensor_vector(SensorId.CHASSIS_IMU_GYROSCOPE),
+                observed_at_s=self.clock.now_s,
+                dt_s=CONTROL_TICK_S,
+            )
         self._snapshot_cache = None
         elapsed_s = steps * CONTROL_TICK_S
         displacement = (
@@ -524,6 +439,11 @@ class MuJoCoBackend:
                 float(qvel[base_dof + 3]),
                 float(qvel[base_dof + 4]),
                 float(qvel[base_dof + 5]),
+            ),
+            chassis_tilt=ChassisTilt(
+                roll_rad=self.tilt_filter.roll_rad,
+                pitch_rad=self.tilt_filter.pitch_rad,
+                observed_at_s=self.tilt_filter.observed_at_s,
             ),
             joint_positions=joint_positions,
             joint_limits=self.binding.joint_limits,
@@ -760,15 +680,11 @@ class MuJoCoBackend:
         mujoco.mj_resetData(self._mechanism, self._data)
         data = self._data
         base = self.binding.base_qpos_address
-        half_yaw = self.spawn.yaw_rad / 2.0
         data.qpos[base : base + 7] = [
             self.spawn.x_m,
             self.spawn.y_m,
             self.spawn.z_m,
-            float(np.cos(half_yaw)),
-            0.0,
-            0.0,
-            float(np.sin(half_yaw)),
+            *spawn_quaternion(self.spawn),
         ]
         self._assign_joint("mast_yaw", self.spawn.mast_yaw_rad)
         self._assign_joint("mast_elevation", self.spawn.mast_elevation_rad)
@@ -790,6 +706,12 @@ class MuJoCoBackend:
         mujoco.mj_forward(self._mechanism, self._data)
         if self.spawn.stabilizer_m >= OUTRIGGER_LOCK_INTERLOCK_M:
             self.set_outrigger_lock(True)
+        self.tilt_filter.update(
+            self._sensor_vector(SensorId.CHASSIS_IMU_ACCELEROMETER),
+            self._sensor_vector(SensorId.CHASSIS_IMU_GYROSCOPE),
+            observed_at_s=self.clock.now_s,
+            dt_s=0.0,
+        )
         # A settled free base reads a fraction of a millimetre below zero on the
         # telescope; that is what the mechanism does, not what it was told to do.
         self._mast_target = self._measured_mast()
@@ -800,6 +722,11 @@ class MuJoCoBackend:
         self._last_head_time_s = 0.0
         self._head_speed_m_s = None
         self._snapshot_cache = None
+
+    def _sensor_vector(self, sensor_id: SensorId) -> np.ndarray:
+        """Return one three-axis sensor's current reading."""
+        address = self.binding.imu_sensor_addresses[sensor_id]
+        return np.asarray(self._data.sensordata[address : address + 3], dtype=float)
 
     def _assign_joint(self, name: str, value: float) -> None:
         joint = self._mechanism.joint(name)
@@ -1146,14 +1073,8 @@ def build_mujoco_backend(
 def _set_free_base_reference(spec: Any, spawn: MuJoCoSpawn) -> None:
     """Make the compiled rest pose the spawn, so the outrigger weld anchors there."""
     chassis = spec.body("chassis")
-    half_yaw = spawn.yaw_rad / 2.0
     chassis.pos = [spawn.x_m, spawn.y_m, spawn.z_m]
-    chassis.quat = [
-        float(np.cos(half_yaw)),
-        0.0,
-        0.0,
-        float(np.sin(half_yaw)),
-    ]
+    chassis.quat = list(spawn_quaternion(spawn))
 
 
 def add_lighting(spec: Any) -> None:
