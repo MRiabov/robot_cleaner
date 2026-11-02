@@ -19,6 +19,7 @@ detail.
 | A path outside the pane is refused | Not run |
 | An abnormal-soiling region is bounded | Not run |
 | The whole-window plan is drawn in the 3D scene, with the next five uncredited strokes brighter | Not run |
+| Any reachable window, or one otherwise determined workable, completes from a position in front of it | Not run |
 
 The plan is seen in the 3D scene, not in a separate drawing. Each stroke is a
 line on the pane, coloured by its phase, and the next five uncredited strokes
@@ -41,6 +42,17 @@ For P1, a face wider than one working position is drawn with its range
 boundaries: the part of the face each position is expected to clean is a
 separate region, and the split is visible in the same scene. The P0 case is one
 working position per face and draws no split.
+
+The run entry point is
+`scripts/manual-verification/policy/features/cleaning/clean_window.py`. It takes
+the profile, the seed, the window, and the stand-off, so the case is run on more
+than the default draw and more than one position. The window is one the policy
+determines workable: reachable from a position in front of it, or otherwise
+accepted as workable. The run completes when the result reports the window's
+pane coverage at or above the minimum, the head retracted, and water off; the
+run writes the job record and a recording, and the recording is what the owner
+watches. A run that completes only the default window, or only one stand-off,
+fails the case.
 
 ## Verdict
 
