@@ -145,6 +145,8 @@ select = ["E4", "E7", "E9", "F", "I", "ANN"]
 # The MuJoCo API is available only as an untyped module object at run time; its
 # `Any` is the lazy-import boundary, not loose code.
 "src/robot_cleaner/simulation/mujoco/**/*.py" = ["ANN401"]
+# A derivation that measures the simulator meets the same untyped boundary.
+"scripts/numeric-derivation/**/derive.py" = ["ANN401"]
 "tests/general/simulation/scene/infrastructure/test_environment_session_port.py" = ["ANN001", "ANN201", "ANN202"]
 
 [tool.rumdl.global]

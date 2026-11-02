@@ -1,0 +1,133 @@
+{
+  "derived_at": "2026-11-02",
+  "base_mass_kg": 31.793,
+  "support_pose_m": 0.285,
+  "contact_extension_m": 0.08608118511918215,
+  "pad_drop_at_support_m": 0.05973396252942409,
+  "preload_compression_m": 0.01,
+  "mount_raise_m": 0.04973396252942409,
+  "pad_x_at_contact_m": 0.36260044304886563,
+  "pad_x_at_support_m": 0.49676529760609206,
+  "front_wheel_x_m": 0.21,
+  "stowed_pad_below_chassis_m": 0.054632743004708745,
+  "as_built": {
+    "mount_raise_m": 0.0,
+    "rows": [
+      {
+        "extension_m": 0.0,
+        "measured_extension_m": 0.0015992157456811672,
+        "pad_clearance_m": 0.024896246730724506,
+        "pad_load_n": 0.0,
+        "chassis_z_m": 0.15452898973543325,
+        "chassis_rise_m": 0.0,
+        "pitch_deg": 0.040701803819053,
+        "front_wheel_load_n": 179.78924299419145,
+        "rear_wheel_load_n": 211.5237221634374
+      },
+      {
+        "extension_m": 0.1,
+        "measured_extension_m": 0.09274637999807851,
+        "pad_clearance_m": 0.008910099019204823,
+        "pad_load_n": 59.007370080005664,
+        "chassis_z_m": 0.15475626291279843,
+        "chassis_rise_m": 0.00022727317736517816,
+        "pitch_deg": -0.03332644069992617,
+        "front_wheel_load_n": 21.36462063503477,
+        "rear_wheel_load_n": 251.93192610787366
+      },
+      {
+        "extension_m": 0.2,
+        "measured_extension_m": 0.19366785174437956,
+        "pad_clearance_m": 0.008937926695763695,
+        "pad_load_n": 57.94849068386885,
+        "chassis_z_m": 0.1646035964667408,
+        "chassis_rise_m": 0.010074606731307556,
+        "pitch_deg": -2.744277625882218,
+        "front_wheel_load_n": 0.0,
+        "rear_wheel_load_n": 275.41502082134286
+      },
+      {
+        "extension_m": 0.24,
+        "measured_extension_m": 0.23436349150246147,
+        "pad_clearance_m": 0.009342466502957808,
+        "pad_load_n": 54.755582699859445,
+        "chassis_z_m": 0.1682391206658341,
+        "chassis_rise_m": 0.013710130930400855,
+        "pitch_deg": -3.7543126195868526,
+        "front_wheel_load_n": 0.0,
+        "rear_wheel_load_n": 281.8008492540522
+      },
+      {
+        "extension_m": 0.285,
+        "measured_extension_m": 0.28005347589121116,
+        "pad_clearance_m": 0.009766167314645191,
+        "pad_load_n": 51.34841471120045,
+        "chassis_z_m": 0.1719268656024642,
+        "chassis_rise_m": 0.017397875867030954,
+        "pitch_deg": -4.785230361307685,
+        "front_wheel_load_n": 0.0,
+        "rear_wheel_load_n": 288.6164690482648
+      }
+    ]
+  },
+  "raised": {
+    "mount_raise_m": 0.04973396252942409,
+    "rows": [
+      {
+        "extension_m": 0.0,
+        "measured_extension_m": 0.0015992183397321024,
+        "pad_clearance_m": 0.07463045647157873,
+        "pad_load_n": 0.0,
+        "chassis_z_m": 0.15452924849768038,
+        "chassis_rise_m": 2.58762247129507e-7,
+        "pitch_deg": 0.040742606598092694,
+        "front_wheel_load_n": 179.79113736419214,
+        "rear_wheel_load_n": 211.52182778671425
+      },
+      {
+        "extension_m": 0.1,
+        "measured_extension_m": 0.10159923984347763,
+        "pad_clearance_m": 0.04455114146740109,
+        "pad_load_n": 0.0,
+        "chassis_z_m": 0.15452958547218038,
+        "chassis_rise_m": 5.957367471276509e-7,
+        "pitch_deg": 0.04108535227181996,
+        "front_wheel_load_n": 179.98014155005575,
+        "rear_wheel_load_n": 211.33282360114453
+      },
+      {
+        "extension_m": 0.2,
+        "measured_extension_m": 0.19965065363364032,
+        "pad_clearance_m": 0.01717824708230494,
+        "pad_load_n": 12.958047535271442,
+        "chassis_z_m": 0.1545609691850592,
+        "chassis_rise_m": 0.000031979449625962886,
+        "pitch_deg": 0.029464864949048552,
+        "front_wheel_load_n": 142.6971818493052,
+        "rear_wheel_load_n": 222.69998999988763
+      },
+      {
+        "extension_m": 0.24,
+        "measured_extension_m": 0.23566178441006075,
+        "pad_clearance_m": 0.011812309697512298,
+        "pad_load_n": 39.53841178461081,
+        "chassis_z_m": 0.15466859389167248,
+        "chassis_rise_m": 0.0001396041562392314,
+        "pitch_deg": -0.009399709384779133,
+        "front_wheel_load_n": 57.158700413993266,
+        "rear_wheel_load_n": 255.0779916838176
+      },
+      {
+        "extension_m": 0.285,
+        "measured_extension_m": 0.2786131652106654,
+        "pad_clearance_m": 0.009590869990301572,
+        "pad_load_n": 54.29503215260652,
+        "chassis_z_m": 0.15700443147031237,
+        "chassis_rise_m": 0.0024754417348791247,
+        "pitch_deg": -0.6553108835331389,
+        "front_wheel_load_n": 0.0,
+        "rear_wheel_load_n": 282.7236714327912
+      }
+    ]
+  }
+}
