@@ -164,6 +164,32 @@ def _rotate_about(vector: np.ndarray, axis: np.ndarray, angle_rad: float) -> np.
     )
 
 
+class ReviewBox(BaseModel):
+    """One box a review window draws over the scene.
+
+    Presentation only: the box enters no mechanism description, carries no
+    mass, and takes part in no contact. A viewer rebuilds the boxes on the frame
+    that shows them, so they follow a plan that changes while a run progresses.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    box_id: Annotated[str, Field(min_length=1)]
+    centre_m: tuple[float, float, float]
+    quaternion_wxyz: tuple[float, float, float, float]
+    half_size_m: tuple[
+        Annotated[float, Field(gt=0.0)],
+        Annotated[float, Field(gt=0.0)],
+        Annotated[float, Field(gt=0.0)],
+    ]
+    rgba: tuple[
+        Annotated[float, Field(ge=0.0, le=1.0)],
+        Annotated[float, Field(ge=0.0, le=1.0)],
+        Annotated[float, Field(ge=0.0, le=1.0)],
+        Annotated[float, Field(ge=0.0, le=1.0)],
+    ]
+
+
 class EpisodeReplayResult(BaseModel):
     """Compact repeatable result from the fixed-seed smoke scenario."""
 

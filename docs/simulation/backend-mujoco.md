@@ -63,7 +63,7 @@ they follow a run that credits a stroke without rebuilding the mechanism. They
 are presentation only: no collision, no mass, no effect on a step, and the
 compiled mechanism never carries one. `ReviewBox` in
 `src/robot_cleaner/simulation/models.py` carries the box's centre, orientation,
-half extents, and colour, and `simulation/mujoco/review_boxes.py` appends it
+half extents, and colour, and `simulation/mujoco/viewer.py` appends it
 to a view scene. The camera that shows the plan stands outside the pane and
 looks back along its normal. MuJoCo's azimuth names the direction the camera
 looks, not the side it stands on, so passing the normal itself puts the view

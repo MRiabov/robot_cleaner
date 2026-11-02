@@ -170,7 +170,9 @@ either a doc fix or an implementation, and should be chosen deliberately.
     owner decision, not a docs cleanup.
 11. **The plan view is specified and absent.** `manual-verification.md` names
     `view_window_plan.py` and a `clean_window.py` viewer mode; neither exists,
-    so the plan is only in the 2D plot and the preview animation.
+    so the plan is only in the 2D plot and the preview animation. **Resolved** in
+    step 0b: `view_window_plan.py` draws the plan in the viewer's window and
+    `clean_window.py --viewer` draws the same plan while the run credits it.
 12. **The outrigger mount height pitches the machine.** ADR 16 sets the mount
     `50.4 mm` higher; the URDF still carries the built height, so the support
     pose lifts the chassis `17.2 mm` and pitches it `4.75°`. Both numbers, and
@@ -287,11 +289,15 @@ None of these needs a credited stroke, and each changes the machine or the
 scene a rung is measured on. They land before any rung is accepted, in any
 order, and alongside step 6b.
 
-- [ ] **0b. Plan review instrument.** Draw the plan in the 3D scene and in the
+- [x] **0b. Plan review instrument.** Draw the plan in the 3D scene and in the
       `clean_window.py` viewer, with the reward window brighter, and give the
-      recording a view that shows the gap between the brush and the pane. The
-      current recording's follow camera points away from the machine, and its
-      window view faces the pane, so neither shows contact.
+      recording a view that shows the gap between the brush and the pane. Done:
+      `view_window_plan.py` draws the run's plan through `plan_window_pass` and
+      `plan_review_overlays`; `clean_window.py --viewer` draws the same boxes and
+      drops each stroke out of the reward window as the run credits it; the
+      recording's first view looks at the carrier along the pane's outward
+      normal from the exterior side, so the bed and the pane it meets share one
+      frame.
 - [ ] **9. Per-edge stability gate.** Replace the `20 N·m` margin with the
       per-edge `0.10 g` margin; keep `0.15 m` as its full-stroke form.
 - [ ] **10. Measured chassis tilt** ([ADR 17](../../docs/hardware/ADR.md#17-the-machine-measures-its-own-tilt)).

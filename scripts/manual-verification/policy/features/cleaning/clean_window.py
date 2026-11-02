@@ -14,13 +14,16 @@ from __future__ import annotations
 
 import json
 from argparse import ArgumentParser, Namespace
-from dataclasses import replace
-from math import cos, sin
+from collections.abc import Callable
+from math import atan2, cos, degrees, sin
 from pathlib import Path
+from time import sleep
 
+import numpy as np
 import structlog
 
 from robot_cleaner.policy.features.cleaning.window.cleaning import (
+    WindowFrame,
     WindowTargetSet,
     build_window_target,
 )
@@ -30,11 +33,14 @@ from robot_cleaner.policy.features.cleaning.window.executor import (
 )
 from robot_cleaner.policy.features.cleaning.window.models import RegionContactDepths
 from robot_cleaner.policy.features.cleaning.window.planning import TopFirstWindowPlanner
+from robot_cleaner.policy.features.cleaning.window.presentation import (
+    plan_review_boxes,
+)
+from robot_cleaner.policy.features.cleaning.window.records import WindowStrokeResult
+from robot_cleaner.policy.features.cleaning.window.review import plan_window_pass
 from robot_cleaner.policy.features.navigation.planning.working_position import (
     WorkingPosition,
     plan_working_position,
-    reachable_lower_y_m,
-    reachable_upper_y_m,
 )
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
@@ -51,7 +57,8 @@ from robot_cleaner.simulation.mujoco.backend import (
     build_mujoco_backend,
 )
 from robot_cleaner.simulation.mujoco.kinematics import measure_mast_kinematics
-from robot_cleaner.simulation.mujoco.recording import MuJoCoRecorder, follow_camera
+from robot_cleaner.simulation.mujoco.recording import MuJoCoRecorder
+from robot_cleaner.simulation.mujoco.viewer import MuJoCoViewer
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
@@ -96,66 +103,61 @@ def main() -> int:
     runtime = _runtime(backend)
     prepare_window_cleaning(backend, runtime)
     kinematics = measure_mast_kinematics(backend)
-    lower_y_m = reachable_lower_y_m(
-        target.frame,
-        target.geometry,
+    planned = plan_window_pass(
+        target,
         kinematics,
-        obstacles=target.approach_obstacles,
-    )
-    upper_y_m = reachable_upper_y_m(
-        target.frame,
-        target.geometry,
-        kinematics,
-        obstacles=target.approach_obstacles,
-    )
-    top_frame_y_m = target.geometry.top_frame_contact_y_m
-    planner = replace(
         planner,
-        sweep_top_frame=(
-            top_frame_y_m is not None and upper_y_m + 1.0e-9 >= top_frame_y_m
-        ),
+        first_stroke=arguments.first_stroke,
+        maximum_strokes=arguments.max_strokes,
     )
-    plan = planner.plan(
-        target.geometry,
-        reachable_lower_y_m=lower_y_m,
-        reachable_upper_y_m=min(upper_y_m, target.geometry.height_m),
-    )
-    if arguments.first_stroke or arguments.max_strokes:
-        last = arguments.first_stroke + arguments.max_strokes
-        plan = plan.model_copy(
-            update={
-                "strokes": plan.strokes[
-                    arguments.first_stroke : last if arguments.max_strokes else None
-                ]
-            }
-        )
+    plan = planned.plan
+    planner = planned.planner
+    lower_y_m = planned.reachable_lower_y_m
+    upper_y_m = planned.reachable_upper_y_m
     print(
         f"Planned {len(plan.strokes)} strokes for {window_id}: "
         f"top pass {plan.top_sweep_count}, reachable floor {lower_y_m:.3f} m, "
         f"reachable head {upper_y_m:.3f} m, "
         f"planned pane coverage {plan.planned_pane_coverage_ratio:.3f}."
     )
+    region_depths = RegionContactDepths(
+        glass_compression_m=arguments.compression,
+        frame_compression_m=arguments.compression,
+        proud_of_glass_m=target.region_proud_of_glass_m,
+    )
+    recorded: set[int] = set()
+    viewer = None
+    if arguments.viewer:
+        viewer = MuJoCoViewer(
+            backend,
+            review_boxes=lambda: plan_review_boxes(
+                plan, target.frame, region_depths, credited=recorded
+            ),
+        ).open()
     recorder = None
     if arguments.video:
         frame = target.frame
-        centre = frame.to_world_frame(frame.width_m / 2.0, frame.height_m / 2.0, 1.6)
         recorder = MuJoCoRecorder(
             backend,
             Path(arguments.video),
             "MuJoCo CLEAN",
             (
-                lambda snapshot: follow_camera(
-                    backend,
-                    snapshot,
-                    distance_m=7.0,
-                    azimuth_offset_deg=160.0,
-                    elevation_deg=-18.0,
-                    height_offset_m=1.4,
-                ),
-                lambda snapshot: _head_camera(snapshot, centre),
+                _brush_profile_camera(backend, frame),
+                _window_camera(frame),
             ),
             fps=25,
         )
+
+    def on_step(snapshot: SimulationRuntimeStateSnapshot) -> None:
+        if recorder is not None:
+            recorder.capture(snapshot)
+        if viewer is not None:
+            viewer.present(0, snapshot)
+
+    def on_stroke(result: WindowStrokeResult) -> None:
+        if result.credited:
+            recorded.add(result.stroke_index)
+
     executor = WindowCleaningExecutor(
         runtime=runtime,
         machine=backend,
@@ -163,14 +165,11 @@ def main() -> int:
         geometry=target.geometry,
         kinematics=kinematics,
         planner=planner,
-        region_depths=RegionContactDepths(
-            glass_compression_m=arguments.compression,
-            frame_compression_m=arguments.compression,
-            proud_of_glass_m=target.region_proud_of_glass_m,
-        ),
+        region_depths=region_depths,
         ticks_per_waypoint=arguments.ticks_per_waypoint,
         waypoint_spacing_m=arguments.waypoint_spacing,
-        on_step=recorder.capture if recorder is not None else None,
+        on_step=on_step if recorder is not None or viewer is not None else None,
+        on_stroke=on_stroke,
     )
     result = executor.execute(plan)
     summary = {
@@ -199,6 +198,15 @@ def main() -> int:
     )
     if recorder is not None:
         Path(arguments.video).replace(directory / Path(arguments.video).name)
+    if viewer is not None:
+        print(
+            "Viewer open: the drawn plan is the run's plan. Close the window to finish."
+        )
+        last = backend.observe()
+        while not viewer.closed:
+            viewer.present(0, last)
+            sleep(1.0 / 30.0)
+        viewer.close()
     backend.close()
     print(json.dumps(summary, indent=2))
     return 0 if result.pane_coverage_ratio >= arguments.minimum_pane_coverage else 1
@@ -265,13 +273,49 @@ def _spawn_for(
     return spawn.model_copy(update={"stabilizer_m": 0.0})
 
 
-def _head_camera(
-    snapshot: SimulationRuntimeStateSnapshot, centre: tuple[float, float, float]
-) -> MuJoCoCamera:
-    del snapshot
-    return MuJoCoCamera(
-        lookat=centre, distance_m=4.5, azimuth_deg=90.0, elevation_deg=-5.0
-    )
+def _brush_profile_camera(
+    backend: MuJoCoBackend, frame: WindowFrame
+) -> Callable[[SimulationRuntimeStateSnapshot], MuJoCoCamera]:
+    """Look at the carrier along the pane's outward normal, from outside.
+
+    A camera placed along the wall or behind the chassis heading reads as a
+    plain wall rather than as the brush, so it stands on the pane's exterior
+    side and looks back at the carrier: the bed and the pane it meets are in one
+    frame. It tracks the carrier's axis every frame and stands close, so the bed
+    and the pane fill the frame.
+    """
+    normal = np.asarray(frame.normal, dtype=float)
+    azimuth_deg = degrees(atan2(-float(normal[1]), -float(normal[0])))
+
+    def camera(_snapshot: SimulationRuntimeStateSnapshot) -> MuJoCoCamera:
+        return MuJoCoCamera(
+            lookat=backend.brush_carrier_pose().axis_point,
+            distance_m=0.9,
+            azimuth_deg=azimuth_deg,
+            elevation_deg=8.0,
+        )
+
+    return camera
+
+
+def _window_camera(
+    frame: WindowFrame,
+) -> Callable[[SimulationRuntimeStateSnapshot], MuJoCoCamera]:
+    """Look at the whole pane from the front elevation, outside it."""
+    centre = frame.to_world_frame(frame.width_m / 2.0, frame.height_m / 2.0, 1.6)
+    normal = np.asarray(frame.normal, dtype=float)
+    azimuth_deg = degrees(atan2(-float(normal[1]), -float(normal[0])))
+    distance_m = max(frame.width_m, frame.height_m) * 1.8 + 1.0
+
+    def camera(_snapshot: SimulationRuntimeStateSnapshot) -> MuJoCoCamera:
+        return MuJoCoCamera(
+            lookat=centre,
+            distance_m=distance_m,
+            azimuth_deg=azimuth_deg,
+            elevation_deg=-5.0,
+        )
+
+    return camera
 
 
 def _parser() -> ArgumentParser:
@@ -301,6 +345,11 @@ def _parser() -> ArgumentParser:
         help="start the cut at this planned stroke; a diagnostic, not a rung",
     )
     parser.add_argument("--video", default="")
+    parser.add_argument(
+        "--viewer",
+        action="store_true",
+        help="open a window that draws the plan and follows the run",
+    )
     parser.add_argument(
         "--artifacts-dir",
         type=Path,

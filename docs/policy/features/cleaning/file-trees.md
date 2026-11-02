@@ -32,6 +32,12 @@
   `WindowCleaningResult`, `WindowStrokeResult`, `WindowWaypointResult`,
   `StrokeCreditRule`, `StrokePredicate`, `WaypointRefusal`, and
   `reward_sequence`: what a run measured, and how a stroke is judged on it.
+- `src/robot_cleaner/policy/features/cleaning/window/review.py` —
+  `plan_window_pass` and `WindowPassPlan`: the one plan both the run and the
+  plan view use.
+- `src/robot_cleaner/policy/features/cleaning/window/presentation.py` —
+  `STROKE_PHASE_COLOURS` and `plan_review_boxes`: the plan as non-colliding
+  boxes for a 3D review window, with the reward window brightest.
 - `src/robot_cleaner/policy/features/cleaning/models.py` — `PanePoint`,
   `PaneGeometry`, `ExteriorMemberInterval`, `MastTargetPose`, `PaneTarget`,
   `VerticalPass`, `CleaningPathPlan`.
@@ -40,11 +46,17 @@
   `tests/general/policy/features/cleaning/test_complex_glazing_cleaning.py`,
   `tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py`,
   `tests/general/policy/features/cleaning/test_single_pane_scenario.py`,
-  `tests/general/policy/features/cleaning/test_waypoint_correction.py`, and
-  `tests/general/policy/features/cleaning/test_stroke_records.py`.
+  `tests/general/policy/features/cleaning/test_waypoint_correction.py`,
+  `tests/general/policy/features/cleaning/test_stroke_records.py`, and
+  `tests/general/policy/features/cleaning/test_window_plan_view.py`.
 - `tests/environment_generation/policy/features/cleaning/test_window_surface_depths.py`
   and `tests/mujoco/policy/features/cleaning/test_window_stroke_record.py` — the
   generated-scene and MuJoCo checks of the whole-window path.
+- `tests/mujoco/simulation/mujoco/test_review_boxes.py` — the view-scene
+  drawing appends boxes and never touches the compiled mechanism.
+- `scripts/manual-verification/policy/features/cleaning/view_window_plan.py` —
+  the plan-only review entry point, and `clean_window.py --viewer` — the same
+  plan drawn while the run progresses.
 
 ## Documents
 
@@ -85,6 +97,9 @@
   and the backend revision the whole-window case wrote, under the `artifacts/`
   directory beside
   `scripts/manual-verification/policy/features/cleaning/clean_window.py`.
+- `window-plan.json` — the seed, profile, window, stand-off, plan, and drawn
+  boxes the plan view wrote, under the `artifacts/` directory beside
+  `scripts/manual-verification/policy/features/cleaning/view_window_plan.py`.
 
 The file is not committed. The fixed seed, the window, and the stand-off
 reproduce it.

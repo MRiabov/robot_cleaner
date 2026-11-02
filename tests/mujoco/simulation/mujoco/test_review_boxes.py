@@ -1,0 +1,62 @@
+"""Review boxes are appended to a view scene, never to the mechanism."""
+
+from __future__ import annotations
+
+import numpy as np
+
+from robot_cleaner.simulation.models import ReviewBox
+from robot_cleaner.simulation.mujoco.backend import build_mujoco_backend
+from robot_cleaner.simulation.mujoco.native import native_mujoco
+from robot_cleaner.simulation.mujoco.viewer import append_review_boxes
+
+
+def _box() -> ReviewBox:
+    return ReviewBox(
+        box_id="plan.stroke.0",
+        centre_m=(0.0, 0.0, 1.0),
+        quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
+        half_size_m=(0.45, 0.004, 0.002),
+        rgba=(0.12, 0.47, 0.71, 1.0),
+    )
+
+
+def test_the_box_is_appended_to_the_view_scene_and_not_the_mechanism() -> None:
+    mujoco = native_mujoco()
+    backend = build_mujoco_backend()
+    scene = mujoco.MjvScene(backend.mechanism, maxgeom=20000)
+    mujoco.mjv_updateScene(
+        backend.mechanism,
+        backend.data,
+        mujoco.MjvOption(),
+        mujoco.MjvPerturb(),
+        mujoco.MjvCamera(),
+        mujoco.mjtCatBit.mjCAT_ALL.value,
+        scene,
+    )
+    before = int(scene.ngeom)
+    compiled_before = int(backend.mechanism.ngeom)
+
+    skipped = append_review_boxes(mujoco, scene, (_box(),))
+
+    assert skipped == 0
+    assert int(scene.ngeom) == before + 1
+    assert int(backend.mechanism.ngeom) == compiled_before
+    geom = scene.geoms[before]
+    assert geom.type == mujoco.mjtGeom.mjGEOM_BOX
+    assert np.allclose(geom.size, (0.45, 0.004, 0.002))
+    assert np.allclose(geom.pos, (0.0, 0.0, 1.0))
+    assert np.allclose(geom.rgba, (0.12, 0.47, 0.71, 1.0), atol=1.0e-6)
+    backend.close()
+
+
+def test_a_full_view_scene_reports_the_boxes_it_could_not_draw() -> None:
+    mujoco = native_mujoco()
+    backend = build_mujoco_backend()
+    scene = mujoco.MjvScene(backend.mechanism, maxgeom=8)
+    scene.ngeom = scene.maxgeom
+
+    skipped = append_review_boxes(mujoco, scene, (_box(), _box()))
+
+    assert skipped == 2
+    assert int(scene.ngeom) == int(scene.maxgeom)
+    backend.close()

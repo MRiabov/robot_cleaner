@@ -15,18 +15,24 @@ from __future__ import annotations
 
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from types import TracebackType
 from typing import Any
 
+import numpy as np
+
 from robot_cleaner.runtime.features.control_loop.models.manual import ManualInputEvent
-from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
+from robot_cleaner.simulation.models import (
+    ReviewBox,
+    SimulationRuntimeStateSnapshot,
+)
 from robot_cleaner.simulation.mujoco.recording import follow_camera
 
 CONTROL_HZ = 100
 PRESENTATION_HZ = 30
 
 TickCallback = Callable[[int, SimulationRuntimeStateSnapshot], None]
+ReviewBoxSource = Callable[[], tuple[ReviewBox, ...]]
 
 # GLFW key codes are ASCII for the printable range and 256 upwards for the
 # named keys, so the vocabulary is mapped without importing GLFW for it.
@@ -216,9 +222,11 @@ class MuJoCoViewer:
         control_hz: int = CONTROL_HZ,
         presentation_hz: int = PRESENTATION_HZ,
         shadows: bool = False,
+        review_boxes: ReviewBoxSource | None = None,
     ) -> None:
         self._machine = machine
         self._shadows = shadows
+        self._review_boxes = review_boxes
         self._title = title
         self._width = width
         self._height = height
@@ -405,6 +413,8 @@ class MuJoCoViewer:
             mujoco.mjtCatBit.mjCAT_ALL.value,
             scene,
         )
+        if self._review_boxes is not None:
+            append_review_boxes(mujoco, scene, self._review_boxes())
         width, height = glfw.get_framebuffer_size(window)
         scene.flags[int(mujoco.mjtRndFlag.mjRND_SHADOW)] = 1 if self._shadows else 0
         mujoco.mjr_render(mujoco.MjrRect(0, 0, width, height), scene, context)
@@ -533,3 +543,38 @@ def presenting(
         viewer.present(tick, measured)
 
     return tick_callback
+
+
+def append_review_boxes(mujoco: Any, scene: Any, boxes: Sequence[ReviewBox]) -> int:
+    """Append review boxes to one view scene; return how many did not fit.
+
+    A box is appended after `mjv_updateScene` has filled the scene, so it is
+    rebuilt on the frame that shows it and follows a plan that changes while a
+    run progresses. It has no collision, no mass, and no effect on a step; the
+    compiled mechanism never carries one.
+    """
+    skipped = 0
+    for box in boxes:
+        if scene.ngeom >= scene.maxgeom:
+            skipped += 1
+            continue
+        geom = scene.geoms[scene.ngeom]
+        mujoco.mjv_initGeom(
+            geom,
+            mujoco.mjtGeom.mjGEOM_BOX,
+            np.asarray(box.half_size_m, dtype=np.float64),
+            np.asarray(box.centre_m, dtype=np.float64),
+            _rotation_matrix(mujoco, box.quaternion_wxyz),
+            np.asarray(box.rgba, dtype=np.float32),
+        )
+        scene.ngeom += 1
+    return skipped
+
+
+def _rotation_matrix(
+    mujoco: Any, quaternion_wxyz: tuple[float, float, float, float]
+) -> np.ndarray:
+    """Return the row-major rotation matrix `mjv_initGeom` takes for a box."""
+    matrix = np.zeros(9, dtype=np.float64)
+    mujoco.mju_quat2Mat(matrix, np.asarray(quaternion_wxyz, dtype=np.float64))
+    return matrix

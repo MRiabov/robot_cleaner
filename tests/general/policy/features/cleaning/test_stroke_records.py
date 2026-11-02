@@ -13,6 +13,7 @@ from robot_cleaner.policy.features.cleaning.window.records import (
     StrokePredicate,
     WaypointRefusal,
     WindowWaypointResult,
+    next_uncredited_strokes,
     reward_sequence,
 )
 from robot_cleaner.simulation.models import ActuatorId, BrushCarrierPose
@@ -37,6 +38,16 @@ def test_a_failed_attempt_earns_nothing_and_does_not_move_the_frontier() -> None
     ]
 
     assert reward_sequence(attempts) == (0, 0, 1, 1)
+
+
+def test_the_reward_window_is_the_first_five_uncredited_strokes_in_plan_order() -> None:
+    assert next_uncredited_strokes(range(12), ()) == (0, 1, 2, 3, 4)
+    assert next_uncredited_strokes(range(12), {0, 1, 2}) == (3, 4, 5, 6, 7)
+    # A hole pins the window: crediting past stroke 0 does not move it.
+    assert next_uncredited_strokes(range(12), {5, 6, 7}) == (0, 1, 2, 3, 4)
+    assert next_uncredited_strokes(range(3), ()) == (0, 1, 2)
+    # A plan cut for a diagnostic keeps its own stroke order.
+    assert next_uncredited_strokes(range(5, 12), ()) == (5, 6, 7, 8, 9)
 
 
 def _waypoint(

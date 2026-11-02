@@ -227,6 +227,7 @@ class WindowCleaningExecutor:
     # the measured loads are recorded beside it. See the job record.
     declared_support_load_n: float = 60.0
     on_step: Callable[[SimulationRuntimeStateSnapshot], None] | None = None
+    on_stroke: Callable[[WindowStrokeResult], None] | None = None
 
     _sequence_id: int = field(default=0, init=False)
     _ticks: int = field(default=0, init=False)
@@ -352,6 +353,8 @@ class WindowCleaningExecutor:
             failed_predicates=result.failed_predicates,
             credit_ratio=result.credited_pane_coverage_ratio,
         )
+        if self.on_stroke is not None:
+            self.on_stroke(result)
         return result
 
     def _hold(

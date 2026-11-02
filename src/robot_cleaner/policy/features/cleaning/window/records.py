@@ -8,9 +8,8 @@ effort it carried, and a stroke is credited only from those numbers
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Iterable, Sequence
 from enum import StrEnum
-from itertools import count
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -271,6 +270,27 @@ class StrokeAttempt(BaseModel):
     credited: bool
 
 
+def next_uncredited_strokes(
+    stroke_indices: Iterable[int],
+    credited: Collection[int],
+    window_size: int = REWARD_WINDOW_SIZE,
+) -> tuple[int, ...]:
+    """Return the reward window: the first uncredited strokes in plan order.
+
+    `stroke_indices` is the plan's own order. The frontier is the lowest stroke
+    not yet credited, so an untouched hole stays inside the window however many
+    strokes after it were credited.
+    """
+    window: list[int] = []
+    for index in stroke_indices:
+        if index in credited:
+            continue
+        window.append(index)
+        if len(window) == window_size:
+            break
+    return tuple(window)
+
+
 def reward_sequence(
     attempts: Sequence[StrokeAttempt], window_size: int = REWARD_WINDOW_SIZE
 ) -> tuple[int, ...]:
@@ -284,12 +304,9 @@ def reward_sequence(
     credited: set[int] = set()
     rewards: list[int] = []
     for attempt in attempts:
-        window: list[int] = []
-        for index in count():
-            if len(window) == window_size:
-                break
-            if index not in credited:
-                window.append(index)
+        window = next_uncredited_strokes(
+            range(max(credited | {attempt.stroke_index}) + 1), credited, window_size
+        )
         earned = attempt.credited and attempt.stroke_index in window
         if earned:
             credited.add(attempt.stroke_index)

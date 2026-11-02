@@ -18,24 +18,17 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
 
 from robot_cleaner.policy.features.cleaning.window.cleaning import build_window_target  # noqa: E402
-from robot_cleaner.policy.features.cleaning.window.models import (  # noqa: E402
-    CleaningStrokePhase,
-)
 from robot_cleaner.policy.features.cleaning.window.planning import (  # noqa: E402
     TopFirstWindowPlanner,
+)
+from robot_cleaner.policy.features.cleaning.window.presentation import (  # noqa: E402
+    STROKE_PHASE_COLOURS,
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (  # noqa: E402
     ResidentialSceneGenerator,
 )
 
-_COLOURS = {
-    CleaningStrokePhase.TOP_FRAME_PASS: "#1f77b4",
-    CleaningStrokePhase.FRAME_PASS: "#8c564b",
-    CleaningStrokePhase.UPPER_BOX: "#2ca02c",
-    CleaningStrokePhase.MIDDLE_BOX: "#ff9f1c",
-    CleaningStrokePhase.LOWER_BOX: "#9467bd",
-    CleaningStrokePhase.TOP_CORNER_SCRUB: "#d62728",
-}
+_COLOURS = STROKE_PHASE_COLOURS
 
 
 def main() -> int:
