@@ -128,6 +128,13 @@ So the tip sits behind the rigid kinematic prediction by a vector that depends o
 elevation, extension, and contact load, with one component across the pane and
 one along the normal. The two are not interchangeable, and neither is a constant.
 
+Its magnitude for this mast under a working load is **unmeasured**. The
+repository's only figure, `0.1127 m`, is a stiffness check of the beam at `6.5 m`
+reach under a `5 N` tip load
+([simulation ADR 03](../../docs/simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)).
+That load case is not a working pass, and the figure predates the `4.5 kg`
+sequential mast, so it is not the number to subtract.
+
 The normal component is the useful one. Pressing the carrier to the design
 clearance loads the beam by a few newtons, inside the validated `5` to `10 N`
 envelope at damping ratio `0.70`. While it is loaded, small base motion, joint
@@ -141,6 +148,24 @@ commanded position cannot be credited as a swept point: the tip is not where it
 was told to be, and where it went is a wobble. Chasing it with a four metre arm
 turns a small oscillation into a large one, so the answer is to bound and record
 it rather than to correct it away.
+
+### The motion is not a list of poses
+
+IK is a static map. The machine has mass and inertia, so a list of joint answers
+is not a motion: between waypoints the boom accelerates and decelerates, and a
+direction change means stopping and going back.
+
+The runtime bounds each joint's velocity, not its acceleration. The backend moves
+toward a target by at most a fixed step per tick, so a step in the commanded
+target is a step in velocity, and a step in velocity is an impulse into a
+compliant structure.
+
+The reversal at the end of a stroke is therefore the largest excitation the pass
+applies. A stroke must not end at full press and then back out: the press tapers
+over the last part of the stroke and the motion decelerates before the direction
+changes. Reversing under full load asks the boom to stop and go back while
+loaded, which is the event most likely to start the oscillation the slow pass
+exists to avoid.
 
 A stroke is therefore credited on the normal load and is honest about the
 sideways excursion. The preload is bounded, not maximised: the carrier clearance
