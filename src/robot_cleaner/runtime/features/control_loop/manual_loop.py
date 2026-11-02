@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 from types import TracebackType
 from typing import Protocol, TextIO
 
+import structlog
+
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )
@@ -55,6 +57,8 @@ from robot_cleaner.simulation.models import (
     SimulationFault,
     SimulationRuntimeStateSnapshot,
 )
+
+logger = structlog.get_logger(__name__)
 
 
 class ManualInputSource(Protocol):
@@ -383,7 +387,17 @@ class ManualDriveLoop:
         self._deployment = None
         self._deployment_ticks = 0
         self.runtime.update_safety_inputs(self._safety_inputs())
-        self.runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
+        try:
+            self.runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
+        except ValueError as error:
+            # A refused entry is a safe outcome, not a crash: the supports stay
+            # deployed in STABILIZING, and the field technician retracts with `v`.
+            logger.warning(
+                "manual.mast_entry_refused",
+                simulation_time_s=self.runtime.clock.now_s,
+                reason=str(error),
+            )
+            print(f"\nMast entry refused: {error}. Supports stay deployed; V retracts.")
 
     def _enter_mobility_mode(self) -> None:
         self._mast_velocity_target = MastVelocityTarget()

@@ -7,6 +7,9 @@ import pytest
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )
+from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
+    PhysicalMode,
+)
 from robot_cleaner.runtime.features.control_loop.manual_loop import (
     ManualDriveLoop,
     ScriptedInput,
@@ -15,6 +18,9 @@ from robot_cleaner.runtime.features.control_loop.manual_loop import (
 from robot_cleaner.runtime.features.control_loop.models.manual import (
     MAXIMUM_MAST_EXTENSION_MPS,
     SUPPORT_PRELOAD_EXTENSION_M,
+)
+from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
+    SafetyInputs,
 )
 from robot_cleaner.simulation.models import (
     ActuatorId,
@@ -101,4 +107,44 @@ def test_mast_entry_and_return_are_paced_over_many_presented_ticks() -> None:
     assert trace.extension_m[-1] == pytest.approx(0.0, abs=0.03)
     assert trace.stabilizer_m[-1] == pytest.approx(0.0, abs=0.03)
     assert trace.modes.count("STABILIZING") >= 2 * 250
+    machine.close()
+
+
+def test_a_refused_mast_entry_leaves_the_machine_in_stabilizing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A measured tilt above the bound refuses entry; it must not crash the loop."""
+    machine = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16),
+    )
+    runtime = RuntimeController(
+        simulator_backend=machine,
+        clock=machine.clock,
+        safety_inputs=mobility_safety_inputs(machine.clock.now_s),
+    )
+    runtime.persist_run_seed(machine.seed)
+    runtime.boot_complete()
+    runtime.enable_manual()
+    runtime.enter_mobility()
+    runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+    loop = ManualDriveLoop(runtime=runtime, machine=machine, real_time_pacing=False)
+    unsafe = SafetyInputs(
+        observed_at_s=machine.clock.now_s,
+        mast_head_mobility_safe=False,
+        stabilizers_retracted=False,
+        chassis_stationary=True,
+        drive_hold_engaged=True,
+        front_stabilizers_deployed=True,
+        left_support_load_n=60.0,
+        right_support_load_n=60.0,
+        tilt_roll_rad=0.2,
+        tilt_pitch_rad=0.0,
+        tilt_observed_at_s=machine.clock.now_s,
+    )
+    monkeypatch.setattr(loop, "_safety_inputs", lambda: unsafe)
+
+    loop._complete_mast_entry()  # noqa: SLF001 - asserts the refusal path
+
+    assert runtime.physical_mode is PhysicalMode.STABILIZING
     machine.close()

@@ -76,6 +76,10 @@ class MuJoCoRecorder:
             raise RuntimeError("ffmpeg stdin was not created")
         self._stdin = self._process.stdin
 
+    def rebind(self, backend: Any) -> None:
+        """Point the recorder at a rebuilt backend after a staged reset."""
+        self._backend = backend
+
     def __call__(self, tick: int, snapshot: SimulationRuntimeStateSnapshot) -> None:
         del tick
         self.capture(snapshot)

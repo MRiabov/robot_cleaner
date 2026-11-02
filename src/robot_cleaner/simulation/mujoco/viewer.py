@@ -90,6 +90,7 @@ def draw_legend(
     *,
     expanded: bool,
     advance_px: int,
+    lines: tuple[str, ...] | None = None,
 ) -> None:
     """Draw the controls legend in the bottom-left of one frame.
 
@@ -97,21 +98,55 @@ def draw_legend(
     the 3D projection and lands nowhere; only the former initialises the 2D
     projection. The per-line rect also positions the row.
     """
-    lines = legend_lines(expanded)
+    expanded_lines = legend_lines(True) if lines is None else lines
+    shown = expanded_lines if expanded else LEGEND_COLLAPSED
     line_height = (advance_px * 5) // 2
     padding = advance_px
-    width = max(len(line) for line in lines) * advance_px + 4 * padding
-    height = len(lines) * line_height + 2 * padding
+    width = max(len(line) for line in shown) * advance_px + 4 * padding
+    height = len(shown) * line_height + 2 * padding
     x = y = _LEGEND_MARGIN_PX
     mujoco.mjr_rectangle(mujoco.MjrRect(x, y, width, height), 0.02, 0.02, 0.03, 0.72)
     font = mujoco.mjtFont.mjFONT_SHADOW.value
-    for row, line in enumerate(lines):
+    for row, line in enumerate(shown):
         if not line:
             continue
         top_margin = padding + row * line_height
         mujoco.mjr_overlay(
             font,
             mujoco.mjtGridPos.mjGRID_BOTTOMLEFT.value,
+            mujoco.MjrRect(
+                x, y + height - top_margin - line_height, width, line_height
+            ),
+            line,
+            "",
+            context,
+        )
+
+
+def draw_readout(
+    mujoco: Any,
+    context: Any,
+    viewport: Any,
+    lines: tuple[str, ...],
+    *,
+    advance_px: int,
+) -> None:
+    """Draw the measured readout in the top-left of one frame."""
+    if not lines:
+        return
+    line_height = (advance_px * 5) // 2
+    padding = advance_px
+    width = max(len(line) for line in lines) * advance_px + 4 * padding
+    height = len(lines) * line_height + 2 * padding
+    x = _LEGEND_MARGIN_PX
+    y = int(viewport.height) - height - _LEGEND_MARGIN_PX
+    mujoco.mjr_rectangle(mujoco.MjrRect(x, y, width, height), 0.02, 0.02, 0.03, 0.72)
+    font = mujoco.mjtFont.mjFONT_SHADOW.value
+    for row, line in enumerate(lines):
+        top_margin = padding + row * line_height
+        mujoco.mjr_overlay(
+            font,
+            mujoco.mjtGridPos.mjGRID_TOPLEFT.value,
             mujoco.MjrRect(
                 x, y + height - top_margin - line_height, width, line_height
             ),
@@ -223,10 +258,14 @@ class MuJoCoViewer:
         presentation_hz: int = PRESENTATION_HZ,
         shadows: bool = False,
         review_boxes: ReviewBoxSource | None = None,
+        legend: tuple[str, ...] | None = None,
+        readout: Callable[[], tuple[str, ...]] | None = None,
     ) -> None:
         self._machine = machine
         self._shadows = shadows
         self._review_boxes = review_boxes
+        self._legend = legend
+        self._readout = readout
         self._title = title
         self._width = width
         self._height = height
@@ -424,7 +463,16 @@ class MuJoCoViewer:
             mujoco.MjrRect(0, 0, width, height),
             expanded=self._legend_expanded,
             advance_px=self._advance_px,
+            lines=self._legend,
         )
+        if self._readout is not None:
+            draw_readout(
+                mujoco,
+                context,
+                mujoco.MjrRect(0, 0, width, height),
+                self._readout(),
+                advance_px=self._advance_px,
+            )
         glfw.swap_buffers(window)
 
     def _on_key(

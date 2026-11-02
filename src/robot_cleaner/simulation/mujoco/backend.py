@@ -195,6 +195,11 @@ class MuJoCoBackend:
         return MUJOCO_BACKEND_REVISION
 
     @property
+    def stabilizer_target_m(self) -> float:
+        """Return the extension the deployment actuators are chasing."""
+        return self._stabilizer_target
+
+    @property
     def physics_substep_s(self) -> float:
         return PHYSICS_SUBSTEP_S
 

@@ -36,7 +36,10 @@ next uncredited stroke joins it.
 The plan-only entry point is
 `scripts/manual-verification/policy/features/cleaning/view_window_plan.py`.
 Both entry points take the seed, the profile, the window, and the stand-off, so
-a view is reproduced rather than remembered.
+a view is reproduced rather than remembered. Both are thin presets over the
+live review instrument's `--preset plan` and `--preset clean`
+([manual verification](../../../general-architecture/verification/manual-verification.md#the-live-review-instrument)):
+the interactive session can also plan and run a window with `P` and `G`.
 
 For P1, a window face wider than one working position is drawn with its range
 boundaries: the part of the window face each position is expected to clean is a

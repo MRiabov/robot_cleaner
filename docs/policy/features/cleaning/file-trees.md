@@ -57,9 +57,13 @@
   generated-scene and MuJoCo checks of the whole-window path.
 - `tests/mujoco/simulation/mujoco/test_review_boxes.py` — the view-scene
   drawing appends boxes and never touches the compiled mechanism.
+- `scripts/manual-verification/review_scene.py` — the live review instrument:
+  a generated scene, a random spawn, freeform driving, and the `R`, `T`/`F`,
+  `N`, `P`, `Y`, and `G` review keys. `--preset plan` and `--preset clean` are
+  its special cases, implemented in `scripts/manual-verification/review/`.
 - `scripts/manual-verification/policy/features/cleaning/view_window_plan.py` —
-  the plan-only review entry point, and `clean_window.py --viewer` — the same
-  plan drawn while the run progresses.
+  the plan-only review entry point, a preset of `--preset plan`, and
+  `clean_window.py --viewer` — the same plan drawn while the run progresses.
 
 ## Documents
 

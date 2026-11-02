@@ -51,5 +51,15 @@ correction to the mechanism description, not to the picture
 The verdict is kept with the recorded output: accepted, or a correction that
 names the case.
 
+The same machine, in a generated residential scene and at a random position, is
+driven from `scripts/manual-verification/review_scene.py`. Its readout reports
+the measured tilt, both support loads, both outrigger extensions and whether
+each deployed lock is engaged, the chassis rise since spawn, the mast pose, and
+the brush
+compression, so the mount, lock, elevation-limit, and brush-contact cases are
+seen on one instrument rather than one script per case
+([manual verification](../../general-architecture/verification/manual-verification.md#the-live-review-instrument)).
+`drive_robot.py` remains the runtime-authority entry point.
+
 The run writes to the `artifacts/` directory beside the entry point, and the
 owner's verdict is kept there.

@@ -199,7 +199,10 @@ class MuJoCoSpawn(BaseModel):
 
     x_m: float
     y_m: float
-    z_m: Annotated[float, Field(ge=0.0)]
+    # Absolute height in the world frame, so it is not bounded below: a
+    # raised-basement
+    # terrace drops to a street level below the scene origin.
+    z_m: float
     yaw_rad: float = 0.0
     # The chassis attitude the wheels and terrain hold it in; the plan's prior,
     # not a measurement. A scene on a slope spawns matching the slope.

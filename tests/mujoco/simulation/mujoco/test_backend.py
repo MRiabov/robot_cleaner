@@ -40,6 +40,13 @@ from robot_cleaner.simulation.scene.models import (
 )
 
 
+def test_a_spawn_accepts_an_absolute_height_below_the_origin() -> None:
+    """A raised-basement terrace drops to a street level below scene zero."""
+    spawn = MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=-0.047)
+
+    assert spawn.z_m == pytest.approx(-0.047)
+
+
 def test_flat_scene_resets_settles_and_steps() -> None:
     backend = build_mujoco_backend(seed=801)
     observation = backend.observe()

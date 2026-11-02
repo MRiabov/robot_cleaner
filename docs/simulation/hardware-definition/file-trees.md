@@ -13,9 +13,10 @@ The description, the brush parameter set, the elastic mast, and the mast
 kinematics live in `src/robot_cleaner/simulation/hardware_definition/`, so they
 are owned by the feature rather than by one backend. The legacy backend's
 parameter sets and scripts were deleted with that backend. The backend-neutral
-entry points that [testing](testing.md) names do not exist yet; the current
-interactive entry point is
-`scripts/manual-verification/runtime/features/command-authorization/drive_robot.py`.
+entry points that [testing](testing.md) names do not exist yet; the interactive
+entry point is `scripts/manual-verification/review_scene.py`, and
+`scripts/manual-verification/runtime/features/command-authorization/drive_robot.py`
+remains the runtime-authority drive.
 
 Tests:
 `tests/general/simulation/hardware_definition/test_elastic_mast_contract.py`
