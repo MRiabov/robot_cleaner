@@ -179,10 +179,15 @@ def _measured_safety(
 
 @dataclass
 class _Hold:
-    """Where one hold left the mast, and whether it was refused."""
+    """Where one hold left the mast, and whether it was refused.
+
+    `free_effort` is the joint effort read at the waypoint before it pressed,
+    which is the baseline the seated check compares the loaded effort against.
+    """
 
     pose: MastJointPose | None
     refusal: WaypointRefusal | None
+    free_effort: dict[ActuatorId, float]
 
 
 @dataclass
@@ -337,11 +342,6 @@ class WindowCleaningExecutor:
         )
         free_gap_m = self.brush.bristle_length_m + self.baseline_clearance_m
         waypoints = self._waypoints(stroke.start, stroke.end)
-        baselines: dict[int, dict[ActuatorId, float]] = {}
-        for index in reversed(range(len(waypoints))):
-            held = self._hold(waypoints[index], pane_surface_depth_m, free_gap_m)
-            if held.refusal is None:
-                baselines[index] = self.machine.observe().joint_efforts
         records: list[WindowWaypointResult] = []
         for index, point in enumerate(waypoints):
             held = self._hold(point, pane_surface_depth_m, press_gap_m)
@@ -352,7 +352,7 @@ class WindowCleaningExecutor:
                     point,
                     pane_surface_depth_m,
                     held,
-                    baselines.get(index),
+                    held.free_effort,
                 )
             )
         self._hold(waypoints[-1], pane_surface_depth_m, free_gap_m)
@@ -385,30 +385,52 @@ class WindowCleaningExecutor:
         """Hold the carrier at a gap over one pane point, closed on its pose.
 
         The error is the carrier's own: its closest point to the region's pane
-        surface against the planned point lifted by the gap. Each correction is
-        solved from the pose already commanded, never re-seeded.
+        surface against the planned point lifted by the gap.
 
-        The loaded boom sits up to `0.2 m` off the rigid prediction, and that
-        offset changes with the pose and with contact, so a full correction
-        overshoots. Near the pane surface each correction is therefore bounded:
-        toward the pane surface by `press_step_m`, across it by
-        `maximum_slide_step_m`, and never so far that the rigid prediction puts
-        the carrier closer than `minimum_carrier_clearance_m`. Away from the
-        pane surface it is not bounded.
+        The loaded boom sits up to `0.35 m` off the rigid prediction, so a
+        correction solved straight from the target is short by that offset and
+        never arrives. The point sent to the arm therefore carries the offset:
+        it is the target plus the measured difference between the last actuator
+        command and where the head actually went. Re-reading that difference
+        every correction means the offset is estimated, not accumulated, so
+        the sent point cannot wind up past what the machine has to be asked
+        for.
+
+        Near the pane surface each correction is bounded: toward the pane
+        surface by `press_step_m`, across it by `maximum_slide_step_m`, and
+        never so far that the rigid prediction puts the carrier closer than
+        `minimum_carrier_clearance_m`. Away from the pane surface it is not
+        bounded.
         """
         normal = np.asarray(self.frame.normal, dtype=float)
         surface = np.asarray(
             self.frame.to_world_frame(point.x_m, point.y_m, pane_surface_depth_m),
             dtype=float,
         )
+        # The free-space effort of this waypoint, read before it presses. It is
+        # the same pose the seated check will measure, so the baseline needs no
+        # separate pass over the stroke.
+        free_effort = self.machine.observe().joint_efforts
         desired = surface + normal * gap_m
         minimum_m = self.brush.minimum_carrier_clearance_m
         near_m = self.brush.bristle_length_m + self.baseline_clearance_m + 0.01
+        bias = np.zeros(3)
+        last: np.ndarray | None = None
         for attempt in range(self.waypoint_corrections + 1):
             carrier, clearance = self._carrier(surface)
+            carrier = np.asarray(carrier, dtype=float)
+            if last is not None:
+                # Where the head went against where it was told to go. That
+                # difference is the loaded boom and the base settling, and it is
+                # re-read every correction, so it never accumulates.
+                bias = last - carrier
             if clearance < minimum_m:
-                self._move_by(normal * (minimum_m - clearance + gap_m))
-                return _Hold(self._pose, WaypointRefusal.CARRIER_CLEARANCE_BOUND)
+                self._move_to(carrier + normal * (minimum_m - clearance + gap_m))
+                return _Hold(
+                    self._pose,
+                    WaypointRefusal.CARRIER_CLEARANCE_BOUND,
+                    free_effort,
+                )
             error = desired - carrier
             normal_error = float(error @ normal)
             in_plane = error - normal_error * normal
@@ -418,8 +440,8 @@ class WindowCleaningExecutor:
             )
             if (attempt > 0 and converged) or attempt == self.waypoint_corrections:
                 break
-            step_normal = self.correction_gain * normal_error
-            step_in_plane = self.correction_gain * in_plane
+            step_normal = normal_error
+            step_in_plane = in_plane
             if clearance + step_normal < near_m:
                 step_normal = max(
                     step_normal,
@@ -429,24 +451,28 @@ class WindowCleaningExecutor:
                 length = float(np.linalg.norm(step_in_plane))
                 if length > self.maximum_slide_step_m:
                     step_in_plane *= self.maximum_slide_step_m / length
-            refusal = self._move_by(step_in_plane + step_normal * normal)
+            sent_point = (
+                np.asarray(carrier, dtype=float) + step_in_plane + step_normal * normal
+            )
+            sent_point = sent_point + bias
+            last = sent_point
+            refusal = self._move_to(sent_point)
             if refusal is not None:
-                return _Hold(self._pose, refusal)
-        return _Hold(self._pose, None)
+                return _Hold(self._pose, refusal, free_effort)
+        return _Hold(self._pose, None, free_effort)
 
-    def _move_by(self, error: np.ndarray) -> WaypointRefusal | None:
-        """Move the commanded brush point by `error`, solved locally."""
-        if self._pose is None:
-            base = np.asarray(self.machine.brush_center_world_frame(), dtype=float)
-            seed = None
-        else:
-            seed = (
+    def _move_to(self, point: np.ndarray) -> WaypointRefusal | None:
+        """Send the actuator command that puts the brush point on `point`."""
+        seed = (
+            None
+            if self._pose is None
+            else (
                 self._pose.yaw_rad,
                 self._pose.elevation_rad,
                 self._pose.extension_m,
             )
-            base = self.kinematics.brush_point(*seed)
-        target = base + error
+        )
+        target = np.asarray(point, dtype=float)
         yaw, elevation, extension = self.kinematics.solve(
             (float(target[0]), float(target[1]), float(target[2])), initial=seed
         )
