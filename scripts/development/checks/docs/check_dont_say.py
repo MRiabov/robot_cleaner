@@ -113,7 +113,7 @@ class PhraseIndex:
     """The compiled phrases, grouped by the word each one starts with.
 
     A paragraph runs only the phrases whose first word it contains. That is the
-    whole speed of the scan: the table holds 89 bans and 190 covering phrases,
+    whole speed of the scan: the table holds 88 bans and 188 covering phrases,
     and running every one of them over every paragraph is 1.8M `finditer` calls
     for a scan that finds 2068 uses.
     """

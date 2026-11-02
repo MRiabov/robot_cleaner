@@ -1,19 +1,10 @@
 {
   "limits": {
-    "scripts/assets/asset_store.py": 1,
-    "scripts/assets/prepare_imported_asset_catalog.py": 2,
-    "scripts/assets/prepare_polyhaven_catalog.py": 1,
-    "scripts/assets/prepare_residential_textures.py": 1,
-    "scripts/assets/prepare_vegetation_catalog.py": 1,
     "scripts/development/checks/folder_structure/check_package_layout.py": 2,
     "scripts/development/checks/run_checks.py": 1,
-    "scripts/development/plan_tiers.py": 3,
+    "scripts/development/plan_tiers.py": 2,
     "scripts/hardware/render_base_internal_layout.py": 3,
-    "scripts/qualification/capture_final_scene_corpus.py": 5,
-    "scripts/qualification/final_scene_assets.py": 4,
-    "scripts/qualification/reserve_populations.py": 1,
-    "scripts/robot/render_stability_review.py": 2,
-    "src/robot_cleaner/shared/machine_parameters.py": 1
+    "scripts/qualification/capture_final_scene_corpus.py": 2
   },
   "schema_version": 1
 }

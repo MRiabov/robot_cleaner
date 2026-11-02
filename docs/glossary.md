@@ -2054,7 +2054,6 @@ for how a row is matched.
 | pipeline | scene assembly stage, or policy qualification |
 | stage | OpenUSD stage, or the named scene stage — say which |
 | handler / service / manager / engine / util | name what it does |
-| config | configuration, and name the setting |
 | sub-part | nested epic |
 | spike / spikes | force transient, brush contact force limit, or height discontinuity — say which |
 
