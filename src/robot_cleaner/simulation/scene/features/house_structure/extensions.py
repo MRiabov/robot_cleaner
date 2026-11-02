@@ -286,7 +286,7 @@ def _append_extension_wall(
             *(door.height_m for door in spec.doors),
         }
     )
-    for band, (low_m, high_m) in enumerate(zip(levels, levels[1:])):
+    for wall_band, (low_m, high_m) in enumerate(zip(levels, levels[1:])):
         intervals = sorted(
             [
                 (w.centre_m - w.width_m / 2.0, w.centre_m + w.width_m / 2.0)
@@ -303,7 +303,7 @@ def _append_extension_wall(
         for index, (start_m, end_m) in enumerate(intervals):
             if start_m > cursor_m:
                 add_member(
-                    f"rear.extension.wall.{spec.local_wall_id}.band.{band}.pier.{index}",
+                    f"rear.extension.wall.{spec.local_wall_id}.wall-band.{wall_band}.pier.{index}",
                     origin_m + (cursor_m + start_m) / 2.0,
                     (low_m + high_m) / 2.0,
                     start_m - cursor_m,
@@ -315,7 +315,7 @@ def _append_extension_wall(
             cursor_m = end_m
         if cursor_m < length_m:
             add_member(
-                f"rear.extension.wall.{spec.local_wall_id}.band.{band}.pier.final",
+                f"rear.extension.wall.{spec.local_wall_id}.wall-band.{wall_band}.pier.final",
                 origin_m + (cursor_m + length_m) / 2.0,
                 (low_m + high_m) / 2.0,
                 length_m - cursor_m,

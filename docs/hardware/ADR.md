@@ -104,9 +104,9 @@ alternatives.
 ### 07. The working elevation band is 30 to 80 degrees above the ground
 
 **Decided:** the mast works between `30` and `80` degrees above the ground, and
-`75` is the mobility pose. Outside the band the machine refuses the pose.
-Elevation is always quoted to a person as an angle above the ground; the joint
-coordinate and its conversion are owned by
+`75` is the mobility pose. Outside the working elevation band the machine
+refuses the pose. Elevation is always quoted to a person as an angle above the
+ground; the joint coordinate and its conversion are owned by
 [hardware definition ADR 05](../simulation/hardware-definition/ADR.md#05-mast-elevation-is-forward-tilt-from-vertical).
 
 **Why:** both ends follow from how a pane is worked, and the bottom is a
@@ -121,27 +121,27 @@ extension still has a wall-normal effect and the mast still has a gravity bias
 against lateral wind. [The reach study](research/mast-reach-limits/README.md)
 derives both ends.
 
-**Rejected:** a band up to `90` degrees, where the brush sits above the pivot
-and cannot reach a wall the chassis does not touch first; a band ending at `20`
-degrees, which brushes the sill but adds ten degrees of travel below the working
-range; a band ending
+**Rejected:** a working elevation band up to `90` degrees, where the brush sits
+above the pivot and cannot reach a wall the chassis does not touch first; a
+working elevation band ending at `20` degrees, which brushes the sill but adds
+ten degrees of travel below the working range; a working elevation band ending
 at `40` degrees, which leaves about `0.45 m` above the sill unbrushed, beyond
 the best-effort strip.
 
 2026-10-30
 
-### 08. Full stroke is available only at the top of the band
+### 08. Full stroke is available only at the top of the working elevation band
 
 **Decided:** the permitted stroke depends on the elevation. The full `5 m` is
 available from about `60` degrees upward, and the stroke falls as the mast comes
-down, to about `3 m` at `40` degrees and `2.5 m` at the bottom of the band. The
-limit is a required `0.15 m` centre-of-mass clearance inside the front support
-line, not a fixed maximum extension.
+down, to about `3 m` at `40` degrees and `2.5 m` at the bottom of the working
+elevation band. The limit is a required `0.15 m` centre-of-mass clearance inside
+the front support line, not a fixed maximum extension.
 
 **Why:** the mast's forward offset grows as `cos θ` while the support line does
-not, so a pose that is stable at the top of the band tips the machine at the
-bottom of it. At `40` degrees the full stroke puts the centre of mass `3 cm`
-beyond the front line.
+not, so a pose that is stable at the top of the working elevation band tips the
+machine at the bottom of it. At `40` degrees the full stroke puts the centre of
+mass `3 cm` beyond the front line.
 
 **Rejected:** one maximum extension for every angle, which the shipped
 parameter set expresses as a `20 N·m` minimum margin. At about `40 kg` that
@@ -197,57 +197,59 @@ which cannot fail.
 
 2026-10-31
 
-### 11. The elevation stop is structural at each end of the band
+### 11. The elevation stop is structural at each end of the working elevation band
 
 **Decided:** the elevation is a nut-and-bolt (lead-screw) linear actuator
 between two swivels, one on the chassis and one on the mast. At each end of the
-band the stop is a rated structural part, a collar at the end of the threaded
-length that transfers into the actuator housing, or a lug on the mast bracket
-that reacts into the chassis, sized for the full external moment. The screw
-length and swivel geometry put the nut's travel between those stops, so the ends
-of the stroke and the ends of the band coincide, `30` and `80` degrees above the
-ground. The machine therefore has no reachable pose outside the band and no
-stowed-upright pose at `90` degrees; the mobility pose is `75` degrees.
+working elevation band the stop is a rated structural part, a collar at the end
+of the threaded length that transfers into the actuator housing, or a lug on the
+mast bracket that reacts into the chassis, sized for the full external moment.
+The screw length and swivel geometry put the nut's travel between those stops,
+so the ends of the stroke and the ends of the working elevation band coincide,
+`30` and `80` degrees above the ground. The machine therefore has no reachable
+pose outside the working elevation band and no stowed-upright pose at `90`
+degrees; the mobility pose is `75` degrees.
 
-**Why:** the band is where a pane is worked
+**Why:** the working elevation band is where a pane is worked
 ([07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)):
 below `30` degrees the brush is under a ground-floor sill and the pose buys
 nothing, and above `80` the brush sits above the pivot and cannot reach a wall
 the chassis does not touch, while an extension loses its wall-normal effect and
 the mast loses its gravity bias against lateral wind. Making the ends of the
-band structural stops means a lost actuator command, a bad calibration, a field
-technician, or a script cannot put the mast where it cannot work. A joint limit
-or a software envelope can be passed: an overturning moment moved a soft joint
-limit past its end. A stop that depends on the nut bottoming on the thread or on
-a commodity actuator's internal bumper is sized for stall torque, not for the
-mast's external moment, and it moves when a swivel pin wears. A stop on the mast
-bracket and the chassis holds the angle in joint space and carries the reaction
-straight into the chassis, not through the screw, thrust bearing, gearbox, and
-motor mount. It also removes the invented stowed pose at `0` rad that the
-simulation was seeded into.
+working elevation band structural stops means a lost actuator command, a bad
+calibration, a field technician, or a script cannot put the mast where it cannot
+work. A joint limit or a software envelope can be passed: an overturning moment
+moved a soft joint limit past its end. A stop that depends on the nut bottoming
+on the thread or on a commodity actuator's internal bumper is sized for stall
+torque, not for the mast's external moment, and it moves when a swivel pin
+wears. A stop on the mast bracket and the chassis holds the angle in joint space
+and carries the reaction straight into the chassis, not through the screw,
+thrust bearing, gearbox, and motor mount. It also removes the invented stowed
+pose at `0` rad that the simulation was seeded into.
 
 The actuator is a nut-and-bolt because a trapezoidal screw whose lead angle is
 below the friction angle is self-locking: it holds the mast where it is on power
-loss without a brake, and wind cannot backdrive it. The band is `50` degrees of
-rotation at a small radius, so the stroke is short, the screw is stiff, and the
-actuator is a commodity part. Motor size is not the reason: the P0 elevation
-joint allows `100 N·m`, a `10 m/s` wind on the full mast is about `68 N·m`, and
-any reduction, screw or worm, brings either to a few `N·m` at the motor. An
-actuator command past the stop stalls the motor, so current or limit detection
-still protects the drive; the stop bounds the pose, not the motor.
+loss without a brake, and wind cannot backdrive it. The working elevation band
+is `50` degrees of rotation at a small radius, so the stroke is short, the screw
+is stiff, and the actuator is a commodity part. Motor size is not the reason:
+the P0 elevation joint allows `100 N·m`, a `10 m/s` wind on the full mast is
+about `68 N·m`, and any reduction, screw or worm, brings either to a few `N·m`
+at the motor. An actuator command past the stop stalls the motor, so current or
+limit detection still protects the drive; the stop bounds the pose, not the
+motor.
 
-**Rejected:** a longer screw with software stops at the band ends, which leaves
-mechanical travel that an actuator command or a fault can enter; relying on the
-nut bottoming on the thread or on a commodity actuator's internal bumper, which
-is sized for stall torque rather than the external moment; a separate bumper or
-spring at each end, which is a second part to size, load, and maintain; relying
-on a joint limit, which is soft under an overturning moment; a counterbalance
-spring alone, which lowers drive torque but neither bounds the pose nor holds it
-on power loss. The closest alternative is a self-locking worm-gear rotary drive
-at the trunnion: a constant moment arm, no exposed screw, an encoder in joint
-space, and a stop lug that reacts straight into the chassis. It loses on cost
-and backlash, the two places the screw is better, and it would win if stop
-rigidity outweighed them.
+**Rejected:** a longer screw with software stops at the working elevation band
+ends, which leaves mechanical travel that an actuator command or a fault can
+enter; relying on the nut bottoming on the thread or on a commodity actuator's
+internal bumper, which is sized for stall torque rather than the external
+moment; a separate bumper or spring at each end, which is a second part to size,
+load, and maintain; relying on a joint limit, which is soft under an overturning
+moment; a counterbalance spring alone, which lowers drive torque but neither
+bounds the pose nor holds it on power loss. The closest alternative is a
+self-locking worm-gear rotary drive at the trunnion: a constant moment arm, no
+exposed screw, an encoder in joint space, and a stop lug that reacts straight
+into the chassis. It loses on cost and backlash, the two places the screw is
+better, and it would win if stop rigidity outweighed them.
 
 2026-11-01
 
@@ -255,10 +257,11 @@ rigidity outweighed them.
 
 - Is `0.15 m` the right centre-of-mass clearance? `0.10 m` opens full stroke
   from `54` degrees and `0.20 m` pushes it to `63`
-  ([08](#08-full-stroke-is-available-only-at-the-top-of-the-band)).
-- Does the head articulate? The face swings `73` degrees across the band and a
-  fixed mounting covers about `20`, so either a passive swivel or a narrower
-  band, and the swivel needs a retained angle tolerance if it stays
+  ([08](#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band)).
+- Does the head articulate? The face swings `73` degrees across the working
+  elevation band and a fixed mounting covers about `20`, so either a passive
+  swivel or a narrower working elevation band, and the swivel needs a retained
+  angle tolerance if it stays
   ([07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)).
 - What position error, orientation error, update rate, latency, measurement age,
   stopping distance, and fault-detection time does brush pose sensing have to

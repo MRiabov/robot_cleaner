@@ -126,7 +126,7 @@ def audit_oracle_truth(unit_id: str, scene: ResidentialSceneSpec) -> M8OracleTru
             for pane_id in target_panes
         )
         if max(target_heights) - min(target_heights) < 1.0:
-            failures.append("ORACLE_TRUTH_NOMINAL_TARGET_HEIGHT_BANDS_MISSING")
+            failures.append("ORACLE_TRUTH_NOMINAL_TARGET_HEIGHT_BAND_MISSING")
     oracle_truth_fields = {
         "access_plan": access.model_dump(mode="json"),
         "safe_job_completion_pose": scene.safe_job_completion_pose.model_dump(
@@ -194,7 +194,7 @@ def analyze_scene(
             f"soiling-class:{item.soiling_class.value}" for item in scene.pane_soiling
         )
         buckets.update(
-            f"soiling-severity:{_severity_band(item.severity)}"
+            f"soiling-severity:{_severity_level(item.severity)}"
             for item in scene.pane_soiling
         )
         if any(
@@ -592,7 +592,7 @@ def audit_seed_catalog(
     )
 
 
-def _severity_band(value: float) -> str:
+def _severity_level(value: float) -> str:
     if value <= 0.33:
         return "LIGHT"
     if value <= 0.66:

@@ -68,42 +68,44 @@ The earlier CAD draft shows the mast mounted at an angle from the chassis with a
 guidance and actuation linkage near its base. That linkage is the elevation
 mechanism. The lead screw is not the extension system.
 
-The working band is `30°` to `80°` above the ground, and `75°` is the mobility
-pose. Both ends follow from how a pane is worked. A ground-floor pane is worked
-with the mast contracted, and rinse water running down the glass cleans the
-lowest strip, so the bottom is the sill angle of the contracted mast: about
-`30°` with the robot `0.8 m` from the wall. The top is the closest stand-off
-with the full mast, which is `80°`, and it also stops short of vertical because
-an extension presses the brush into the glass by `cos θ` — nothing at `90°` —
-and a vertical mast has no gravity bias against lateral wind.
+The working elevation band is `30°` to `80°` above the ground, and `75°` is the
+mobility pose. Both ends follow from how a pane is worked. A ground-floor pane
+is worked with the mast contracted, and rinse water running down the glass
+cleans the lowest strip, so the bottom is the sill angle of the contracted mast:
+about `30°` with the robot `0.8 m` from the wall. The top is the closest
+stand-off with the full mast, which is `80°`, and it also stops short of
+vertical because an extension presses the brush into the glass by `cos θ` —
+nothing at `90°` — and a vertical mast has no gravity bias against lateral wind.
 [The reach study](research/mast-reach-limits/README.md) derives both ends, the
 stroke allowed at each angle, and the glass reachable at each stand-off.
 
-The stop at each end of the band is a rated structural part, not the thread: a
-collar at the end of the threaded length that transfers into the actuator
-housing, or a lug on the mast bracket that reacts into the chassis. The screw
-and swivel geometry put the nut's travel between those stops, so the ends of the
-stroke are the ends of the band, `30°` and `80°` above the ground. The stop
-angle is fixed in joint space by the bracket and the chassis, so swivel wear and
-assembly tolerance do not move it. That is why the machine has no stowed-upright
-pose at `90°` and no travel below the working band. The mobility pose is `75°`,
-inside the band, and an actuator command, a fault, or a person cannot drive the
-mast past either end because the stop is in the load path
-([ADR 11](ADR.md#11-the-elevation-stop-is-structural-at-each-end-of-the-band)).
+The stop at each end of the working elevation band is a rated structural part,
+not the thread: a collar at the end of the threaded length that transfers into
+the actuator housing, or a lug on the mast bracket that reacts into the chassis.
+The screw and swivel geometry put the nut's travel between those stops, so the
+ends of the stroke are the ends of the working elevation band, `30°` and `80°`
+above the ground. The stop angle is fixed in joint space by the bracket and the
+chassis, so swivel wear and assembly tolerance do not move it. That is why the
+machine has no stowed-upright pose at `90°` and no travel below the working
+elevation band. The mobility pose is `75°`, inside the working elevation band,
+and an actuator command, a fault, or a person cannot drive the mast past either
+end because the stop is in the load path
+([ADR 11](ADR.md#11-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band)).
 
-The load is not monotonic across the band. The gravity moment falls as `cos θ`,
-but the wind moment about the elevation joint is the wind force times the height
-above the pivot, which rises with `sin θ` and peaks at `80°`. The actuator force
-is that joint moment divided by the perpendicular distance from the pivot to the
-screw axis, and the distance can be smallest at the top of the band. The
-actuator and the top stop are therefore sized at `80°` with the full mast and
-the wind case, not at `30°` with gravity alone. A `10 m/s` wind on the full mast
-is about `68 N·m` at the joint, against the `100 N·m` the P0 joint allows.
+The load is not monotonic across the working elevation band. The gravity moment
+falls as `cos θ`, but the wind moment about the elevation joint is the wind
+force times the height above the pivot, which rises with `sin θ` and peaks at
+`80°`. The actuator force is that joint moment divided by the perpendicular
+distance from the pivot to the screw axis, and the distance can be smallest at
+the top of the working elevation band. The actuator and the top stop are
+therefore sized at `80°` with the full mast and the wind case, not at `30°` with
+gravity alone. A `10 m/s` wind on the full mast is about `68 N·m` at the joint,
+against the `100 N·m` the P0 joint allows.
 
 A longer stroke could take the mast toward `90°`, subject to linkage travel,
 load, end stops, and near-singularity behaviour, but the brush would then sit
 above the pivot and could reach no wall the chassis does not touch first. The
-band stops at `80°`.
+working elevation band stops at `80°`.
 
 The elevation mechanism needs position feedback, limit switches or hard end-stop
 detection, current or load sensing, a linkage sized for the `80°` wind case,
@@ -239,11 +241,12 @@ perfectly, so a compliant mount reduces the risk of striking glass or frame and
 keeps contact through small base and mast error. A rigid mount is the wrong
 default.
 
-The face also has to stay on the glass across the band, which is `73°` of face
-travel: at `30°` the face is `60°` from the glass and at `80°` it is `10°`. A
-fixed mounting angle covers about `20°`, so the head needs a swivel or the band
-narrows to what a fixed mount can hold. Passive compliance absorbs a few degrees
-of positioning error; it does not substitute for the swivel.
+The face also has to stay on the glass across the working elevation band, which
+is `73°` of face travel: at `30°` the face is `60°` from the glass and at `80°`
+it is `10°`. A fixed mounting angle covers about `20°`, so the head needs a
+swivel or the working elevation band narrows to what a fixed mount can hold.
+Passive compliance absorbs a few degrees of positioning error; it does not
+substitute for the swivel.
 
 Head mass is assembled from parts, not assumed as one number:
 
@@ -276,11 +279,11 @@ angular-rate, and short-dropout detection.
 The leading low-cost experiment observes the head directly: one monochrome
 camera, preferably one already on the machine, watching three or four
 non-collinear near-infrared emitters on the rear or top of the head, with a
-common band around `850 nm`, a matching band-pass filter if outdoor tests demand
-it, and continuous, strobed, or coded emitters selected by test. Pose comes from
-calibrated centroid and projective geometry, fused with absolute yaw, elevation,
-and extension feedback, direct contact or force sensing, and optionally a head
-inertial unit.
+common wavelength range around `850 nm`, a matching band-pass filter if outdoor
+tests demand it, and continuous, strobed, or coded emitters selected by test.
+Pose comes from calibrated centroid and projective geometry, fused with absolute
+yaw, elevation, and extension feedback, direct contact or force sensing, and
+optionally a head inertial unit.
 
 Three emitters are the minimum non-collinear set. Two leave orientation and
 depth ambiguous; a fourth improves identification, partial-occlusion tolerance,

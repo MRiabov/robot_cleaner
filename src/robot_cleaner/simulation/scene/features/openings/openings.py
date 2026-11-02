@@ -552,7 +552,7 @@ def _add_x_aperture_wall(
 ) -> None:
     """Fill an x-aligned front elevation around declared rectangular apertures.
 
-    Horizontal bands let upper-storey and ground-storey windows share an x
+    Horizontal wall bands let upper-storey and ground-storey windows share an x
     range while preserving genuine holes in the structural elevation.
     """
     _validate_elevation_openings_2d(plane, openings, profile.wall_height_m)
@@ -564,7 +564,9 @@ def _add_x_aperture_wall(
             *(opening.bottom_v_m + opening.height_m for opening in openings),
         }
     )
-    for band_index, (bottom_z_m, top_z_m) in enumerate(zip(elevations, elevations[1:])):
+    for wall_band_index, (bottom_z_m, top_z_m) in enumerate(
+        zip(elevations, elevations[1:])
+    ):
         occupied = sorted(
             (
                 opening.centre_u_m - opening.width_m / 2.0,
@@ -578,7 +580,7 @@ def _add_x_aperture_wall(
         for interval_index, (opening_left_m, opening_right_m) in enumerate(occupied):
             _add_elevation_block(
                 objects,
-                f"{semantic_prefix}.{plane.elevation}.band.{band_index}.pier.{interval_index}",
+                f"{semantic_prefix}.{plane.elevation}.wall-band.{wall_band_index}.pier.{interval_index}",
                 plane,
                 (cursor_x_m + opening_left_m) / 2.0,
                 bottom_z_m,
@@ -592,7 +594,7 @@ def _add_x_aperture_wall(
             cursor_x_m = max(cursor_x_m, opening_right_m)
         _add_elevation_block(
             objects,
-            f"{semantic_prefix}.{plane.elevation}.band.{band_index}.pier.final",
+            f"{semantic_prefix}.{plane.elevation}.wall-band.{wall_band_index}.pier.final",
             plane,
             (cursor_x_m + plane.span_m / 2.0) / 2.0,
             bottom_z_m,
@@ -624,7 +626,9 @@ def _add_y_aperture_wall(
             *(opening.bottom_v_m + opening.height_m for opening in openings),
         }
     )
-    for band_index, (bottom_z_m, top_z_m) in enumerate(zip(elevations, elevations[1:])):
+    for wall_band_index, (bottom_z_m, top_z_m) in enumerate(
+        zip(elevations, elevations[1:])
+    ):
         occupied = sorted(
             (
                 _opening_lateral_m(opening) - opening.width_m / 2.0,
@@ -638,7 +642,7 @@ def _add_y_aperture_wall(
         for interval_index, (opening_front_m, opening_rear_m) in enumerate(occupied):
             _add_elevation_block(
                 objects,
-                f"house.elevation.{plane.elevation}.band.{band_index}.pier.{interval_index}",
+                f"house.elevation.{plane.elevation}.wall-band.{wall_band_index}.pier.{interval_index}",
                 plane,
                 (cursor_y_m + opening_front_m) / 2.0,
                 bottom_z_m,
@@ -650,7 +654,7 @@ def _add_y_aperture_wall(
             cursor_y_m = max(cursor_y_m, opening_rear_m)
         _add_elevation_block(
             objects,
-            f"house.elevation.{plane.elevation}.band.{band_index}.pier.final",
+            f"house.elevation.{plane.elevation}.wall-band.{wall_band_index}.pier.final",
             plane,
             (cursor_y_m + plane.span_m / 2.0) / 2.0,
             bottom_z_m,

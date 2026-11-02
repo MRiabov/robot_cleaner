@@ -9,6 +9,9 @@ from typing import Annotated, Iterable
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
+from robot_cleaner.simulation.scene.features.terrain.models import (
+    VerticalExtentBand,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import (
     MountingSurfaceMaterial,
 )
@@ -57,21 +60,6 @@ class RegionTreeError(ValueError):
         super().__init__(f"{reason}: {', '.join(self.involved_ids)}")
 
 
-class ElevationBand(BaseModel):
-    """Closed vertical band in job-site metres, independent from terrain sampling."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-
-    minimum_z_m: float
-    maximum_z_m: float
-
-    def overlaps(self, other: "ElevationBand") -> bool:
-        return (
-            self.minimum_z_m <= other.maximum_z_m
-            and other.minimum_z_m <= self.maximum_z_m
-        )
-
-
 class ResidentialRegion(BaseModel):
     """One containment-tree node with local geometry and deliberate anchor names."""
 
@@ -80,7 +68,7 @@ class ResidentialRegion(BaseModel):
     region_id: Annotated[str, Field(min_length=1)]
     parent_region_id: str | None = None
     polygon: Polygon2D
-    elevation_band: ElevationBand
+    vertical_extent_band: VerticalExtentBand
     material: MountingSurfaceMaterial
     use: RegionUse
     traversable: bool
@@ -242,7 +230,9 @@ def compile_region_tree(tree: ResidentialRegionTree) -> CompiledResidentialRegio
             pair_connections = tuple(
                 connection_by_pair.get((first.region_id, second.region_id), ())
             )
-            elevation_connected = first.elevation_band.overlaps(second.elevation_band)
+            elevation_connected = first.vertical_extent_band.overlaps(
+                second.vertical_extent_band
+            )
             explicit_connected = any(
                 item.permits_traversal for item in pair_connections
             )

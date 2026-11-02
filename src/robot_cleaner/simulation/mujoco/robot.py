@@ -161,7 +161,7 @@ def _harden_elevation_stop(spec: ModuleType) -> None:
     The URDF's `1.047 rad` limit is the linear actuator at the end of its
     travel. The default limit impedance lets a sustained moment push the axis
     past it; these settings hold the preload's measured load at the stop while
-    staying inactive everywhere else in the working band.
+    staying inactive everywhere else in the working elevation band.
     """
     joint = spec.joint("mast_elevation")
     if joint is None:

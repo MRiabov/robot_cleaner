@@ -107,7 +107,9 @@ class TopFirstWindowPlanner:
         if not 0.80 <= self.minimum_pane_coverage_ratio <= 1.0:
             raise ValueError("minimum pane coverage must be at least 80 percent")
         if CleaningStrokeRegion.GLASS in self.frame_surfaces:
-            raise ValueError("glass is covered by bands, not by frame regions")
+            raise ValueError(
+                "glass is covered by pane coverage bands, not by frame regions"
+            )
 
     def plan(
         self,
@@ -123,7 +125,8 @@ class TopFirstWindowPlanner:
         under the eaves is bounded from above exactly as a projecting sill bounds
         it from below -- at the upper-storey window the roof fascia hangs to
         z 6.273 against glass topping at 6.305, and the compliant sweep envelope
-        clips it until the top band drops about 100 mm. None keeps the full height.
+        clips it until the top pane coverage band drops about 100 mm. None keeps
+        the full height.
         """
         ceiling_y_m = (
             window.height_m if reachable_upper_y_m is None else reachable_upper_y_m
@@ -145,29 +148,37 @@ class TopFirstWindowPlanner:
         # Frames before glass: swarf and grit dislodged from a member would
         # otherwise fall onto glass already cleaned below it.
         self._add_frame_region_strokes(window, strokes)
-        # The upper box is the fixed-height first band; the body splitter owns
-        # everything beneath it. Direction alternates so consecutive bands hand
-        # off at the same edge instead of returning across the whole window.
-        bands = ((upper_y_m, upper_box_lower_y_m), *body_boxes)
-        for band_index, (band_upper_y_m, band_lower_y_m) in enumerate(bands):
+        # The upper box is the fixed-height first pane coverage band; the body
+        # splitter owns everything beneath it. Direction alternates so
+        # consecutive pane coverage bands hand off at the same edge instead of
+        # returning across the whole window.
+        pane_coverage_bands = (
+            (upper_y_m, upper_box_lower_y_m),
+            *body_boxes,
+        )
+        for pane_coverage_band_index, (
+            pane_coverage_band_upper_y_m,
+            pane_coverage_band_lower_y_m,
+        ) in enumerate(pane_coverage_bands):
             self._add_n_box(
                 window,
-                _band_phase(band_index),
-                upper_y_m=band_upper_y_m,
-                lower_y_m=band_lower_y_m,
+                _pane_coverage_band_phase(pane_coverage_band_index),
+                upper_y_m=pane_coverage_band_upper_y_m,
+                lower_y_m=pane_coverage_band_lower_y_m,
                 # Sweep each column upward, not downward. Descending a stroke
                 # requires the mast to retract: measured 0.87-0.91 mm of
-                # retraction per mm of descent, so a band-2 down-stroke asks for
-                # 430 mm of retraction while the brush is loaded. The extension
-                # axis cannot do that -- 200 N against an 80 kN/m gain holds
-                # 2.5 mm of error -- and the head stalls exactly where it runs
-                # out: at extension 0.593 m, head z 2.3264 against a measured
-                # 2.3243, leaving 163 mm of the band unswept while every stroke
+                # retraction per mm of descent, so a pane coverage band 2
+                # down-stroke asks for 430 mm of retraction while the brush is
+                # loaded. The extension axis cannot do that -- 200 N against an
+                # 80 kN/m gain holds 2.5 mm of error -- and the head stalls
+                # exactly where it runs out: at extension 0.593 m, head z 2.3264
+                # against a measured 2.3243, leaving 163 mm of the
+                # pane coverage band unswept while every stroke
                 # still reported confirmed. Extending under load is instead
                 # *assisted* by the brush reaction.
                 starts_at_top=False,
-                left_to_right=band_index % 2 == 1,
-                band_index=band_index,
+                left_to_right=pane_coverage_band_index % 2 == 1,
+                pane_coverage_band_index=pane_coverage_band_index,
                 strokes=strokes,
             )
 
@@ -241,22 +252,24 @@ class TopFirstWindowPlanner:
     ) -> None:
         """Scrub the top corners with repeated full-width end-to-end passes.
 
-        The vertical band strokes reach the top corners only with the outermost
-        corner of the brush, on a single tangential pass, with no neighbouring
-        stroke on either the outboard or the upper side. Measured against the
-        exact M8 window the rightmost band centreline stops 160 mm short of the
-        glass edge in x and 45 mm short in y, so the corner was credited purely
+        The vertical pane coverage band strokes reach the top corners only with
+        the outermost corner of the brush, on a single tangential pass, with no
+        neighbouring stroke on either the outboard or the upper side. Measured
+        against the exact M8 window the rightmost pane coverage band centreline
+        stops 160 mm short of the glass edge in x and 45 mm short in y, so the
+        corner was credited purely
         by an idealised half-brush overhang landing exactly on both edges -- zero
         margin, against 18.8 mm mean measured mast lag.
 
         A horizontal pass along a panel's full width covers both of that panel's
-        top corners in one continuous motion and overlaps every vertical band it
-        crosses, so a corner stops depending on a single pass arriving perfectly.
-        The pass is emitted per panel, not across the window: a glass stroke may
-        not cross a mullion in contact, which requires a dry backed-off
-        transition. They come last so the least-certain glass is revisited after
-        the bands have finished, and they repeat because one pass at the least
-        overlapped part of the window is what created this gap.
+        top corners in one continuous motion and overlaps every vertical pane
+        coverage band it crosses, so a corner stops depending on a single pass
+        arriving perfectly. The pass is emitted per panel, not across the window:
+        a glass stroke may not cross a mullion in contact, which requires a dry
+        backed-off transition. They come last so the least-certain glass is
+        revisited after the pane coverage bands have finished, and they repeat
+        because one pass at the least overlapped part of the window is what
+        created this gap.
         """
         for panel in window.panels:
             if panel.upper_y_m <= upper_y_m:
@@ -459,7 +472,7 @@ class TopFirstWindowPlanner:
         lower_y_m: float,
         starts_at_top: bool,
         left_to_right: bool,
-        band_index: int,
+        pane_coverage_band_index: int,
         strokes: list[CleaningStroke],
     ) -> None:
         x_positions = self._ordered_panel_columns(
@@ -480,7 +493,7 @@ class TopFirstWindowPlanner:
                 vertical_end,
                 strokes,
                 contact_region_id=panel.panel_id,
-                band_index=band_index,
+                pane_coverage_band_index=pane_coverage_band_index,
                 pane_edge_anchor_ids=self._pane_edge_anchor_ids(
                     window,
                     x_m,
@@ -501,7 +514,7 @@ class TopFirstWindowPlanner:
                 strokes,
                 contact_region_id=panel.panel_id,
                 pane_coverage_credit=False,
-                band_index=band_index,
+                pane_coverage_band_index=pane_coverage_band_index,
             )
 
     def _add_n_box(
@@ -513,7 +526,7 @@ class TopFirstWindowPlanner:
         lower_y_m: float,
         starts_at_top: bool,
         left_to_right: bool,
-        band_index: int = 0,
+        pane_coverage_band_index: int = 0,
         strokes: list[CleaningStroke],
     ) -> None:
         for panel in self._ordered_box_panels(
@@ -530,37 +543,43 @@ class TopFirstWindowPlanner:
                 lower_y_m=lower_y_m,
                 starts_at_top=starts_at_top,
                 left_to_right=left_to_right,
-                band_index=band_index,
+                pane_coverage_band_index=pane_coverage_band_index,
                 strokes=strokes,
             )
 
     def _body_boxes(
         self, upper_y_m: float, lower_y_m: float
     ) -> tuple[tuple[float, float], ...]:
-        """Split the body height into as many broad bands as it needs.
+        """Split the body height into as many broad pane coverage bands as it needs.
 
-        Bands are laid out from the top down at a uniform height chosen inside
-        the broad-stroke range. The final band is anchored to the bottom rather
-        than left short, so consecutive bands overlap instead of leaving an
-        uncleaned seam where a division falls between two stroke heights.
+        Pane coverage bands are laid out from the top down at a uniform height
+        chosen inside the broad-stroke range. The final pane coverage band is
+        anchored to the bottom rather than left short, so consecutive pane
+        coverage bands overlap instead of leaving an uncleaned seam where a
+        division falls between two stroke heights.
         """
         available_height_m = upper_y_m - lower_y_m
         if available_height_m + 1.0e-9 < self.minimum_body_stroke_m:
             raise ValueError("reachable window cannot contain broad body strokes")
-        band_count = max(2, ceil(available_height_m / self.maximum_body_stroke_m))
+        pane_coverage_band_count = max(
+            2, ceil(available_height_m / self.maximum_body_stroke_m)
+        )
         stroke_height_m = min(
             self.maximum_body_stroke_m,
-            max(self.minimum_body_stroke_m, available_height_m / band_count),
+            max(
+                self.minimum_body_stroke_m,
+                available_height_m / pane_coverage_band_count,
+            ),
         )
-        bands = [
+        pane_coverage_bands = [
             (
                 upper_y_m - index * stroke_height_m,
                 upper_y_m - (index + 1) * stroke_height_m,
             )
-            for index in range(band_count - 1)
+            for index in range(pane_coverage_band_count - 1)
         ]
-        bands.append((lower_y_m + stroke_height_m, lower_y_m))
-        return tuple(bands)
+        pane_coverage_bands.append((lower_y_m + stroke_height_m, lower_y_m))
+        return tuple(pane_coverage_bands)
 
     def _append_stroke(
         self,
@@ -573,7 +592,7 @@ class TopFirstWindowPlanner:
         contact_region_id: str | None = None,
         pane_coverage_credit: bool = True,
         contact_region: CleaningStrokeRegion = CleaningStrokeRegion.GLASS,
-        band_index: int = 0,
+        pane_coverage_band_index: int = 0,
         pane_edge_anchor_ids: tuple[str, ...] = (),
     ) -> None:
         strokes.append(
@@ -585,7 +604,7 @@ class TopFirstWindowPlanner:
                 end=end,
                 nominal_scale_m=hypot(end.x_m - start.x_m, end.y_m - start.y_m),
                 pane_coverage_credit=pane_coverage_credit,
-                band_index=band_index,
+                pane_coverage_band_index=pane_coverage_band_index,
                 contact_region=contact_region,
                 intersected_member_ids=self._intersected_member_ids(window, start, end),
                 pane_edge_anchor_ids=pane_edge_anchor_ids,
@@ -824,7 +843,8 @@ class TopFirstWindowPlanner:
         geometry and so is a repeatable function of the plan, this takes the
         waypoints at which contact was actually measured and accepted. An
         execution that stops short scores lower even though its plan was complete:
-        that distinction is what a 163 mm unswept band needed and did not have.
+        that distinction is what a 163 mm unswept pane coverage band needed and
+        did not have.
 
         Consecutive observed points are joined into swept segments rather than
         stamped as isolated footprints. Stamping points alone is not merely
@@ -832,8 +852,9 @@ class TopFirstWindowPlanner:
         are 250 mm apart while the brush is 120 mm tall, so a flawless execution
         stamped pointwise scores 0.497 and the metric could never distinguish that
         from a real shortfall. Joining consecutive samples within one stroke
-        recovers the swept band, and the join is skipped across a gap too long to
-        be continuous motion so a jump between strokes credits nothing.
+        recovers the swept pane coverage band, and the join is skipped across a
+        gap too long to be continuous motion so a jump between strokes credits
+        nothing.
         """
         swept: list[tuple[PanePoint, PanePoint]] = []
         for start, end in zip(contact_points, contact_points[1:]):
@@ -868,12 +889,13 @@ class TopFirstWindowPlanner:
         contact_points: tuple[PanePoint, ...],
         *,
         reachable_lower_y_m: float = 0.0,
-        top_band_fraction: float = 0.60,
+        top_pane_coverage_band_fraction: float = 0.60,
         samples_across: int = 160,
         samples_up: int = 160,
         max_join_m: float = 0.30,
     ) -> WindowPaneCoverageBreakdown:
-        """Measure swept glass per panel, and per band within each panel.
+        """Measure swept glass per panel, and per pane coverage band within each
+        panel.
 
         A window-level mean does not show that any particular region was
         cleaned. A run scoring 0.827 overall had its right panel at 0.612 with the
@@ -881,9 +903,10 @@ class TopFirstWindowPlanner:
         average over the bar. Averaging is exactly the wrong operation for a
         question of the form "was every part of it swept".
 
-        The top band is reported separately because it is the part that matters
-        most -- it is the dirtiest, and water sheeting down means a missed strip at
-        the sill is far less costly than a missed strip at the head.
+        The top pane coverage band is reported separately because it is the part
+        that matters most -- it is the dirtiest, and water sheeting down means a
+        missed strip at the sill is far less costly than a missed strip at the
+        head.
         """
         swept: list[tuple[PanePoint, PanePoint]] = []
         for start, end in zip(contact_points, contact_points[1:]):
@@ -897,7 +920,9 @@ class TopFirstWindowPlanner:
             if lower_y_m >= panel.upper_y_m:
                 continue
             reachable_height_m = panel.upper_y_m - lower_y_m
-            band_split_y_m = panel.upper_y_m - reachable_height_m * top_band_fraction
+            pane_coverage_band_split_y_m = (
+                panel.upper_y_m - reachable_height_m * top_pane_coverage_band_fraction
+            )
             counts = {"all": [0, 0], "top": [0, 0], "bottom": [0, 0]}
             for across in range(samples_across):
                 x_m = panel.lower_x_m + panel.width_m * (across + 0.5) / samples_across
@@ -907,23 +932,27 @@ class TopFirstWindowPlanner:
                         self._point_within_stroke(x_m, y_m, start, end)
                         for start, end in swept
                     )
-                    band = "top" if y_m >= band_split_y_m else "bottom"
-                    for key in ("all", band):
+                    pane_coverage_band = (
+                        "top" if y_m >= pane_coverage_band_split_y_m else "bottom"
+                    )
+                    for key in ("all", pane_coverage_band):
                         counts[key][1] += 1
                         counts[key][0] += 1 if hit else 0
             panels.append(
                 PaneCoverage(
                     panel_id=panel.panel_id,
                     pane_coverage_ratio=_ratio(*counts["all"]),
-                    top_band_pane_coverage_ratio=_ratio(*counts["top"]),
-                    bottom_band_pane_coverage_ratio=_ratio(*counts["bottom"]),
+                    top_pane_coverage_band_ratio=_ratio(*counts["top"]),
+                    bottom_pane_coverage_band_ratio=_ratio(*counts["bottom"]),
                     reachable_lower_y_m=lower_y_m,
-                    unreached_lower_band_m=max(0.0, lower_y_m - panel.lower_y_m),
+                    unreached_lower_pane_coverage_band_m=max(
+                        0.0, lower_y_m - panel.lower_y_m
+                    ),
                 )
             )
         return WindowPaneCoverageBreakdown(
             window_id=window.window_id,
-            top_band_fraction=top_band_fraction,
+            top_pane_coverage_band_fraction=top_pane_coverage_band_fraction,
             panels=tuple(panels),
         )
 
@@ -941,8 +970,8 @@ class TopFirstWindowPlanner:
         Sampling beats analytic union here: stroke footprints are rotated
         rectangles that overlap heavily by design, so an exact union would be far
         more code for a number only used as an acceptance signal. The grid is
-        laid over reachable glass only, so an unreachable sill band does not
-        count against the score.
+        laid over reachable glass only, so an unreachable sill pane coverage band
+        does not count against the score.
         """
         covered = 0
         total = 0
@@ -1008,9 +1037,14 @@ class TopFirstWindowPlanner:
         )
 
 
-def _band_phase(band_index: int) -> CleaningStrokePhase:
-    """Name a pane coverage band; bands past the named three repeat LOWER_BOX."""
-    match band_index:
+def _pane_coverage_band_phase(
+    pane_coverage_band_index: int,
+) -> CleaningStrokePhase:
+    """Name a pane coverage band.
+
+    Pane coverage bands past the named three repeat LOWER_BOX.
+    """
+    match pane_coverage_band_index:
         case 0:
             return CleaningStrokePhase.UPPER_BOX
         case 1:

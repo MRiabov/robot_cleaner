@@ -11,13 +11,15 @@ from robot_cleaner.simulation.scene.features.front_garden.garden_models import (
 )
 from robot_cleaner.simulation.scene.features.front_garden.regions import (
     DeliberateRegionConnection,
-    ElevationBand,
     RegionUse,
     ResidentialRegion,
     ResidentialRegionTree,
     compile_region_tree,
 )
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.features.terrain.models import (
+    VerticalExtentBand,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import (
     MountingSurfaceMaterial,
 )
@@ -120,7 +122,7 @@ def _garden_composition(
             region_id="garden.bed",
             parent_region_id="job-site",
             polygon=group_rectangle(("garden.bed",)),
-            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            vertical_extent_band=VerticalExtentBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=bed_material,
             use=RegionUse.BED,
             traversable=False,
@@ -129,7 +131,7 @@ def _garden_composition(
             region_id="garden.deck",
             parent_region_id="job-site",
             polygon=group_rectangle(("garden.deck", "access.rear-door-landing")),
-            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            vertical_extent_band=VerticalExtentBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=deck_material,
             use=RegionUse.DECK
             if deck_material is MountingSurfaceMaterial.DECKING
@@ -143,7 +145,7 @@ def _garden_composition(
             # A nominal drive rather than one compiled patch; a party-wall lot
             # starts east of the sampled west edge.
             polygon=clip_to_lot(0.8, 0.0, 5.8, 7.2),
-            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            vertical_extent_band=VerticalExtentBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=drive_material,
             use=RegionUse.DRIVE,
             traversable=True,
@@ -160,7 +162,7 @@ def _garden_composition(
                     "garden.lightwell",
                 )
             ),
-            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            vertical_extent_band=VerticalExtentBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=MountingSurfaceMaterial.PAVING,
             use=RegionUse.PATH,
             traversable=True,
@@ -169,7 +171,7 @@ def _garden_composition(
             region_id="garden.front-gate",
             parent_region_id="job-site",
             polygon=group_rectangle(("access.front-gate",)),
-            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            vertical_extent_band=VerticalExtentBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=grass,
             use=RegionUse.SIDE,
             traversable=True,
@@ -178,7 +180,7 @@ def _garden_composition(
             region_id="garden.lawn",
             parent_region_id="job-site",
             polygon=group_rectangle(("garden.lawn.front",)),
-            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            vertical_extent_band=VerticalExtentBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=grass,
             use=RegionUse.LAWN,
             traversable=True,
@@ -194,7 +196,7 @@ def _garden_composition(
                 ("terrain.entrance-path", "terrain.front-gate-path"),
                 margin_m=0.1 if driveway is not None else 0.0,
             ),
-            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            vertical_extent_band=VerticalExtentBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=MountingSurfaceMaterial.PAVING,
             use=RegionUse.PATH,
             traversable=True,
@@ -216,7 +218,7 @@ def _garden_composition(
                     "rear.utility",
                 )
             ),
-            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            vertical_extent_band=VerticalExtentBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=rear_material,
             use=RegionUse.GRAVEL,
             traversable=rear_material is not MountingSurfaceMaterial.MUD_RISK,
@@ -225,7 +227,7 @@ def _garden_composition(
             region_id="garden.retaining-zone",
             parent_region_id="job-site",
             polygon=group_rectangle(("garden.retaining-edge",), margin_m=0.0),
-            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            vertical_extent_band=VerticalExtentBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=MountingSurfaceMaterial.STONE,
             use=RegionUse.RETAINING,
             traversable=False,
@@ -234,7 +236,7 @@ def _garden_composition(
             region_id="garden.side-access",
             parent_region_id="job-site",
             polygon=group_rectangle(("access.side-passage",)),
-            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            vertical_extent_band=VerticalExtentBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=side_passage.material,
             use=RegionUse.SIDE,
             traversable=True,
@@ -246,7 +248,9 @@ def _garden_composition(
                     region_id="garden.side-gate",
                     parent_region_id="job-site",
                     polygon=group_rectangle(("access.side-gate",)),
-                    elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+                    vertical_extent_band=VerticalExtentBand(
+                        minimum_z_m=0.0, maximum_z_m=0.0
+                    ),
                     material=grass,
                     use=RegionUse.SIDE,
                     traversable=True,
@@ -259,7 +263,7 @@ def _garden_composition(
             region_id="garden.structure",
             parent_region_id="job-site",
             polygon=clip_to_lot(0.8, 7.0, 11.2, 13.6),
-            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            vertical_extent_band=VerticalExtentBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=MountingSurfaceMaterial.STONE,
             use=RegionUse.STRUCTURE,
             traversable=False,
@@ -268,7 +272,7 @@ def _garden_composition(
             region_id="garden.water-exclusion",
             parent_region_id="job-site",
             polygon=group_rectangle(("garden.water-exclusion",)),
-            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            vertical_extent_band=VerticalExtentBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=grass,
             use=RegionUse.WATER_EXCLUSION,
             traversable=False,
@@ -276,7 +280,7 @@ def _garden_composition(
         ResidentialRegion(
             region_id="job-site",
             polygon=topology.active_lot,
-            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            vertical_extent_band=VerticalExtentBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=grass,
             use=RegionUse.FRONT,
             traversable=False,

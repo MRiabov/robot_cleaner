@@ -104,7 +104,7 @@ def test_o3_projecting_sills_span_the_complete_recess_depth() -> None:
     assert all(
         item.geometry.size_y_m == pytest.approx(0.30)
         for item in scene.objects
-        if item.semantic_id.startswith("house.elevation.front.band.")
+        if item.semantic_id.startswith("house.elevation.front.wall-band.")
     )
 
 
@@ -338,7 +338,7 @@ def test_o3_rejects_a_door_displaced_back_into_its_structural_facade() -> None:
     rear_wall = next(
         item
         for item in scene.objects
-        if item.semantic_id == "house.elevation.rear.band.0.pier.final"
+        if item.semantic_id == "house.elevation.rear.wall-band.0.pier.final"
     )
     displaced = tuple(
         item.model_copy(

@@ -111,12 +111,12 @@ or other built-in relief algorithms.
   road, threshold, landing, route and drainage datums outside tolerance.
 - [ ] Sample the house-to-road macro grade independently from local relief and
   cover near-level, `1-5 degree`, greater-than-`5`-through-`15-degree`, and
-  greater-than-`15`-through-`30-degree` positive-grade bands. Clamp or reject
+  greater-than-`15`-through-`30-degree` frontage grade bands. Clamp or reject
   values outside the declared `30-degree` capability or any result with
   `abs(house_pad_height - road_height) > 1.5 m` instead of silently changing
   them. Steep grades use shorter horizontal runs, landings, stairs, terraces or
   retaining transitions; they do not increase the total elevation bound.
-- [ ] Permit fixed scene-set profiles to condition sign, grade band and
+- [ ] Permit fixed scene-set profiles to condition sign, frontage grade band and
       transition form for mandatory job condition quotas, while recording the
       conditioning and retaining the same `1.5 m` elevation bound. Do not report
       such a case as an unconditioned sample from the ordinary default
