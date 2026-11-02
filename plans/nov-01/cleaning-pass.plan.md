@@ -33,7 +33,7 @@ RuntimeError: ACTUATOR_COMMAND_EXCEEDS_MECHANISM
 
 ## What counts as a succeeded stroke
 
-A stroke is credited only when all four hold. The window in the next section
+A stroke is credited only when all five hold. The window in the next section
 decides *which* stroke may be attempted; these decide whether it is done.
 
 1. **Carried.** Every accepted waypoint reports an engaged tip, and the
@@ -46,8 +46,39 @@ decides *which* stroke may be attempted; these decide whether it is done.
    gap larger than one waypoint spacing.
 3. **On plan.** Credit belongs to the planned stroke's region. Contact on glass
    elsewhere in the pane is not coverage of this stroke.
-4. **Complete.** The stroke's last waypoint is reached. A partial stroke is a
+4. **Seated.** The mast is loaded and settled at every accepted waypoint, so the
+   deflection is non-zero and the beam is what holds the contact, not a
+   correction step run against an unloaded head.
+5. **Complete.** The stroke's last waypoint is reached. A partial stroke is a
    partial result, reported as such.
+
+## The mast's compliance seats the head
+
+The loaded mast bends. The code treats that deflection as an error and servos it
+away. It is also the mechanism that holds the head against the glass.
+
+Pressing the carrier to the design clearance loads the beam by a few newtons,
+inside the validated `5` to `10 N` lateral envelope with a damping ratio of
+`0.70`. That loaded beam is a spring, and the head sits in it. While it is
+loaded, small base motion, joint play, slip, and tracking error change the
+deflection instead of breaking contact — which is what "the mast holds its
+position" means mechanically. An unloaded head has nothing holding it against
+the pane, so every small disturbance is a loss of contact.
+
+So the control law is: command the carrier gap, hold it, and let the deflection
+settle. Do not chase the measured tip to cancel every error, which unloads the
+beam and turns the seat back into a search. Record the deflection at every
+accepted waypoint, because a stroke with no deflection is a stroke that never
+pressed.
+
+The preload is bounded, not maximised: the carrier clearance sets the maximum
+and the elastic model's validated load and `maximum_head_deflection_m` set the
+rest.
+
+This is the part agents miss. The code calls the quantity
+`elastic_mast_deflection_m` and the reviewer reads it as tracking error to
+remove; nothing in the tree asks what the deflection is *for*. It is a load
+path, not only an error.
 
 ## The reward model
 
@@ -114,7 +145,7 @@ its gate passes.
 
 | Rung | Strokes | What it proves | Gate |
 | --- | --- | --- | --- |
-| 0 | 1 | The head reaches the planned start, holds the design carrier clearance, and runs one stroke end to end | The stroke is credited; no refused pose; it retracts and stops |
+| 0 | 1 | The head reaches the planned start, holds the design carrier clearance, and runs one stroke end to end | The stroke is credited; the mast is settled and loaded at every accepted waypoint; no refused pose; it retracts and stops |
 | 1 | 2 | The same twice, with the band change between them | Both credited; the second does not degrade the first; no join across the stroke boundary |
 | 2 | 4 | Two band changes and both stroke directions | Four of four credited; per-stroke contact is level, not falling |
 | 3 | 10 | The top-frame pass plus the first body band | Ten of ten credited; the frame strokes do not spend the body strokes' contact |
@@ -127,6 +158,28 @@ total, so the zeros show where the run was working around a hole.
 
 `clean_window.py` exits `1` whenever coverage is below the minimum, so rungs 0
 to 3 exit `1` by definition. Read the stroke measurements, not the exit code.
+
+## Speed is not the goal yet
+
+A window cleaned in about five minutes is acceptable at this stage. A person
+takes one to two minutes. The gap is the price of correctness and it is paid
+willingly.
+
+At this stage the pass may not trade settling time for wall time: no shorter
+settle, no wider waypoint spacing, no skipped correction step, no reduced tick
+budget. Record wall time and simulation time per rung and report them beside the
+result, and never gate a rung on them.
+
+The elastic model settles on the order of seconds (`settle_time_s = 5.0`). The
+last run covered the whole window in about `22 s` of wall time, which is shorter
+than one settle. A pass that fast is measuring transients, so any contact it
+reports is a coincidence rather than a sweep.
+
+Speed is its own step, taken after a window sweeps and after the slow run's trace
+exists. The ideas are named then — continuous motion instead of stopping at every
+waypoint, a feed-forward term from the settled pose, shorter strokes — and each
+one is measured against the slow run it replaces. Optimising before the trace
+exists is guessing which cost actually dominates.
 
 ## What blocks rung 0
 
@@ -161,6 +214,8 @@ Four things, all small, and none is the planner's geometry.
 
 ## Rules
 
+- **Never trade settling time for wall time.** A rung is not made faster to fit a
+  session, and a pass that finishes in seconds has measured transients.
 - **A contact failure is not a planning failure.** Do not touch the planner's
   stroke geometry while a rung's strokes fail to sweep. A geometry change at a
   contact failure re-plans around the bug and hides it.
