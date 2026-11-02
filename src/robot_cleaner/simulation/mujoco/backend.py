@@ -6,7 +6,7 @@ only apply targets; time advances only when the caller asks for steps.
 
 from __future__ import annotations
 
-from math import atan2, copysign, isfinite
+from math import atan2, copysign, isfinite, radians
 from time import perf_counter
 from typing import Annotated, Any
 
@@ -40,6 +40,7 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     MAXIMUM_MAST_YAW_RADPS,
 )
 from robot_cleaner.simulation.hardware_definition.brush import (
+    BED_HALF_LENGTH_M,
     BrushCapabilityMode,
     BrushParameters,
 )
@@ -51,6 +52,7 @@ from robot_cleaner.simulation.hardware_definition.kinematics import (
 )
 from robot_cleaner.simulation.models import (
     ActuatorId,
+    BrushCarrierPose,
     SensorId,
     SimulationFault,
     SimulationFaultCode,
@@ -515,6 +517,10 @@ class MuJoCoBackend:
             ),
             joint_positions=joint_positions,
             joint_limits=self.binding.joint_limits,
+            joint_efforts={
+                semantic_id: float(self._data.qfrc_actuator[binding.dof_addresses[-1]])
+                for semantic_id, binding in self.binding.joints.items()
+            },
             contacts=contacts,
             water_enabled=self._water_enabled,
             brush_capability_mode=(
@@ -579,6 +585,35 @@ class MuJoCoBackend:
             return (float(head[0]), float(head[1]), float(head[2]))
         mean = np.mean(positions, axis=0)
         return (float(mean[0]), float(mean[1]), float(mean[2]))
+
+    def brush_carrier_pose(self) -> BrushCarrierPose:
+        """Return the rigid carrier's sector in the world frame.
+
+        The carrier is concentric with the tip envelope, whose axis lies along
+        the head's lateral axis `tip_radius_m` behind the tip at the head face,
+        and whose arc is centred on the head's forward axis.
+        """
+        head = self.binding.cleaning_head_body_id
+        rotation = np.asarray(self._data.xmat[head], dtype=float).reshape(3, 3)
+        origin = np.asarray(self._data.xpos[head], dtype=float)
+        parameters = self.brush_parameters
+        axis_point = origin + rotation @ np.array(
+            [parameters.brush_face_standoff_m - parameters.tip_radius_m, 0.0, 0.0]
+        )
+        axis = rotation[:, 1]
+        face = rotation[:, 0]
+        return BrushCarrierPose(
+            axis_point=(
+                float(axis_point[0]),
+                float(axis_point[1]),
+                float(axis_point[2]),
+            ),
+            axis_direction=(float(axis[0]), float(axis[1]), float(axis[2])),
+            face_direction=(float(face[0]), float(face[1]), float(face[2])),
+            root_radius_m=parameters.root_radius_m,
+            half_arc_rad=radians(parameters.carrier_arc_deg) / 2.0,
+            half_length_m=BED_HALF_LENGTH_M,
+        )
 
     def engaged_tip_count(self) -> int:
         """Return how many tips carry compression."""

@@ -301,6 +301,54 @@ def test_the_brush_tips_lie_on_the_quarter_cylinder() -> None:
     backend.close()
 
 
+def test_the_carrier_stands_one_bristle_length_behind_the_tip_envelope() -> None:
+    """Cleaning ADR 06: a pane at first contact is 0.0762 m from the carrier."""
+    backend = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
+    )
+    head = backend.binding.cleaning_head_body_id
+    rotation = np.asarray(backend.data.xmat[head], dtype=float).reshape(3, 3)
+    face = rotation[:, 0]
+    tip = np.asarray(backend.data.xpos[head], dtype=float) + face * 0.10
+    carrier = backend.brush_carrier_pose()
+
+    point, clearance = carrier.closest_point_to_plane(
+        (float(tip[0]), float(tip[1]), float(tip[2])),
+        (float(-face[0]), float(-face[1]), float(-face[2])),
+    )
+
+    assert clearance == pytest.approx(0.0762, abs=1.0e-6)
+    assert float((np.asarray(point) - tip) @ face) == pytest.approx(-0.0762, abs=1e-6)
+    backend.close()
+
+
+def test_the_snapshot_reports_the_mast_joint_efforts() -> None:
+    """The contact channel needs effort; a held boom carries its own weight."""
+    backend = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(
+            x_m=0.0,
+            y_m=0.0,
+            z_m=0.16,
+            stabilizer_m=0.3,
+            mast_elevation_rad=0.4,
+            mast_extension_m=1.0,
+        ),
+    )
+    backend.step(200)
+
+    efforts = backend.observe().joint_efforts
+
+    assert set(efforts) >= {
+        ActuatorId.MAST_YAW,
+        ActuatorId.MAST_ELEVATION,
+        ActuatorId.MAST_EXTENSION,
+    }
+    assert abs(efforts[ActuatorId.MAST_ELEVATION]) > 1.0
+    backend.close()
+
+
 def test_scene_appearance_comes_from_the_declared_material(
     scene_801: ResidentialSceneSpec,
 ) -> None:

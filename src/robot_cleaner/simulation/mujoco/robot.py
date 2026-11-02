@@ -15,7 +15,13 @@ from typing import Any
 
 import numpy as np
 
-from robot_cleaner.simulation.hardware_definition.brush import BrushParameters
+from robot_cleaner.simulation.hardware_definition.brush import (
+    BED_HALF_LENGTH_M,
+    CURVED_FACE_TUFT_COLUMNS,
+    CURVED_FACE_TUFT_ROWS,
+    SIDE_FACE_TUFT_COLUMNS,
+    BrushParameters,
+)
 from robot_cleaner.simulation.hardware_definition.mass_components import (
     CHASSIS_BODY,
     TANK_WATER_BODY,
@@ -320,18 +326,19 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
     """
     mujoco = native_mujoco()
     head = spec.body("cleaning_head")
-    stiffness = 100.0
     tuft_mass = 0.005
     # A tip at the head face keeps the reach the mechanism was measured with.
     tip_radius_m = parameters.tip_radius_m
     centre_x_m = parameters.brush_face_standoff_m - tip_radius_m
-    rows = 5
-    columns = 6
     half_angle_rad = radians(parameters.carrier_arc_deg) / 2.0
     tufts = 0
-    for row, angle in enumerate(np.linspace(-half_angle_rad, half_angle_rad, rows)):
+    for row, angle in enumerate(
+        np.linspace(-half_angle_rad, half_angle_rad, CURVED_FACE_TUFT_ROWS)
+    ):
         radial = (cos(float(angle)), 0.0, sin(float(angle)))
-        for column, y_m in enumerate(np.linspace(-0.18, 0.18, columns)):
+        for column, y_m in enumerate(
+            np.linspace(-BED_HALF_LENGTH_M, BED_HALF_LENGTH_M, CURVED_FACE_TUFT_COLUMNS)
+        ):
             tufts += _add_tuft(
                 head,
                 mujoco=mujoco,
@@ -343,16 +350,18 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
                 ],
                 axis=list(radial),
                 parameters=parameters,
-                stiffness=stiffness,
                 mass=tuft_mass,
             )
     # Each flat side of the sector carries a row that points along its own
     # normal, so a pane more than 45 degrees off the face still meets bristles.
-    for side, sign in (("upper", 1.0), ("lower", -1.0)):
+    sides = (("upper", 1.0), ("lower", -1.0)) if parameters.side_face_tufts else ()
+    for side, sign in sides:
         angle = sign * half_angle_rad
         radial = (cos(angle), 0.0, sin(angle))
         normal = (-sin(angle) * sign, 0.0, cos(angle) * sign)
-        for column, y_m in enumerate(np.linspace(-0.18, 0.18, rows)):
+        for column, y_m in enumerate(
+            np.linspace(-BED_HALF_LENGTH_M, BED_HALF_LENGTH_M, SIDE_FACE_TUFT_COLUMNS)
+        ):
             tufts += _add_tuft(
                 head,
                 mujoco=mujoco,
@@ -366,7 +375,6 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
                 ],
                 axis=list(normal),
                 parameters=parameters,
-                stiffness=stiffness,
                 mass=tuft_mass,
             )
     return tufts
@@ -380,7 +388,6 @@ def _add_tuft(
     tip: list[float],
     axis: list[float],
     parameters: BrushParameters,
-    stiffness: float,
     mass: float,
 ) -> int:
     """Add one spring-mounted tuft whose rest position is its tip."""
@@ -390,8 +397,13 @@ def _add_tuft(
     joint = body.add_joint(name=name, type=mujoco.mjtJoint.mjJNT_SLIDE, axis=axis)
     joint.range = [-parameters.tuft_slide_travel_m, 0.0]
     joint.limited = 1
+    stiffness = parameters.tuft_stiffness_n_m
     joint.stiffness = [stiffness, 0.0, 0.0]
-    joint.damping = [2.0 * 0.5 * float(np.sqrt(stiffness * mass)), 0.0, 0.0]
+    joint.damping = [
+        2.0 * parameters.tuft_damping_ratio * float(np.sqrt(stiffness * mass)),
+        0.0,
+        0.0,
+    ]
     joint.armature = 1.0e-4
     body.add_geom(
         type=mujoco.mjtGeom.mjGEOM_SPHERE,

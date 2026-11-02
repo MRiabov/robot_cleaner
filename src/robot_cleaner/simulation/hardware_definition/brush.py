@@ -2,7 +2,15 @@
 
 from dataclasses import dataclass
 from enum import StrEnum
-from math import isfinite, sqrt
+from math import isfinite, radians, sin, sqrt
+
+# Where the tufts stand on the bed: rows across the curved face, columns along the
+# carrier axis, and one row on each flat side of the sector.
+CURVED_FACE_TUFT_ROWS = 5
+CURVED_FACE_TUFT_COLUMNS = 6
+SIDE_FACE_TUFT_COLUMNS = 5
+# Half the carrier's length along its axis, to the outermost tuft column.
+BED_HALF_LENGTH_M = 0.18
 
 
 class BrushCapabilityMode(StrEnum):
@@ -64,6 +72,25 @@ class BrushParameters:
     brush_face_standoff_m: float = 0.10
     tuft_slide_travel_m: float = 0.030
     tuft_sphere_radius_m: float = 0.006
+    side_face_tufts: bool = True
+    tuft_stiffness_n_m: float = 100.0
+    tuft_damping_ratio: float = 0.5
+
+    @property
+    def bed_arc_length_m(self) -> float:
+        """Return the tip envelope's arc length over the carrier sector."""
+        return self.tip_radius_m * radians(self.carrier_arc_deg)
+
+    @property
+    def bed_chord_m(self) -> float:
+        """Return the tip envelope's chord over the carrier sector."""
+        return 2.0 * self.tip_radius_m * sin(radians(self.carrier_arc_deg) / 2.0)
+
+    @property
+    def tuft_count(self) -> int:
+        """Return how many tufts the bed carries."""
+        curved = CURVED_FACE_TUFT_ROWS * CURVED_FACE_TUFT_COLUMNS
+        return curved + (2 * SIDE_FACE_TUFT_COLUMNS if self.side_face_tufts else 0)
 
     def engaged_width_m(self, compression_m: float) -> float:
         """Return the engaged width the bed puts on a pane at a compression.
@@ -113,6 +140,8 @@ class BrushParameters:
             self.brush_face_standoff_m,
             self.tuft_slide_travel_m,
             self.tuft_sphere_radius_m,
+            self.tuft_stiffness_n_m,
+            self.tuft_damping_ratio,
         )
         if (
             self.seed < 0
