@@ -350,6 +350,81 @@ instead of being cleaned glass-only.
 
 2026-11-02
 
+### 10. A wall return is never touched, and an edge member is swept by the side
+
+**Decided:** a wall return — the reveal and the lintel, every window-owned
+`ELEVATION_WALL` box that stands in front of the frame — is a hard obstacle. No
+part of the head, neither its rigid box nor its bristle bed, touches one at any
+tick of any stroke. A contact is a failure: the stroke fails, the run records
+it, and it is never reported as a tolerated overhang, a graze, or best-effort.
+The plan keeps the head clear of every return on the lane's cross axis, and it
+shortens the stroke where a return crosses the stroke's long axis.
+
+A plastic member beside a return is swept by the **side of the brush**. As the
+bed travels along the member, the part of the bed that overlaps the member
+wipes it; the member does not have to sit under the bed's centre or on its
+tangent line. The lane moves inboard until the head clears the return, and the
+bed's side still overlaps the member — a brush is a brush. Strict centring is
+not required, and a member beside a return is not dropped for being off-centre.
+
+At run time the executor is the authority, not the plan. It measures the head
+and the bed against the same returns each tick and fails the stroke on contact,
+recording it, so a tracking error cannot drive the head into a reveal or a
+lintel. A waypoint that would enter a return is not driven; the stroke stops
+there.
+
+**Why:** on `house.window.front.centre-east` at seed `801`, `reveal.west` is an
+`ELEVATION_WALL` box at `u ∈ [-0.110, -0.060]` and `reveal.east` at
+`u ∈ [1.372, 1.422]`, both standing `60 mm` in front of the frame face, and the
+lintel spans `u ∈ [-0.190, 1.502]` from `v = 1.540` upward at `250 mm` of
+exterior depth. The stile lane used to be centred on its member at `u = -0.055`;
+with a `0.38 m` bed that reaches `u ∈ [-0.245, 0.135]`, and the head box reaches
+further, so both the bed and the head crossed the reveal. The top pass ran at
+`v = 1.485`, with the head's box reaching into the lintel's underside. Moving
+the stiles inboard to `u = 0.160` and `1.152` and lowering the top pass to
+`v = 1.440` keeps the head's box clear in the pane plane, with the bed's side
+still over the `110 mm` stile.
+
+The member is cleaned by that side, not by the bed's centre line. At the placed
+stile lane the bed's end is over the stile and the tufts there carry `3` to
+`13 mm` of lateral compression while the carrier gap at the member's plane
+reads zero. A credit rule that demands the gap at the member's centre discards
+a real wipe, and centring the member is impossible anyway: a `0.38 m` bed on a
+`110 mm` stile beside a `60 mm` reveal cannot centre without the head entering
+the reveal.
+
+The measured guarantee is not in the plan alone. Running the two placed stiles
+through the executor, the head was still in contact with the lintel for `1871`
+ticks and with `reveal.west` for `144` ticks: the in-plane tracking error
+reaches tens of millimetres at a stile waypoint, more than the clearance the
+lane can spare between the member and the return. The contact is also why the
+press never seats — the actual tuft compression peaked at `0.6 mm` while the
+carrier-gap channel reported up to `24.6 mm`, because the head was resting on
+the lintel instead of the pane. A 30 mm plan clearance did not remove the
+contact (`1480` lintel ticks, `93` reveal ticks), so the executor's measured
+contact is the invariant, not a tuning of the lane.
+
+**Rejected:** treating a wall return as a harmless overhang, which is what let
+the bed sweep the reveal; refusing every window whose stiles sit beside a
+reveal, because the brush's side reaches them; demanding the member be centred
+under the bed, which is impossible beside a return; crediting only the carrier
+gap at the member's centre line, which discards a real side wipe.
+
+**Consequence:** `WindowGeometry` carries `wall_returns`, derived from the same
+projected member extents as the regions. `TopFirstWindowPlanner.region_lanes`
+takes them, splits them into cross blockers and end trimmers, and trims the top
+pass as well as the frame strokes; a required region that emits no lane is still
+`FRAME_REGION_UNREACHABLE`, and a top pass with no admissible line is withheld.
+A frame stroke is held to its lane centre rather than to its whole footprint,
+because the bed's centre deliberately sits over the glass beside an edge member.
+The executor fails a stroke on a measured wall contact and records the fault.
+Frame-member credit is the brush footprint that passed over the member, clipped
+to the member's rectangle, so a side wipe counts without a gap at its centre.
+Any part of the brush that lands on the target counts: a brush cleans wherever
+it lands, not only under its centre.
+
+2026-11-02
+
 ## Open questions
 
 - [02](#02-water-is-enabled-only-inside-an-authorized-cleaning-pass) leaves a

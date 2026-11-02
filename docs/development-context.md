@@ -90,6 +90,24 @@ converging (`35` to `51 mm`), so those waypoints fail `ON_PLAN`. The press law
 is right; the reachable gaps and the lateral compliance are what have to change
 next.
 
+The frame strokes also ran into the wall returns. The reveals stand `60 mm` in
+front of the frame face and the lintel `250 mm`, so a `0.38 m` bed centred on a
+`110 mm` stile reaches across the reveal, and the top pass ran under the
+lintel. Moving the stiles inboard to `u = 0.160` and `1.152` and lowering the
+top pass to `v = 1.440` keeps the head's box clear in the pane plane and leaves
+the bed's end tufts `96 mm` into the stile
+([cleaning ADR 10](policy/features/cleaning/ADR.md#10-a-wall-return-is-never-touched-and-an-edge-member-is-swept-by-the-side)).
+That placement is necessary but not sufficient: running the two placed stiles,
+the head still touched the lintel for `1871` ticks and `reveal.west` for `144`
+ticks, because the in-plane tracking error at a stile waypoint is larger than
+the clearance between the member and the return. The contact is also why the
+press never seats: the actual tuft compression peaked at `0.6 mm` while the
+carrier-gap channel reported up to `24.6 mm`, since the head rested on the
+lintel instead of the pane. A 30 mm plan clearance did not remove the contact
+(`1480` lintel ticks, `93` reveal ticks). A measured wall contact is a
+failure, and the member beside a return is credited from the side of the bed
+that passes over it, not from a gap at its centre line.
+
 ## What is proven
 
 These claims are backed by a test or a measurement in this repository.

@@ -54,8 +54,11 @@ The executor must hold:
 9. A stroke is credited only when five predicates hold, each read from the run's
    own `WindowWaypointResult` list
    ([data models](data-models.md#strokepredicate)): **carried** — every accepted
-   waypoint held a carrier gap inside the accepted compression range and
-   reported an engaged tip; **continuous** — no waypoint between the first and
+   waypoint held a carrier gap inside the accepted compression range on the
+   plane the stroke meets and reported an engaged tip; a frame member swept
+   by the side of the bed is carried by the engaged side and the effort
+   residual, with the gap held over the glass beside it; **continuous** — no
+   waypoint between the first and
    the last was refused; **on plan** — every accepted carrier point lies within
    the credit margin of its planned point; **seated** — every accepted waypoint
    carries a contact load on the effort residual and the head has settled;
@@ -65,6 +68,11 @@ The executor must hold:
     held: consecutive accepted waypoints of one stroke are joined, the swath is
     the engaged width at the held compression, the credit is clipped to the
     planned stroke's footprint, and an isolated waypoint credits nothing.
+    Any part of the brush that lands on the target counts: a brush cleans
+    wherever it lands, not only under its centre. A frame member's swept area is
+    credited from the brush footprint that passed over the member, clipped to
+    the member's rectangle, so a member swept by the side of the bed credits the
+    side's overlap rather than the engaged width at its centre line.
 11. A waypoint the mast cannot hold — outside the joint travel, the stroke
     envelope, or the mechanism, or closer than the carrier bound allows — is
     recorded as refused and the stroke continues. Each waypoint's pose is
@@ -84,6 +92,17 @@ The executor must hold:
     requirement 7 records the lowest `0.25 m`. The lintel, the reveal, and the
     projecting sill are not plastic members and are not regions; the sill is
     recorded best-effort the same way.
+14. No stroke touches a wall return; a touch is a failure. A reveal or a
+    lintel is an `ELEVATION_WALL` box standing in front of the frame, and
+    neither the head's rigid box nor its bristle bed may touch it
+    ([ADR 10](ADR.md#10-a-wall-return-is-never-touched-and-an-edge-member-is-swept-by-the-side)).
+    The plan keeps the head and the bed clear on each lane's cross axis and
+    shortens the stroke where a return crosses its long axis; a plastic member
+    beside a return is swept by the side of the brush, with the lane moved
+    inboard until the head clears and the bed's side still over the member, and
+    is not dropped. At run time the executor measures the head and the bed
+    against every return each tick and fails the stroke with a recorded
+    wall-return contact; a waypoint that would enter one is not driven.
 
 The pass is planned only for a window face the policy's
 [window face workability predicate](../../architecture.md#the-workable-window-face-decision)

@@ -58,11 +58,28 @@ is its top, and
 [ADR 06](ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)
 keeps it a best-effort obstruction with its own case.
 
+### `WindowWallReturn`
+
+One wall return the window owns, projected onto the window face
+([ADR 10](ADR.md#10-a-wall-return-is-never-touched-and-an-edge-member-is-swept-by-the-side)).
+A reveal or a lintel is an `ELEVATION_WALL` scene box, not a plastic member: it
+stands in front of the frame and no part of the head may touch it. A contact is
+a stroke failure, not a tolerated overhang.
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `return_id` | text, non-empty | The scene object's semantic id |
+| `lower_x_m`, `upper_x_m`, `lower_y_m`, `upper_y_m` | metres in the window-local frame | The return's rectangle projected onto the window face |
+| `exterior_depth_m` | metres, `>= 0` | The return's most outward depth, from the glass front |
+
+Both bounds must exceed their lower pair, otherwise the return is refused.
+
 ### `WindowGeometry`
 
 The cleanable geometry of one window face, derived from the scene: `window_id`,
 `frame_id`, `width_m`, `height_m`, the glass `panels`, the
-`exterior_members` that cross the glass, and the `frame_regions`.
+`exterior_members` that cross the glass, the `frame_regions`, and the
+`wall_returns` the plan and the executor must keep the head out of.
 
 ### `MastTargetPose`
 
