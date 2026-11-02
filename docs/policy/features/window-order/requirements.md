@@ -62,6 +62,21 @@ The job definition is refused when the membership rules do not hold.
   pane carries the policy's reason, the two are counted separately, and the
   manual pane does not make the required pane's skip complete.
 
+### The workable window face decision agrees with the owner
+
+- Given a fixed set of generated scenes covering ordinary windows, uneven or
+  soft ground, obstructed stances, projecting sills, and a window face that
+  needs a second position.
+- When the policy assesses every target window face and the owner reviews the
+  compiled scene.
+- Then every window face the owner judges cleanable is `WORKABLE` with a
+  position the executor can use, every window face the owner judges not
+  cleanable is `SKIP` with the matching reason, and a window face the owner
+  judges cleanable that the policy skips is a predicate failure rather than a
+  valid skip.
+- The review records the accepted and rejected window faces, their reasons, and
+  their positions before the predicate revision is frozen.
+
 ### A refused pane is recorded and the job continues
 
 - Given a pane the runtime refused to clean, with a stable reason.

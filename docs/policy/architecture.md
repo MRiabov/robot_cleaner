@@ -243,8 +243,12 @@ specification fixes the eligible, required, expected-manual, and out-of-scope
 panes from scene intent before the run. A required pane the policy skips is
 recorded with its reason and leaves the job unsolved; it does not become
 expected-manual. The evaluator may run the same predicate on the compiled scene
-as an audit of scene quality, but that audit never changes the counted set. The
-predicate revision is pinned with the policy qualification suite like any other
+as an audit of scene quality, but that audit never changes the counted set. A
+disagreement between the runtime assessment and the compiled-scene audit beyond
+the recorded tolerance is a defect in the predicate or the map, attributed to
+the policy; it is not a fact that the window face cannot be cleaned, and a
+required pane skipped by a defective assessment stays unsolved. The predicate
+revision is pinned with the policy qualification suite like any other
 job-specification change.
 
 #### `WindowFaceWorkability`

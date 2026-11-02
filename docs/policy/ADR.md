@@ -129,8 +129,10 @@ run-time skip of a required pane as complete.
 **Consequence:** the window-order definition keeps scene intent and drops
 `reachable`; the scene's `PaneCleanability` is intent only; the evaluator may
 run the predicate on the compiled scene as a scene-quality audit but never as
-the counted set; the predicate revision is pinned with the policy qualification
-suite like any other job-specification change.
+the counted set. A runtime assessment the compiled-scene audit contradicts is a
+predicate defect, not a scene fact, and the required pane stays unsolved. The
+predicate revision is pinned with the policy qualification suite like any other
+job-specification change.
 
 2026-11-02
 

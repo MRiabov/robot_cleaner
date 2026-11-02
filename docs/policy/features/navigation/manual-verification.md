@@ -13,6 +13,7 @@ detail.
 | Case | Status |
 | --- | --- |
 | Two reachable windows are visited and the job ends inside | Not run |
+| The working position clears the building and stands on the ground | Not run |
 | A route into a no-go region is refused | Not run |
 | Low confidence and stale input refuse a route | Not run |
 | A route inside the stop buffer is refused | Not run |

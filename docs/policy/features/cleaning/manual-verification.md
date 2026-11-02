@@ -19,7 +19,7 @@ detail.
 | A path outside the pane is refused | Not run |
 | An abnormal-soiling region is bounded | Not run |
 | The whole-window plan is drawn in the 3D scene, with the next five uncredited strokes brighter | Not run |
-| A window the job does not skip completes from a position in front of it | Not run |
+| A window the policy returns `WORKABLE` for completes from a position in front of it | Not run |
 
 The plan is seen in the 3D scene, not in a separate drawing. Each stroke is a
 line on the pane, coloured by its phase, and the next five uncredited strokes

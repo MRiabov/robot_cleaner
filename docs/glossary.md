@@ -368,7 +368,9 @@ A window the job intentionally does not clean. The reason is one stable code:
 the policy found no [workable window face](#workable-window-face), the runtime
 refused the motion, or the job specification declared the pane manual or out of
 scope. A skip is a normal outcome that keeps the rest of the job going, not a
-failure; a required pane skipped at run time still leaves the job unsolved.
+failure; a required pane skipped at run time still leaves the job unsolved. A
+skip the compiled-scene audit contradicts is a predicate defect, not a normal
+skip.
 
 ---
 
