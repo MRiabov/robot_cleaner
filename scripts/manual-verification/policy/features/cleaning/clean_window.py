@@ -49,6 +49,9 @@ from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import 
     SafetyInputs,
 )
 from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
+from robot_cleaner.simulation.hardware_definition.brush import (
+    BrushParameters,
+)
 from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
 from robot_cleaner.simulation.mujoco.backend import (
     MuJoCoBackend,
@@ -329,8 +332,12 @@ def _parser() -> ArgumentParser:
         default=None,
         help="override the working position with a signed stand-off toward the elevation",
     )
-    parser.add_argument("--brush-width", type=float, default=0.38)
-    parser.add_argument("--brush-height", type=float, default=0.12)
+    parser.add_argument(
+        "--brush-width", type=float, default=BrushParameters().design_swath_width_m
+    )
+    parser.add_argument(
+        "--brush-height", type=float, default=BrushParameters().design_swath_height_m
+    )
     parser.add_argument("--overlap", type=float, default=0.20)
     parser.add_argument("--minimum-pane-coverage", type=float, default=0.80)
     parser.add_argument("--pane-coverage-width-fraction", type=float, default=0.90)

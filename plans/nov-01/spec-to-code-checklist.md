@@ -73,7 +73,7 @@ merged tree.
 | [ADR 05](../../docs/policy/features/cleaning/ADR.md#05-the-region-partition-is-a-policy-decision-job-completion-is-the-whole-window): partition is policy, completion is the whole window | `DOC` | The plan still emits strokes for one rectangle set; no required/best-effort region model. |
 | [ADR 06](../../docs/policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression): contact bound is carrier clearance; result names its channels | `CODE` | `WindowCleaningExecutor._hold` closes on `brush_carrier_pose().closest_point_to_plane` and refuses a waypoint as `CARRIER_CLEARANCE_BOUND` below `minimum_carrier_clearance_m` (`executor.py`). The result carries `contact_input_source`, `pane_surface_source`, and `tool_pose_source`. The declared gap is not yet the achieved compression; see the plan's rung results. |
 | [ADR 07](../../docs/policy/features/cleaning/ADR.md#07-the-job-counts-windows-and-a-face-is-the-unit-of-a-working-position): a window has faces; a face is the unit of a working position | `DOC` | No cleaning `WindowAssembly` model and no face layer; the scene's `WindowAssemblyInput` is a different contract, and `WindowTargetSet` is still one face-shaped target (`cleaning.py:133`). |
-| Requirement 2: swath is the engaged width, `2√(2Rδ)` | `PARTIAL` | The credit uses `BrushParameters.engaged_width_m` at the held compression. The planner and `clean_window.py` still plan with `0.38 × 0.12 m`; that is step 14. |
+| Requirement 2: swath is the engaged width, `2√(2Rδ)` | `CODE+TEST` | The credit uses `BrushParameters.engaged_width_m` at the held compression, and the plan now draws its footprint from `design_swath_width_m` (`0.36 m`) and `design_swath_height_m` (`0.071 m` at the `0.005 m` design compression). The review scripts default to the same parameters; `plot_window_plan.py` emits `42` strokes at `0.876` planned glass coverage. |
 | Requirement 8 and the carrier acceptance case | `PARTIAL` | `test_window_stroke_record.py` asserts every accepted waypoint's carrier gap is at or above the bound on a real MuJoCo stroke. No run yet holds the `0.002`–`0.020 m` band as measured tuft compression. |
 | Acceptance: the pass completes from each face's working position | `DOC` | The named test is marked planned in `testing.md`; it does not exist. |
 | Manual verification: the whole-window plan is drawn in the 3D scene, with the next five uncredited strokes brighter | `DOC` | The case is in `manual-verification.md`; `view_window_plan.py` and the `clean_window.py` viewer mode do not exist, so no plan is drawn. |
@@ -327,9 +327,11 @@ order, and alongside step 6b.
 - [x] **13. Elevation lower stop.** The `0.18 rad` stop lands before the static
       pass. Done: the URDF, the controller bound, the reach envelope, the entry
       and spawn poses, and a lower contact stop all carry `0.18 rad`.
-- [ ] **14. Compression and brush design.** The `0.005 m` design compression,
+- [x] **14. Compression and brush design.** The `0.005 m` design compression,
       the held-compression swath, the `90` degree tuft bed, and `ROB-006`'s
-      tuft budget.
+      tuft budget. Done: `design_compression_m`, the two design-swath
+      properties, the `90` degree carrier, and `maximum_tufts` (`40`) are
+      parameters; the planner and review scripts read the design swath.
 - [ ] **15. Faces and named regions.** ADR 05's partition and ADR 07's faces;
       the canted bay and the reposition between faces.
 

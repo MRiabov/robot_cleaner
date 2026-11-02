@@ -110,8 +110,11 @@ The versioned brush geometry, compliance, capability, and acceptance set.
 | `tuft_count`, `tuft_sphere_radius_m` | `40`, `0.006` | tufts and the sphere that stands for one bristle cluster |
 | `tuft_stiffness_n_m`, `tuft_damping_ratio` | `100.0`, `0.5` | the compliance one tuft reports |
 | `tuft_slide_travel_m` | `0.030` | the travel a tuft may compress along its own axis |
-| `engaged_width_m(δ)` | `2√(2·tip_radius_m·δ)` | the contact patch at compression `δ`: `0.045`, `0.101`, and `0.143 m` at `0.002`, `0.010`, and `0.020 m` |
+| `engaged_width_m(δ)` | `2√(2·tip_radius_m·δ)` | the contact patch at compression `δ`: `0.045`, `0.071`, `0.101`, and `0.143 m` at `0.002`, `0.005`, `0.010`, and `0.020 m` |
+| `design_compression_m` | `0.005` | the plan's swath is drawn at this compression ([cleaning ADR 08](../../policy/features/cleaning/ADR.md#08-pane-coverage-credits-the-compression-the-pass-holds)) |
+| `design_swath_width_m`, `design_swath_height_m` | `0.36`, `0.071` | the bed's length along its axis and the engaged width at the design compression |
 | `minimum_compression_m`, `maximum_compression_m` | `0.002`, `0.020` | accepted compression against a pane |
+| `maximum_tufts` | `40` | ROB-006's tuft budget; the fixed row and column arrangement must fit it |
 | `minimum_carrier_clearance_m` | `0.002` | the rigid carrier never touches the glass |
 | `maximum_recovery_error_m`, `maximum_attachment_error_m` | `0.002`, `0.001` | recovery and attachment after release |
 | `hold_time_s`, `recovery_time_s` | `0.5`, `1.0` | dwell and recovery windows |

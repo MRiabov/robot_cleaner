@@ -24,6 +24,9 @@ from robot_cleaner.policy.features.cleaning.window.planning import (  # noqa: E4
 from robot_cleaner.policy.features.cleaning.window.presentation import (  # noqa: E402
     STROKE_PHASE_COLOURS,
 )
+from robot_cleaner.simulation.hardware_definition.brush import (
+    BrushParameters,
+)
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (  # noqa: E402
     ResidentialSceneGenerator,
 )
@@ -150,8 +153,12 @@ def _parser() -> ArgumentParser:
     parser.add_argument("--seed", type=int, default=801)
     parser.add_argument("--window", default="")
     parser.add_argument("--output", default="artifacts/verification/window-plan.png")
-    parser.add_argument("--brush-width", type=float, default=0.38)
-    parser.add_argument("--brush-height", type=float, default=0.12)
+    parser.add_argument(
+        "--brush-width", type=float, default=BrushParameters().design_swath_width_m
+    )
+    parser.add_argument(
+        "--brush-height", type=float, default=BrushParameters().design_swath_height_m
+    )
     parser.add_argument("--overlap", type=float, default=0.20)
     parser.add_argument("--pane-coverage-width-fraction", type=float, default=0.90)
     parser.add_argument("--reachable-lower", type=float, default=0.0)

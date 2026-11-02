@@ -52,6 +52,9 @@ from robot_cleaner.runtime.models import RuntimeEvent
 from robot_cleaner.shared.machine_parameters import (
     stability_parameters_path,
 )
+from robot_cleaner.simulation.hardware_definition.brush import (
+    BrushParameters,
+)
 
 
 @dataclass(frozen=True)
@@ -201,7 +204,7 @@ def _target() -> PaneTarget:
 def _planner() -> VerticalPassPlanner:
     """Keep the recorded scenario planner configuration in one inspectable place."""
     return VerticalPassPlanner(
-        brush_width_m=0.3,
+        brush_width_m=BrushParameters().design_swath_width_m,
         overlap_ratio=0.2,
         include_edge_or_rinse_pass=True,
     )
