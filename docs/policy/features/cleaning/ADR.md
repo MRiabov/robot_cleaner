@@ -163,12 +163,34 @@ rest of the chain; correcting on the mean tip with a calibrated offset, which
 [03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre) already
 rejects.
 
-**Consequence:** at P0 the pane surface is declared by the job specification and
-at P1 it comes from the depth and normal channels of the policy observation. The
-bound is therefore only as good as that estimate plus the sag estimate, and both
-are reported with the result rather than folded into the press. A bound against
-a declared pane surface is not a measurement of contact and is never reported as
-one.
+**Consequence:** the window is not one pane plane. It is a family of
+near-parallel surfaces at different depths along one shared normal: the glass,
+the frame and its members standing proud of it, an openable sash at a third
+depth, and a sill lying across the bottom of the stroke rather than parallel to
+the glass. So the bound uses the offset of the region the stroke contacts, which
+the plan already carries, and not a single plane.
+
+The channels are then named rather than implied:
+
+| Channel | Source |
+| --- | --- |
+| Tool pose | the head camera on the mount ([hardware mechanism](../../../hardware/mechanism.md#brush-pose)), or the kinematics when it is unavailable |
+| Pane surface normal and reference depth | the declared window at P0, the depth and normal channels at P1 |
+| Region offset | the plan's `contact_region`, not perception |
+| Contact | the effort residual against a free-space baseline |
+| Pane coverage credit | the engaged set, oracle truth at P0 |
+
+The bound is therefore only as good as the normal estimate plus the sag
+estimate, and both are reported with the result rather than folded into the
+press. A bound against a declared pane surface is not a measurement of contact
+and is never reported as one.
+
+An openable sash is not modelled as a region, so a stroke planned as glass runs
+at the wrong offset on a sash window. Until it is modelled, a sash window is out
+of scope rather than silently mis-planned. A sill is not a modelling gap but an
+obstruction: it enters from the bottom of a stroke, it is why the lowest
+`0.25 m` is best-effort, and it needs its own case so a stroke that hits it
+fails loudly.
 
 2026-11-02
 

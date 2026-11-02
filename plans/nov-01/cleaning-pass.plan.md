@@ -54,6 +54,42 @@ decides *which* stroke may be attempted; these decide whether it is done.
 5. **Complete.** The stroke's last waypoint is reached. A partial stroke is a
    partial result, reported as such.
 
+## The window is a stack of surfaces, not one plane
+
+The window is not a single plane. It is a family of near-parallel surfaces at
+different depths along one shared normal:
+
+| Surface | Depth | Modelled as |
+| --- | --- | --- |
+| Glass | reference | `CleaningStrokeRegion.GLASS` |
+| Frame, stile, mullion, reveal, lintel | proud of the glass by the member's exterior depth | the other regions, offset by `proud_of_glass_m` |
+| An openable sash | a third depth, neither glass nor frame | **not modelled** |
+| A sill | across the bottom of the stroke, not parallel to the glass | a best-effort strip, and a case to introduce |
+
+So acquisition needs two numbers, not a surface: the normal the whole stack
+shares, and one reference depth. The per-region offset is already in the plan.
+`RegionContactDepths.for_region` returns it and every stroke names its
+`contact_region`, so the executor never asks which surface it is aiming at — the
+stroke already said.
+
+That is why this is cheaper than a plane fit. A general fit has to decide which
+of the four surfaces it is looking at, and the plan has already decided.
+
+The gap is the openable sash. Where a sash stands at its own depth, a stroke
+planned as glass runs at the wrong offset, and nothing in the tree models that as
+a region. Until it does, a sash window is out of scope rather than silently
+mis-planned.
+
+The sill is not a modelling gap; it is an obstruction. It enters from the bottom
+of a stroke and it is why the lowest `0.25 m` is best-effort. It needs its own
+case so that a stroke which hits it fails loudly instead of being credited.
+
+The tool side is the complementary question, and it has its own sensor: a camera
+on the mount watches emitters on the head
+([hardware mechanism](../../docs/hardware/mechanism.md#brush-pose)), so where the
+brush is does not depend on the window model. That camera observes the tool, not
+the glass, and the two must not be confused.
+
 ## The mast's compliance seats the head, and it wobbles sideways
 
 The loaded mast bends. That deflection is not one quantity, and treating it as
