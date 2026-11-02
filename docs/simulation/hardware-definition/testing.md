@@ -250,7 +250,9 @@ elevation, and extension each produce at least 20 progressive non-terminal
 samples, land within `0.01 rad` or `0.01 m`, stay inside their joint limits, and
 settle below their residual speed; extension spends the tip section's stroke
 before the next section moves; a sustained `200 N·m` moment on the elevation
-axis leaves the `1.047 rad` stop within `0.05 rad`; roll and pitch stay within
+axis leaves the modeled `1.047 rad` top stop within `0.05 rad`; the `0.18 rad`
+bottom stop required by hardware ADR 15 is not modeled yet, so its case is
+planned with the description change; roll and pitch stay within
 `5` degrees and base drift below `0.02 m`; and stop, timeout, and an
 out-of-limit request each leave a finite held pose with the matching reason.
 
@@ -273,13 +275,14 @@ approaches along the pane normal, holds, and retreats.
 
 #### Verify
 
-Planned at `tests/environment_generation/test_robot_brush.py`: exactly one
-compliant volume exists with no more than 500 particles and only its backing
-layer attached; compression lands between `0.002 m` and `0.020 m`; the rigid
-carrier keeps at least `0.002 m` clearance; the hold stays attached and finite;
-the exposed face returns within `0.002 m` of rest within `1.0 s`; the chassis
-stays inside its drift and tilt bounds; and the paired benchmark stays inside
-the declared median step time and added memory budget against `visual_only`.
+Planned at `tests/environment_generation/test_robot_brush.py`: the tuft bed
+exists with its declared tuft count and each tuft on its own slide, with only
+the backing layer attached; compression lands between `0.002 m` and `0.020 m`;
+the rigid carrier keeps at least `0.002 m` clearance; the hold stays attached
+and finite; the exposed face returns within `0.002 m` of rest within `1.0 s`;
+the chassis stays inside its drift and tilt bounds; and the paired benchmark
+stays inside the declared median step time and added memory budget against
+`visual_only`.
 
 #### Fail
 

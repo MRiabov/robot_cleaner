@@ -14,7 +14,7 @@ inertias.
 | chassis | `chassis` | `0.75 m` by `0.40 m` by `0.15 m` |
 | drive | rear `wheel_rear_left`, `wheel_rear_right` on continuous axle joints, driven as a left and right wheel; front `wheel_front_left`, `wheel_front_right` on vertical swivels, with the wheel axle trailing the swivel by `0.04 m` | axle along `+Y`, `0.10 m` radius, `0.55 m` rear track, `0.63 m` front track, `0.42 m` wheelbase |
 | yaw | `mast_yaw_base`, revolute `mast_yaw` about `+Z`, limits `±1.57 rad` | `0.19 m` turntable, `0.15 m` behind the chassis centre |
-| elevation | `mast_trunnion`, revolute `mast_elevation` about `+Y`, joint stops `0` to `1.047 rad` | forward tilt from vertical; `0` is the stowed upright pose, and `0.18` to `1.047 rad` is the `30` to `80` degree working band above the ground ([hardware ADR 07](../../hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)); `0.18 m` pivot height |
+| elevation | `mast_trunnion`, revolute `mast_elevation` about `+Y`; current joint stops `0` to `1.047 rad`, and `0.18` to `1.047 rad` is required | forward tilt from vertical; `0` is the coordinate's upright datum, not a reachable machine pose, and `0.18` to `1.047 rad` is the `30` to `80` degree working band above the ground ([hardware ADR 15](../../hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-band), [07](../../hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)); the `0` to `0.18 rad` travel is a known simulation gap; `0.18 m` pivot height |
 | extension | `mast_boom` and four prismatic extension joints, `0..1.25 m` each | four sections, `0.20 m` overlap at full travel, one `0..5 m` semantic coordinate |
 | passive bending | five station pairs of revolute `mast_elastic_y_n` and `mast_elastic_x_n`, limits `±0.20 rad` | ten passive coordinates with fixed topology |
 | cleaning head | `cleaning_head`, `brush_tuft_face` | rigid carrier; the brush face points along the front-elevation normal |
@@ -65,9 +65,15 @@ margin below the hard limit.
 | Axis | Limits | Rate | Force ceiling | Tolerance |
 | --- | --- | ---: | ---: | ---: |
 | yaw | `-1.57` to `1.57 rad` | `0.30 rad/s` | `100 N·m` | `0.01 rad` |
-| elevation | `0` to `1.047 rad`: the stowed pose, then the `10` to `60` degrees of tilt from vertical that put the boom in its `30` to `80` degree band above the ground ([hardware ADR 07](../../hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)) | `0.20 rad/s` | `100 N·m` | `0.01 rad` |
+| elevation | current `0` to `1.047 rad`; required `0.18` to `1.047 rad` ([hardware ADR 15](../../hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-band)) | `0.20 rad/s` | `100 N·m` | `0.01 rad` |
 | extension | `0` to `5 m` semantic, `1.25 m` per joint, the topmost joint first ([ADR 07](ADR.md#07-the-simulated-mast-spends-the-tip-section-first)) | `0.60 m/s` | `200`, `160`, `120`, `80 N` | `0.01 m` |
 | outriggers | `0` to `0.30 m`, mirrored | `0.12 m/s` | `300 N` each | `0.005 m` |
+
+`0.18` to `1.047 rad` is the `10` to `60` degrees of tilt from vertical that
+puts the boom in its `30` to `80` degree band
+([hardware ADR 07](../../hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground));
+mobility is `0.26 rad` (`75` degrees above the ground). The current `0` lower
+bound is a known simulation gap.
 
 The rate is a bound the mechanism holds, not a suggestion. A mast position
 actuator command installs a setpoint, and the backend slews toward it at the

@@ -285,9 +285,10 @@ Bristle deflection is not a channel of its own. A sensor at the head reports
 mast bending, joint play, head compliance, and bristle deflection as one sum,
 and nothing in that sum identifies the bristles, so compression is never
 measured directly. Contact is bounded on geometry the machine can produce — the
-carrier's clearance to the pane surface — and the deflection only locates the
-contact for pane coverage credit
-([cleaning ADR 06](../policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
+carrier's clearance to the pane surface — and the deflection only localises the
+contact; pane coverage is credited from the carrier's pose and the gap it held
+([cleaning ADR 06](../policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression),
+[03](../policy/features/cleaning/ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre)).
 
 ## Brush pose
 

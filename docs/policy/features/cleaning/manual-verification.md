@@ -13,7 +13,7 @@ detail.
 | Case | Status |
 | --- | --- |
 | A rectangular pane completes inside its bounds | Not run |
-| The fixed-rule pass cleans one window from several working positions | Not run |
+| The fixed-rule pass cleans each face of a multi-face window from its own working position | Not run |
 | A refused assessment stops motion, and a resume reauthorizes water | Not run |
 | Contact loss, force, and e-stop reach named outcomes | Not run |
 | A path outside the pane is refused | Not run |
@@ -32,9 +32,9 @@ contact without sweeping the pane. The cases remain open until the owner watches
 a run and records a verdict.
 
 The owner is presented a cleaning run only after the fixed-rule pass has cleaned
-at least one window from several working positions — a near, a far, and a
-lateral one — on the same window. The sign-off is the last step, not a criterion
-checked alongside the positions; a single stand-off is never presented for
+at least one multi-face window — a front and two cheeks at `45` degrees — with
+each face worked from its own position. The sign-off is the last step, not a
+criterion checked alongside the faces; a single face is never presented for
 acceptance.
 
 The entry points live at `scripts/manual-verification/policy/features/cleaning/`

@@ -70,9 +70,12 @@ one number where the machine has one degree of freedom
 ([hardware ADR 11](../../hardware/ADR.md#11-the-mast-extends-sequentially),
 [ADR 07](ADR.md#07-the-simulated-mast-spends-the-tip-section-first)).
 
-Mobility uses a contracted, parked pose: yaw zero, elevation at its travel
-angle, extension zero, outriggers and elevated camera retracted. A wheel target
-is refused while the measured assembly is outside that pose.
+Mobility uses a contracted, parked pose: yaw zero, elevation at the `0.26 rad`
+(`75` degrees above the ground) mobility pose, extension zero, outriggers and
+elevated camera retracted. A wheel target is refused while the measured assembly
+is outside that pose. The current joint stops still allow `0` to `1.047 rad`;
+[hardware ADR 15](../../hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-band)
+requires `0.18` to `1.047 rad`, so the lower end is a known simulation gap.
 
 **Passive bending.** Five fixed stations sit in the mast chain, each carrying
 two orthogonal revolute axes (`+Y` then `+X`) with `±0.20 rad` limits, giving
@@ -85,11 +88,12 @@ rebuilds the scene, swaps robots, or assigns an elastic coordinate.
 
 **The cleaning head and the brush.** The head is a rigid link whose cleaning
 face and head camera point along the front-elevation normal. It carries a
-visible tufted brush face and exactly one coarse compliant volume whose backing
-layer is attached to the head; the exposed part compresses and recovers. Two
-capability modes are recorded with a run: `visual_only` creates no compliant
-volume and may carry navigation, and `soft_contact` creates it and is the only
-mode that can supply brush contact or pane cleaning.
+visible tufted brush face and exactly one coarse compliant tuft bed whose
+backing layer is attached to the head; each tuft has its own slide, and the
+exposed bed compresses and recovers. Two capability modes are recorded with a
+run: `visual_only` creates no tuft bed and may carry navigation, and
+`soft_contact` creates it and is the only mode that can supply brush contact or
+pane cleaning.
 
 **The outriggers.** Two prismatic legs leave the chassis at `+0.30 m` forward,
 `±0.13 m` lateral, angled `0.305 rad` downward and `45` degrees outward, with

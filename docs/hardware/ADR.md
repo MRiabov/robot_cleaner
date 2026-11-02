@@ -273,9 +273,11 @@ into a `0.02 m` line.
 **Consequence:** the measured contact point is the centroid of the *engaged*
 tips, not the mean of every tip. On a half-wrapped bed the mean tip sits about
 `2R/π ≈ 0.081 m` behind the tangent point, so a measure taken over the whole bed
-aims behind the glass. The cleaning executor and its pane-coverage samples use
-the engaged set
-([simulated brush](../simulation/hardware-definition/ADR.md#08-the-simulated-brush-is-a-convex-tuft-bed)).
+aims behind the glass. The cleaning executor uses the engaged centroid to
+localise contact; pane-coverage credit is taken from the carrier's pose and the
+gap it held, not from that centroid
+([cleaning ADR 03](../policy/features/cleaning/ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre),
+[simulated brush](../simulation/hardware-definition/ADR.md#08-the-simulated-brush-is-a-convex-tuft-bed)).
 
 **Photographs of the head:** five views in [`images/`](images/): the back of the
 carrier with the tufts fanning past all four edges

@@ -98,6 +98,12 @@ is a false force rather than a represented linkage.
 which buys a closed linkage at the cost of a second description; keeping the
 depiction collidable and accepting the false body-to-boom contact.
 
+**Amended (2026-11-01):** hardware ADR 15 chooses a nut-and-bolt elevation
+actuator with a structural stop at each end of the band. The coordinate stays
+independent and still carries the elevation; what remains open is only the
+simulated representation, which is still a visual-only depiction with a joint
+limit as its stop.
+
 2026-07-15
 
 ### 05. Mast elevation is forward tilt from vertical
@@ -124,8 +130,10 @@ constants, and the rendering poses, for the same meaning.
 ## Open questions
 
 - [04](#04-mast-elevation-is-the-independent-coordinate) was written from the
-  mechanism description as it stands. Is elevation as the independent coordinate
-  still the right description once the mast architecture is chosen?
+  mechanism description as it stands. Hardware ADR 15 now chooses the
+  nut-and-bolt actuator and its structural stops; elevation remains the
+  independent coordinate, and only the simulated actuator representation is
+  still open.
 - [01](#01-the-robot-is-described-in-urdf) and
   [02](#02-the-p0-drive-is-skid-steer) are marked superseded in part by the
   MuJoCo decision. Which parts survive, and does the entry text have to say
@@ -211,11 +219,14 @@ bed
 describes: roots on a `0.0508 m` carrier, tips at `0.127 m`, bristles `0.0762 m`
 radial, and every tuft slides along its own radial axis. A tuft's measured
 compression is its slide displacement; the measured contact point is the
-centroid of the *engaged* tips; and a run reports the engaged band beside the
-compression. The tip envelope — the `0.127 m` arc over `90` degrees plus the
-tufts on the two flat sides — is the collision envelope, and the engaged band on
-the curved face is the contact envelope, `0.101 m` at the `0.010 m` working
-compression. The two are different numbers and are not interchangeable.
+centroid of the *engaged* tips for localisation, while pane coverage is credited
+from the carrier's pose and the gap it held
+([cleaning ADR 03](../../policy/features/cleaning/ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre));
+and a run reports the engaged band beside the compression. The tip envelope —
+the `0.127 m` arc over `90` degrees plus the tufts on the two flat sides — is
+the collision envelope, and the engaged band on the curved face is the contact
+envelope, `0.101 m` at the `0.010 m` working compression. The two are different
+numbers and are not interchangeable.
 
 **Why:** the URDF joint is `cleaning_head_fixed`, so a flat array shares the
 boom's elevation. Measured on seed 801, the flat array touched on all three rows

@@ -2,12 +2,14 @@
 
 Status (2026-11-02): living document, branch
 `implement-proper-deterministic-cleaning` at `ad029e80`, after merging
-`origin/main` (`b3fa3428`). Derived by reading each commit's diff and then
+`origin/main` (`b3fa3428`) and the documentation consistency pass. Derived by
+reading each commit's diff and then
 checking the named symbol, file, or test in the tree. Commit messages were not
 trusted as evidence.
 
 This is not acceptance. A `CODE` row means the change landed; step 8 acceptance
-is still a recorded pass from several working positions, watched by the owner
+is still a recorded pass over each face of a multi-face window from that face's
+working position, watched by the owner
 ([manual verification](../../docs/policy/features/cleaning/manual-verification.md)).
 
 ## How to read this
@@ -65,7 +67,7 @@ merged tree.
 | [ADR 07](../../docs/policy/features/cleaning/ADR.md#07-the-job-counts-windows-and-a-face-is-the-unit-of-a-working-position): a window has faces; a face is the unit of a working position | `DOC` | No cleaning `WindowAssembly` model and no face layer; the scene's `WindowAssemblyInput` is a different contract, and `WindowTargetSet` is still one face-shaped target (`cleaning.py:133`). |
 | Requirement 2: swath is the engaged band, `2√(2Rδ)` | `PARTIAL` | `BrushParameters.engaged_band_m` exists (`brush.py:68`), but the planner and `clean_window.py` still take `0.38 × 0.12 m` as the brush. No code reads `engaged_band_m` when planning. |
 | Requirement 8 and the carrier acceptance case | `DOC` | No acceptance or unit test asserts the carrier bound or `0.002`–`0.020 m` engaged band from a run. |
-| Acceptance: the pass completes from several working positions | `DOC` + `DRIFT` | The named test `tests/qualification/policy/test_pane_cleaning_pass.py::test_the_pass_completes_from_several_working_positions` does not exist; `tests/qualification/` has no policy test file. |
+| Acceptance: the pass completes from each face's working position | `DOC` + `DRIFT` | The named test `tests/qualification/policy/test_pane_cleaning_pass.py::test_the_pass_completes_from_several_working_positions` does not exist; `tests/qualification/` has no policy test file. |
 | `WindowAssembly`, `PausedPaneProgress` data models | `DOC` | Neither class exists. |
 | `WindowCleaningResult` source labels and per-stroke fields | `PARTIAL` | The result exists (`cleaning.py:249-267`) with the old flat fields; the two source labels and every per-stroke field are absent. |
 | Out of scope: splitting one face across positions | `DOC` | Scope decision only; one position is still the only path. |
@@ -138,6 +140,42 @@ either a doc fix or an implementation, and should be chosen deliberately.
    (`initial=None` at `cleaning.py:415` and `440`), the unclamped
    `_joint_increment` addition, no yaw check in `MastStrokeEnvelope.permits`, and
    no per-waypoint record of the refusal.
+9. **The elevation lower stop is required and not simulated.** Hardware ADR 15
+   requires `0.18 rad`; the URDF and controller still allow `0`, the reach
+   envelope's joint-band check also starts at `0`, and the entry and spawn poses
+   use `0.08` to `0.1 rad`. The docs now separate "current" from "required"; the
+   implementation gap is in [the hardware todo](../../docs/hardware/todo.md).
+10. **`ROB-006` still budgets particles.** The PRD says a compliant volume and a
+    particle budget; ADR 12, the simulation requirements, and the simulated
+    brush say a tuft bed and a tuft budget. Changing a P0 requirement is an
+    owner decision, not a docs cleanup.
+
+## Documentation consistency pass (2026-11-02)
+
+The merge made main's new elevation-stop decision ADR 15 and exposed
+doc-versus-doc conflicts that predate it. These were fixed without changing a
+product requirement:
+
+- main's `11. The elevation stop...` is now `15`, and the link in
+  `docs/hardware/mechanism.md` points at it; the branch's `11` to `14` are
+  unchanged.
+- coverage credit now says the carrier's pose and the gap it held everywhere:
+  cleaning ADR 06, the cleaning requirements and README, the hardware mechanism,
+  hardware ADR 12, and simulation ADR 08. The engaged centroid is only the
+  localisation point.
+- the elevation data model and architecture separate the current `0` to
+  `1.047 rad` joint stop from the required `0.18` to `1.047 rad` travel, and
+  name `0.26 rad` (`75` degrees) as mobility.
+- the simulation brush test no longer says "500 particles"; it uses the tuft
+  bed. The scene architecture says tuft bed instead of compliant volume.
+- the multi-face acceptance, manual-verification case, development-plan step, and
+  cleaning ADR resolved question now follow ADR 07 and the face scope.
+- simulation ADR 04 is amended: elevation stays the independent coordinate; only
+  the simulated actuator representation is open.
+
+Still an owner decision, not a docs fix: the `ROB-006` particle wording, the
+`0.18 rad` lower-stop implementation and spawn poses, and the two named tests
+that do not exist.
 
 ## Rung 0 blockers, as the plan defines them
 
@@ -188,9 +226,9 @@ step. Do not skip ahead because a later item is easier.
 - [ ] **7. Rungs 1 to 3**, one run each: 2, 4, and 10 strokes.
 - [ ] **8. Rung 4**: the whole static pass, the recording, and the
       `manual-verification.md` row.
-- [ ] **9. Several working positions** on the same window: near, far, lateral,
-      as the acceptance case requires. This follows a sweeping rung 4, not a
-      rung that has not swept.
+- [ ] **9. Several faces** on one window: a front and two cheeks at `45`
+      degrees, each from its own working position, as the acceptance case now
+      requires. This follows a sweeping rung 4, not a rung that has not swept.
 - [ ] **10. Faces and multi-face windows**: the canted bay and the reposition
       between faces. This follows the position acceptance.
 
@@ -224,6 +262,10 @@ invariant, so they are asked rather than decided in code:
    compression the pass actually holds?
 7. What tolerance invalidates a claim when the policy's coverage and the
    independent measurement disagree?
+8. Does `ROB-006` change from a particle budget to a tuft budget, so the PRD
+   matches ADR 12 and the simulation requirements?
+9. Does the elevation lower stop land at `0.18 rad` before rung 0, or after the
+   static pass sweeps?
 
 ## Recorded evidence on the branch
 

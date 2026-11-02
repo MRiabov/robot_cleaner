@@ -45,8 +45,10 @@ The executor must hold:
 8. Contact is bounded by the closest clearance between the rigid carrier and the
    estimated pane surface, never by a bristle-deflection reading, and the bound
    is never closer than `minimum_carrier_clearance_m`. The engaged tufts locate
-   the contact for pane coverage credit and do not drive the press. The result
-   names the contact channel and the pane surface origin
+   the contact and do not drive the press; pane coverage is credited from the
+   carrier's pose and the gap it held
+   ([ADR 03](ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre)).
+   The result names the contact channel and the pane surface origin
    ([ADR 06](ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
 
 ## Acceptance
@@ -100,16 +102,17 @@ The executor must hold:
 - Then planning fails with a reason and no pass is attempted. The executor does
   not clip the path silently or lower the minimum to make it pass.
 
-### The fixed-rule pass generalizes across working positions
+### The fixed-rule pass generalizes across faces
 
-- Given one window and at least three feasible working positions: a near, a far,
-  and a lateral one.
-- When the fixed-rule policy plans and runs the pass from each position.
-- Then each run completes the pane inside the same contact and pane coverage
-  bounds, the plan adapts reach, clearance, and strokes to the position, and no
-  constant is tuned to one working position.
-- And the owner's sign-off follows those runs; a single stand-off is never
-  presented for acceptance.
+- Given one window with at least three faces — a front and two cheeks at `45`
+  degrees — and one working position per face.
+- When the fixed-rule policy plans and runs each face's pass from its own
+  working position.
+- Then each face completes inside the same contact and pane coverage bounds, the
+  plan adapts reach, clearance, and strokes to the face, and no constant is
+  tuned to one face.
+- And the owner's sign-off follows those runs; a single face is never presented
+  for acceptance.
 
 ### An abnormal-soiling region is bounded
 

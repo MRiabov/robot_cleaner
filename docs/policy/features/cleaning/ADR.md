@@ -134,9 +134,11 @@ clearance between the rigid carrier and the estimated pane surface. The carrier
 position comes from the commanded and measured joint positions and the mast
 mechanism description, and the bound is the declared
 `minimum_carrier_clearance_m` with the design compression at the middle of the
-accepted band. The engaged-tuft set localises contact for pane coverage credit
-and never drives the press. A result names the origin of its contact channel and
-the origin of the pane surface it was bounded against.
+accepted band. The engaged-tuft set localises contact and never drives the
+press; pane coverage is credited from the carrier's pose and the gap it held
+([03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre)). A
+result names the origin of its contact channel and the origin of the pane
+surface it was bounded against.
 
 **Why:** bristle compression is not a measurable quantity on this machine
 ([hardware mechanism](../../../hardware/mechanism.md#cleaning-head)).
@@ -186,7 +188,7 @@ The channels are then named rather than implied:
 | Pane surface normal and reference depth | the declared window at P0, the depth and normal channels at P1 |
 | Region offset | the plan's `contact_region`, not perception |
 | Contact | the effort residual against a free-space baseline |
-| Pane coverage credit | the engaged set, oracle truth at P0 |
+| Pane coverage credit | the carrier's pose and the gap it held, oracle truth at P0 ([03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre)) |
 
 The bound is therefore only as good as the normal estimate plus the deflection
 estimate, and both are reported with the result rather than folded into the
@@ -255,10 +257,6 @@ cycle like any other.
 - Does the P0 cleaning acceptance run the water and rinse path, or is the dry
   whole-window mechanism pass a separate case? It changes the acceptance case in
   [testing](testing.md) and the executor's water handling.
-- Is a canted bay part of P0? The scene builds one with three faces and the
-  policy excludes it by rule: `compile_o3_pane_surfaces` keeps only
-  `house.window.*` panes without the `complex-glazing` tag. Including it changes
-  what `O3` covers and moves the P0/P2 split.
 - Is pane coverage measured with the swath at the design compression (`0.010 m`)
   or at the compression the pass actually holds? The pass has exceeded the
   design compression, and the answer changes
@@ -267,6 +265,11 @@ cycle like any other.
 
 ## Resolved questions
 
+- Is a canted bay part of P0? *Answered (owner, 2026-11-02):* yes for cleaning.
+  A window may have several faces and each face is a complete static pass
+  ([07](#07-the-job-counts-windows-and-a-face-is-the-unit-of-a-working-position)).
+  The scene still excludes `complex-glazing` panes by rule, which is a scene
+  gap to close, not a cleaning scope question.
 - For a large or cluttered window, what is the cleaning target: a set of
   cleanable regions, each required or best-effort, rather than one rectangle?
   What derives the set from the panels and the exterior members, and what does

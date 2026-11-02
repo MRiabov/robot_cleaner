@@ -77,33 +77,33 @@ Yaw, elevation, and extension progress over many steps, the brush compresses and
 recovers, and the pass ends with water off and the head retracted
 ([ARM-012](../../../prd.md#mast-and-reach)). Every pose is reached over many
 ticks at the declared axis rate, never in one tick, and every credited contact
-comes from an engaged tuft, with the engaged band reported beside the
-compression.
+comes from a carrier held inside the accepted gap band, with the engaged band
+reported beside the compression.
 
-### The pass completes from several working positions
+### The pass completes from each face's working position
 
 `tests/qualification/policy/test_pane_cleaning_pass.py::test_the_pass_completes_from_several_working_positions`
 
 #### Setup
 
-One window and at least three feasible working positions: a near, a far, and a
-lateral one.
+One window with at least three faces — a front and two cheeks at `45` degrees —
+and one working position per face
+([cleaning ADR 07](ADR.md#07-the-job-counts-windows-and-a-face-is-the-unit-of-a-working-position)).
 
 #### Exercise
 
-Plan and run the pass from each working position.
+Plan and run each face's pass from its own working position.
 
 #### Verify
 
-Each run completes the pane inside the same contact and pane coverage bounds,
-the plan adapts reach, clearance, and strokes to the position, and no constant
-is tuned to one working position
+Each face completes inside the same contact and pane coverage bounds, the plan
+adapts reach, clearance, and strokes to the face, and no constant is tuned to
+one face
 ([the working-position cost](../navigation/ADR.md#04-the-working-position-cost-is-a-lexicographic-order-not-a-weighted-score)).
 
 #### Fail
 
-A pass that completes only from the single position the planner was tuned on
-fails.
+A pass that completes only on the face the planner was tuned on fails.
 
 ### The carrier bounds the approach and the run names its contact origin
 
