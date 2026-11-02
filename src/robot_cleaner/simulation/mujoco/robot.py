@@ -379,8 +379,10 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
                 parameters=parameters,
                 mass=tuft_mass,
             )
-    # Each flat side of the sector carries a row that points along its own
-    # normal, so a pane more than 45 degrees off the face still meets bristles.
+    # Each flat side of the sector carries a row standing on that face at its
+    # outer edge, pointing along the face normal. A pane more than 45 degrees
+    # off the face therefore still meets bristles, and the bristle root stays on
+    # the carrier instead of starting past the tip arc.
     sides = (("upper", 1.0), ("lower", -1.0)) if parameters.side_face_tufts else ()
     for side, sign in sides:
         angle = sign * half_angle_rad
@@ -395,10 +397,11 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
                 name=f"tuft_side_{side}_{column}",
                 tip=[
                     centre_x_m
-                    + tip_radius_m * radial[0]
+                    + parameters.root_radius_m * radial[0]
                     + parameters.bristle_length_m * normal[0],
                     float(y_m),
-                    tip_radius_m * radial[2] + parameters.bristle_length_m * normal[2],
+                    parameters.root_radius_m * radial[2]
+                    + parameters.bristle_length_m * normal[2],
                 ],
                 axis=list(normal),
                 parameters=parameters,
