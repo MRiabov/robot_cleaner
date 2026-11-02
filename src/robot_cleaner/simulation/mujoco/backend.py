@@ -571,8 +571,8 @@ class MuJoCoBackend:
             )
             if not name.startswith("tuft_"):
                 continue
-            # A tuft also carries a visible bristle cluster; the contact sphere
-            # is the only geom whose outside face is the declared tip.
+            # A tuft also carries visible bristles; the contact sphere is the
+            # only geom whose outside face is the declared tip.
             if int(self._mechanism.geom_contype[index]) == 0:
                 continue
             joint = self._mechanism.joint(name)

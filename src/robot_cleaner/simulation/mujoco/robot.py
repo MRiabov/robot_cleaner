@@ -76,9 +76,11 @@ TUFT_CONTACT_SOLIMP = [0.99, 0.999, 1.0e-4, 0.5, 2.0]
 HIDDEN_GEOM_GROUP = 3
 BRUSH_BED_RGBA = [0.10, 0.53, 0.49, 1.0]
 BRUSH_CARRIER_RGBA = [0.06, 0.07, 0.09, 1.0]
-# One visible bristle cluster per tuft; wide enough to read as a tuft, narrow
-# enough that the array still looks like separate bristles rather than a shell.
-BRUSH_TUFT_VISUAL_RADIUS_M = 0.010
+# Visible bristles are a presentation proxy: they are massless and never
+# collide. Each physical tuft draws a small lattice of them so the bed reads as
+# dense bristles, and the lattice rides the tuft's slide when it compresses.
+BRUSH_TUFT_VISUAL_RADIUS_M = 0.0035
+BRUSH_TUFT_VISUAL_LATTICE = (-0.018, -0.006, 0.006, 0.018)
 # One URDF elastic station spans the 1.5 m boom in five steps.
 _STATION_LENGTH_M = 1.25
 _DAMPING_RATIO = 0.70
@@ -368,6 +370,7 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
         ):
             tufts += _add_tuft(
                 head,
+                spec=spec,
                 mujoco=mujoco,
                 name=f"tuft_{row}_{column}",
                 tip=[
@@ -400,6 +403,7 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
             ]
             tufts += _add_tuft(
                 head,
+                spec=spec,
                 mujoco=mujoco,
                 name=f"tuft_end_{end}_{index}",
                 tip=[
@@ -414,9 +418,77 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
     return tufts
 
 
+def _tuft_visual_axes(axis: list[float]) -> tuple[np.ndarray, np.ndarray]:
+    """Return two unit vectors across a tuft axis for the visible lattice."""
+    direction = np.asarray(axis, dtype=float)
+    helper = (
+        np.array([0.0, 1.0, 0.0])
+        if abs(float(direction[1])) < 0.9
+        else np.array([1.0, 0.0, 0.0])
+    )
+    across = np.cross(direction, helper)
+    across /= np.linalg.norm(across)
+    return across, np.cross(direction, across)
+
+
+def _bristle_lattice_mesh(
+    axis: list[float], parameters: BrushParameters
+) -> tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]]:
+    """Return one tuft's bristle lattice as a closed mesh.
+
+    Every bristle is an eight-sided prism from the carrier face to the tip
+    envelope. The lattice is offset across the tuft axis, and the whole mesh is
+    rigid to the tuft body, so it retracts with the measured slide.
+    """
+    near = np.asarray(
+        [
+            float(component)
+            * -(parameters.bristle_length_m - BRUSH_TUFT_VISUAL_RADIUS_M)
+            for component in axis
+        ]
+    )
+    far = np.asarray(
+        [float(component) * -BRUSH_TUFT_VISUAL_RADIUS_M for component in axis]
+    )
+    across, up = _tuft_visual_axes(axis)
+    vertices: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, int, int]] = []
+    for left in BRUSH_TUFT_VISUAL_LATTICE:
+        for top in BRUSH_TUFT_VISUAL_LATTICE:
+            offset = left * across + top * up
+            start = near + offset
+            end = far + offset
+            base = len(vertices)
+            first_start = base
+            first_end = base + 8
+            for side in range(8):
+                angle = 2.0 * np.pi * side / 8.0
+                radial = BRUSH_TUFT_VISUAL_RADIUS_M * (
+                    float(np.cos(angle)) * across + float(np.sin(angle)) * up
+                )
+                vertices.append(tuple(start + radial))
+                vertices.append(tuple(end + radial))
+            center_start = len(vertices)
+            vertices.append(tuple(start))
+            center_end = len(vertices)
+            vertices.append(tuple(end))
+            for side in range(8):
+                following = (side + 1) % 8
+                start_side = first_start + side
+                start_next = first_start + following
+                end_side = first_end + side
+                end_next = first_end + following
+                faces.append((start_side, start_next, end_next))
+                faces.append((start_side, end_next, end_side))
+                faces.append((end_side, end_next, center_end))
+                faces.append((start_side, center_start, start_next))
+    return vertices, faces
+
+
 def _add_tuft(
     head: Any,
     *,
+    spec: ModuleType,
     mujoco: ModuleType,
     name: str,
     tip: list[float],
@@ -441,19 +513,21 @@ def _add_tuft(
         0.0,
     ]
     joint.armature = 1.0e-4
+    # The bristles run from the carrier face to the tip envelope. One physical
+    # tuft draws a lattice of them as one mesh, so the bed looks dense with one
+    # draw call per tuft and no collision bodies or mass.
+    mesh_name = f"bristle_mesh_{name}"
+    vertices, faces = _bristle_lattice_mesh(axis, parameters)
+    spec.add_mesh(
+        name=mesh_name,
+        uservert=[coordinate for vertex in vertices for coordinate in vertex],
+        userface=[index for face in faces for index in face],
+    )
     body.add_geom(
         name=f"bristle_{name}",
-        type=mujoco.mjtGeom.mjGEOM_CAPSULE,
-        # The cluster runs from the carrier's curved face to the tip envelope;
-        # the radius is the cluster's, so both ends land on those bounds.
-        fromto=[
-            float(component)
-            * -(parameters.bristle_length_m - BRUSH_TUFT_VISUAL_RADIUS_M)
-            for component in axis
-        ]
-        + [float(component) * -BRUSH_TUFT_VISUAL_RADIUS_M for component in axis],
-        size=[BRUSH_TUFT_VISUAL_RADIUS_M, 0.0, 0.0],
-        # A visible proxy carries no mass; the tuft's mass stays its declared 5 g.
+        type=mujoco.mjtGeom.mjGEOM_MESH,
+        meshname=mesh_name,
+        # A visible proxy carries no mass; the tuft keeps its declared mass.
         density=0.0,
         rgba=BRUSH_BED_RGBA,
         contype=0,

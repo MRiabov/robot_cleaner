@@ -351,9 +351,11 @@ def test_the_visible_brush_is_a_carrier_and_a_cluster_per_tuft() -> None:
     }
     assert len(bristles) == 40
     for geom in bristles.values():
-        assert model.geom_type[geom] == mujoco.mjtGeom.mjGEOM_CAPSULE
+        assert model.geom_type[geom] == mujoco.mjtGeom.mjGEOM_MESH
         assert model.geom_group[geom] == 1
         assert model.geom_contype[geom] == 0
+        mesh = int(model.geom_dataid[geom])
+        assert int(model.mesh_vertnum[mesh]) >= 16
         # The cluster rides the tuft's own slide, so it retracts when it compresses.
         body = int(model.geom_bodyid[geom])
         assert int(model.body_jntnum[body]) == 1
