@@ -102,6 +102,38 @@ is the fixed-rule baseline the model-backed predictors are meant to beat.
 
 2026-10-31
 
+### 04. Window face workability is a policy decision on the estimated map
+
+**Decided:** the precondition for cleaning a window face is one policy
+predicate, `assess_window_face_workability`, evaluated on the estimated map. It
+returns `WORKABLE`, `SKIP`, or `DEFERRED` with a stable reason, and it is the
+only place that decides whether a window face is attempted. A window face is
+workable only when at least one working position is feasible on the current
+ground, stance, mechanism, and pass; a window face with no feasible position is
+not cleaned. The predicate reads no scene or job-definition reachability flag,
+and it does not decide which job attempts count: the job specification fixes the
+eligible, required, expected-manual, and out-of-scope panes from scene intent,
+and a required pane skipped at run time leaves the job unsolved.
+
+**Why:** reach is a function of the estimated terrain, the deployed stance, the
+mechanism, and the pass, so no scene label or pre-run flag can answer it. A flag
+is either a duplicate of the policy's answer or a policy-written count, and the
+earlier `reachable` field let a pane be declared manual before the robot had
+seen the ground.
+
+**Rejected:** a `reachable` boolean on the job definition; treating
+`PaneCleanability.CLEANABLE` as reachable; the job specification calling the
+policy predicate to fix expected-manual panes before the run; counting a
+run-time skip of a required pane as complete.
+
+**Consequence:** the window-order definition keeps scene intent and drops
+`reachable`; the scene's `PaneCleanability` is intent only; the evaluator may
+run the predicate on the compiled scene as a scene-quality audit but never as
+the counted set; the predicate revision is pinned with the policy qualification
+suite like any other job-specification change.
+
+2026-11-02
+
 ## Open questions
 
 - Is the fast execution predictor's output a bounded motion or goal that the

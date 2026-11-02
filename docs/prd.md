@@ -270,7 +270,7 @@ Irish housing, and simulated success does not prove physical readiness.
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| ENV-001 | P0 | Every accepted scene shall carry a [job specification](glossary.md#job-specification) that defines the start pose, the safe end pose, the target windows and panes, the work region, the routes and cleaning-base candidates, the protected scene objects, the water supply mode, the expected reachable, manual, and skip outcomes, and the geometry that supports each outcome. |
+| ENV-001 | P0 | Every accepted scene shall carry a [job specification](glossary.md#job-specification) that defines the start pose, the safe end pose, the target windows and panes, the work region, the routes and cleaning-base candidates, the protected scene objects, the water supply mode, the expected manual and out-of-scope window pane classes, and the geometry that supports each class. |
 | ENV-002 | P0 | A nominal business job shall contain at least two target windows and four cleanable panes, an in-region route to at least two cleaning-base poses, and a safe in-region route to that pose. A multi-storey property shall exercise more than one target height band unless its profile is declared single-storey. |
 | ENV-003 | P0 | An exception scene shall keep a safe retreat or declare a no-turnaround recovery contract, and shall explain every unreachable, blocked, unsupported, or manual-review target with a stable reason code based on access, collision, terrain and support, outrigger, mast workspace, pane, water, or job site edge. |
 | ENV-004 | P0 | The job specification shall define the counted job attempts for eligible panes, required panes, expected manual panes, geometric pane coverage, and job completion, so an impossible or out-of-scope pane cannot distort a result silently. |
@@ -366,12 +366,12 @@ The remaining rules apply at every tier:
 - A claimed scene condition is accepted only when it is derived from the
   compiled scene and the job specification. A profile name, a requested tag, or
   a successful render does not prove that a business-relevant condition exists.
-- A fixed business-job set supplies unambiguous counted job attempts and
-  expected reachable, manual, skip, recovery, water, terrain, and
-  protected-object outcomes. Reliability improvement uses kept development and
-  validation sets; the policy qualification run uses a separate set and
-  publishes job completion, unfinished panes, safety and property contact,
-  terrain, intervention, water, latency, and simulated job time.
+- A fixed business-job set supplies unambiguous counted job attempts, the
+  expected outcome for every pane from scene intent, and the recovery, water,
+  terrain, and protected-object outcomes. Reliability improvement uses kept
+  development and validation sets; the policy qualification run uses a separate
+  set and publishes job completion, unfinished panes, safety and property
+  contact, terrain, intervention, water, latency, and simulated job time.
 
 ### P2 controlled physical field trial acceptance
 

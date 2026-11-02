@@ -31,13 +31,27 @@ One pane as the job plans it, with the estimates the summary sums.
 | --- | --- | --- |
 | `pane_id` | text, non-empty | Stable pane identifier, unique in the job |
 | `window_id` | text, non-empty | The window that contains it |
-| `reachable` | boolean | False marks the pane skipped when the job starts |
+| `window_face_id` | text, non-empty | The window face that carries the pane |
+| `window_pane_cleanability` | `PaneCleanability` | The scene's intent for the pane, from the job specification |
+| `required` | boolean | Whether the pane is in the job's required set |
 | `priority` | integer, default `0` | Higher wins the ordering |
 | `travel_cost_m` | metres, `>= 0` | Estimated travel to the pane |
 | `mast_reposition_cost` | dimensionless, `>= 0` | Estimated mast repositioning |
 | `estimated_execution_s` | seconds, `>= 0` | Estimated cleaning time |
 | `estimated_water_l` | litres, `>= 0` | Estimated water for the pane |
 | `estimated_battery_wh` | watt-hours, `>= 0` | Estimated energy for the pane |
+
+The definition carries scene intent, not reachability.
+`window_pane_cleanability` is the scene's `PaneCleanability`, and a `MANUAL` or
+`NON_TARGET` pane is outside the robot's attempts whatever the map says. The
+policy reports
+[`WindowFaceWorkability`](../../architecture.md#windowfaceworkability) for a
+`CLEANABLE` pane: `SKIP` becomes a `SKIPPED` transition with the window face
+workability reason, and `DEFERRED` triggers a re-observation rather than a skip.
+A deferred pane stays `PENDING` and is not selected while the result's
+`map_revision` is current; a new map revision re-runs the predicate. A
+`CLEANABLE` and required pane the policy skips stays required, so the skip
+leaves the job unsolved.
 
 ### `JobSummary`
 
@@ -50,10 +64,12 @@ The machine-readable account of a job at any point, written by `JobWorkflow` as
 | `pane_statuses` | pane id to status | Every pane and its current status |
 | `window_statuses` | window id to status | One status per window |
 | `completed_panes` | count | Panes in `COMPLETE` |
-| `skipped_panes` | count | Panes in `SKIPPED` |
+| `skipped_panes` | count | `CLEANABLE` panes in `SKIPPED` |
 | `failed_panes` | count | Panes in `FAILED` |
 | `paused_progress` | pane id to [`PausedPaneProgress`](../cleaning/data-models.md), default empty | The partial progress of a paused pane, written at the pause and cleared when the pane reaches a result |
 | `second_pass_panes` | count | Panes in `SECOND_PASS` |
+| `expected_manual_panes` | count | Panes the job specification declares `MANUAL` |
+| `out_of_scope_panes` | count | Panes the job specification declares `NON_TARGET` |
 | `intervention_count` | count | Skipped, failed, and manually cleaned panes together |
 | `estimated_runtime_s` | seconds | Sum over panes in `COMPLETE` and `MANUAL_CLEANED` |
 | `estimated_water_l` | litres | Sum over the same panes |
@@ -78,7 +94,8 @@ Owned by `src/robot_cleaner/policy/features/window_order/models.py`.
 ## Invariants
 
 1. A job definition is complete and one-to-one: every pane belongs to exactly
-   one window, and every window lists only panes that belong to it.
+   one window and one window face of that window, and every window lists only
+   panes that belong to it.
 2. A pane result must be a durable status. `PENDING` and `IN_PROGRESS` are never
    recorded as results.
 3. A result is accepted only for the pane currently in `IN_PROGRESS`.
@@ -95,3 +112,10 @@ Owned by `src/robot_cleaner/policy/features/window_order/models.py`.
 7. The estimates are summed over `COMPLETE` and `MANUAL_CLEANED` panes only, so
    a skipped or failed pane does not claim the time or water it never used.
 8. A job is started once. Starting a second time is refused.
+9. The definition never carries a reachability flag. A window face workability
+   result is recorded as a transition with its reason and is never stored back
+   into the definition.
+10. `skipped_panes` counts `CLEANABLE` panes in `SKIPPED`.
+    `expected_manual_panes` and `out_of_scope_panes` count the definition's
+    `MANUAL` and `NON_TARGET` panes. A `CLEANABLE` pane the policy skipped is
+    counted in `skipped_panes` and never in either of the other two.

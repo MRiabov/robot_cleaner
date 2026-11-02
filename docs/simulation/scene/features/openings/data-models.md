@@ -13,7 +13,7 @@ The cleanable truth of one pane.
 | `facade_id` | — | the front, rear, or side elevation that owns the window |
 | `pane_surface_boundary` | — | `PaneSurfaceBoundary`: outline, transform, outward normal |
 | `approach_vector` | unit vector | the direction a cleaning head approaches from |
-| `cleanability` | — | `CLEANABLE`, `MANUAL`, `NON_TARGET` |
+| `cleanability` | — | the scene's intent: `CLEANABLE`, `MANUAL`, `NON_TARGET`; never a reachability claim |
 
 Invariants: the pane outline names the same pane; the normal and the approach
 vector are unit length; their dot product is `1` within `1e-6`, so an approach
@@ -68,7 +68,9 @@ overlaps a glazed part.
 
 ## Enums
 
-`PaneCleanability` — `CLEANABLE`, `MANUAL`, `NON_TARGET`.
+`PaneCleanability` — `CLEANABLE` when the job expects the robot to attempt the
+pane, `MANUAL` when a person is expected to clean it, and `NON_TARGET` when it
+lies outside the job. The value is scene intent, not reachability.
 
 `PaneSoilingClass` — `LIGHT_FILM`, `MODERATE_FILM`, `HEAVY_FILM`,
 `ADHERED_SPOT`.
@@ -83,6 +85,10 @@ Door arrangement ids — `single-hinged`, `french-pair`, `sliding-patio`.
 
 - A pane surface exists only for a pane that exists, and every target pane has
   one.
+- `cleanability` is set from the pane's structural class at generation. It is
+  never derived from the robot's reach or from a legacy `reachable` tag; a
+  target pane stays `CLEANABLE` when the policy later finds no working position
+  for it.
 - An opening's members and panes fill the declared clear opening; a gap or an
   overlap is a refusal, not a tolerance.
 - A rear aperture clears the side walls of an attached rear extension. The

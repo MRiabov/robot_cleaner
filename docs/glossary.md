@@ -172,9 +172,9 @@ windows, and a window is more than its glass: the frame and the sill are part of
 it. The [pane](#pane) is only the glass. The terms below name its parts and the
 ways it is built.
 
-A window may carry more than one [face](#window-face). An ordinary window has
-one; a canted bay has three; a bow bay has several. A job counts windows, not
-faces.
+A window may carry more than one [window face](#window-face). An ordinary window
+has one; a canted bay has three; a bow bay has several. A job counts windows,
+not window faces.
 
 Distinct from: [pane](#pane) (one sheet of glass), [opening](#opening) (the hole
 in the wall).
@@ -184,17 +184,17 @@ in the wall).
 #### Window face
 
 One plane of a [window](#window) that carries panes: a normal, a plane, and the
-panes and frame regions on it. An ordinary window has one face, a canted bay has
-a front and two cheeks, and a bow bay has several.
+panes and frame regions on it. An ordinary window has one window face, a canted
+bay has a front and two cheeks, and a bow bay has several.
 
-Each face is cleaned from its own [working position](#working-position). A cheek
-turned `45` degrees to the front cannot be reached square-on from the position
-that reaches the front, so the face, not the window, is what a working position
-reaches.
+Each window face is cleaned from its own [working position](#working-position).
+A cheek turned `45` degrees to the front cannot be reached square-on from the
+position that reaches the front, so the window face, not the window, is what a
+working position reaches.
 
 `In code:` `WindowTargetSet`, `WindowFrame`, `WindowGeometry`.
 
-Distinct from: [pane](#pane) (one sheet of glass on a face).
+Distinct from: [pane](#pane) (one sheet of glass on a window face).
 
 ---
 
@@ -206,6 +206,22 @@ glass, each cleanable rectangle is its own pane.
 
 Distinct from: [window](#window) (the whole assembly),
 [pane surface](#pane-surface) (the cleanable rectangle as a geometric shape).
+
+---
+
+#### Window pane cleanability
+
+The scene's intent for one [pane](#pane): `CLEANABLE` when the job expects the
+robot to attempt it, `MANUAL` when a person is expected to clean it, and
+`NON_TARGET` when it lies outside the job. It is fixed with the scene and says
+nothing about whether a working position exists; the policy decides that from
+the [estimated map](#estimated-map)
+([policy ADR 04](policy/ADR.md#04-window-face-workability-is-a-policy-decision-on-the-estimated-map)).
+
+`In code:` `PaneCleanability`.
+
+Distinct from: [workable window face](#workable-window-face), which is the
+policy's answer for one window face on the current map.
 
 ---
 
@@ -348,9 +364,11 @@ left on the glass).
 
 #### Skipped window
 
-A window the job intentionally does not clean: blocked, unsafe, unreachable, or
-out of scope. A skip is a normal outcome that keeps the rest of the job going,
-not a failure.
+A window the job intentionally does not clean. The reason is one stable code:
+the policy found no [workable window face](#workable-window-face), the runtime
+refused the motion, or the job specification declared the pane manual or out of
+scope. A skip is a normal outcome that keeps the rest of the job going, not a
+failure; a required pane skipped at run time still leaves the job unsolved.
 
 ---
 
@@ -891,9 +909,9 @@ detached house with a front garden. Plain words: how far back the house sits.
 
 #### Front elevation
 
-The face of the house that meets the street: the wall, its finish, its openings,
+The side of the house that meets the street: the wall, its finish, its openings,
 and the ground in front of it. It is what the property owner means by the front
-of the house, and the face most jobs are sold on.
+of the house, and the side most jobs are sold on.
 
 Distinct from: [frontage](#frontage) (the street edge of the property, not the
 building), [rear elevation](#rear-elevation), mast elevation (the angle of the
@@ -903,7 +921,7 @@ mast above horizontal).
 
 #### Rear elevation
 
-The face of the house that meets the backyard. It is usually reached through
+The side of the house that meets the backyard. It is usually reached through
 [side access](#side-access), and it is where the reach and the water run are
 hardest.
 
@@ -964,7 +982,7 @@ apertures. It is a strip of wall, not a numeric range.
 A window volume that projects out from the wall, with its own roof, cheeks, and
 glazing. A canted bay projects on angled cheeks, a box bay projects square, and
 a bow bay projects on a curve. A canted bay is one window with three
-[faces](#window-face): a front and two cheeks at `45` degrees.
+[window faces](#window-face): a front and two cheeks at `45` degrees.
 
 ---
 
@@ -1069,13 +1087,44 @@ from the window's qualified approach pose. It is searched, not fixed, because
 the stand-off that reaches a pane and the stand-off that leaves the mast upright
 are different at different heights.
 
-One working position reaches one **zone**: the part of a face it can clean
-without the chassis moving. A narrow face is one zone; a face wider than one
-position's reach is several, each worked from its own position, and the
-reposition between them is a support cycle. A zone cleaned end to end from one
-position is a **static pass**.
+One working position reaches one **zone**: the part of a window face it can
+clean without the chassis moving. A narrow window face is one zone; a window
+face wider than one position's reach is several, each worked from its own
+position, and the reposition between them is a support cycle. A zone cleaned end
+to end from one position is a **static pass**. At P0 one position cleans one
+window face.
 
 `In code:` `WorkingPosition`, `plan_working_position`.
+
+---
+
+#### Feasible working position
+
+A [working position](#working-position) that stands on ground which carries the
+stance, lies inside the stay region, keeps the planning slope and the predicted
+per-edge tipping margin across the whole pass, seats every required stroke in
+the permitted stroke, clears the building with the boom and brush, and covers
+the required regions. The conditions are
+[the workable window face decision](policy/architecture.md#the-workable-window-face-decision).
+A candidate that fails any one is refused with that condition named, never
+clamped into a usable position.
+
+Distinct from: [working position](#working-position), which is the pose and what
+it reaches, whether or not it is feasible.
+
+---
+
+#### Workable window face
+
+A [window face](#window-face) the policy will attempt because at least one
+[feasible working position](#feasible-working-position) exists on the current
+estimated map. The policy answers it once per window face with
+[the workable window face decision](policy/architecture.md#the-workable-window-face-decision);
+window order, navigation, and cleaning read that answer rather than deciding
+again.
+
+Distinct from: [window pane cleanability](#window-pane-cleanability), which is
+the scene's intent and says nothing about whether a position exists.
 
 ---
 
@@ -1317,7 +1366,10 @@ recorded human expert.
 The scene's own definition of what the job is: which panes are targets, which
 are expected to be manual or out of scope, and therefore what job completion
 means for that scene. Which job attempts count is derived from it, and it is
-created with the scene rather than chosen by the policy.
+created with the scene rather than chosen by the policy. The classes are scene
+intent, and the specification carries no reachability flag; the policy decides
+whether a target window face is [workable](#workable-window-face) from the
+[estimated map](#estimated-map).
 
 Distinct from: [oracle truth](#oracle-truth), which is the evaluator's
 privileged view of the same thing plus the exact simulated pose.
@@ -1528,6 +1580,18 @@ Mast operation depends on that load, so an outrigger without ground contact is a
 rejected actuator command rather than a warning.
 
 `In code:` `STABILIZER_LEFT`, `STABILIZER_RIGHT`, `front_stabilizers_deployed`.
+
+---
+
+#### Deployed stance
+
+The footprint the machine stands on with its legs down: the four wheels and the
+two front outrigger pads, each on the ground under it. The support polygon is
+taken over these contacts, and the terrain under each one is what the support
+and stability checks read.
+
+Distinct from: [working position](#working-position), which is where the chassis
+is; the deployed stance also includes the outrigger pads.
 
 ### Evaluation
 

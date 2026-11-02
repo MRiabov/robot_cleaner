@@ -9,6 +9,12 @@ pane-coverage path over it, aligns the cleaning head, holds
 [pass](../../../glossary.md#cleaning-pass), runs the water only while a pass is
 active, and retracts.
 
+The executor does not decide whether a window face can be cleaned. It receives a
+`WindowFaceWorkability` result from
+[the policy's window face workability predicate](../../architecture.md#the-workable-window-face-decision),
+plans only a `WORKABLE` window face, and plans only that result's required
+regions. A rule-named best-effort region is recorded, not invented.
+
 Once the runtime accepts a pane target and enters `MAST_OPERATION`, this feature
 owns the motion. It generates every mast reference, chooses the safe
 interruption point, and decides when the pass is done. The force the brush may
@@ -59,6 +65,11 @@ resume reauthorizes it before the next pass.
 
 ## Consumes
 
+- The `WindowFaceWorkability` result from
+  [the policy's window face workability predicate](../../architecture.md#the-workable-window-face-decision),
+  with its working positions and its required and best-effort regions. The
+  executor plans only a `WORKABLE` window face and never decides window face
+  workability again.
 - `StabilityAssessment` from
   `src/robot_cleaner/runtime/features/stability/models.py`, published by the
   runtime epic. Every mast movement and every water transition reads the current

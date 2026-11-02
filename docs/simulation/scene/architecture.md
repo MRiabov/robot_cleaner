@@ -59,9 +59,12 @@ content family of its own.
    centrally derived bounds, and the spatial index.
 9. **Validation.** Every rule that can refuse a scene runs here, before export
    and before any backend call.
-10. **The job specification.** Pane targets, spawn candidates, routes, cleaning
-    bases, the protected set, the water mode, and any scheduled change at the
-    job site.
+10. **The job specification.** Pane targets, the expected-manual and
+    out-of-scope window pane classes, spawn candidates, routes, cleaning bases,
+    the protected set, the water mode, and any scheduled change at the job site.
+    The classes are scene intent, and the specification carries no reachability
+    flag; the policy decides whether a target window face is workable from the
+    estimated map.
 11. **Export.** One self-contained OpenUSD stage and one sidecar mapping each
     created semantic id to its root prim, written in semantic id order.
 12. **Loading.** The scene artifacts are verified against the manifest and the

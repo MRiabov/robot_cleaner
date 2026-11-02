@@ -9,24 +9,28 @@ The integration tests drive the real `JobWorkflow`, its real event log, and the
 `JobSummary` data model, and read the result back from the events. They live in
 `tests/general/policy/features/window_order/test_job_workflow.py`.
 
-### A reachable pane is sequenced in cost order and an unreachable pane is skipped
+### A window face workability skip is recorded and a deferred result is not
 
 #### Setup
 
-A job with four panes across two windows, one pane marked unreachable, distinct
-priorities, and distinct travel and mast-reposition costs. A real `EventLog`.
+A job with four panes across two windows, distinct priorities, and distinct
+travel and mast-reposition costs. One pane gets a `WindowFaceWorkability` `SKIP`
+with `TIPPING_MARGIN_SHORT`, one gets `DEFERRED` with `MAP_STALE`, and two are
+`WORKABLE`. A real `EventLog`.
 
 #### Exercise
 
-Start the workflow at simulation time `0`, then select panes until no open pane
+Apply the window face workability results, then select panes until no open pane
 remains.
 
 #### Verify
 
-The unreachable pane is `SKIPPED` with `UNREACHABLE`. The reachable panes are
-selected in descending priority, then ascending travel cost, then ascending
-mast-reposition cost, then pane identifier. Every selection emits one
-`JOB_PANE_STATUS` event.
+The skipped pane is `SKIPPED` with `TIPPING_MARGIN_SHORT`. The deferred pane is
+not skipped; it stays `PENDING` and is not selected while the deferral's map
+revision is current, then is assessed again when the revision changes. The
+workable panes are selected in descending priority, then ascending travel cost,
+then ascending mast-reposition cost, then pane identifier. Every selection emits
+one `JOB_PANE_STATUS` event.
 
 ### Replaying the job events reproduces the same pane statuses and summary
 
@@ -90,3 +94,27 @@ outcome of every window.
 A pane marked `COMPLETE` without a recorded pass fails the test, as does a human
 decision that changed the outcome, and as does a job that stopped short of its
 terminal pose.
+
+### A window face with no feasible working position is skipped with its reason
+
+#### Setup
+
+A frozen scene manifest with one required window face whose ground, stance, or
+reach leaves no feasible working position, a fixed seed, and the qualified robot
+revision.
+
+#### Exercise
+
+Run the job through the window face workability predicate and the job workflow.
+
+#### Verify
+
+No pass is attempted on the window face. The pane is `SKIPPED` with the window
+face workability reason, the job record keeps it required, and the job ends
+unsolved rather than treating the skip as job completion
+([window-order ADR 02](ADR.md#02-the-job-definition-carries-scene-intent-not-reachability)).
+
+#### Fail
+
+A skipped required pane that counts as complete fails the test, as does a pass
+attempted from a position the predicate rejected.

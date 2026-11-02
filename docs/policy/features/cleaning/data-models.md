@@ -4,17 +4,17 @@
 
 ### `WindowAssembly`
 
-One window, which is one or more faces. It is what the job counts, the window
-order orders, and job completion judges
-([ADR 07](ADR.md#07-the-job-counts-windows-and-a-face-is-the-unit-of-a-working-position)).
+One window, which is one or more window faces. It is what the job counts, the
+window order orders, and job completion judges
+([ADR 07](ADR.md#07-the-job-counts-windows-and-a-window-face-is-the-unit-of-a-working-position)).
 
 | Field | Type and unit | Meaning |
 | --- | --- | --- |
 | `window_id` | text, non-empty | The window the job counts |
-| `faces` | ordered face list, at least one | Each face is a `WindowTargetSet`: its geometry, its frame, and its qualified approach pose |
+| `window_faces` | ordered window face list, at least one | Each window face is a `WindowTargetSet`: its geometry, its frame, and its qualified approach pose |
 
-An ordinary window has one face. A canted bay has three — a front and two cheeks
-at `45` degrees — and each is cleaned from its own working position.
+An ordinary window has one window face. A canted bay has three — a front and two
+cheeks at `45` degrees — and each is cleaned from its own working position.
 
 ### `PaneGeometry`
 
@@ -99,7 +99,7 @@ before anyone may read a number from it as a measurement.
 | `ticks` | count, `>= 0` | Simulation ticks the run consumed |
 | `wall_time_s` | seconds, `>= 0` | Run duration, not a simulation quantity |
 | `contact_points` | ordered `PanePoint` list | Where contact was localised |
-| `pane_coverage_ratio` | ratio in `[0.0, 1.0]` | Swept fraction of the reachable pane |
+| `pane_coverage_ratio` | ratio in `[0.0, 1.0]` | Swept fraction of the planned pane |
 | `breakdown` | `WindowPaneCoverageBreakdown` | Per-panel pane coverage, split by pane coverage band |
 | `maximum_compression_m` | metres, `>= 0` | Worst engaged-set compression |
 | `mean_compression_m` | metres, `>= 0` | Mean engaged-set compression |
@@ -160,6 +160,6 @@ whether the valve is commanded open.
 9. A result carries `contact_input_source` and `pane_surface_source`, and a run
    bounded against a declared pane surface is not reported as a measured
    contact.
-10. A window has at least one face. `window_id` identifies the window and a face
-    identifier names the face; the pane identifier prefix is not a window
-    identifier.
+10. A window has at least one window face. `window_id` identifies the window and
+    a `window_face_id` names the window face; the pane identifier prefix is not
+    a window identifier.

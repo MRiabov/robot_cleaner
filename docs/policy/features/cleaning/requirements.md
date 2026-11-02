@@ -52,6 +52,13 @@ The executor must hold:
    The result names the contact channel and the pane surface origin
    ([ADR 06](ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
 
+The pass is planned only for a window face the policy's
+[window face workability predicate](../../architecture.md#the-workable-window-face-decision)
+returned `WORKABLE`, and only over that result's required regions. A rule-named
+best-effort region the chosen position cannot reach is recorded and does not
+fail the pass, as `CLN-009` does for the lowest `0.25 m`; an unnamed required
+region the plan cannot cover is a planning failure, not a path to clip.
+
 ## Acceptance
 
 ### A rectangular pane and its frame complete inside their bounds
@@ -106,17 +113,17 @@ pass is dry.
 - Then planning fails with a reason and no pass is attempted. The executor does
   not clip the path silently or lower the minimum to make it pass.
 
-### The fixed-rule pass generalizes across faces
+### The fixed-rule pass generalizes across window faces
 
-- Given one window with at least three faces — a front and two cheeks at `45`
-  degrees — and one working position per face.
-- When the fixed-rule policy plans and runs each face's pass from its own
+- Given one window with at least three window faces — a front and two cheeks at
+  `45` degrees — and one working position per window face.
+- When the fixed-rule policy plans and runs each window face's pass from its own
   working position.
-- Then each face completes inside the same contact and pane coverage bounds, the
-  plan adapts reach, clearance, and strokes to the face, and no constant is
-  tuned to one face.
-- And the owner's sign-off follows those runs; a single face is never presented
-  for acceptance.
+- Then each window face completes inside the same contact and pane coverage
+  bounds, the plan adapts reach, clearance, and strokes to the window face, and
+  no constant is tuned to one window face.
+- And the owner's sign-off follows those runs; a single window face is never
+  presented for acceptance.
 
 ### An abnormal-soiling region is bounded
 
@@ -129,8 +136,9 @@ pass is dry.
 
 ## Out of scope
 
-- Stability, wind, support, and the safe-to-clean decision. The runtime owns
-  them.
+- Stability, wind, support, and the safe-to-clean authorization. The runtime
+  owns the authorization; the policy's window face workability predicate owns
+  whether a feasible position exists.
 - Pane detection and target selection. Perception and the oracle-backed
   reference own them.
 - Real dirt removal, streak-free glass, and cleaning-fluid behaviour. P0 records
@@ -139,8 +147,8 @@ pass is dry.
   (`CLN-001`, `CLN-002`, `CLN-006`, `CLN-007`) are P2.
 - Firmware, physical brush dynamics, and sim-to-real transfer, which are P2.
 - The job order and the window statuses. Window order owns them.
-- A second working position on one face. P0 cleans each face from a single
-  position; a face that position cannot reach in full is a P1 case. A window
-  with several faces, such as a canted bay, is in scope, because each face is a
-  complete static pass and the reposition between faces is the same act as the
-  move between windows.
+- A second working position on one window face. P0 cleans each window face from
+  a single position; a window face that position cannot reach in full is a P1
+  case. A window with several window faces, such as a canted bay, is in scope,
+  because each window face is a complete static pass and the reposition between
+  window faces is the same act as the move between windows.

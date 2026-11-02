@@ -22,6 +22,32 @@ every pane, which changes the sequence for no measured gain.
 
 2026-10-30
 
+### 02. The job definition carries scene intent, not reachability
+
+**Decided:** a job definition carries the scene's window pane class and whether
+the pane is required. It carries no reachability flag. The policy reports
+`WindowFaceWorkability` for a `CLEANABLE` pane, and the workflow records a
+`SKIP` as a `SKIPPED` transition with the window face workability reason. A
+`DEFERRED` result triggers a re-observation, not a skip. A `MANUAL` or
+`NON_TARGET` pane is recorded from the job specification and is never a policy
+skip.
+
+**Why:** reachability is a function of the estimated map, the stance, the
+mechanism, and the pass, so the job definition cannot know it before the policy
+has looked. A flag either duplicates the policy's answer or lets the policy
+write its own count, and the earlier `reachable` field marked a pane skipped
+before the run for a reason the run never checked.
+
+**Rejected:** a `reachable` boolean on `JobPane`; marking a pane skipped at job
+start from a pre-run flag; letting a policy skip turn a required pane into an
+expected-manual one.
+
+**Consequence:** `JobPane.reachable` is removed; the skip reason is the window
+face workability reason; and the job summary keeps a scene-declared manual pane
+distinct from a policy skip.
+
+2026-11-02
+
 ## Open questions
 
 - The order is stable over an append-only job record

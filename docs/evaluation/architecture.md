@@ -26,6 +26,13 @@ Evaluation sits at the end of the attempt and asks two questions.
    preregistered simulation-time, water, and battery budget, and a safe
    in-region terminal pose.
 
+The policy's
+[window face workability predicate](../policy/architecture.md#the-workable-window-face-decision)
+does not set eligibility. The job specification fixes the counted panes from
+scene intent, and a required pane the policy skips leaves the attempt unsolved.
+The evaluator may run the predicate on the compiled scene as a scene-quality
+audit, but that audit never changes the counted set.
+
 Three readers keep the answer away from the policy
 ([the three readers](../general-architecture/record-readers.md)). The policy
 reads what it is given at one step. Training reads paired inputs and answers.

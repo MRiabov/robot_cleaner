@@ -13,7 +13,7 @@ detail.
 | Case | Status |
 | --- | --- |
 | A rectangular pane and its frame complete inside their bounds | Not run |
-| The fixed-rule pass cleans each face of a multi-face window from its own working position | Not run |
+| The fixed-rule pass cleans each window face of a window with several window faces from its own working position | Not run |
 | A refused assessment stops motion, and a resume reauthorizes water | Not run |
 | Contact loss, force, and e-stop reach named outcomes | Not run |
 | A path outside the pane is refused | Not run |
@@ -38,20 +38,21 @@ The plan-only entry point is
 Both entry points take the seed, the profile, the window, and the stand-off, so
 a view is reproduced rather than remembered.
 
-For P1, a face wider than one working position is drawn with its range
-boundaries: the part of the face each position is expected to clean is a
+For P1, a window face wider than one working position is drawn with its range
+boundaries: the part of the window face each position is expected to clean is a
 separate region, and the split is visible in the same scene. The P0 case is one
-working position per face and draws no split.
+working position per window face and draws no split.
 
 The run entry point is
 `scripts/manual-verification/policy/features/cleaning/clean_window.py`. It takes
 the profile, the seed, the window, and the stand-off, so the case is run on more
-than the default draw and more than one position. The window is one the job does
-not skip: not blocked, not unsafe, not unreachable, and not out of scope. The
-run completes when the result reports the window's pane coverage at or above the
-minimum, the head retracted, and water off; the run writes the job record and a
-recording, and the recording is what the owner watches. A run that completes
-only the default window, or only one stand-off, fails the case.
+than the default draw and more than one position. The window is one the policy
+returned `WORKABLE` for: in scope, not scene-declared manual, and with a
+feasible working position on the ground. The run completes when the result
+reports the window's pane coverage at or above the minimum, the head retracted,
+and water off; the run writes the job record and a recording, and the recording
+is what the owner watches. A run that completes only the default window, or only
+one stand-off, fails the case.
 
 ## Verdict
 
@@ -66,10 +67,10 @@ contact without sweeping the pane. The cases remain open until the owner watches
 a run and records a verdict.
 
 The owner is presented a cleaning run only after the fixed-rule pass has cleaned
-at least one multi-face window — a front and two cheeks at `45` degrees — with
-each face worked from its own position. The sign-off is the last step, not a
-criterion checked alongside the faces; a single face is never presented for
-acceptance.
+at least one window with several window faces — a front and two cheeks at `45`
+degrees — with each window face worked from its own position. The sign-off is
+the last step, not a criterion checked alongside the window faces; a single
+window face is never presented for acceptance.
 
 The entry points live at `scripts/manual-verification/policy/features/cleaning/`
 when that tree exists.

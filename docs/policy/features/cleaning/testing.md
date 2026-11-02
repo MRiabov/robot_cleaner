@@ -27,6 +27,27 @@ Water is on only in `CLEANING`, every path point is inside the pane or its
 frame, pane coverage meets the minimum, the frame pass is complete, and the
 result names the pane and that figure.
 
+### A non-workable window face is never planned
+
+#### Setup
+
+A window face whose `WindowFaceWorkability` result is `SKIP` with
+`STANCE_UNSUPPORTED`.
+
+#### Exercise
+
+Hand the result to the cleaning executor.
+
+#### Verify
+
+No plan is produced, no mast actuator command is issued, and the result carries
+the predicate's reason rather than a planning failure
+([the workable window face decision](../../architecture.md#the-workable-window-face-decision)).
+
+#### Fail
+
+A plan produced from a position the predicate rejected fails the test.
+
 ### A refused assessment pauses, and a resume reauthorizes water
 
 #### Setup
@@ -81,30 +102,30 @@ ticks at the declared axis rate, never in one tick, and every credited contact
 comes from a carrier held inside the accepted gap range, with the engaged width
 reported beside the compression.
 
-### The pass completes from each face's working position
+### The pass completes from each window face's working position
 
 `tests/qualification/policy/test_pane_cleaning_pass.py::test_the_pass_completes_from_several_working_positions`
 
 #### Setup
 
-One window with at least three faces — a front and two cheeks at `45` degrees —
-and one working position per face
-([cleaning ADR 07](ADR.md#07-the-job-counts-windows-and-a-face-is-the-unit-of-a-working-position)).
+One window with at least three window faces — a front and two cheeks at `45`
+degrees — and one working position per window face
+([cleaning ADR 07](ADR.md#07-the-job-counts-windows-and-a-window-face-is-the-unit-of-a-working-position)).
 
 #### Exercise
 
-Plan and run each face's pass from its own working position.
+Plan and run each window face's pass from its own working position.
 
 #### Verify
 
-Each face completes inside the same contact and pane coverage bounds, the plan
-adapts reach, clearance, and strokes to the face, and no constant is tuned to
-one face
+Each window face completes inside the same contact and pane coverage bounds, the
+plan adapts reach, clearance, and strokes to the window face, and no constant is
+tuned to one window face
 ([the working-position cost](../navigation/ADR.md#04-the-working-position-cost-is-a-lexicographic-order-not-a-weighted-score)).
 
 #### Fail
 
-A pass that completes only on the face the planner was tuned on fails.
+A pass that completes only on the window face the planner was tuned on fails.
 
 ### The carrier bounds the approach and the run names its contact origin
 

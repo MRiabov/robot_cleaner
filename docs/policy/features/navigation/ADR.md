@@ -110,6 +110,43 @@ the cycle and travel, and the angle.
 
 2026-11-01
 
+### 05. A working position requires ground that carries the stance
+
+**Decided:** a working position is feasible only when, in addition to
+[04](#04-the-working-position-cost-is-a-lexicographic-order-not-a-weighted-score)'s
+reach, clearance, and per-edge margin, all of these hold: the chassis footprint
+and the deployed outrigger pads stand on terrain whose support suitability
+carries the stance; no obstacle or protected scene object occupies the footprint
+or a pad; the terrain slope and cross-slope at the stance are inside the
+planning bound; and the predicted per-edge margin clears each edge's requirement
+at the worst pose of the planned pass. The search consumes the stay and no-go
+geometry as a feasibility filter, so a position outside the stay region or
+inside a no-go buffer is never reported as feasible. The route gate still checks
+the path to it, and the runtime gate re-checks the stance with measured tilt and
+support loads. A measurement that disagrees with the planning prior beyond the
+bound re-plans.
+
+**Why:** the earlier search assumed level ground and a support field already
+suitable, because the spawned approach pose carried one. That is true at the
+approach and false at the working position on a slope, a soft patch, or a spot
+occupied by a projecting sill, a hedge, or garden furniture. Reach alone then
+chooses a position the machine cannot stand on. The margin also changes across
+the pass as the mast extends and the brush presses, so the parked pose is not
+the whole question.
+
+**Rejected:** assuming the approach pose's support field, which is the current
+search; using the terrain slope as the gate's input instead of the measured
+tilt; scoring candidates by reach and leaving support to a later refusal;
+letting the route gate be the only stay-region check, which would report a
+window face workable from a position the robot cannot legally occupy.
+
+**Consequence:** `plan_working_position` returns no feasible position when none
+passes, and `WorkingPosition` carries the limiting edge and margin and the
+stance slope. The window face workability predicate reads that result, and the
+route gate remains the path authority.
+
+2026-11-02
+
 ## Open questions
 
 - [02](#02-a-refused-trajectory-pauses-in-place-and-never-produces-an-exit-path)
@@ -121,12 +158,14 @@ the cycle and travel, and the angle.
   working positions in the same window; the answer changes
   [03](#03-the-working-position-is-derived-not-a-constant), `WorkingPosition`,
   and the route target.
-- Does the working-position search consume the stay region, or does the route
-  gate refuse a working position outside it? It changes whether the refusal
-  belongs to the route check or to the stand-off search.
 
 ## Resolved questions
 
+- Does the working-position search consume the stay region, or does the route
+  gate refuse a working position outside it? *Answered (owner, 2026-11-02):* the
+  search consumes the stay region as a feasibility filter, and the route gate
+  still checks the path to the chosen position
+  ([05](#05-a-working-position-requires-ground-that-carries-the-stance)).
 - What cost selects among the feasible working positions — worst-edge margin,
   travel, the support cycle between working positions, brush obliquity, or
   stroke count? *Answered (owner, 2026-11-01):* a lexicographic order — feasible

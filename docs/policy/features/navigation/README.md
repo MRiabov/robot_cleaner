@@ -64,6 +64,10 @@ is outside this feature.
   `src/robot_cleaner/simulation/hardware_definition/`, published by the
   hardware-definition feature. The stand-off search asks what the mechanism can
   reach, and never models the mast itself.
+- The terrain height, normal, slope, and support suitability at wheel and pad
+  scale, and the protected objects, from the estimated map. The search reads
+  them to decide whether a stance exists; the runtime gate re-checks the
+  measured stance.
 
 ## Owns
 
@@ -78,8 +82,9 @@ is outside this feature.
   `NavigationPolicyConfig`, `NavigationRejectionReason`, and
   `NavigationAuthorization`.
 - `src/robot_cleaner/policy/features/navigation/planning/working_position.py` —
-  `WorkingPosition`, `plan_working_position`, and the reachable span: where a
-  window is worked from, chosen from reach, clearance, and margin
+  `WorkingPosition`, `WorkingPositionRejection`, `WorkingPositionSearch`,
+  `plan_working_position`, and the reachable span: where a window face is worked
+  from, chosen from stance, reach, clearance, and margin
   ([ADR 03](ADR.md#03-the-working-position-is-derived-not-a-constant)).
 - `src/robot_cleaner/policy/features/navigation/site_navigation.py` — the
   fixed-seed two-window case; the entry point that runs it supplies the

@@ -125,6 +125,12 @@ product rule, not a planning output, so it stays fixed.
 policy pass by defining small regions; a fixed region grid that cannot follow
 terrain and reach.
 
+**Consequence:** the required and best-effort split comes from
+[the workable window face decision](../../architecture.md#the-workable-window-face-decision).
+A window face whose required regions need a second working position is not
+attempted at P0; it is skipped with `SECOND_POSITION_REQUIRED`, not partially
+cleaned.
+
 2026-11-01
 
 ### 06. The contact bound is the carrier's clearance, not the bristle's compression
@@ -209,32 +215,32 @@ fails loudly.
 
 2026-11-02
 
-### 07. The job counts windows, and a face is the unit of a working position
+### 07. The job counts windows, and a window face is the unit of a working position
 
 **Decided:** a window is the unit of the job — the job counts it, the window
 order orders it, and job completion judges it. A window carries one or more
-faces, and a face is the unit of a working position: each face is approached,
-planned, and cleaned from its own position. Within a window the faces are
-ordered by the same rules that order windows.
+window faces, and a window face is the unit of a working position: each window
+face is approached, planned, and cleaned from its own position. Within a window
+the window faces are ordered by the same rules that order windows.
 
 **Why:** the glossary already calls a bay one window with its own roof, cheeks,
 and glazing. A canted bay's cheeks sit at `45` degrees to the front, and a cheek
 cannot be reached square-on from the position that reaches the front: the brush
 meets it at grazing incidence and the carrier approaches obliquely. So the robot
-repositions per face, and the face, not the window, is what a working position
-reaches. Counting faces as separate windows would compute three independent
-positions for one projection and let the window order interleave them with the
-rest of the house.
+repositions per window face, and the window face, not the window, is what a
+working position reaches. Counting window faces as separate windows would
+compute three independent positions for one projection and let the window order
+interleave them with the rest of the house.
 
 **Rejected:** a bay as three windows, which is what the pane-id prefix produces
 today; one working position per window with the mast yawing to the cheeks, which
 meets a cheek at `45` degrees and foreshortens the brush by the same factor.
 
 **Consequence:** the pane-id prefix no longer identifies a window. `window_id`
-identifies the window, a face identifier names the face, and `WindowTargetSet`
-is per face with the window as the group of them. A window order entry expands
-to its faces' working positions, and the reposition between faces is a support
-cycle like any other.
+identifies the window, a `window_face_id` names the window face, and
+`WindowTargetSet` is per window face with the window as the group of them. A
+window order entry expands to its window faces' working positions, and the
+reposition between window faces is a support cycle like any other.
 
 2026-11-02
 
@@ -272,10 +278,11 @@ risks the brush and the pane.
 ## Resolved questions
 
 - Is a canted bay part of P0? *Answered (owner, 2026-11-02):* yes for cleaning.
-  A window may have several faces and each face is a complete static pass
-  ([07](#07-the-job-counts-windows-and-a-face-is-the-unit-of-a-working-position)).
-  The scene still excludes `complex-glazing` panes by rule, which is a scene
-  gap to close, not a cleaning scope question.
+  A window may have several window faces and each window face is a complete
+  static pass
+  ([07](#07-the-job-counts-windows-and-a-window-face-is-the-unit-of-a-working-position)).
+  The scene still excludes `complex-glazing` panes by rule, which is a scene gap
+  to close, not a cleaning scope question.
 - For a large or cluttered window, what is the cleaning target: a set of
   cleanable regions, each required or best-effort, rather than one rectangle?
   What derives the set from the panels and the exterior members, and what does
