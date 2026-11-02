@@ -91,6 +91,7 @@ docs/simulation/scene/features/openings/
 src/robot_cleaner/simulation/scene/features/openings/
 tests/<tier>/simulation/scene/features/openings/
 scripts/manual-verification/simulation/scene/features/openings/
+scripts/numeric-derivation/simulation/scene/features/openings/
 ```
 
 **The test tree keeps the tier first.** A test lives at
@@ -110,6 +111,21 @@ Run output sits in the tree but outside Git. An entry point writes to
 `scripts/manual-verification/<epic>/.../<feature>/artifacts/<name>/`, beside
 the script that produced it, and
 [the file trees](general-architecture/file-trees.md#generated) own the rule.
+
+**Numbers have a derivation.** A number that comes from arithmetic, not from a
+measurement or a manufacturer quote, has a rerunnable script at the same epic
+and feature suffix under `scripts/numeric-derivation/`. A feature's `models.py`
+owns the typed fields and constants; its `derive.py` does the calculation and
+writes a `results.json` cache with `derived_at`; `--show` prints the inputs and
+table from `report.py`. The cache is committed: it is small, and it is the
+value another derivation reads. Another derivation imports the models or reads
+the cache; the application does neither. The only write is `results.json`
+beside the `derive.py`; a derivation never writes into the product tree. The
+script imports the module that owns the calculation instead of restating the
+formula. Its name is the question it answers. A checked-in input file is named
+when the script runs, not restated in the script. It is an audit aid, not a
+pre-commit gate: a person or an automated rerun uses it after a constant
+changes.
 
 A feature's name comes from the domain, not from the work that delivered it.
 `openings` is a feature; `o3-window-assembly` is a milestone code and is not a

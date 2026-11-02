@@ -1,0 +1,25 @@
+{
+  "derived_at": "2026-11-02",
+  "revision": "base-internal-layout-v2",
+  "base_mass_kg": 21.813,
+  "base_center_m": [
+    -0.05111802594782928,
+    -0.0027644065465548067,
+    0.08942064365286756
+  ],
+  "tank_mass_kg": 9.98,
+  "tank_center_m": [
+    0.185,
+    0.0,
+    0.0675
+  ],
+  "mast_mass_kg": 5.0,
+  "head_mass_kg": 0.75,
+  "travel_length_m": 1.5,
+  "cleaning_length_m": 6.5,
+  "mast_base_m": [
+    -0.15,
+    0.0,
+    0.24
+  ]
+}

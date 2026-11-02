@@ -81,13 +81,14 @@ project-includes = ["src", "tests", "scripts"]
 project-excludes = [
     "src/robot_cleaner/simulation/infrastructure/openusd/**",
 ]
-# `src` holds the package; `.` and the two script directories let a script import
+# `src` holds the package; `.` and the script directories let a script import
 # its sibling the way its own `sys.path` insertion does at run time.
 search-path = [
     "src",
     ".",
     "src/robot_cleaner/simulation/infrastructure/rendering",
     "scripts/benchmarks/mujoco",
+    "scripts/numeric-derivation",
 ]
 min-severity = "warn"
 
