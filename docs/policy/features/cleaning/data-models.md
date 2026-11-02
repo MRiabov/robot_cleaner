@@ -38,6 +38,32 @@ A vertical member that crosses the pane, such as a glazing bar standing proud of
 the glass: `member_id`, `lower_x_m`, and `upper_x_m` in the pane-local frame.
 The upper bound must exceed the lower bound, otherwise the interval is refused.
 
+### `FrameRegion`
+
+One cleanable plastic member of the window, in the window-local frame.
+`build_window_target` derives one from every window-owned scene box whose
+`scene_object_type` is `WINDOW_FRAME`
+([ADR 09](ADR.md#09-every-plastic-member-on-the-glass-is-a-frame-region-and-the-sill-is-best-effort)).
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `region_id` | text, non-empty | The scene object's semantic id |
+| `contact_region` | `CleaningStrokeRegion` | The member class; never `GLASS` |
+| `lower_x_m`, `upper_x_m`, `lower_y_m`, `upper_y_m` | metres in the window-local frame | The member's rectangle projected onto the window face |
+| `proud_of_glass_m` | metres, `>= 0` | The member's exterior depth minus the glass front |
+
+Every derived region is required: a region without a credited stroke makes the
+frame pass incomplete. The projecting sill is not a region; its cleanable face
+is its top, and
+[ADR 06](ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)
+keeps it a best-effort obstruction with its own case.
+
+### `WindowGeometry`
+
+The cleanable geometry of one window face, derived from the scene: `window_id`,
+`frame_id`, `width_m`, `height_m`, the glass `panels`, the
+`exterior_members` that cross the glass, and the `frame_regions`.
+
 ### `MastTargetPose`
 
 A bounded mast target, never a simulator actuator command: `yaw_rad` in
@@ -87,6 +113,21 @@ The cleaning workflow holds it in memory for the run; it is not a stored result
 and does not survive a process restart. It is carried into the job summary at
 the pause and into the job record when the attempt is evaluated.
 
+### `WindowCleaningPathPlan`
+
+The plan for one window face: `window_id`, the ordered `strokes`,
+`top_sweep_count`, `planned_pane_coverage_ratio`,
+`minimum_pane_coverage_ratio`, `reachable_lower_y_m`, and `path_within_window`.
+The plan is produced only after every required frame region in the window's
+geometry has passed the reach preflight; a region that cannot be reached fails
+the plan instead of being dropped.
+
+### `FrameRegionOutcome`
+
+What one run did to one `FrameRegion`: `region_id`, `contact_region`,
+`planned_strokes`, `credited_strokes`, and `complete`. `complete` is true only
+when at least one of the region's strokes was credited.
+
 ### `WindowCleaningResult`
 
 What one whole-window run actually did. It carries the origin labels a run needs
@@ -103,6 +144,8 @@ before anyone may read a number from it as a measurement.
 | `reward_sequence` | ordered list of `0` or `1` | The reward window's score per attempt (invariant 12) |
 | `pane_coverage_ratio` | ratio in `[0.0, 1.0]` | Credited fraction of the reachable glass |
 | `breakdown` | `WindowPaneCoverageBreakdown` | Per-panel pane coverage, split by pane coverage band |
+| `frame_regions` | ordered `FrameRegionOutcome` list | One outcome per derived frame region, in plan order |
+| `frame_pass_complete` | boolean | True only when every `FrameRegionOutcome` is complete |
 | `maximum_compression_m` | metres, `>= 0` | Worst engaged-set compression |
 | `mean_compression_m` | metres, `>= 0` | Mean engaged-set compression |
 | `contact_sample_count` | count, `>= 0` | Waypoints that reported an engaged tip |
@@ -205,6 +248,14 @@ The phase is a task-level value and is deliberately separate from the runtime's
 `AVAILABLE`, `LOW`, `UNAVAILABLE`. It describes whether water is available, not
 whether the valve is commanded open.
 
+### `CleaningStrokeRegion`
+
+`FRAME_TOP`, `FRAME_BOTTOM`, `FRAME_STILE`, `FRAME_MULLION`,
+`FRAME_TRANSOM`, `REVEAL`, `LINTEL`, `GLASS`. The scene-derived set is the
+plastic members: `FRAME_TOP`, `FRAME_BOTTOM`, `FRAME_STILE`, `FRAME_MULLION`,
+and `FRAME_TRANSOM`. `REVEAL` and `LINTEL` are wall returns and are not
+derived; `GLASS` is the pane-coverage class.
+
 ### `StrokePredicate`
 
 The five conditions a credited stroke meets.
@@ -267,3 +318,7 @@ continues; a refusal is a property of the plan at that pose, not an exception.
     otherwise it scores `0`. A zero says the attempt was outside the window or
     failed; it is not a verdict on the stroke
     ([the cleaning pass plan](../../../../plans/nov-01/cleaning-pass.plan.md#the-reward-model)).
+13. Every derived frame region is required. A run's `frame_pass_complete` is
+    true only when every `FrameRegionOutcome` is complete, so a run with
+    credited glass and an uncredited frame region is not a completed pass
+    ([ADR 09](ADR.md#09-every-plastic-member-on-the-glass-is-a-frame-region-and-the-sill-is-best-effort)).

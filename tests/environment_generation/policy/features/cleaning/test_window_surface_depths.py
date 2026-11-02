@@ -24,17 +24,20 @@ def _window_target() -> tuple[ResidentialSceneSpec, WindowTargetSet]:
 def test_a_frame_stroke_is_measured_from_the_frame_face_not_the_glass() -> None:
     """One glass depth for every surface is what drove the brush through a frame.
 
-    The glass is seated inside the frame's depth, so the frame face stands
-    22.5 mm in front of it and the lintel 232.5 mm. A stroke on either of them
-    aimed at the glass plane is aimed inside the member it is meant to touch.
+    The glass is seated inside the frame's depth, so the plastic face stands
+    22.5 mm in front of it. A stroke on a plastic member aimed at the glass
+    plane is aimed inside the member it is meant to touch. The reveal is behind
+    the frame and the lintel and sill are wall returns, so none is a region.
     """
     _, target = _window_target()
     proud = target.region_proud_of_glass_m
     assert proud[CleaningStrokeRegion.GLASS] == 0.0
     assert proud[CleaningStrokeRegion.FRAME_TOP] == pytest.approx(0.0225, abs=0.002)
+    assert proud[CleaningStrokeRegion.FRAME_BOTTOM] == pytest.approx(0.0225, abs=0.002)
+    assert proud[CleaningStrokeRegion.FRAME_STILE] == pytest.approx(0.0225, abs=0.002)
     assert proud[CleaningStrokeRegion.FRAME_MULLION] == pytest.approx(0.0225, abs=0.002)
-    assert proud[CleaningStrokeRegion.REVEAL] == pytest.approx(0.0825, abs=0.002)
-    assert proud[CleaningStrokeRegion.LINTEL] == pytest.approx(0.2325, abs=0.002)
+    assert CleaningStrokeRegion.REVEAL not in proud
+    assert CleaningStrokeRegion.LINTEL not in proud
 
 
 def test_the_projecting_sill_and_lintel_are_recorded_as_approach_obstacles() -> None:

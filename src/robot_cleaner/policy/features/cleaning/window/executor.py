@@ -32,6 +32,7 @@ from robot_cleaner.policy.features.cleaning.window.models import (
 )
 from robot_cleaner.policy.features.cleaning.window.planning import TopFirstWindowPlanner
 from robot_cleaner.policy.features.cleaning.window.records import (
+    FrameRegionOutcome,
     MastJointPose,
     StrokeAttempt,
     StrokeCreditRule,
@@ -256,6 +257,28 @@ class WindowCleaningExecutor:
             result.sweep(stroke)
             for stroke, result in zip(plan.strokes, strokes, strict=True)
         )
+        frame_regions = tuple(
+            FrameRegionOutcome(
+                region_id=region.region_id,
+                contact_region=region.contact_region,
+                planned_strokes=sum(
+                    1
+                    for stroke in plan.strokes
+                    if stroke.contact_region_id == region.region_id
+                ),
+                credited_strokes=sum(
+                    1
+                    for stroke, result in zip(plan.strokes, strokes, strict=True)
+                    if stroke.contact_region_id == region.region_id and result.credited
+                ),
+                complete=any(
+                    result.credited
+                    for stroke, result in zip(plan.strokes, strokes, strict=True)
+                    if stroke.contact_region_id == region.region_id
+                ),
+            )
+            for region in self.geometry.frame_regions
+        )
         samples = self._compression_samples
         loads = self._measured_support_samples
         result = WindowCleaningResult(
@@ -280,6 +303,8 @@ class WindowCleaningExecutor:
             breakdown=self.planner.credited_pane_coverage_breakdown(
                 self.geometry, sweeps
             ),
+            frame_regions=frame_regions,
+            frame_pass_complete=all(item.complete for item in frame_regions),
             maximum_compression_m=max(samples, default=0.0),
             mean_compression_m=(sum(samples) / len(samples) if samples else 0.0),
             contact_sample_count=sum(item.contact_waypoint_count for item in strokes),
@@ -306,10 +331,7 @@ class WindowCleaningExecutor:
         stroke then lifts off at its last waypoint, so the next stroke never
         starts under load.
         """
-        pane_surface_depth_m = (
-            self.frame.glass_depth_m
-            + self.region_depths.pane_surface_offset_m(stroke.contact_region)
-        )
+        pane_surface_depth_m = self.frame.glass_depth_m + stroke.proud_of_glass_m
         press_gap_m = self.brush.bristle_length_m - self.region_depths.compression_m(
             stroke.contact_region
         )

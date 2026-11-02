@@ -63,6 +63,7 @@ from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import 
 from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
 from robot_cleaner.simulation.mujoco.backend import (
     MuJoCoBackend,
+    MuJoCoCamera,
     MuJoCoSpawn,
     build_mujoco_backend,
 )
@@ -189,6 +190,15 @@ def main() -> int:
         output = directory / "window-plan.json"
         output.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
         print(f"Plan written to {output}.")
+        if arguments.render:
+            _render_plan(
+                backend,
+                target,
+                directory / "window-plan.png",
+                arguments.render_width,
+                arguments.render_height,
+                arguments.render_azimuth_offset,
+            )
         if not arguments.headless:
             _view(
                 target,
@@ -277,6 +287,37 @@ def _spawn_for(
         mast_elevation_rad=0.1,
     )
     return spawn.model_copy(update={"stabilizer_m": 0.0})
+
+
+def _render_plan(
+    backend: MuJoCoBackend,
+    target: WindowTargetSet,
+    output: Path,
+    width: int,
+    height: int,
+    azimuth_offset_deg: float,
+) -> None:
+    """Write one frame of the plan over the compiled scene."""
+    import matplotlib.image as mpimg
+
+    frame = target.frame
+    normal = np.asarray(frame.normal, dtype=float)
+    camera = MuJoCoCamera(
+        lookat=frame.to_world_frame(frame.width_m / 2.0, frame.height_m / 2.0, 0.0),
+        distance_m=max(frame.width_m, frame.height_m) * 1.6 + 0.6,
+        azimuth_deg=degrees(atan2(-float(normal[1]), -float(normal[0])))
+        + azimuth_offset_deg,
+        elevation_deg=-8.0,
+    )
+    image = backend.render_rgb(
+        camera,
+        width=width,
+        height=height,
+        geom_groups=(REVIEW_GEOM_GROUP,),
+    )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    mpimg.imsave(output, image)
+    print(f"Render written to {output}.")
 
 
 def _view(
@@ -383,6 +424,19 @@ def _parser() -> ArgumentParser:
         "--headless",
         action="store_true",
         help="plan and write the summary without opening a window",
+    )
+    parser.add_argument(
+        "--render",
+        action="store_true",
+        help="write a front-on PNG of the plan over the compiled scene",
+    )
+    parser.add_argument("--render-width", type=int, default=1280)
+    parser.add_argument("--render-height", type=int, default=720)
+    parser.add_argument(
+        "--render-azimuth-offset",
+        type=float,
+        default=0.0,
+        help="turn the render camera this many degrees off the window normal",
     )
     parser.add_argument(
         "--artifacts-dir",

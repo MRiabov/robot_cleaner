@@ -227,11 +227,20 @@ policy's answer for one window face on the current map.
 
 #### Frame
 
-The members that hold the glass in a window: head, jambs, sill, and any
+The members that hold the glass in a window: top rail, stiles, sill, and any
 subdividing bars.
 
 Distinct from: [coordinate frame](#coordinate-frame) — a different concept that
 happens to share the word, always qualified.
+
+---
+
+#### Top rail
+
+The horizontal frame member across the top of the glass.
+
+Distinct from: [cleaning head](#cleaning-head) — the brush assembly the mast
+carries, never the window member.
 
 ---
 

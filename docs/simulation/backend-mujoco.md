@@ -135,6 +135,45 @@ substeps inside each `0.01 s` tick, so control, safety, and presentation keep
 the rates [timing](simulation-loop/timing.md) defines
 ([simulation ADR 09](ADR.md#09-the-control-tick-is-fixed-and-physics-substeps-under-it)).
 
+## Scene contact is not configured
+
+A `STATIC_COLLIDABLE` scene geom takes `contact_solref` and `contact_solimp`
+from the material table in `simulation/scene/infrastructure/materials.py`. Those
+two fields should not be there. Their values were MuJoCo's own defaults copied
+into a simulator-neutral data model: `solimp = (0.9, 0.95, 0.001, 0.5, 2.0)` is
+exactly the default, and the copy of `solref` flipped its sign, from the default
+`(0.02, 1.0)` to `(-0.02, -1.0)`. A negative pair is the direct form, stiffness
+and damping, so the table declared `0.02 N/m` and `1 N·s/m`. Every scene box
+behaved as if it had no collision: a `1 kg` sphere falls through a plane
+carrying that pair and reaches `5.09 m` below it in `4.0 s` of simulated time.
+Measured on seed `801` with `clean_window`: the cleaning head pressed `24.1 mm`
+into a window-frame member, the outrigger leg sat `70.9 mm` inside a scene
+member, and the bicycle rested `149.9 mm` into one.
+
+The fix is deletion, not a new revision with better numbers. `MaterialPhysics`
+keeps the quantities the scene actually knows — friction and density — and the
+backend leaves MuJoCo's default contact in place. That
+default is the soft pair the table meant to write: the same `1 kg` sphere rests
+on it at `0.37 mm` penetration. Solver softness is a backend setting. Carrying
+it per material turns every material into a place to tune the solver, and it
+lets a simulator-neutral table drift from the simulator it describes. The one
+part that declares its own contact pair is the brush, because its compliance is
+a mechanism requirement rather than a solver preference
+([hardware-definition ADR 10](hardware-definition/ADR.md#10-the-brush-owns-its-contact-stiffness)).
+
+Two geoms do not resolve their pair by taking either one alone: two
+time-constant pairs are averaged, a direct pair beats a time-constant pair, and
+two direct pairs take the stiffer. A contact that must be stiffer than the
+default therefore gives its own geom a higher `geom_priority`; the wheel
+prototype below uses the same rule for friction.
+
+**Verification.** `tests/mujoco/simulation/mujoco/test_scene_contact.py` refuses
+a material table that declares contact softness, requires every generated
+`STATIC_COLLIDABLE` geom to carry the solver default, and drives the brush `0`,
+`20`, and `100 mm` past the exterior pane face and requires the head and the
+tuft's outer face to stay outside the pane. The `contact_solref` run above is
+the failure case the third check would have caught.
+
 ## Wheel traction
 
 MuJoCo's contact uses one friction coefficient for both tangent directions. A

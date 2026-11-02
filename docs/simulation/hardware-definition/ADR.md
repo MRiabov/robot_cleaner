@@ -271,3 +271,56 @@ without moving, and the runtime still sees the `0.24 m` deployment and the
 measured foot load. The leg's force ceiling is a deployment value.
 
 2026-11-01
+
+### 10. The brush owns its contact stiffness
+
+**Decided:** the brush is the only part that declares a contact pair. The
+scene's material table carries friction and density, not solver softness
+([the backend](../backend-mujoco.md#scene-contact-is-not-configured)).
+Each tuft's collision sphere is posed so its outer face, not its centre, lies on
+the `0.127 m` tip envelope. The tuft geoms carry `geom_priority = 1` with a
+one-substep reference time, `solref = (0.002, 1.0)` and `solimp = (0.99, 0.999,
+1e-4, 0.5, 2)`, so the tip is a hard contact against the pane. The compliance
+stays where the mechanism already has it: each tuft's slide travel of `0.030 m`
+is what `ROB-006` bounds as compression, and its stop uses the same near-rigid
+pair (`jnt_solref`, `jnt_solimp`). The visible brush is the solid quarter
+cylinder hardware ADR 12 describes: the `0.0508 m` plastic carrier as one solid
+`90` degree sector and the tuft shell from that root to the `0.127 m` tip
+envelope, both built from `BrushParameters` at MuJoCo build time and wound so
+their outward faces render. The forty tuft spheres are collision shapes in
+render group `3`. A URDF box or plate at the head would sit in front of the
+tips and make the brush read as a box, so the description carries neither. The
+recording reports the deepest tuft compression, and the run keeps the mean
+beside it.
+
+**Why:** measured on seed `801` `clean_window` against the centre-east pane. The
+`brush=` field is the mean of forty tufts, so it read `0.0007 m` at a pose where
+the edge tuft was `19.6 mm` into the glass. The visible brush was the URDF's
+eight flat visual boxes at `x = 0.118` and `x = 0.148`: they are not collidable,
+and at the `0.6 to 0.7 rad` working elevation they cover the leading `49 mm` of
+a physical bed that fans `260 mm` behind them, so most of what a reviewer saw
+was geometry the solver never touched. The tuft pair itself carried `5 kN/m`
+against position servos that can apply `200` to `400 N`, so a press resolved
+tens of millimetres as interpenetration instead of slide. With the tip pair
+near-rigid, actuator commands that put the bed `0`, `5`, `20`, and `100 mm` past
+the exterior pane face leave the tuft's outer face within `0.5 mm` of the pane
+surface and the slide at or below its `0.030 m` stop; the boom can no longer put
+the brush through the glass. The tuft is the only contact the mechanism has to
+declare because MuJoCo has no bristle description: the slide already is the
+compliance, so the tip only has to be hard.
+
+**Rejected:** keeping the URDF flat visual and adding a curved collision volume
+behind it, which is two descriptions of one part and leaves the visible one
+non-colliding; giving every material its own contact softness, which is how the
+sign error reached the scene and every box became a ghost; hiding the tufts
+behind the flat visual, which hides the convex bed the mechanism actually has;
+reporting the mean compression, which hides an edge-loaded bed.
+
+**Consequence:** the brush is one visible quarter cylinder whose curved face is
+the collision envelope, and the recorded compression is the deepest tuft rather
+than a bed average. A scene material can no longer change how the robot
+collides with it. A brush mesh wound the other way is hidden by face culling and
+leaves the head box showing through, which is the box a reviewer saw before the
+winding was fixed.
+
+2026-11-02

@@ -104,7 +104,7 @@ class MuJoCoRecorder:
             f"base=({snapshot.chassis_position_m[0]:+.2f},"
             f"{snapshot.chassis_position_m[1]:+.2f},"
             f"{snapshot.chassis_position_m[2]:.3f})m  "
-            f"|v|={speed:.2f}m/s  brush={snapshot.brush_compression_m or 0.0:.4f}m"
+            f"|v|={speed:.2f}m/s  brush={snapshot.maximum_brush_compression_m or 0.0:.4f}m"
         )
         draw.rectangle([0, 0, image.width, 18], fill=(0, 0, 0))
         draw.text((6, 3), text, fill=(255, 255, 255))

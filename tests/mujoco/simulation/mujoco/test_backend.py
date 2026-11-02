@@ -26,6 +26,7 @@ from robot_cleaner.simulation.mujoco.models import (
     CONTROL_TICK_S,
     SUBSTEPS_PER_TICK,
 )
+from robot_cleaner.simulation.mujoco.native import native_mujoco
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
@@ -298,6 +299,50 @@ def test_the_brush_tips_lie_on_the_quarter_cylinder() -> None:
     assert backend.contact_center_world_frame() == pytest.approx(
         backend.brush_center_world_frame()
     )
+    backend.close()
+
+
+def test_the_visible_brush_is_a_rendered_quarter_cylinder() -> None:
+    """ADR 10: the head shows the carrier and tuft shell, not a box over it."""
+    mujoco = native_mujoco()
+    backend = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
+    )
+    model = backend.mechanism
+    names = {
+        mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, index): index
+        for index in range(model.ngeom)
+    }
+
+    assert {"brush_carrier", "brush_bed"} <= names.keys()
+    for name in ("brush_carrier", "brush_bed"):
+        geom = names[name]
+        assert model.geom_type[geom] == mujoco.mjtGeom.mjGEOM_MESH
+        assert model.geom_group[geom] == 1
+        assert model.geom_contype[geom] == 0
+        # An inward-wound mesh is culled and the head shows through it instead.
+        mesh = int(model.geom_dataid[geom])
+        vertex_adr = int(model.mesh_vertadr[mesh])
+        vertices = model.mesh_vert[
+            vertex_adr : vertex_adr + int(model.mesh_vertnum[mesh])
+        ]
+        face_adr = int(model.mesh_faceadr[mesh])
+        faces = model.mesh_face[face_adr : face_adr + int(model.mesh_facenum[mesh])]
+        volume = sum(
+            float(np.dot(vertices[a], np.cross(vertices[b], vertices[c])))
+            for a, b, c in faces
+        )
+        assert volume > 0.0
+
+    head = backend.binding.cleaning_head_body_id
+    visible = sorted(
+        drawn
+        for index in range(model.ngeom)
+        if model.geom_bodyid[index] == head and model.geom_group[index] < 3
+        for drawn in (mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, index),)
+    )
+    assert visible == ["brush_bed", "brush_carrier"]
     backend.close()
 
 

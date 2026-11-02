@@ -26,8 +26,13 @@ bounded region; it never streams the cleaning motion
 ([cleaning ADR 01](ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion)).
 
 The plan is a serpentine of vertical passes clipped to the pane, with an
-optional closed edge and rinse path. Pane coverage is calculated from the
-clipped brush swaths, not from the commanded path, so a pass that leaves the
+optional closed edge and rinse path. The frame is planned first, member by
+member: every plastic member on the glass — top rail, bottom rail, stiles,
+mullions, and transoms — is a required region, and a region the working position
+cannot seat on refuses the face instead of leaving a glass-only pass
+([ADR 09](ADR.md#09-every-plastic-member-on-the-glass-is-a-frame-region-and-the-sill-is-best-effort)).
+Pane coverage is calculated from
+the clipped brush swaths, not from the commanded path, so a pass that leaves the
 pane contributes nothing; a swath is the engaged width the tips actually touch,
 credited only where the carrier is held over the pane inside the accepted gap
 range

@@ -86,9 +86,10 @@ def _stroke_box(
     region_depths: RegionContactDepths,
     alpha: float,
 ) -> ReviewBox | None:
-    pane_surface_depth_m = frame.glass_depth_m + region_depths.pane_surface_offset_m(
+    proud_of_glass_m = stroke.proud_of_glass_m or region_depths.pane_surface_offset_m(
         stroke.contact_region
     )
+    pane_surface_depth_m = frame.glass_depth_m + proud_of_glass_m
     start = np.asarray(
         frame.to_world_frame(stroke.start.x_m, stroke.start.y_m, pane_surface_depth_m),
         dtype=float,

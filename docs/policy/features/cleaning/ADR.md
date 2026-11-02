@@ -263,6 +263,79 @@ risks the brush and the pane.
 
 2026-11-02
 
+### 09. Every plastic member on the glass is a frame region, and the sill is best-effort
+
+**Decided:** `build_window_target` derives one `FrameRegion` for every
+window-owned scene box whose `scene_object_type` is `WINDOW_FRAME` — the plastic
+members that hold the glass. The rectangle is the box projected onto the window
+face, and the region carries the member's `proud_of_glass_m`:
+
+| Scene member | `CleaningStrokeRegion` |
+| --- | --- |
+| `{window}.frame.top` | `FRAME_TOP` |
+| `{window}.frame.bottom` | `FRAME_BOTTOM` |
+| `{window}.frame.west`, `{window}.frame.east` | `FRAME_STILE` |
+| `{window}.mullion.*` | `FRAME_MULLION` |
+| `{window}.transom.*` | `FRAME_TRANSOM` |
+
+The lintel and the reveal are `ELEVATION_WALL` wall returns, and the projecting
+sill is `WINDOW_SILL`; none of them is a plastic member, so none of them is a
+region. The sill is recorded best-effort beside the lowest `0.25 m` of glass
+([CLN-009](../../../prd.md#cleaning)) and no stroke is planned for it until its
+own case exists.
+
+The top rail is a region like every other plastic member, and the top pass is
+its repeated horizontal sweep; `top_sweep_count` stays the repeat count. A
+top-pass stroke names the top rail's `region_id`.
+
+Every region above the reachable floor is required. `plan_window_pass`
+preflights each region on the measured mast at the working position: every lane
+target must solve inside the stroke envelope and the joint travel, and the boom
+line must clear every other window member by `BOOM_CLEARANCE_M`. A required
+region that fails is a planning failure (`FRAME_REGION_UNREACHABLE`) and the
+window face is not attempted; the plan never drops the region and cleans the
+glass alone. A region whose lanes lie below the reachable floor is best-effort,
+exactly as the lowest `0.25 m` of glass is
+([CLN-009](../../../prd.md#cleaning)): its lane stops at the floor or it emits
+none, and the result records it.
+
+The pass is complete when every region above the reachable floor has a credited
+stroke.
+`WindowCleaningResult` carries one `FrameRegionOutcome` per region — its
+`region_id`, its planned and credited strokes, and whether it is complete — and
+`frame_pass_complete` is true only when every outcome is complete.
+
+**Why:** the frame the robot cleans is the plastic on the glass: the top rail,
+the bottom rail, the stiles, the mullions, and the transoms. The lintel and the
+reveal are wall returns, and the sill is the stone ledge; all three are outside
+the plastic member set the scene already types as `WINDOW_FRAME`. Before this,
+`frame_regions` was always empty and `frame_surfaces` was never widened, so the
+planner could emit only the top pass and the glass, and a glass-only pass
+reported itself complete.
+
+The members stand at different depths along the shared normal, so one plane
+presses through the member it aims at
+([06](#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
+The scene already emits every plastic member as a box with its exterior depth,
+so the derivation is exact at P0 and needs no segmentation.
+
+**Rejected:** deriving every proud box, which pulls in the stone lintel and the
+projecting sill; a fixed member list per window, because windows differ;
+treating the frame as best-effort, which is what let a glass-only pass call
+itself complete; deriving the regions from perception at P0, when the declared
+scene is exact and perception is a P1 channel.
+
+**Consequence:** `TopFirstWindowPlanner.frame_surfaces` is retired: the derived
+region set is the enable set, and `plan_window_pass` refuses the face when a
+required region cannot be reached. `CleaningStrokeRegion` gains `FRAME_BOTTOM`
+and `FRAME_TRANSOM`, `FrameRegion` carries its own `proud_of_glass_m`, and
+`RegionContactDepths` applies that offset per region instead of per class. The
+plan view draws each frame stroke at its region's depth, so a missing member is
+a visible gap. A window whose required members cannot be reached is skipped
+instead of being cleaned glass-only.
+
+2026-11-02
+
 ## Open questions
 
 - [02](#02-water-is-enabled-only-inside-an-authorized-cleaning-pass) leaves a

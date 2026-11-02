@@ -39,11 +39,13 @@ class MountingSurfaceMaterial(StrEnum):
 
 
 class MaterialPhysics(BaseModel):
-    """One material's P0 contact and density estimate.
+    """One material's P0 friction and density estimate.
 
     These are estimates, not calibrated measurements: they exist so a simulator
     builder reads the scene's own table instead of inventing `mass=8.0` or a
-    single global friction. The revision is part of a scene's identity.
+    single global friction. The revision is part of a scene's identity. The
+    table carries what the scene knows about the material; contact softness is a
+    solver setting and stays with the solver, not here.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -54,16 +56,6 @@ class MaterialPhysics(BaseModel):
     ] = (0.8, 0.005, 0.0001)
     restitution: Annotated[float, Field(ge=0.0, le=1.0)] = 0.0
     density_kg_m3: Annotated[float, Field(gt=0.0, le=30_000.0)] = 600.0
-    # MuJoCo solref/solimp contact-softness pair. A backend may map it to its
-    # own contact description, but it may not choose different numbers per scene.
-    contact_solref: tuple[float, float] = (-0.02, -1.0)
-    contact_solimp: tuple[float, float, float, float, float] = (
-        0.9,
-        0.95,
-        0.001,
-        0.5,
-        2.0,
-    )
 
 
 class ScenePhysicsParameters(BaseModel):

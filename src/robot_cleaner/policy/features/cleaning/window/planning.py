@@ -56,12 +56,6 @@ class TopFirstWindowPlanner:
     minimum_body_stroke_m: float = 0.50
     maximum_body_stroke_m: float = 0.75
     minimum_pane_coverage_ratio: float = 0.80
-    # Which non-glass region classes this scene may sweep. Regions are always
-    # derived from geometry, but whether a class is reachable depends on what
-    # surrounds the opening -- a zero-setback front elevation puts masonry
-    # piers within the compliant tool envelope of the stiles, reveals, and
-    # lintel. Callers widen this only on measured clearance.
-    frame_surfaces: frozenset[CleaningStrokeRegion] = frozenset()
     # Footprint edge that pane coverage does not credit, because the brush cannot be
     # relied on to arrive there. Sized to the contract's tangential tolerance:
     # a commanded stroke may sit this far off in the pane plane and still be
@@ -87,10 +81,9 @@ class TopFirstWindowPlanner:
     # stroke there tops out at 6.2184 and is clear, so 97.2% of the pane
     # (1098 of 1130 mm) is reachable once the frame pass is withheld.
     #
-    # This mirrors `frame_surfaces`, which is already empty on this profile because
-    # the preflight refuses stiles, reveals and lintels: the region is still derived
-    # from geometry and still granted contact permission, only the sweep is
-    # withheld where the tool envelope cannot reach it.
+    # The per-region preflight in `plan_window_pass` owns whether the top rail can
+    # be seated; this flag lets a diagnostic plan withhold its repeats without
+    # changing the frame-region derivation.
     sweep_top_frame: bool = True
 
     def __post_init__(self) -> None:
@@ -110,10 +103,6 @@ class TopFirstWindowPlanner:
             raise ValueError("body strokes must remain in the 0.50-0.75 m range")
         if not 0.80 <= self.minimum_pane_coverage_ratio <= 1.0:
             raise ValueError("minimum pane coverage must be at least 80 percent")
-        if CleaningStrokeRegion.GLASS in self.frame_surfaces:
-            raise ValueError(
-                "glass is covered by pane coverage bands, not by frame regions"
-            )
 
     def plan(
         self,
@@ -151,7 +140,9 @@ class TopFirstWindowPlanner:
         self._add_top_strokes(window, strokes)
         # Frames before glass: swarf and grit dislodged from a member would
         # otherwise fall onto glass already cleaned below it.
-        self._add_frame_region_strokes(window, strokes)
+        self._add_frame_region_strokes(
+            window, strokes, reachable_lower_y_m=reachable_lower_y_m
+        )
         # The upper box is the fixed-height first pane coverage band; the body
         # splitter owns everything beneath it. Direction alternates so
         # consecutive pane coverage bands hand off at the same edge instead of
@@ -228,10 +219,27 @@ class TopFirstWindowPlanner:
     ) -> None:
         if not self.sweep_top_frame:
             return
-        left_x_m, right_x_m = self._horizontal_center_bounds(window)
-        y_positions = tuple(
-            self._top_frame_contact_y(window) for _ in range(self.top_sweep_count)
+        top_region = next(
+            (
+                region
+                for region in window.frame_regions
+                if region.contact_region is CleaningStrokeRegion.FRAME_TOP
+            ),
+            None,
         )
+        if top_region is not None:
+            left_x_m, right_x_m = self._lane_extent(
+                top_region.lower_x_m, top_region.upper_x_m, self.brush_width_m
+            )
+            y_m = (top_region.lower_y_m + top_region.upper_y_m) / 2.0
+            contact_region_id = top_region.region_id
+            proud_of_glass_m = top_region.proud_of_glass_m
+        else:
+            left_x_m, right_x_m = self._horizontal_center_bounds(window)
+            y_m = self._top_frame_contact_y(window)
+            contact_region_id = window.frame_id
+            proud_of_glass_m = 0.0
+        y_positions = tuple(y_m for _ in range(self.top_sweep_count))
         for index, y_m in enumerate(reversed(y_positions)):
             start = PanePoint(x_m=left_x_m, y_m=y_m)
             end = PanePoint(x_m=right_x_m, y_m=y_m)
@@ -243,9 +251,10 @@ class TopFirstWindowPlanner:
                 start,
                 end,
                 strokes,
-                contact_region_id=window.frame_id,
+                contact_region_id=contact_region_id,
                 pane_coverage_credit=False,
                 contact_region=CleaningStrokeRegion.FRAME_TOP,
+                proud_of_glass_m=proud_of_glass_m,
             )
 
     def _add_top_corner_scrubs(
@@ -307,6 +316,8 @@ class TopFirstWindowPlanner:
         self,
         window: WindowGeometry,
         strokes: list[CleaningStroke],
+        *,
+        reachable_lower_y_m: float,
     ) -> None:
         """Sweep every non-glass region with the same serpentine primitive.
 
@@ -320,7 +331,9 @@ class TopFirstWindowPlanner:
         forth across the whole opening between members.
         """
         for region in self._ordered_frame_regions(window):
-            for stroke_index, (start, end) in enumerate(self._region_lanes(region)):
+            for stroke_index, (start, end) in enumerate(
+                self.region_lanes(region, reachable_lower_y_m=reachable_lower_y_m)
+            ):
                 if hypot(end.x_m - start.x_m, end.y_m - start.y_m) <= 1.0e-9:
                     # A region shorter than the brush along its own long axis is
                     # already covered by the neighbouring pass; a zero-length
@@ -335,6 +348,7 @@ class TopFirstWindowPlanner:
                     contact_region_id=region.region_id,
                     pane_coverage_credit=False,
                     contact_region=region.contact_region,
+                    proud_of_glass_m=region.proud_of_glass_m,
                 )
 
     def _ordered_frame_regions(self, window: WindowGeometry) -> tuple[FrameRegion, ...]:
@@ -344,16 +358,25 @@ class TopFirstWindowPlanner:
                 (
                     region
                     for region in window.frame_regions
-                    if region.contact_region in self.frame_surfaces
+                    # The top rail is swept by the dedicated top pass, which
+                    # repeats its line; a second region sweep would double it.
+                    if region.contact_region is not CleaningStrokeRegion.FRAME_TOP
                 ),
                 key=lambda region: (-region.upper_y_m, region.lower_x_m),
             )
         )
 
-    def _region_lanes(
-        self, region: FrameRegion
+    def region_lanes(
+        self, region: FrameRegion, *, reachable_lower_y_m: float = 0.0
     ) -> tuple[tuple[PanePoint, PanePoint], ...]:
-        """Return centre-line lanes covering one region along its long axis."""
+        """Return centre-line lanes covering one region along its long axis.
+
+        The lowest `0.25 m` is best-effort for the frame exactly as it is for
+        the glass ([CLN-009](../../../../../../docs/prd.md#cleaning)): a lane
+        that would run below the reachable floor stops at the floor, and a
+        horizontal region entirely below it emits no lane and is recorded.
+        """
+        floor_m = reachable_lower_y_m + self.brush_height_m / 2.0
         if region.runs_vertically:
             lanes = self._lane_positions(
                 region.lower_x_m, region.upper_x_m, self.brush_width_m
@@ -361,6 +384,9 @@ class TopFirstWindowPlanner:
             along = self._lane_extent(
                 region.lower_y_m, region.upper_y_m, self.brush_height_m
             )
+            along = (max(along[0], floor_m), along[1])
+            if along[1] <= along[0]:
+                return ()
             return tuple(
                 (
                     PanePoint(x_m=lane_m, y_m=along[1]),
@@ -368,9 +394,15 @@ class TopFirstWindowPlanner:
                 )
                 for lane_m in lanes
             )
-        lanes = self._lane_positions(
-            region.lower_y_m, region.upper_y_m, self.brush_height_m
+        lanes = tuple(
+            lane_m
+            for lane_m in self._lane_positions(
+                region.lower_y_m, region.upper_y_m, self.brush_height_m
+            )
+            if lane_m >= floor_m
         )
+        if not lanes:
+            return ()
         along = self._lane_extent(
             region.lower_x_m, region.upper_x_m, self.brush_width_m
         )
@@ -596,6 +628,7 @@ class TopFirstWindowPlanner:
         contact_region_id: str | None = None,
         pane_coverage_credit: bool = True,
         contact_region: CleaningStrokeRegion = CleaningStrokeRegion.GLASS,
+        proud_of_glass_m: float = 0.0,
         pane_coverage_band_index: int = 0,
         pane_edge_anchor_ids: tuple[str, ...] = (),
     ) -> None:
@@ -610,6 +643,7 @@ class TopFirstWindowPlanner:
                 pane_coverage_credit=pane_coverage_credit,
                 pane_coverage_band_index=pane_coverage_band_index,
                 contact_region=contact_region,
+                proud_of_glass_m=proud_of_glass_m,
                 intersected_member_ids=self._intersected_member_ids(window, start, end),
                 pane_edge_anchor_ids=pane_edge_anchor_ids,
             )
@@ -747,28 +781,30 @@ class TopFirstWindowPlanner:
         match stroke.contact_region:
             case CleaningStrokeRegion.GLASS:
                 bounds = (0.0, window.width_m, 0.0, window.height_m)
-            case CleaningStrokeRegion.FRAME_TOP:
-                bounds = (
-                    0.0,
-                    window.width_m,
-                    0.0,
-                    self._top_frame_contact_y(window) + self.brush_height_m / 2.0,
-                )
             case _:
                 region = self._region_for(window, stroke.contact_region_id)
                 if region is None:
-                    return False
-                # A member narrower than the brush cannot be swept without the
-                # footprint overhanging it, so the region is allowed one brush
-                # half-span of margin on each axis. That overhang lands on the
-                # adjacent glass or wall, which is cleanable either way; what
-                # matters is that the stroke stays anchored to its own member.
-                bounds = (
-                    region.lower_x_m - self.brush_width_m / 2.0,
-                    region.upper_x_m + self.brush_width_m / 2.0,
-                    region.lower_y_m - self.brush_height_m / 2.0,
-                    region.upper_y_m + self.brush_height_m / 2.0,
-                )
+                    if stroke.contact_region is not CleaningStrokeRegion.FRAME_TOP:
+                        return False
+                    bounds = (
+                        0.0,
+                        window.width_m,
+                        0.0,
+                        self._top_frame_contact_y(window) + self.brush_height_m / 2.0,
+                    )
+                else:
+                    # A member narrower than the brush cannot be swept without
+                    # the footprint overhanging it, so the region is allowed one
+                    # brush half-span of margin on each axis. That overhang lands
+                    # on the adjacent glass or wall, which is cleanable either
+                    # way; what matters is that the stroke stays anchored to its
+                    # own member.
+                    bounds = (
+                        region.lower_x_m - self.brush_width_m / 2.0,
+                        region.upper_x_m + self.brush_width_m / 2.0,
+                        region.lower_y_m - self.brush_height_m / 2.0,
+                        region.upper_y_m + self.brush_height_m / 2.0,
+                    )
         lower_x_m, upper_x_m, lower_y_m, upper_y_m = bounds
         return all(
             lower_x_m - tolerance_m

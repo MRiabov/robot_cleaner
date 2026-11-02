@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from robot_cleaner.policy.features.cleaning.window.models import (
     CleaningStrokeRegion,
     ExteriorMemberInterval,
+    FrameRegion,
     WindowGeometry,
     WindowPanelGeometry,
 )
@@ -183,16 +184,7 @@ def build_window_target(scene: ResidentialSceneSpec, window_id: str) -> WindowTa
     if top_contact is not None and top_contact <= height_m:
         top_contact = None
     thickness = _window_thickness(surfaces, objects)
-    geometry = WindowGeometry(
-        window_id=window_id,
-        frame_id=surfaces[0].elevation_id,
-        width_m=width_m,
-        height_m=height_m,
-        panels=panels,
-        exterior_members=tuple(members),
-        frame_regions=(),
-        top_frame_contact_y_m=top_contact,
-    )
+    glass_face_depth_m = thickness / 2.0
     frame = WindowFrame(
         window_id=window_id,
         origin=(u_min, plane_y, v_min),
@@ -203,14 +195,25 @@ def build_window_target(scene: ResidentialSceneSpec, window_id: str) -> WindowTa
         height_m=height_m,
         glass_depth_m=thickness / 2.0,
     )
+    extents = _window_member_extents(scene.objects, window_id, frame)
+    geometry = WindowGeometry(
+        window_id=window_id,
+        frame_id=surfaces[0].elevation_id,
+        width_m=width_m,
+        height_m=height_m,
+        panels=panels,
+        exterior_members=tuple(members),
+        frame_regions=_frame_regions(
+            scene.objects, window_id, extents, glass_face_depth_m
+        ),
+        top_frame_contact_y_m=top_contact,
+    )
     approach = next(
         (pose for pose in scene.approach_poses if pose.window_id == window_id),
         None,
     )
     if approach is None:
         raise ValueError(f"WINDOW_TARGET_HAS_NO_APPROACH_POSE:{window_id}")
-    glass_face_depth_m = thickness / 2.0
-    extents = _window_member_extents(scene.objects, window_id, frame)
     return WindowTargetSet(
         geometry=geometry,
         frame=frame,
@@ -275,6 +278,52 @@ def _window_member_extents(
     return extents
 
 
+def _frame_regions(
+    objects: Sequence[SceneObject],
+    window_id: str,
+    extents: Sequence[_MemberExtent],
+    glass_face_depth_m: float,
+) -> tuple[FrameRegion, ...]:
+    """Derive one required region per plastic member on the glass."""
+    by_id = {extent.member_id: extent for extent in extents}
+    regions: list[FrameRegion] = []
+    for item in objects:
+        if not item.semantic_id.startswith(f"{window_id}."):
+            continue
+        if item.scene_object_type is not SceneObjectType.WINDOW_FRAME:
+            continue
+        extent = by_id.get(item.semantic_id)
+        if extent is None:
+            continue
+        regions.append(
+            FrameRegion(
+                region_id=item.semantic_id,
+                contact_region=_frame_region_class(item.semantic_id),
+                lower_x_m=extent.lower_x_m,
+                upper_x_m=extent.upper_x_m,
+                lower_y_m=extent.lower_y_m,
+                upper_y_m=extent.upper_y_m,
+                proud_of_glass_m=max(0.0, extent.exterior_depth_m - glass_face_depth_m),
+            )
+        )
+    return tuple(sorted(regions, key=lambda region: region.region_id))
+
+
+def _frame_region_class(semantic_id: str) -> CleaningStrokeRegion:
+    """Name the plastic member a window-frame scene object is."""
+    if semantic_id.endswith(".frame.top"):
+        return CleaningStrokeRegion.FRAME_TOP
+    if semantic_id.endswith(".frame.bottom"):
+        return CleaningStrokeRegion.FRAME_BOTTOM
+    if semantic_id.endswith((".frame.west", ".frame.east")):
+        return CleaningStrokeRegion.FRAME_STILE
+    if ".mullion." in semantic_id:
+        return CleaningStrokeRegion.FRAME_MULLION
+    if ".transom." in semantic_id:
+        return CleaningStrokeRegion.FRAME_TRANSOM
+    raise ValueError(f"WINDOW_FRAME_UNCLASSIFIED:{semantic_id}")
+
+
 def _box_corners(geometry: BoxGeometry) -> tuple[tuple[float, float, float], ...]:
     rotation = _euler_rotation(geometry.roll_deg, geometry.pitch_deg, geometry.yaw_deg)
     center = np.array(
@@ -317,17 +366,13 @@ def _euler_rotation(roll_deg: float, pitch_deg: float, yaw_deg: float) -> np.nda
 def _region_proud_of_glass(
     extents: Sequence[_MemberExtent], window_id: str, glass_face_depth_m: float
 ) -> dict[CleaningStrokeRegion, float]:
-    """Measure how far each cleanable member stands in front of the glass."""
+    """Measure how far each plastic member stands in front of the glass."""
     members = {
         CleaningStrokeRegion.FRAME_TOP: (f"{window_id}.frame.top",),
+        CleaningStrokeRegion.FRAME_BOTTOM: (f"{window_id}.frame.bottom",),
         CleaningStrokeRegion.FRAME_STILE: (
             f"{window_id}.frame.west",
             f"{window_id}.frame.east",
-        ),
-        CleaningStrokeRegion.LINTEL: (f"{window_id}.lintel",),
-        CleaningStrokeRegion.REVEAL: (
-            f"{window_id}.reveal.west",
-            f"{window_id}.reveal.east",
         ),
     }
     proud: dict[CleaningStrokeRegion, float] = {CleaningStrokeRegion.GLASS: 0.0}
@@ -339,13 +384,17 @@ def _region_proud_of_glass(
         ]
         if depths:
             proud[region] = max(0.0, max(depths))
-    mullions = [
-        extent.exterior_depth_m - glass_face_depth_m
-        for extent in extents
-        if extent.member_id.startswith(f"{window_id}.mullion.")
-    ]
-    if mullions:
-        proud[CleaningStrokeRegion.FRAME_MULLION] = max(0.0, max(mullions))
+    for region, marker in (
+        (CleaningStrokeRegion.FRAME_MULLION, f"{window_id}.mullion."),
+        (CleaningStrokeRegion.FRAME_TRANSOM, f"{window_id}.transom."),
+    ):
+        depths = [
+            extent.exterior_depth_m - glass_face_depth_m
+            for extent in extents
+            if extent.member_id.startswith(marker)
+        ]
+        if depths:
+            proud[region] = max(0.0, max(depths))
     return proud
 
 

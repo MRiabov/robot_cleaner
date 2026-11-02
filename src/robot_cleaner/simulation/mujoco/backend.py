@@ -493,7 +493,7 @@ class MuJoCoBackend:
             for semantic_id, binding in self.binding.joints.items()
         }
         contacts = self._contact_channels()
-        compression = self._brush_compression()
+        compression, maximum_compression = self._brush_compressions()
         deflection = self._mast_deflection()
         snapshot = SimulationRuntimeStateSnapshot(
             sequence_id=self._sequence_id,
@@ -532,6 +532,7 @@ class MuJoCoBackend:
             ),
             brush_revision=self.brush_parameters.revision,
             brush_compression_m=compression,
+            maximum_brush_compression_m=maximum_compression,
             elastic_mast_revision=self.elastic_mast.revision,
             elastic_mast_deflection_m=deflection[0],
             elastic_mast_deflection_magnitude_m=deflection[1],
@@ -708,13 +709,15 @@ class MuJoCoBackend:
         *,
         width: int = 640,
         height: int = 360,
+        geom_groups: tuple[int, ...] = (),
     ) -> np.ndarray:
         """Render one frame through MuJoCo's OpenGL renderer.
 
         Active contacts are marked with MuJoCo's contact-point flag, so a review
         frame or a recording shows where the machine is touching. The marker is
         presentation only: it enters no mechanism description and changes no
-        measurement.
+        measurement. `geom_groups` turns on visual groups the scene does not
+        show by default, such as the review plan's.
         """
         mujoco = native_mujoco()
         if self._renderer is None:
@@ -722,6 +725,10 @@ class MuJoCoBackend:
             options = mujoco.MjvOption()
             options.flags[mujoco.mjtVisFlag.mjVIS_CONTACTPOINT] = True
             self._render_options = options
+        if geom_groups:
+            assert self._render_options is not None
+            for group in geom_groups:
+                self._render_options.geomgroup[group] = 1
         free = mujoco.MjvCamera()
         free.type = mujoco.mjtCamera.mjCAMERA_FREE
         free.lookat[:] = camera.lookat
@@ -952,14 +959,19 @@ class MuJoCoBackend:
             for sensor_id, geom_ids in self.binding.contact_geom_ids.items()
         }
 
-    def _brush_compression(self) -> float | None:
+    def _brush_compressions(self) -> tuple[float | None, float | None]:
+        """Return the bed's mean and deepest tuft compression.
+
+        The mean is the bed average; the deepest is what a pane actually feels,
+        and a bed loaded on one edge reports a near-zero mean.
+        """
         addresses = self.binding.brush_tuft_qpos_addresses
         if not addresses:
-            return None
+            return None, None
         displacements = [
             max(0.0, -float(self._data.qpos[address])) for address in addresses
         ]
-        return float(np.mean(displacements))
+        return float(np.mean(displacements)), float(max(displacements))
 
     def _mast_deflection(
         self,

@@ -37,7 +37,9 @@ from robot_cleaner.simulation.mujoco.backend import MuJoCoSpawn, build_mujoco_ba
 from robot_cleaner.simulation.mujoco.kinematics import measure_mast_kinematics
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
-_STANDOFF_M = 0.40
+# The planter beside the front elevation is solid, so a 0.4 m stand-off
+# leaves the left outrigger blocked below its deployment interlock.
+_STANDOFF_M = 0.20
 
 
 def test_one_glass_stroke_writes_a_carrier_record_that_reads_back(
