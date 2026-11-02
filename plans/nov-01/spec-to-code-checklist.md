@@ -68,18 +68,18 @@ merged tree.
 | Decision or claim | State | Evidence or gap |
 | --- | --- | --- |
 | [ADR 03](../../docs/policy/features/cleaning/ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre), pre-amendment: correct on the engaged tips, not the brush centre | `CODE` | `_reach_waypoint` presses until `engaged_tip_count() > 0` and closes on `contact_center_world_frame` (`cleaning.py:372-406`). |
-| ADR 03 amendment: credit coverage from the carrier pose and the gap it held | `DOC` | The executor still credits the engaged-tip centroid and passes a flat point list to the planner. |
+| ADR 03 amendment: credit coverage from the carrier pose and the gap it held | `CODE` | `StrokeCreditRule.credited_segments` joins neighbouring accepted in-band waypoints at the carrier point with the engaged width, and `credited_pane_coverage_ratio` clips each sweep to its planned stroke (`records.py`, `planning.py`). The engaged-tip count is kept for the carried predicate only. |
 | [ADR 04](../../docs/policy/features/cleaning/ADR.md#04-the-water-path-orders-the-working-positions): water path orders regions across working positions | `DOC` | One window, one working position; no region precedence or position sequence exists. |
 | [ADR 05](../../docs/policy/features/cleaning/ADR.md#05-the-region-partition-is-a-policy-decision-job-completion-is-the-whole-window): partition is policy, completion is the whole window | `DOC` | The plan still emits strokes for one rectangle set; no required/best-effort region model. |
-| [ADR 06](../../docs/policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression): contact bound is carrier clearance; result names its channels | `DOC` | `minimum_carrier_clearance_m` is declared and validated in `brush.py:49` and read nowhere else. `WindowCleaningResult` has no `contact_input_source` or `pane_surface_source`. |
+| [ADR 06](../../docs/policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression): contact bound is carrier clearance; result names its channels | `CODE` | `WindowCleaningExecutor._hold` closes on `brush_carrier_pose().closest_point_to_plane` and refuses a waypoint as `CARRIER_CLEARANCE_BOUND` below `minimum_carrier_clearance_m` (`executor.py`). The result carries `contact_input_source`, `pane_surface_source`, and `tool_pose_source`. The declared gap is not yet the achieved compression; see the plan's rung results. |
 | [ADR 07](../../docs/policy/features/cleaning/ADR.md#07-the-job-counts-windows-and-a-face-is-the-unit-of-a-working-position): a window has faces; a face is the unit of a working position | `DOC` | No cleaning `WindowAssembly` model and no face layer; the scene's `WindowAssemblyInput` is a different contract, and `WindowTargetSet` is still one face-shaped target (`cleaning.py:133`). |
-| Requirement 2: swath is the engaged band, `2√(2Rδ)` | `PARTIAL` | `BrushParameters.engaged_band_m` exists (`brush.py:68`), but the planner and `clean_window.py` still take `0.38 × 0.12 m` as the brush. No code reads `engaged_band_m` when planning. |
-| Requirement 8 and the carrier acceptance case | `DOC` | No acceptance or unit test asserts the carrier bound or `0.002`–`0.020 m` engaged band from a run. |
-| Acceptance: the pass completes from each face's working position | `DOC` + `DRIFT` | The named test `tests/qualification/policy/test_pane_cleaning_pass.py::test_the_pass_completes_from_several_working_positions` does not exist; `tests/qualification/` has no policy test file. |
+| Requirement 2: swath is the engaged width, `2√(2Rδ)` | `PARTIAL` | The credit uses `BrushParameters.engaged_width_m` at the held compression. The planner and `clean_window.py` still plan with `0.38 × 0.12 m`; that is step 14. |
+| Requirement 8 and the carrier acceptance case | `PARTIAL` | `test_window_stroke_record.py` asserts every accepted waypoint's carrier gap is at or above the bound on a real MuJoCo stroke. No run yet holds the `0.002`–`0.020 m` band as measured tuft compression. |
+| Acceptance: the pass completes from each face's working position | `DOC` | The named test is marked planned in `testing.md`; it does not exist. |
 | Manual verification: the whole-window plan is drawn in the 3D scene, with the next five uncredited strokes brighter | `DOC` | The case is in `manual-verification.md`; `view_window_plan.py` and the `clean_window.py` viewer mode do not exist, so no plan is drawn. |
 | Manual verification: a window the job does not skip completes from a position in front of it | `DOC` | The case is in `manual-verification.md`; no run has completed a window, and `clean_window.py` still aborts at the first waypoint. |
 | `WindowAssembly`, `PausedPaneProgress` data models | `DOC` | Neither class exists. |
-| `WindowCleaningResult` source labels and per-stroke fields | `PARTIAL` | The result exists (`cleaning.py:249-267`) with the old flat fields; the two source labels and every per-stroke field are absent. |
+| `WindowCleaningResult` source labels and per-stroke fields | `CODE` | `records.py`: `WindowCleaningResult` with `strokes`, `reward_sequence`, `simulation_time_s`, and the three source labels; `WindowStrokeResult` and `WindowWaypointResult` per the data model. `contact_points` is gone. |
 | Out of scope: splitting one face across positions | `DOC` | Scope decision only; one position is still the only path. |
 
 ## Navigation specification
@@ -102,10 +102,10 @@ merged tree.
 | [Hardware ADR 14](../../docs/hardware/ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load): deployed outrigger locks and carries support load | `DOC` | The stabilizer remains a position servo: the URDF declares `300 N` effort, but the compiled actuator ceiling is `120 N` (`robot.py:413-414`), so the leg compresses to `0.2127 m` under the working load. There is no leg lock constraint. The chassis weld is a different lock: it holds the chassis, and it makes the leg carry more, not less. |
 | [Hardware ADR 15](../../docs/hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band): elevation stop is structural at each end of the band | `DOC` | Merged from main. The simulated joint stops and spawn poses still disagree, as the commit says; there is no stowed `0°` pose and mobility is `75°`. |
 | [Simulation ADR 07](../../docs/simulation/hardware-definition/ADR.md#07-the-simulated-mast-spends-the-tip-section-first): the simulated mast spends the tip section first | `CODE+TEST` | `mast_extension_section_targets`, spawn/control paths, URDF order, and two tests. |
-| [Simulation ADR 08](../../docs/simulation/hardware-definition/ADR.md#08-the-simulated-brush-is-a-convex-tuft-bed): convex bed, engaged centroid, engaged band reported | `PARTIAL` | Geometry and engaged centroid exist; no result reports the engaged band, and the executor still uses the press-on-first-tip loop. |
-| [Simulation ADR 09](../../docs/simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed): simulated outrigger locks at `0.24 m` | `DOC` + `DRIFT` | No lock constraint. The named test `test_a_deployed_outrigger_locks_under_a_support_load` does not exist. `halt_motion` holding the chassis weld is not the leg lock. The reported support load is floored at a declared `60 N` (`max(left, 60.0)`, `cleaning.py:244`), so a leg below the measured load still reads as carrying; ADR 09 says the foot contact is the measured load. |
-| Brush data-model fields: `bed_arc_length_m`, `bed_chord_m`, `side_face_tufts`, `tuft_count`, `tuft_stiffness_n_m`, `tuft_damping_ratio` | `DRIFT` | These are not fields on `BrushParameters`. Tuft stiffness `100.0` and damping ratio `0.5` are hard-coded in `robot.py:314`, and the count follows the loop, not a parameter. |
-| Brush contact requirement: engaged band reported beside compression | `PARTIAL` | The band formula is tested; no run reports it. |
+| [Simulation ADR 08](../../docs/simulation/hardware-definition/ADR.md#08-the-simulated-brush-is-a-convex-tuft-bed): convex bed, engaged centroid, engaged width reported | `CODE` | Each waypoint result reports `engaged_width_m` and `tuft_compression_m`; the press is the carrier bound, not the first tip. |
+| [Simulation ADR 09](../../docs/simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed): simulated outrigger locks at `0.24 m` | `DOC` + `DRIFT` | No lock constraint. The named test `test_a_deployed_outrigger_locks_under_a_support_load` is marked planned. `halt_motion` holding the chassis weld is not the leg lock. The reported support load is floored at a declared `60 N` (`max(left, 60.0)`, `cleaning.py:244`), so a leg below the measured load still reads as carrying; ADR 09 says the foot contact is the measured load. |
+| Brush data-model fields: `bed_arc_length_m`, `bed_chord_m`, `side_face_tufts`, `tuft_count`, `tuft_stiffness_n_m`, `tuft_damping_ratio` | `CODE` | Fields and derived properties on `BrushParameters`; `robot.py` builds the bed from them (commit `8970fb8a`). |
+| Brush contact requirement: engaged width reported beside compression | `CODE` | Every waypoint result carries both; the rung-0 artifact reports them. |
 
 ## Stability, runtime, representation, evaluation
 
@@ -138,14 +138,17 @@ either a doc fix or an implementation, and should be chosen deliberately.
    and the curve is `3.92 m` at `30°`, full from `55°`.
 2. **Two testing documents name tests that do not exist**: the multi-position
    cleaning qualification test and the deployed-outrigger lock test. Either add
-   the tests or mark them planned.
+   the tests or mark them planned. **Resolved**: both are marked planned, and
+   `file-trees.md` no longer names the absent `test_window_parking.py`.
 3. **The contact bound is specified and unused.** `minimum_carrier_clearance_m`
    is validated but nothing reads it; `WindowCleaningResult` cannot say which
-   contact channel bounded the press.
+   contact channel bounded the press. **Resolved** in the executor (step 2).
 4. **The coverage credit is still the old one.** ADR 03's amendment retires the
    engaged-tip centroid as the credit basis, but the executor still credits it.
+   **Resolved** (step 4).
 5. **The brush parameter set is narrower than its data model.** Six documented
    fields do not exist, and two values live as literals in `robot.py`.
+   **Resolved**: they are parameters.
 6. **The outrigger lock is specified twice and built nowhere.** ADR 14 and
    simulation ADR 09 agree; the backend and URDF still model a servo-held leg.
 7. **Faces are specified and absent.** `WindowAssembly`, `WindowTargetSet` as a
@@ -215,29 +218,31 @@ that do not exist.
 
 ## Rung 0 blockers, as the plan defines them
 
-The plan's five blockers are the implementation checklist; none is closed.
+The plan's five blockers are the implementation checklist. All five are closed
+in commits `8970fb8a` and `85a31d06`; rung 0 still fails, for the reasons in
+[the rung results](cleaning-pass.plan.md#rung-results).
 
-- [ ] **1. Carrier-clearance press.** Replace the press-until-a-tuft-reports
+- [x] **1. Carrier-clearance press.** Replace the press-until-a-tuft-reports
       loop with the closest carrier clearance to the estimated pane surface,
       bounded by `minimum_carrier_clearance_m` and the accepted compression
       band. Keep the engaged set for credit only.
       Current: `_reach_waypoint` (`cleaning.py:372-406`).
-- [ ] **2. Per-stroke result.** Add the waypoints attempted and accepted, contact
+- [x] **2. Per-stroke result.** Add the waypoints attempted and accepted, contact
       count, compression range, first refused waypoint, and the reward sequence
       per stroke. Current: one aggregate result and a flat `contact_points`
       tuple (`cleaning.py:249-267`, `325-370`).
-- [ ] **3. Per-stroke coverage credit.** Credit against the planned stroke's
+- [x] **3. Per-stroke coverage credit.** Credit against the planned stroke's
       region, join only inside a stroke, never stamp an isolated point, and
       never join across a stroke boundary. Current:
       `swept_pane_coverage_ratio` (`planning.py:811-863`) still takes a flat
       tuple, joins any consecutive points within `0.30 m`, and stamps every
       point.
-- [ ] **4. Survivable refusal and local seeding.** Record a refused waypoint and
+- [x] **4. Survivable refusal and local seeding.** Record a refused waypoint and
       continue the stroke; seed each waypoint from the previous solution; clamp
       the joint increment; include yaw in the envelope check. Current: refusal
       returns `False`, the stroke still counts as executed, and both solve calls
       pass `initial=None`.
-- [ ] **5. Effort channel and free-space baseline.** Add joint effort to the
+- [x] **5. Effort channel and free-space baseline.** Add joint effort to the
       observation contract and record a baseline, so the residual can bound
       contact. Current: `SimulationRuntimeStateSnapshot` carries joint positions
       and limits, no effort (`simulation/models.py:68-92`).
@@ -253,7 +258,7 @@ position and the reachable floor and head, so it stays ahead of every rung.
 The plan's order is unchanged; this is the same order with a gate before each
 step. Do not skip ahead because a later item is easier.
 
-- [ ] **0. Reconcile the drift above.** Fix or mark the named tests, and decide
+- [x] **0. Reconcile the drift above.** Fix or mark the named tests, and decide
       whether the six brush fields become parameters or leave the data model.
       The stroke curve is decided (the packaging study); it is corrected in 0c.
 - [ ] **0b. Plan review instrument.** Draw the plan in the 3D scene and in the
@@ -266,14 +271,17 @@ step. Do not skip ahead because a later item is easier.
       `P0_MAST_STROKE_ENVELOPE` is regenerated (`3.92 m` at `30°`, full from
       `55°`). The derivations' caches are refreshed and the stance derivation
       asserts the built mass instead of overwriting the chassis.
-- [ ] **1. Effort channel and baseline** (blocker 5). Without it the achieved gap
+- [x] **1. Effort channel and baseline** (blocker 5). Without it the achieved gap
       is unknown and every later number is against a guess.
-- [ ] **2. Carrier-clearance bound** (blocker 1), replacing the tuft press.
-- [ ] **3. Per-stroke identity and reward sequence** (blocker 2).
-- [ ] **4. Per-stroke coverage credit** (blocker 3).
-- [ ] **5. Survivable refusal with local seeding** (blocker 4).
-- [ ] **6. Rung 0**: one stroke, plan cut with `--max-strokes 1`, recorded in
+- [x] **2. Carrier-clearance bound** (blocker 1), replacing the tuft press.
+- [x] **3. Per-stroke identity and reward sequence** (blocker 2).
+- [x] **4. Per-stroke coverage credit** (blocker 3).
+- [x] **5. Survivable refusal with local seeding** (blocker 4).
+- [x] **6. Rung 0**: one stroke, plan cut with `--max-strokes 1`, recorded in
       `artifacts/` and as a row beside the plan.
+      Run and recorded; the gate fails on stroke 0 under the lintel (owner
+      decision), and the first glass stroke shows the declared gap is not the
+      achieved compression.
 - [ ] **7. Rungs 1 to 3**, one run each: 2, 4, and 10 strokes.
 - [ ] **8. Frame completion.** The frame, including the top pass, is part of P0
       pane completion; the acceptance and the manual-verification case name it.
@@ -337,11 +345,10 @@ The code and the curve are the drift, not a decision.
 
 ## Recorded evidence on the branch
 
-There is no rung-0 result. The only stored run is
-`artifacts/verification/clean/window-cleaning.json`, written on 2026-11-01
-10:52, before the convex bed and the reach-envelope commits. It is stale and it
-does not meet the plan's gate: `38` strokes, pane coverage `0.219`, worst
-compression `0.127 m` against the accepted `0.020 m`, wall time `21.8 s`. It is
+Rung 0 is recorded in [the rung results](cleaning-pass.plan.md#rung-results)
+with a diagnostic run of the first glass stroke beside it. The older
+`artifacts/verification/clean/window-cleaning.json` (2026-11-01, `38` strokes,
+pane coverage `0.219`, worst compression `0.127 m`) predates the executor and is
 evidence of the failure the plan describes, not of progress after it.
 
 A new run must be recorded with the rung, seed, stand-off, plan, result, reward

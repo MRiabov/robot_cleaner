@@ -291,6 +291,46 @@ total, so the zeros show where the run was working around a hole.
 `clean_window.py` exits `1` whenever coverage is below the minimum, so rungs 0
 to 3 exit `1` by definition. Read the stroke measurements, not the exit code.
 
+### Rung results
+
+Every run: seed `801`, `dublin-operable-windows`, window
+`house.window.front.centre-east`, stand-off `+0.40 m`, the MuJoCo backend at
+commit `85a31d06`.
+
+| Rung | Run | Strokes | Reward | Failed predicates | Accepted | Held compression | Tuft compression (max) | Sim time | Executor wall time | Artifact |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | `--max-strokes 1` | stroke 0, `TOP_FRAME_PASS` at `v = 1.485` | `[0]` | carried, on plan | 7 of 7 | `0` to `0.023 m` | `0.0025 m` | `56.2 s` | `17.7 s` | `artifacts/verification/clean/rung-0/` |
+| diagnostic, not a rung | `--first-stroke 5 --max-strokes 1` | stroke 5, the first `GLASS` stroke | `[0]` | carried, seated | 3 of 3 | `0.0027` to `0.0057 m` | `0.0006 m` | `10.7 s` | `3.6 s` | `artifacts/verification/clean/diagnostic-first-glass/` |
+
+**Rung 0 fails, and the failure is the stroke's reach, not the press.** Stroke 0
+runs at `v = 1.485` under the lintel. The lintel sits `0.055 m` above the stroke
+line and overhangs the frame face by about `0.21 m`, so the bed's upper tufts
+meet it before the carrier reaches the frame. Waypoint 3 stalled `0.148 m` off
+plan, and the elevation residual (`3` to `61 N·m`) includes the lintel's load,
+so `SEATED` cannot tell the lintel from the frame. `reachable_upper_y_m` checks
+only the boom line in `_boom_clears`, not the bed's tip envelope, which the
+hardware data model requires for reach and clearance checks. Changing that
+check changes the plan, so it waits for the owner under the rule against
+touching stroke geometry at a contact failure.
+
+**The glass stroke shows that the declared gap is not the achieved compression.**
+The executor holds the plan to within `0.008 m` and refuses nothing. The carrier
+is held at `0.0705` to `0.0735 m` from the declared pane surface, which is `2.7`
+to `5.7 mm` of declared compression. The tufts measured at most `0.65 mm`, and
+only the last waypoint engaged one. Two causes are known and neither closes the
+gap alone. The curved face carries five discrete rows over `90°`, so the nearest
+tuft can stand up to `2.4 mm` short of the continuous sector the carrier bound
+assumes. The mast is yawed `-35°`, so the closest point is the bed's end corner.
+Next, a static probe in the same scene: press the carrier square to the glass
+at a known gap and compare the declared and measured depth. Per step 6, that
+fix belongs in the gap, not in the planner.
+
+The pane coverage of this stroke is `0.059` although it was not credited:
+requirement 10 credits in-band segments and does not gate them on the
+predicates ("a partial stroke is a partial result"), while the reward counts
+only a credited attempt. Whether an uncredited stroke may add pane coverage is
+an owner question.
+
 ## Speed is not the goal yet
 
 A window cleaned in about five minutes is acceptable at this stage. A person
