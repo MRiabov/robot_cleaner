@@ -57,17 +57,23 @@ one.
 `clean_window.py --viewer` draws the same strokes in the window that follows the
 run. Each stroke is one thin box on its region's face, coloured by its phase;
 the next five uncredited strokes — the reward window — are drawn opaque, the
-rest of the uncredited plan is dimmed, and a credited stroke dims further. The
-boxes are appended to the viewer's own scene on the frame that shows them, so
-they follow a run that credits a stroke without rebuilding the mechanism. They
-are presentation only: no collision, no mass, no effect on a step, and the
-compiled mechanism never carries one. `ReviewBox` in
-`src/robot_cleaner/simulation/models.py` carries the box's centre, orientation,
-half extents, and colour, and `simulation/mujoco/viewer.py` appends it
-to a view scene. The camera that shows the plan stands outside the pane and
-looks back along its normal. MuJoCo's azimuth names the direction the camera
-looks, not the side it stands on, so passing the normal itself puts the view
-inside the house, where the glass hides the plan.
+rest of the uncredited plan is dimmed, and a credited stroke dims further.
+
+The two entry points carry the boxes differently, for one reason: a static plan
+can be compiled, and a live run's plan cannot. The plan-only view compiles its
+boxes into the machine's scene in `REVIEW_GEOM_GROUP` (`3`), a visual group with
+no collision, so the viewer's own Rendering panel shows and hides the plan with
+its geom-group controls; the plan is on when the window opens. The run's viewer
+appends the boxes to its scene on the frame that shows them, so they follow a
+run that credits a stroke without rebuilding the mechanism. Both are
+presentation only: no collision, no mass, no effect on a step, and no plan box
+changes a measurement. `ReviewBox` in `src/robot_cleaner/simulation/models.py`
+carries the box's centre, orientation, half extents, and colour;
+`build_mujoco_backend(review_boxes=...)` compiles them and
+`simulation/mujoco/viewer.py` appends them. The camera that shows the plan
+stands outside the pane and looks back along its normal. MuJoCo's azimuth names
+the direction the camera looks, not the side it stands on, so passing the normal
+itself puts the view inside the house, where the glass hides the plan.
 
 Appearance in the window comes from the declared `MountingSurfaceMaterial`
 through the material table in `infrastructure/rendering/appearance.py`, and from

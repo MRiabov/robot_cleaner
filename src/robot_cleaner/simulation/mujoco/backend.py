@@ -53,6 +53,7 @@ from robot_cleaner.simulation.hardware_definition.kinematics import (
 from robot_cleaner.simulation.models import (
     ActuatorId,
     BrushCarrierPose,
+    ReviewBox,
     SensorId,
     SimulationFault,
     SimulationFaultCode,
@@ -82,6 +83,7 @@ from robot_cleaner.simulation.mujoco.robot import build_robot_spec
 from robot_cleaner.simulation.mujoco.scene import (
     STATIC_CONAFFINITY,
     STATIC_CONTYPE,
+    add_review_boxes,
     add_scene,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
@@ -1057,12 +1059,19 @@ def build_mujoco_backend(
     robot_options: RobotBuildOptions | None = None,
     brush: BrushParameters | None = None,
     elastic_mast: ElasticMastParameters | None = None,
+    review_boxes: tuple[ReviewBox, ...] = (),
 ) -> MuJoCoBackend:
-    """Build the robot and, optionally, a generated scene into one backend."""
+    """Build the robot and, optionally, a generated scene into one backend.
+
+    `review_boxes` are compiled into the scene in `REVIEW_GEOM_GROUP` so the
+    viewer's own Rendering panel shows and hides them. They never collide: the
+    boxes carry no contact of their own.
+    """
     robot = build_robot_spec(robot_options, brush=brush)
     spec = robot.spec
     add_lighting(spec)
     _add_outrigger_anchor(spec)
+    add_review_boxes(spec, review_boxes)
     if scene is not None:
         scene_build = add_scene(spec, scene)
         resolved_spawn = spawn or MuJoCoSpawn.for_scene(scene)

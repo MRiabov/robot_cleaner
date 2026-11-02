@@ -9,9 +9,10 @@ rest; a fresh plan has nothing credited, so the window is the first five strokes
 ([manual verification](../../../../../../docs/policy/features/cleaning/manual-verification.md)).
 
 The window is the viewer's, so the left button orbits, the right button pans, and
-the wheel zooms. `C` copies the diagnostics, `Esc` or `Q` quits. The run writes
-`window-plan.json` beside the entry point, and `--headless` writes it without
-opening a window.
+the wheel zooms. The plan is compiled into the machine's visual geom group, so
+the viewer's Rendering panel shows and hides it. `C` copies the diagnostics,
+`Esc` or `Q` quits. The run writes `window-plan.json` beside the entry point,
+and `--headless` writes it without opening a window.
 
 `--without-support` draws the plan with the chassis as spawned, for a machine
 that cannot yet enter mast operation. It says so loudly and records
@@ -45,7 +46,10 @@ from robot_cleaner.policy.features.cleaning.window.planning import TopFirstWindo
 from robot_cleaner.policy.features.cleaning.window.presentation import (
     plan_review_boxes,
 )
-from robot_cleaner.policy.features.cleaning.window.review import plan_window_pass
+from robot_cleaner.policy.features.cleaning.window.review import (
+    WindowPassPlan,
+    plan_window_pass,
+)
 from robot_cleaner.policy.features.navigation.planning.working_position import (
     WorkingPosition,
     plan_working_position,
@@ -57,16 +61,14 @@ from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import 
     SafetyInputs,
 )
 from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
-from robot_cleaner.simulation.models import ReviewBox
 from robot_cleaner.simulation.mujoco.backend import (
     MuJoCoBackend,
     MuJoCoSpawn,
     build_mujoco_backend,
 )
 from robot_cleaner.simulation.mujoco.kinematics import measure_mast_kinematics
-from robot_cleaner.simulation.mujoco.native import native_mujoco
+from robot_cleaner.simulation.mujoco.scene import REVIEW_GEOM_GROUP
 from robot_cleaner.simulation.mujoco.viewer import (
-    append_review_boxes,
     prefer_decorated_windows,
     review_key_callback,
 )
@@ -135,28 +137,28 @@ def main() -> int:
         standoff_m = position.standoff_m
     else:
         standoff_m = arguments.standoff
+    spawn = _spawn_for(target, scene, standoff_m)
+    support_prepared = not arguments.without_support
+    if not support_prepared:
+        print(
+            "WARNING: --without-support draws the plan from the chassis as spawned. "
+            "The outriggers are not deployed, so the reachable floor and head may "
+            "differ from a prepared run. This is a plan review, not a run result."
+        )
+    planned = _measure_and_plan(scene, target, spawn, planner, arguments)
+    boxes = plan_review_boxes(
+        planned.plan,
+        target.frame,
+        RegionContactDepths(proud_of_glass_m=target.region_proud_of_glass_m),
+    )
+    # The boxes are compiled into the display machine's own scene, so the
+    # viewer's Rendering panel owns their visibility instead of the script.
     backend = build_mujoco_backend(
-        scene=scene,
-        spawn=_spawn_for(target, scene, standoff_m),
-        seed=arguments.seed,
+        scene=scene, spawn=spawn, seed=arguments.seed, review_boxes=boxes
     )
     try:
-        support_prepared = not arguments.without_support
         if support_prepared:
-            runtime = _runtime(backend)
-            _prepare(backend, runtime)
-        else:
-            print(
-                "WARNING: --without-support draws the plan from the chassis as spawned. "
-                "The outriggers are not deployed, so the reachable floor and head may "
-                "differ from a prepared run. This is a plan review, not a run result."
-            )
-        planned = plan_window_pass(target, measure_mast_kinematics(backend), planner)
-        boxes = plan_review_boxes(
-            planned.plan,
-            target.frame,
-            RegionContactDepths(proud_of_glass_m=target.region_proud_of_glass_m),
-        )
+            _prepare(backend, _runtime(backend))
         summary = {
             "backend": backend.backend_revision,
             "seed": arguments.seed,
@@ -180,21 +182,39 @@ def main() -> int:
             f"{planned.plan.planned_pane_coverage_ratio:.3f}; "
             f"{len(boxes)} strokes drawn."
         )
+        # Written before the window opens, so a reviewer who leaves it open
+        # still has the plan on disk.
+        directory = arguments.artifacts_dir
+        directory.mkdir(parents=True, exist_ok=True)
+        output = directory / "window-plan.json"
+        output.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        print(f"Plan written to {output}.")
         if not arguments.headless:
             _view(
                 target,
                 backend,
-                boxes,
                 (window_id, arguments.seed, arguments.profile, standoff_m),
             )
     finally:
         backend.close()
-    directory = arguments.artifacts_dir
-    directory.mkdir(parents=True, exist_ok=True)
-    output = directory / "window-plan.json"
-    output.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    print(f"Plan written to {output}.")
     return 0
+
+
+def _measure_and_plan(
+    scene: ResidentialSceneSpec,
+    target: WindowTargetSet,
+    spawn: MuJoCoSpawn,
+    planner: TopFirstWindowPlanner,
+    arguments: Namespace,
+) -> WindowPassPlan:
+    """Plan on a probe built exactly as the display machine is built."""
+    probe = build_mujoco_backend(scene=scene, spawn=spawn, seed=arguments.seed)
+    try:
+        if not arguments.without_support:
+            _prepare(probe, _runtime(probe))
+        return plan_window_pass(target, measure_mast_kinematics(probe), planner)
+    finally:
+        probe.close()
 
 
 def _choose_position(
@@ -262,11 +282,9 @@ def _spawn_for(
 def _view(
     target: WindowTargetSet,
     backend: MuJoCoBackend,
-    boxes: tuple[ReviewBox, ...],
     reopening: tuple[str, int, str, float],
 ) -> None:
     """Show the plan over the compiled scene and hold it until closed."""
-    mujoco: Any = native_mujoco()
     viewer: Any = import_module("mujoco.viewer")
     glfw: Any = import_module("glfw")
     if not glfw.init():
@@ -288,9 +306,11 @@ def _view(
     ) as window:
         launched.append(window)
         _frame_camera(target, window)
+        window.opt.geomgroup[REVIEW_GEOM_GROUP] = 1
         print(
-            "Left-drag orbits, right-drag pans, the wheel zooms; C copies the "
-            "diagnostics, and Esc or Q quits."
+            "Left-drag orbits, right-drag pans, the wheel zooms. The plan is "
+            f"geom group {REVIEW_GEOM_GROUP}: toggle it under Rendering in the "
+            "panel. C copies the diagnostics, and Esc or Q quits."
         )
         while window.is_running():
             if not copies.empty():
@@ -299,10 +319,6 @@ def _view(
                     print(
                         _reopen_invocation(window_id, seed, profile, standoff_m, window)
                     )
-            with window.lock():
-                scene = window.user_scn
-                scene.ngeom = 0
-                append_review_boxes(mujoco, scene, boxes)
             window.sync()
             sleep(_FRAME_INTERVAL_S)
 

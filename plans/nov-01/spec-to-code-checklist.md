@@ -293,11 +293,12 @@ order, and alongside step 6b.
       `clean_window.py` viewer, with the reward window brighter, and give the
       recording a view that shows the gap between the brush and the pane. Done:
       `view_window_plan.py` draws the run's plan through `plan_window_pass` and
-      `plan_review_overlays`; `clean_window.py --viewer` draws the same boxes and
+      `plan_review_boxes`; `clean_window.py --viewer` draws the same boxes and
       drops each stroke out of the reward window as the run credits it; the
-      recording's first view looks at the carrier along the pane's outward
-      normal from the exterior side, so the bed and the pane it meets share one
-      frame.
+      plan-only view compiles its boxes into visual geom group `3`, so the
+      viewer's Rendering panel shows and hides the plan; the recording's first
+      view looks at the carrier along the pane's outward normal from the
+      exterior side, so the bed and the pane it meets share one frame.
 - [ ] **9. Per-edge stability gate.** Replace the `20 N·m` margin with the
       per-edge `0.10 g` margin; keep `0.15 m` as its full-stroke form.
 - [ ] **10. Measured chassis tilt** ([ADR 17](../../docs/hardware/ADR.md#17-the-machine-measures-its-own-tilt)).
