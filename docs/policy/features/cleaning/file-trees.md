@@ -26,10 +26,14 @@
   Where the chassis stands to work the window is navigation's decision
   ([navigation ADR 03](../navigation/ADR.md#03-the-working-position-is-derived-not-a-constant)).
 - `src/robot_cleaner/policy/features/cleaning/window/executor.py` —
-  `WindowCleaningExecutor` and `prepare_window_cleaning`: it executes the plan
-  through `RuntimeController`, bounds the press on the carrier's clearance,
-  baselines each stroke's joint effort in free space, and records every
-  waypoint.
+  `WindowCleaningExecutor` and `prepare_window_cleaning`: it tracks the plan
+  through `RuntimeController` at the mechanism rate, bounds the press on the
+  carrier's clearance, baselines each stroke's joint effort in free space, and
+  records every waypoint.
+- `src/robot_cleaner/policy/features/cleaning/window/tracking.py` —
+  `TrackedLane`: the time-parameterized reference a stroke is tracked against,
+  with one eased segment per waypoint so the reference is at rest at a step and
+  never asks the mast for a velocity it cannot deliver.
 - `src/robot_cleaner/policy/features/cleaning/window/records.py` —
   `WindowCleaningResult`, `WindowStrokeResult`, `WindowWaypointResult`,
   `StrokeCreditRule`, `StrokePredicate`, `WaypointRefusal`, and

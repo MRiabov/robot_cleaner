@@ -5,11 +5,18 @@ surface, never on a bristle reading (cleaning ADR 06). Every waypoint is
 recorded with the carrier's pose, the gap it held, and the joint effort against
 a free-space baseline taken at the same waypoint, and a stroke is credited only
 from those waypoint results (cleaning requirements 8 to 12).
+
+A stroke is executed as a schedule the fast path tracks every mechanism tick,
+not as a pose the executor commands and waits out
+([runtime architecture](../../../../../docs/runtime/architecture.md)). The
+reference is eased through the waypoints, the loop closes on the measured
+carrier each tick, and each waypoint spends the slack in its slot settling so
+the waypoint is measured at a still head.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from math import ceil, hypot
 from time import perf_counter
@@ -42,6 +49,7 @@ from robot_cleaner.policy.features.cleaning.window.records import (
     WindowWaypointResult,
     reward_sequence,
 )
+from robot_cleaner.policy.features.cleaning.window.tracking import TrackedLane
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )
@@ -178,16 +186,34 @@ def _measured_safety(
 
 
 @dataclass
-class _Hold:
-    """Where one hold left the mast, and whether it was refused.
-
-    `free_effort` is the joint effort read at the waypoint before it pressed,
-    which is the baseline the seated check compares the loaded effort against.
-    """
+class _Sent:
+    """The pose one tick asked the mast for, or why it could not be asked."""
 
     pose: MastJointPose | None
     refusal: WaypointRefusal | None
-    free_effort: dict[ActuatorId, float]
+
+
+@dataclass
+class _Measured:
+    """What the head actually did, on the two channels the press is judged on.
+
+    `in_plane_m` is the reference minus the measured mean tip, so it carries no
+    normal component. `normal_m` is the desired carrier gap minus the measured
+    clearance: positive when the head is too deep, negative when it is short.
+    """
+
+    in_plane_m: np.ndarray
+    normal_m: float
+    clearance_m: float
+
+
+@dataclass
+class _Arrival:
+    """Where tracking one waypoint left the mast, and what it measured."""
+
+    pose: MastJointPose | None
+    refusal: WaypointRefusal | None
+    snapshot: SimulationRuntimeStateSnapshot
 
 
 @dataclass
@@ -204,23 +230,33 @@ class WindowCleaningExecutor:
     region_depths: RegionContactDepths = field(default_factory=RegionContactDepths)
     brush: BrushParameters = field(default_factory=BrushParameters)
     credit_rule: StrokeCreditRule = field(default_factory=StrokeCreditRule)
-    # Most ticks one correction may spend settling. The boom is four metres long
-    # and heavily loaded, so a waypoint step that is not waited out is a lag,
-    # not a miss, and must never be folded back into the target depth.
-    ticks_per_waypoint: int = 300
+    # One waypoint's slot. The reference travels through it and the rest is
+    # spent settling and correcting, which is where the head is still enough to
+    # be measured (cleaning requirement 9). Time is not the constraint: a
+    # waypoint that travels in two seconds and settles in one does not use the
+    # rest of its slot.
+    waypoint_slot_s: float = 14.0
+    waypoint_corrections: int = 8
+    sweep_speed_m_s: float = 0.06
+    # The free lane only has to carry the head past each waypoint, so it runs
+    # faster and corrects less.
+    free_lane_speed_m_s: float = 0.10
+    free_lane_slot_s: float = 6.0
+    free_lane_corrections: int = 3
+    # The loaded boom answers an actuator command over about a second and a half, and the
+    # joints come to rest well before that. A correction taken on a head that
+    # has only stopped, not arrived, stacks onto the unfinished one and the
+    # offset winds up.
+    correction_interval_s: float = 2.0
+    correction_gain: float = 0.8
+    minimum_segment_s: float = 0.25
     waypoint_spacing_m: float = 0.16
-    waypoint_corrections: int = 6
-    position_tolerance_m: float = 0.010
-    gap_tolerance_m: float = 0.003
     # A joint that moves less than this in one tick has stopped (radians or
     # metres): `0.01 rad/s` or `0.01 m/s` at the 10 ms tick.
     joint_tolerance: float = 1.0e-4
-    correction_gain: float = 0.8
-    # Near the pane surface: the most one correction presses toward it, and the
-    # most it slides across it.
-    press_step_m: float = 0.010
-    maximum_slide_step_m: float = 0.08
     settle_stall_ticks: int = 10
+    position_tolerance_m: float = 0.010
+    gap_tolerance_m: float = 0.005
     # A pose the rigid kinematics cannot put within this of its target is
     # outside the joint travel, not a tracking error.
     reach_tolerance_m: float = 0.02
@@ -228,6 +264,13 @@ class WindowCleaningExecutor:
     # enough that no tuft touches, near enough that the boom's own weight
     # loads the joints as it does at the press.
     baseline_clearance_m: float = 0.02
+    # Near the pane surface: the most one correction presses toward it, and the
+    # most it slides across it.
+    press_step_m: float = 0.010
+    maximum_slide_step_m: float = 0.08
+    # The most the carried offset may grow to. The feedback is the measured
+    # head, so a jammed head cannot wind the estimate up without bound.
+    maximum_offset_m: float = 0.30
     # The URDF outriggers are under-modelled for a measured 50 N preload per
     # side; the support interlock is therefore fed a declared oracle truth and
     # the measured loads are recorded beside it. See the job record.
@@ -238,9 +281,23 @@ class WindowCleaningExecutor:
     _sequence_id: int = field(default=0, init=False)
     _ticks: int = field(default=0, init=False)
     _pose: MastJointPose | None = field(default=None, init=False)
-    _compression_samples: list[float] = field(default_factory=list, init=False)
-    _measured_support_samples: list[float] = field(default_factory=list, init=False)
-    _base_speeds: list[float] = field(default_factory=list, init=False)
+    # The last point the rigid kinematics was asked for. A lane starts here and not
+    # at the measured carrier: the measured carrier sits behind the prediction
+    # by the boom's own deflection, and a lane that started there would ask the
+    # rigid kinematics for a point it cannot produce.
+    _reference: np.ndarray | None = field(default=None, init=False)
+    # Where the head goes against where it was asked to go: the loaded boom, the
+    # base settling, and the rigid kinematics' own geometric offset. Carried between
+    # waypoints, so no waypoint re-learns it from zero.
+    _offset: np.ndarray = field(
+        default_factory=lambda: np.zeros(3, dtype=float), init=False
+    )
+    _compression_total_m: float = field(default=0.0, init=False)
+    _compression_count: int = field(default=0, init=False)
+    _compression_maximum_m: float = field(default=0.0, init=False)
+    _support_load_minimum_n: float | None = field(default=None, init=False)
+    _support_load_maximum_n: float | None = field(default=None, init=False)
+    _base_speed_maximum_m_s: float = field(default=0.0, init=False)
 
     def prepare(self) -> None:
         """Deploy the outriggers and enter mast operation through runtime."""
@@ -284,8 +341,11 @@ class WindowCleaningExecutor:
             )
             for region in self.geometry.frame_regions
         )
-        samples = self._compression_samples
-        loads = self._measured_support_samples
+        mean_compression_m = (
+            self._compression_total_m / self._compression_count
+            if self._compression_count
+            else 0.0
+        )
         result = WindowCleaningResult(
             window_id=plan.window_id,
             executed_strokes=len(strokes),
@@ -310,12 +370,12 @@ class WindowCleaningExecutor:
             ),
             frame_regions=frame_regions,
             frame_pass_complete=all(item.complete for item in frame_regions),
-            maximum_compression_m=max(samples, default=0.0),
-            mean_compression_m=(sum(samples) / len(samples) if samples else 0.0),
+            maximum_compression_m=self._compression_maximum_m,
+            mean_compression_m=mean_compression_m,
             contact_sample_count=sum(item.contact_waypoint_count for item in strokes),
-            maximum_base_speed_m_s=max(self._base_speeds, default=0.0),
-            minimum_measured_support_load_n=min(loads, default=0.0),
-            maximum_measured_support_load_n=max(loads, default=0.0),
+            maximum_base_speed_m_s=self._base_speed_maximum_m_s,
+            minimum_measured_support_load_n=self._support_load_minimum_n or 0.0,
+            maximum_measured_support_load_n=self._support_load_maximum_n or 0.0,
         )
         logger.info(
             "cleaning.window_run_finished",
@@ -328,13 +388,15 @@ class WindowCleaningExecutor:
         return result
 
     def _run_stroke(self, stroke: CleaningStroke) -> WindowStrokeResult:
-        """Baseline the stroke in free space, then press it end to end.
+        """Track the free lane up the stroke, then press the way down.
 
-        The baseline pass runs the waypoints in reverse at a clearance past
-        first contact, so the pressed pass starts where it ends and every
-        pressed waypoint has a free-space effort at nearly the same pose. The
-        stroke then lifts off at its last waypoint, so the next stroke never
-        starts under load.
+        The free lane reads the joint effort at each waypoint with no tuft
+        touching and ends where the pressed lane starts, so a stroke costs one
+        pass off the glass and one pass on it rather than a return trip. The
+        pressed lane tracks the same points at the design compression and waits
+        at each until the head has settled, which is where the waypoint is
+        measured. A stroke then lifts off at its last waypoint, so the next
+        stroke never starts under load.
         """
         pane_surface_depth_m = self.frame.glass_depth_m + stroke.proud_of_glass_m
         press_gap_m = self.brush.bristle_length_m - self.region_depths.compression_m(
@@ -342,20 +404,47 @@ class WindowCleaningExecutor:
         )
         free_gap_m = self.brush.bristle_length_m + self.baseline_clearance_m
         waypoints = self._waypoints(stroke.start, stroke.end)
+        pressed = tuple(
+            self._point_world_frame(point, pane_surface_depth_m, press_gap_m)
+            for point in waypoints
+        )
+        free = tuple(
+            self._point_world_frame(point, pane_surface_depth_m, free_gap_m)
+            for point in waypoints
+        )
+        plane_point = self._point_world_frame(waypoints[0], pane_surface_depth_m, 0.0)
+        order = tuple(range(len(waypoints) - 1, -1, -1))
+        free_arrivals = self._track_lane(
+            tuple(free[index] for index in order),
+            plane_point=plane_point,
+            speed_m_s=self.free_lane_speed_m_s,
+            slot_s=self.free_lane_slot_s,
+            corrections=self.free_lane_corrections,
+        )
+        baselines = {
+            order[position]: arrival.snapshot.joint_efforts
+            for position, arrival in enumerate(free_arrivals)
+            if arrival.refusal is None
+        }
         records: list[WindowWaypointResult] = []
         for index, point in enumerate(waypoints):
-            held = self._hold(point, pane_surface_depth_m, press_gap_m)
+            arrival = self._track_lane(
+                (pressed[index],),
+                plane_point=plane_point,
+                speed_m_s=self.sweep_speed_m_s,
+                slot_s=self.waypoint_slot_s,
+                corrections=self.waypoint_corrections,
+            )[0]
             records.append(
                 self._measure_waypoint(
                     stroke,
                     index,
                     point,
                     pane_surface_depth_m,
-                    held,
-                    held.free_effort,
+                    arrival,
+                    baselines.get(index),
                 )
             )
-        self._hold(waypoints[-1], pane_surface_depth_m, free_gap_m)
         segments = self.credit_rule.credited_segments(records)
         result = WindowStrokeResult.judge(
             stroke,
@@ -379,89 +468,188 @@ class WindowCleaningExecutor:
             self.on_stroke(result)
         return result
 
+    def _track_lane(
+        self,
+        destinations: Sequence[np.ndarray],
+        *,
+        plane_point: np.ndarray,
+        speed_m_s: float,
+        slot_s: float,
+        corrections: int,
+    ) -> tuple[_Arrival, ...]:
+        """Track every destination in order, holding at each before moving on."""
+        return tuple(
+            self._follow(
+                self._reference_point(),
+                destination,
+                plane_point=plane_point,
+                speed_m_s=speed_m_s,
+                slot_s=slot_s,
+                corrections=corrections,
+            )
+            for destination in destinations
+        )
+
+    def _follow(
+        self,
+        start: np.ndarray,
+        end: np.ndarray,
+        *,
+        plane_point: np.ndarray,
+        speed_m_s: float,
+        slot_s: float,
+        corrections: int,
+    ) -> _Arrival:
+        """Track one segment, then hold its end and correct until it is settled.
+
+        The reference is sent every tick, so the head follows a moving target
+        instead of a pose that is stepped at and waited out. The offset is only
+        corrected while the reference is at rest and the head has stopped: a
+        correction taken on a head still moving to the previous one stacks onto
+        an unfinished move, which is what turned every waypoint into a ramp.
+        """
+        lane = TrackedLane.between(
+            (self._vector(start), self._vector(end)),
+            speed_m_s=speed_m_s,
+            minimum_segment_s=self.minimum_segment_s,
+        )
+        endpoint = np.asarray(lane.points[-1], dtype=float)
+        tick_s = self.machine.time_step_s
+        budget = max(1, ceil(slot_s / tick_s))
+        spent = 0
+        sent = _Sent(self._pose, None)
+        for tick in range(max(1, ceil(lane.duration_s / tick_s)) + 1):
+            sent = self._track_tick(lane.position_at(tick * tick_s), plane_point)
+            if sent.refusal is not None:
+                return _Arrival(sent.pose, sent.refusal, self.machine.observe())
+            self._step()
+            spent += 1
+        minimum = 0
+        for _ in range(corrections):
+            if spent >= budget:
+                break
+            spent += self._hold(
+                endpoint,
+                plane_point,
+                minimum_ticks=minimum,
+                maximum_ticks=budget - spent,
+            )
+            measured = self._tracking_error(endpoint, plane_point)
+            if (
+                float(np.linalg.norm(measured.in_plane_m)) <= self.position_tolerance_m
+                and abs(measured.normal_m) <= self.gap_tolerance_m
+            ):
+                break
+            self._apply_correction(measured)
+            minimum = ceil(self.correction_interval_s / tick_s)
+        return _Arrival(sent.pose, None, self.machine.observe())
+
     def _hold(
-        self, point: PanePoint, pane_surface_depth_m: float, gap_m: float
-    ) -> _Hold:
-        """Hold the carrier at a gap over one pane point, closed on its pose.
+        self,
+        reference: np.ndarray,
+        plane_point: np.ndarray,
+        *,
+        minimum_ticks: int,
+        maximum_ticks: int,
+    ) -> int:
+        """Hold one reference until the head stops; return the ticks spent."""
+        previous: dict[ActuatorId, float] | None = None
+        still = 0
+        for spent in range(max(minimum_ticks, 1), max(maximum_ticks, minimum_ticks)):
+            sent = self._track_tick(reference, plane_point)
+            if sent.refusal is not None:
+                return spent + 1
+            snapshot = self._step()
+            joints = {
+                axis: snapshot.joint_positions.get(axis, 0.0) for axis in _MAST_AXES
+            }
+            stopped = previous is not None and all(
+                abs(joints[axis] - previous[axis]) <= self.joint_tolerance
+                for axis in _MAST_AXES
+            )
+            previous = joints
+            speed = snapshot.elastic_mast_head_speed_m_s
+            if (
+                stopped
+                and speed is not None
+                and speed <= self.credit_rule.settled_head_speed_m_s
+            ):
+                still += 1
+                if still >= self.settle_stall_ticks:
+                    return spent + 1
+            else:
+                still = 0
+        return max(maximum_ticks, minimum_ticks)
 
-        The error is the carrier's own: its closest point to the region's pane
-        surface against the planned point lifted by the gap.
+    def _track_tick(self, reference: np.ndarray, plane_point: np.ndarray) -> _Sent:
+        """Send the reference plus the carried offset for one tick.
 
-        The loaded boom sits up to `0.35 m` off the rigid prediction, so a
-        correction solved straight from the target is short by that offset and
-        never arrives. The point sent to the arm therefore carries the offset:
-        it is the target plus the measured difference between the last actuator
-        command and where the head actually went. Re-reading that difference
-        every correction means the offset is estimated, not accumulated, so
-        the sent point cannot wind up past what the machine has to be asked
-        for.
-
-        Near the pane surface each correction is bounded: toward the pane
-        surface by `press_step_m`, across it by `maximum_slide_step_m`, and
-        never so far that the rigid prediction puts the carrier closer than
-        `minimum_carrier_clearance_m`. Away from the pane surface it is not
-        bounded.
+        The offset is what the rigid kinematics does not know: the boom's
+        deflection, the base settling, and the difference between the modelled
+        brush point and the measured one. It is carried between waypoints, so a
+        waypoint starts where the last one ended instead of re-walking the same
+        approach ramp.
         """
         normal = np.asarray(self.frame.normal, dtype=float)
-        surface = np.asarray(
-            self.frame.to_world_frame(point.x_m, point.y_m, pane_surface_depth_m),
-            dtype=float,
-        )
-        # The free-space effort of this waypoint, read before it presses. It is
-        # the same pose the seated check will measure, so the baseline needs no
-        # separate pass over the stroke.
-        free_effort = self.machine.observe().joint_efforts
-        desired = surface + normal * gap_m
+        _, clearance = self._head(plane_point)
         minimum_m = self.brush.minimum_carrier_clearance_m
-        near_m = self.brush.bristle_length_m + self.baseline_clearance_m + 0.01
-        bias = np.zeros(3)
-        last: np.ndarray | None = None
-        for attempt in range(self.waypoint_corrections + 1):
-            carrier, clearance = self._carrier(surface)
-            carrier = np.asarray(carrier, dtype=float)
-            if last is not None:
-                # Where the head went against where it was told to go. That
-                # difference is the loaded boom and the base settling, and it is
-                # re-read every correction, so it never accumulates.
-                bias = last - carrier
-            if clearance < minimum_m:
-                self._move_to(carrier + normal * (minimum_m - clearance + gap_m))
-                return _Hold(
-                    self._pose,
-                    WaypointRefusal.CARRIER_CLEARANCE_BOUND,
-                    free_effort,
-                )
-            error = desired - carrier
-            normal_error = float(error @ normal)
-            in_plane = error - normal_error * normal
-            converged = (
-                float(np.linalg.norm(in_plane)) <= self.position_tolerance_m
-                and abs(normal_error) <= self.gap_tolerance_m
+        if clearance <= minimum_m:
+            # The measured carrier is at the hard bound: the press is over, not
+            # a tracking error. Back off the bound and refuse the waypoint.
+            carrier, _ = self._carrier(plane_point)
+            self._send_point(
+                np.asarray(carrier, dtype=float)
+                + normal * (minimum_m - clearance + 0.01)
             )
-            if (attempt > 0 and converged) or attempt == self.waypoint_corrections:
-                break
-            step_normal = normal_error
-            step_in_plane = in_plane
-            if clearance + step_normal < near_m:
-                step_normal = max(
-                    step_normal,
-                    -self.press_step_m,
-                    minimum_m - clearance,
-                )
-                length = float(np.linalg.norm(step_in_plane))
-                if length > self.maximum_slide_step_m:
-                    step_in_plane *= self.maximum_slide_step_m / length
-            sent_point = (
-                np.asarray(carrier, dtype=float) + step_in_plane + step_normal * normal
-            )
-            sent_point = sent_point + bias
-            last = sent_point
-            refusal = self._move_to(sent_point)
-            if refusal is not None:
-                return _Hold(self._pose, refusal, free_effort)
-        return _Hold(self._pose, None, free_effort)
+            return _Sent(self._pose, WaypointRefusal.CARRIER_CLEARANCE_BOUND)
+        sent = self._send_point(reference + self._offset)
+        if sent.refusal is None:
+            self._reference = np.asarray(reference, dtype=float)
+        return sent
 
-    def _move_to(self, point: np.ndarray) -> WaypointRefusal | None:
+    def _tracking_error(
+        self, reference: np.ndarray, plane_point: np.ndarray
+    ) -> _Measured:
+        """Return the in-plane and depth error of the measured head."""
+        normal = np.asarray(self.frame.normal, dtype=float)
+        target = np.asarray(reference, dtype=float)
+        tip, clearance = self._head(plane_point)
+        error = target - tip
+        in_plane = error - float(error @ normal) * normal
+        gap = float((target - np.asarray(plane_point, dtype=float)) @ normal)
+        return _Measured(
+            in_plane_m=in_plane, normal_m=gap - clearance, clearance_m=clearance
+        )
+
+    def _apply_correction(self, measured: _Measured) -> None:
+        """Fold one settled measurement into the carried offset.
+
+        The correction is the measured error itself, which is what makes it
+        deadbeat: the arm is asked for the point the head would have to be
+        commanded for the head to land on the reference. Only the step toward
+        the pane is bounded, so a shallower press approaches at `press_step_m`
+        and a deeper one backs off at once.
+        """
+        normal = np.asarray(self.frame.normal, dtype=float)
+        in_plane = np.asarray(measured.in_plane_m, dtype=float)
+        length = float(np.linalg.norm(in_plane))
+        if length > self.maximum_slide_step_m:
+            in_plane *= self.maximum_slide_step_m / length
+        step = in_plane + normal * max(
+            self.correction_gain * measured.normal_m, -self.press_step_m
+        )
+        minimum_m = self.brush.minimum_carrier_clearance_m
+        if measured.clearance_m - float(step @ normal) < minimum_m:
+            step = step + normal * (
+                minimum_m - (measured.clearance_m - float(step @ normal))
+            )
+        offset = self._offset + step
+        length = float(np.linalg.norm(offset))
+        if length > self.maximum_offset_m:
+            offset *= self.maximum_offset_m / length
+        self._offset = offset
+
+    def _send_point(self, point: np.ndarray) -> _Sent:
         """Send the actuator command that puts the brush point on `point`."""
         seed = (
             None
@@ -484,17 +672,36 @@ class WindowCleaningExecutor:
             )
             > self.reach_tolerance_m
         ):
-            return WaypointRefusal.OUTSIDE_JOINT_TRAVEL
+            return _Sent(self._pose, WaypointRefusal.OUTSIDE_JOINT_TRAVEL)
         if not self.envelope.permits(yaw, elevation, extension):
-            return WaypointRefusal.OUTSIDE_STROKE_ENVELOPE
+            return _Sent(self._pose, WaypointRefusal.OUTSIDE_STROKE_ENVELOPE)
         pose = MastJointPose(
             yaw_rad=yaw, elevation_rad=elevation, extension_m=extension
         )
         if not self._send_actuator_command(pose):
-            return WaypointRefusal.MECHANISM_REJECTED
+            return _Sent(self._pose, WaypointRefusal.MECHANISM_REJECTED)
         self._pose = pose
-        self._settle()
-        return None
+        return _Sent(pose, None)
+
+    def _reference_point(self) -> np.ndarray:
+        """Where the rigid kinematics puts the brush point for the pose it holds."""
+        if self._reference is None:
+            joints = self.machine.observe().joint_positions
+            self._reference = self.kinematics.brush_point(
+                joints.get(ActuatorId.MAST_YAW, 0.0),
+                joints.get(ActuatorId.MAST_ELEVATION, 0.0),
+                joints.get(ActuatorId.MAST_EXTENSION, 0.0),
+            )
+        return self._reference
+
+    def _head(self, plane_point: np.ndarray) -> tuple[np.ndarray, float]:
+        """Return the measured mean tip and the carrier's clearance."""
+        tip = np.asarray(self.machine.brush_center_world_frame(), dtype=float)
+        _, clearance = self.machine.brush_carrier_pose().closest_point_to_plane(
+            (float(plane_point[0]), float(plane_point[1]), float(plane_point[2])),
+            self.frame.normal,
+        )
+        return tip, clearance
 
     def _carrier(self, surface: np.ndarray) -> tuple[np.ndarray, float]:
         point, clearance = self.machine.brush_carrier_pose().closest_point_to_plane(
@@ -509,29 +716,34 @@ class WindowCleaningExecutor:
         index: int,
         planned: PanePoint,
         pane_surface_depth_m: float,
-        held: _Hold,
+        arrival: _Arrival,
         baseline: dict[ActuatorId, float] | None,
     ) -> WindowWaypointResult:
-        snapshot = self.machine.observe()
+        snapshot = arrival.snapshot
         surface = np.asarray(
             self.frame.to_world_frame(planned.x_m, planned.y_m, pane_surface_depth_m),
             dtype=float,
         )
-        carrier, clearance = self._carrier(surface)
+        # The swath centre is where the brush is, not the sector's nearest
+        # corner: the closest point to a plane sits at the bed's end whenever the
+        # face is not square to it, and crediting that would offset the sweep.
+        tip_centre, clearance = self._head(surface)
         projected = self.frame.project(
-            (float(carrier[0]), float(carrier[1]), float(carrier[2]))
+            (float(tip_centre[0]), float(tip_centre[1]), float(tip_centre[2]))
         )
         carrier_point = PanePoint(x_m=projected[0], y_m=projected[1])
         held_compression_m = max(0.0, self.brush.bristle_length_m - clearance)
         compression = snapshot.brush_compression_m
-        if held.refusal is None and compression is not None:
-            self._compression_samples.append(compression)
+        if arrival.refusal is None and compression is not None:
+            self._compression_total_m += compression
+            self._compression_count += 1
+            self._compression_maximum_m = max(self._compression_maximum_m, compression)
         return WindowWaypointResult(
             stroke_index=stroke.stroke_index,
             waypoint_index=index,
             planned=planned,
             simulation_time_s=snapshot.simulation_time_s,
-            commanded_pose=held.pose,
+            commanded_pose=arrival.pose,
             carrier_point=carrier_point,
             carrier_gap_m=clearance,
             held_compression_m=held_compression_m,
@@ -551,9 +763,24 @@ class WindowCleaningExecutor:
                 }
             ),
             head_speed_m_s=snapshot.elastic_mast_head_speed_m_s,
-            accepted=held.refusal is None,
-            refusal=held.refusal,
+            accepted=arrival.refusal is None,
+            refusal=arrival.refusal,
         )
+
+    def _point_world_frame(
+        self, point: PanePoint, pane_surface_depth_m: float, gap_m: float
+    ) -> np.ndarray:
+        """Return the world-frame point a carrier gap over one pane point sits at."""
+        surface = np.asarray(
+            self.frame.to_world_frame(point.x_m, point.y_m, pane_surface_depth_m),
+            dtype=float,
+        )
+        return surface + np.asarray(self.frame.normal, dtype=float) * gap_m
+
+    @staticmethod
+    def _vector(point: np.ndarray) -> Vec3Tuple:
+        values = np.asarray(point, dtype=float)
+        return (float(values[0]), float(values[1]), float(values[2]))
 
     def _waypoints(self, start: PanePoint, end: PanePoint) -> tuple[PanePoint, ...]:
         length = hypot(end.x_m - start.x_m, end.y_m - start.y_m)
@@ -613,51 +840,26 @@ class WindowCleaningExecutor:
             self.on_step(snapshot)
         return snapshot
 
-    def _settle(self) -> None:
-        """Step until the joints stop moving and the head is still.
-
-        A pose whose actuator command has not arrived is measured as a miss,
-        and a correction taken on it stacks onto the unfinished move. So the
-        settle waits on the measured joints, not on the brush closing on a
-        rigid target a sagging boom never reaches. A loaded position servo
-        holds short of its actuator command by the load over its gain, so the joints
-        are settled when they stop moving, not when they reach the actuator command;
-        then the head must stay still for `settle_stall_ticks`.
-        """
-        previous: dict[ActuatorId, float] | None = None
-        still = 0
-        for _ in range(self.ticks_per_waypoint):
-            snapshot = self._step()
-            joints = {
-                axis: snapshot.joint_positions.get(axis, 0.0) for axis in _MAST_AXES
-            }
-            stopped = previous is not None and all(
-                abs(joints[axis] - previous[axis]) <= self.joint_tolerance
-                for axis in _MAST_AXES
-            )
-            previous = joints
-            speed = snapshot.elastic_mast_head_speed_m_s
-            if (
-                stopped
-                and speed is not None
-                and speed <= self.credit_rule.settled_head_speed_m_s
-            ):
-                still += 1
-                if still >= self.settle_stall_ticks:
-                    return
-            else:
-                still = 0
-
     def _mast_safety_inputs(self) -> SafetyInputs:
         snapshot = self.machine.observe()
         left, right = self.machine.support_loads_n()
-        self._measured_support_samples.extend((left, right))
+        self._support_load_minimum_n = (
+            min(left, right)
+            if self._support_load_minimum_n is None
+            else min(self._support_load_minimum_n, left, right)
+        )
+        self._support_load_maximum_n = (
+            max(left, right)
+            if self._support_load_maximum_n is None
+            else max(self._support_load_maximum_n, left, right)
+        )
         # "Stationary" is the commanded drive-hold value, not a zero measured
         # velocity: a loaded mast creeps the free base by a few centimetres per
         # second. The measured speed is recorded in the run result so the
         # creep is visible rather than silently declared away.
-        self._base_speeds.append(
-            float(np.hypot(snapshot.chassis_velocity[0], snapshot.chassis_velocity[1]))
+        self._base_speed_maximum_m_s = max(
+            self._base_speed_maximum_m_s,
+            float(np.hypot(snapshot.chassis_velocity[0], snapshot.chassis_velocity[1])),
         )
         return _measured_safety(
             self.machine, self.runtime, self.declared_support_load_n

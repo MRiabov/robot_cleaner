@@ -94,7 +94,7 @@ An actuator command runs through the same steps every time.
    references
    every tick, interpolates and smooths between a chunk's steps, closes the loop
    on the measured mechanism, and may preempt on a safety or contact event. A
-   chunk step is tracked, not reached and held.
+   step is a point on a reference, not a pose to arrive at and wait out.
 
    The policy's slow decision path runs on an event or a low fixed rate, and so
    do telemetry, diagnostics, and the episode trace. In the reference shape it

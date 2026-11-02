@@ -54,9 +54,12 @@ The rates:
 | Slower and event-driven | the policy's slow decision path, the job workflow, telemetry, and the episode trace | none of them may delay the mechanism path |
 
 A decision is a chunk of steps, not one step. The slow path produces the chunk;
-the fast path tracks it at the mechanism rate, interpolating and smoothing
-between its steps, and it never waits for the next decision before tracking the
-one it holds. The chunk and the cadence it is measured at are the
+the fast path turns it into a reference every mechanism tick, interpolating and
+smoothing between its steps, and it never waits for the next decision before
+tracking the one it holds. A step is where the measurement happens, not the
+control: the reference is sent as a target on every tick, and the head is held
+still only where a bounded result has to be taken. The chunk and the cadence it
+is measured at are the
 [policy architecture](../../../policy/architecture.md#fast-responsibility)'s.
 
 The simulator-only elastic-mast diagnostic follows the run's execution profile:

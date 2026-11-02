@@ -166,7 +166,7 @@ def main() -> int:
         kinematics=kinematics,
         planner=planner,
         region_depths=region_depths,
-        ticks_per_waypoint=arguments.ticks_per_waypoint,
+        waypoint_slot_s=arguments.waypoint_slot,
         waypoint_spacing_m=arguments.waypoint_spacing,
         on_step=on_step if recorder is not None or viewer is not None else None,
         on_stroke=on_stroke,
@@ -335,7 +335,7 @@ def _parser() -> ArgumentParser:
     parser.add_argument("--minimum-pane-coverage", type=float, default=0.80)
     parser.add_argument("--pane-coverage-width-fraction", type=float, default=0.90)
     parser.add_argument("--compression", type=float, default=0.005)
-    parser.add_argument("--ticks-per-waypoint", type=int, default=300)
+    parser.add_argument("--waypoint-slot", type=float, default=5.0)
     parser.add_argument("--waypoint-spacing", type=float, default=0.16)
     parser.add_argument("--max-strokes", type=int, default=0)
     parser.add_argument(
