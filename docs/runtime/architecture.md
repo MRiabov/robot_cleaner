@@ -88,12 +88,24 @@ An actuator command runs through the same steps every time.
    refusal, result, transition, fault, keepalive expiry, and field-technician or
    remote-supervisor intervention each become a `RuntimeEvent`; [safety
    review](safety-review.md) owns what a refusal logs.
-9. **The loop runs at two rates.** Physics and controller preparation are fixed
-   at 100 Hz. Policy, telemetry, diagnostics, and the episode trace run slower
-   and on events, and every value that crosses from the slow path to the fast
-   path carries its simulation time and validity. The
-   [control loop](features/control-loop/architecture.md) owns what the runtime
-   does at each rate, and
+9. **The loop runs at two rates, and the policy spans both.** Physics,
+   controller preparation, and the policy's fast path are fixed at 100 Hz. The
+   fast path is software: it turns the current policy proposal into actuator
+   references
+   every tick, interpolates and smooths between a chunk's steps, closes the loop
+   on the measured mechanism, and may preempt on a safety or contact event. A
+   chunk step is tracked, not reached and held.
+
+   The policy's slow decision path runs on an event or a low fixed rate, and so
+   do telemetry, diagnostics, and the episode trace. In the reference shape it
+   answers with an action chunk covering about a second at tenth-of-a-second
+   steps, so a slower call is a latency inside a chunk rather than a decision
+   rate; the
+   [policy architecture](../policy/architecture.md#fast-responsibility) owns
+   that cadence and the measurement that confirms it. Every value that crosses
+   from the slow path to the fast path carries its simulation time and validity.
+   The [control loop](features/control-loop/architecture.md) owns what the
+   runtime does at each rate, and
    [simulation timing](../simulation/simulation-loop/timing.md) owns the rates
    themselves.
 
