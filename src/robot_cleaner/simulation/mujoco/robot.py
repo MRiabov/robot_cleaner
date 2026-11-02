@@ -16,6 +16,13 @@ from typing import Any
 import numpy as np
 
 from robot_cleaner.simulation.hardware_definition.brush import BrushParameters
+from robot_cleaner.simulation.hardware_definition.mass_components import (
+    CHASSIS_BODY,
+    TANK_WATER_BODY,
+    MassComponents,
+    component_inertia_kg_m2,
+    load_mass_components,
+)
 from robot_cleaner.simulation.mujoco.models import (
     CONTROL_TICK_S,
     DRIVE_VELOCITY_GAIN,
@@ -99,8 +106,10 @@ def build_robot_spec(
         if settings.brush_representation is BrushRepresentation.TUFT_ARRAY
         else 0
     )
-    _add_outrigger_pads(spec)
+    mass = load_mass_components()
+    _add_outrigger_pads(spec, mass)
     _add_elevation_stop(spec)
+    _apply_mass_components(spec, mass, settings.tank_fill_fraction)
     _add_actuators(spec, settings)
     if settings.include_cameras:
         _add_cameras(spec)
@@ -432,25 +441,26 @@ def _position_actuator(
     actuator.forcerange = [-force, force]
 
 
-def _add_outrigger_pads(spec: ModuleType) -> None:
+def _add_outrigger_pads(spec: ModuleType, mass: MassComponents) -> None:
     """Give each outrigger a rubber support pad that reaches the wheel plane.
 
     The URDF's outrigger leg is a 0.3 m prismatic stroke angled down and outward,
     so its zero-thickness foot ellipse stops about 15 mm above the plane the
     wheels rest on. A 30 mm pad on the foot is the physical part that closes that
     gap; without it the deployed outrigger carries no load and the extended mast
-    tips the chassis.
+    tips the chassis. The pad's mass and inertia come from the component list like
+    every other part, and its spring/damper is sized from that mass.
     """
     mujoco = native_mujoco()
     for foot_name in ("stabilizer_left_foot", "stabilizer_right_foot"):
         foot = spec.body(foot_name)
         if foot is None:
             continue
-        pad = foot.add_body(name=f"{foot_name}_pad", pos=[0.0, 0.0, -0.05])
-        pad.mass = 0.5
-        pad.inertia = [5.0e-4, 5.0e-4, 5.0e-4]
+        pad_name = f"{foot_name}_pad"
+        pad_component = mass.components_by_id[pad_name]
+        pad = foot.add_body(name=pad_name, pos=[0.0, 0.0, -0.05])
         joint = pad.add_joint(
-            name=f"{foot_name}_pad",
+            name=pad_name,
             type=mujoco.mjtJoint.mjJNT_SLIDE,
             axis=[0.0, 0.0, 1.0],
         )
@@ -461,9 +471,13 @@ def _add_outrigger_pads(spec: ModuleType) -> None:
         joint.range = [0.0, 0.07]
         joint.limited = 1
         joint.stiffness = [5000.0, 0.0, 0.0]
-        joint.damping = [2.0 * 0.7 * float(np.sqrt(5000.0 * 0.5)), 0.0, 0.0]
+        joint.damping = [
+            2.0 * 0.7 * float(np.sqrt(5000.0 * pad_component.mass_kg)),
+            0.0,
+            0.0,
+        ]
         pad.add_geom(
-            name=f"{foot_name}_pad",
+            name=pad_name,
             type=mujoco.mjtGeom.mjGEOM_BOX,
             size=[0.040, 0.040, 0.030],
             contype=ROBOT_CONTYPE,
@@ -472,6 +486,60 @@ def _add_outrigger_pads(spec: ModuleType) -> None:
             margin=0.01,
             solref=[-200.0, -1.0],
         )
+
+
+def _apply_mass_components(
+    spec: ModuleType, mass: MassComponents, tank_fill_fraction: float
+) -> None:
+    """Place the machine's mass where the components say it is.
+
+    A chassis-rigid component becomes a mass-only body fixed to the chassis. A
+    component that names a moving body sets that body's mass and inertia, so the
+    wheels, legs, feet, pads, and camera mast stay their own bodies. The tank
+    water is the one variable mass: it rides the chassis at the tank shell's
+    centre and weighs what the fill fraction says.
+    """
+    chassis = spec.body(CHASSIS_BODY)
+    if chassis is None:
+        raise ValueError("MASS_COMPONENTS_NEEDS_A_CHASSIS_BODY")
+    for component in mass.chassis_components:
+        mass_body = chassis.add_body(name=component.id, pos=list(component.center_m))
+        # A body created here would otherwise take the position as its inertial
+        # offset as well, doubling the lever arm; the body frame already sits at
+        # the component's centre.
+        mass_body.ipos = [0.0, 0.0, 0.0]
+        _set_inertial(mass_body, component.mass_kg, component.inertia_kg_m2)
+    for component in mass.body_components:
+        body = spec.body(component.body)
+        if body is None:
+            raise ValueError(f"MASS_COMPONENT_BODY_NOT_FOUND: {component.body}")
+        _set_inertial(body, component.mass_kg, component.inertia_kg_m2)
+    if tank_fill_fraction <= 0.0 or mass.tank_capacity_kg <= 0.0:
+        return
+    tank = mass.tank_component
+    if tank is None:
+        raise ValueError("MASS_COMPONENTS_NEEDS_A_TANK_SHELL")
+    water_mass_kg = mass.tank_capacity_kg * tank_fill_fraction
+    water = chassis.add_body(name=TANK_WATER_BODY, pos=list(mass.tank_center_m))
+    water.ipos = [0.0, 0.0, 0.0]
+    _set_inertial(
+        water,
+        water_mass_kg,
+        component_inertia_kg_m2(water_mass_kg, tank.shape, tank.size_m),
+    )
+
+
+def _set_inertial(body: Any, mass_kg: float, inertia_kg_m2: tuple[float, ...]) -> None:
+    """Give a body one explicit mass and diagonal inertia.
+
+    A URDF link arrives with a full-inertia matrix and a body created here does
+    not, so the two representations are cleared and refilled in the order that
+    leaves exactly one of them specified.
+    """
+    body.mass = mass_kg
+    body.inertia = [0.0, 0.0, 0.0]
+    body.fullinertia = [*inertia_kg_m2, 0.0, 0.0, 0.0]
+    body.explicitinertial = True
 
 
 def _add_cameras(spec: ModuleType) -> None:

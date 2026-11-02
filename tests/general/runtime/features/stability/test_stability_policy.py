@@ -24,6 +24,10 @@ from robot_cleaner.runtime.features.stability.models import (
     WindProfile,
     WindProfileType,
 )
+from robot_cleaner.simulation.hardware_definition.mass_components import (
+    ComponentShape,
+    MassComponent,
+)
 
 
 def _mast(mass_kg: float) -> MastMassApproximation:
@@ -38,8 +42,17 @@ def parameters() -> StabilityParameters:
     """A symmetric, hand-calculable support configuration for policy tests."""
     return StabilityParameters(
         revision="test-stability-v1",
-        chassis_mass_kg=10.0,
-        chassis_com_m=Point3D(x_m=0.0, y_m=0.0, z_m=0.5),
+        components=(
+            MassComponent(
+                id="chassis",
+                body="chassis",
+                mass_kg=10.0,
+                center_m=(0.0, 0.0, 0.5),
+                shape=ComponentShape.POINT,
+                size_m=(0.0, 0.0, 0.0),
+            ),
+        ),
+        chassis_height_m=0.155,
         tank_capacity_kg=0.0,
         tank_com_m=Point3D(x_m=0.0, y_m=0.0, z_m=0.2),
         mast_base_m=Point3D(x_m=0.0, y_m=0.0, z_m=0.5),

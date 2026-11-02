@@ -6,7 +6,6 @@ is passed.
 
 from __future__ import annotations
 
-from hardware.research.base_internal_mass_arrangement.models import MassResults
 from hardware.research.mast_reach_limits.models import (
     DOCUMENTED_ROWS,
     TOLERANCE_M,
@@ -16,39 +15,39 @@ from hardware.research.mast_reach_limits.models import (
 )
 
 
-def describe(results: MassResults, machine: StudyMachine) -> None:
+def describe(machine: StudyMachine) -> None:
     """Print every input and the file or section it came from."""
     parameters = machine.parameters
-    center_x, center_y, center_z = results.base_center_m
-    tank_x, tank_y, tank_z = results.tank_center_m
+    mass_kg = sum(component.mass_kg for component in parameters.components)
+    tank = parameters.tank_com_m
     print("inputs")
     print(
-        f"  base mass        {results.base_mass_kg:8.3f} kg   "
-        f"cached study result, {results.revision}"
+        f"  base mass        {mass_kg:8.3f} kg   "
+        f"{len(parameters.components)} mass components"
     )
     print(
-        f"  base centre      {center_x * 1000:+7.1f} {center_y * 1000:+7.1f} "
-        f"{center_z * 1000:+7.1f} mm   cached study result, {results.revision}"
+        f"  chassis height   {parameters.chassis_height_m:8.3f} m   "
+        "chassis frame above the support plane"
     )
     print(
-        f"  tank water       {results.tank_mass_kg:8.3f} kg   "
-        f"cached study result, {results.revision}"
+        f"  tank water       {parameters.tank_capacity_kg:8.3f} kg   "
+        "the tank shell's capacity"
     )
     print(
-        f"  tank centre      {tank_x * 1000:+7.1f} {tank_y * 1000:+7.1f} "
-        f"{tank_z * 1000:+7.1f} mm   cached study result, {results.revision}"
+        f"  tank centre      {tank.x_m * 1000:+7.1f} {tank.y_m * 1000:+7.1f} "
+        f"{tank.z_m * 1000:+7.1f} mm   chassis frame"
     )
     print(
-        f"  cleaning head    {results.head_mass_kg:8.3f} kg   "
-        f"cached study result, {results.revision}"
+        f"  cleaning head    {parameters.cleaning_head_mass_kg:8.3f} kg   "
+        "the gate's head mass"
     )
     print(
         f"  contracted mast  {parameters.mast_retracted_length_m:8.3f} m   "
-        f"cached study result, {results.revision}"
+        "the gate's retracted length"
     )
     print(
         f"  maximum stroke   {parameters.maximum_extension_m:8.3f} m   "
-        f"cached study result, {results.revision}"
+        "the gate's stroke"
     )
     print(
         f"  clearance        {machine.clearance_m:8.3f} m   "
@@ -88,7 +87,7 @@ def print_rows(rows: tuple[ReachRow, ...]) -> None:
             )
 
 
-def show(results: MassResults, machine: StudyMachine, reach: ReachResults) -> None:
+def show(machine: StudyMachine, reach: ReachResults) -> None:
     """Print the inputs and the table."""
-    describe(results, machine)
+    describe(machine)
     print_rows(reach.rows)

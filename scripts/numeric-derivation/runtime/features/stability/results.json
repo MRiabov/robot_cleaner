@@ -5,36 +5,43 @@
   "settings": [
     {
       "scope": "physical",
-      "name": "chassis mass",
-      "declared": "10.000 kg",
+      "name": "base mass",
+      "declared": "22.773 kg",
       "study": "21.813 kg",
-      "origin": "P0 placeholder; the study differs; docs/hardware/todo.md HW-2"
+      "origin": "the study's components plus the two front-wheel swivels, the elevated camera mast, and the stabilizer build"
     },
     {
       "scope": "physical",
-      "name": "chassis centre",
-      "declared": "(+0, +0, +200) mm",
+      "name": "base centre",
+      "declared": "(-7, -0, +79) mm",
       "study": "(-51, -3, +89) mm",
-      "origin": "P0 placeholder; the study differs; docs/hardware/todo.md HW-2"
+      "origin": "the study draws the legs stowed; the gate counts them deployed"
+    },
+    {
+      "scope": "physical",
+      "name": "chassis-rigid centre",
+      "declared": "(-78, -4, +99) mm",
+      "study": "(-51, -3, +89) mm",
+      "origin": "the study's components without wheels and stabilizers"
     },
     {
       "scope": "physical",
       "name": "tank water",
-      "declared": "10.000 kg",
+      "declared": "9.980 kg",
       "study": "9.980 kg",
       "origin": "the study: usable volume × density"
     },
     {
       "scope": "physical",
       "name": "tank centre",
-      "declared": "(+0, +0, +120) mm",
+      "declared": "(+185, +0, +68) mm",
       "study": "(+185, +0, +68) mm",
       "origin": "the study: tank_shell position"
     },
     {
       "scope": "physical",
       "name": "mast base",
-      "declared": "(-150, +0, +240) mm",
+      "declared": "(-150, +0, +165) mm",
       "study": "(-150, +0, +240) mm",
       "origin": "the study: travel mast base"
     },

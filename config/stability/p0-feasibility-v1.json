@@ -1,21 +1,9 @@
 {
   "revision": "p0-feasibility-v1",
-  "chassis_mass_kg": 10.0,
-  "chassis_com_m": {
-    "x_m": 0.0,
-    "y_m": 0.0,
-    "z_m": 0.2
-  },
-  "tank_capacity_kg": 10.0,
-  "tank_com_m": {
-    "x_m": 0.0,
-    "y_m": 0.0,
-    "z_m": 0.12
-  },
   "mast_base_m": {
     "x_m": -0.15,
     "y_m": 0.0,
-    "z_m": 0.24
+    "z_m": 0.075
   },
   "mast_retracted_length_m": 1.5,
   "mast_cases": {

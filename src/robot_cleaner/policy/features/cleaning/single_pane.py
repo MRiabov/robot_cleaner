@@ -6,7 +6,6 @@ another epic's infrastructure.
 """
 
 from dataclasses import dataclass
-from pathlib import Path
 
 from robot_cleaner.policy.features.cleaning.models import (
     MastTargetPose,
@@ -50,6 +49,9 @@ from robot_cleaner.runtime.features.stability.models import (
     WindProfileType,
 )
 from robot_cleaner.runtime.models import RuntimeEvent
+from robot_cleaner.shared.machine_parameters import (
+    stability_parameters_path,
+)
 
 
 @dataclass(frozen=True)
@@ -64,7 +66,7 @@ def run_single_pane_scenario(
     seed: int, *, simulator_backend: RuntimeSimulatorBackend, clock: SimulationClock
 ) -> SinglePaneScenarioRun:
     """Complete one pane using only simulation time and the stability gate."""
-    parameters = load_stability_parameters(stability_parameter_path())
+    parameters = load_stability_parameters(stability_parameters_path())
     planner = _planner()
     target = _target()
     runtime = RuntimeController(
@@ -139,11 +141,6 @@ class SinglePaneStabilityInputSource:
                 mean_force_n=0.0,
             ),
         )
-
-
-def stability_parameter_path() -> Path:
-    """Return the checked-in feasibility configuration without CWD dependence."""
-    return Path(__file__).parents[5] / "config/stability/p0-feasibility-v1.json"
 
 
 def _prepare_for_stabilized_autonomy(

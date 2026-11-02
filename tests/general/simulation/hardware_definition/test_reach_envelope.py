@@ -14,24 +14,24 @@ from robot_cleaner.simulation.hardware_definition.reach_envelope import (
 
 
 def test_full_stroke_is_available_at_the_top_of_the_working_elevation_band() -> None:
-    """Sixty degrees above the ground and above carries the whole stroke."""
-    for tilt_deg in (60.0, 70.0, 80.0):
+    """Fifty-five degrees above the ground and above carries the whole stroke."""
+    for tilt_deg in (55.0, 70.0, 80.0):
         elevation_rad = radians(90.0 - tilt_deg)
         assert P0_MAST_STROKE_ENVELOPE.allowed_stroke_m(elevation_rad) == 5.0
 
 
 def test_the_bottom_of_the_working_elevation_band_carries_the_short_stroke() -> None:
-    """Thirty degrees above the ground is the shipped set's 3.59 m pose."""
+    """Thirty degrees above the ground is the shipped set's 3.92 m pose."""
     assert P0_MAST_STROKE_ENVELOPE.allowed_stroke_m(
         radians(90.0 - 30.0)
-    ) == pytest.approx(3.59)
+    ) == pytest.approx(3.92)
 
 
 def test_between_two_points_the_limit_interpolates() -> None:
     """The table is a piecewise line, not a step."""
     assert P0_MAST_STROKE_ENVELOPE.allowed_stroke_m(
         radians(90.0 - 37.5)
-    ) == pytest.approx((3.77 + 3.96) / 2.0)
+    ) == pytest.approx((4.07 + 4.28) / 2.0)
 
 
 def test_below_the_working_elevation_band_no_stroke_is_permitted() -> None:

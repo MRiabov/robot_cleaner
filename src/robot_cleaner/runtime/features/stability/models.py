@@ -5,6 +5,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from robot_cleaner.simulation.hardware_definition.mass_components import MassComponent
+
 
 class MastMassCase(StrEnum):
     """Measurement-backed mast mass cases used during P0 feasibility work."""
@@ -115,8 +117,10 @@ class StabilityParameters(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     revision: Annotated[str, Field(min_length=1)]
-    chassis_mass_kg: Annotated[float, Field(gt=0.0)]
-    chassis_com_m: Point3D
+    # The machine's dry mass, one row per component, in the chassis frame.
+    components: Annotated[tuple[MassComponent, ...], Field(min_length=1)]
+    # How far the chassis frame origin sits above the plane the supports rest on.
+    chassis_height_m: Annotated[float, Field(gt=0.0)]
     tank_capacity_kg: Annotated[float, Field(ge=0.0)]
     tank_com_m: Point3D
     mast_base_m: Point3D

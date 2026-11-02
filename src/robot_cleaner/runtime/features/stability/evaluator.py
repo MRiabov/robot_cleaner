@@ -1,5 +1,6 @@
 """Repeatable support-polygon and overturning-moment feasibility gate."""
 
+import json
 from dataclasses import dataclass
 from math import cos, pi, sin
 from pathlib import Path
@@ -14,6 +15,10 @@ from robot_cleaner.runtime.features.stability.models import (
     SupportPoint,
     WindProfile,
     WindProfileType,
+)
+from robot_cleaner.shared.machine_parameters import mass_components_path
+from robot_cleaner.simulation.hardware_definition.mass_components import (
+    load_mass_components,
 )
 
 
@@ -133,31 +138,40 @@ class StabilityEvaluator:
         return min(edge_margins, key=lambda item: item[0])
 
     def _mass_components(self, inputs: StabilityInput) -> list[tuple[float, Point3D]]:
+        height_m = self.parameters.chassis_height_m
+        components: list[tuple[float, Point3D]] = [
+            (
+                component.mass_kg,
+                _above_ground(component.center_m, height_m),
+            )
+            for component in self.parameters.components
+        ]
+        components.append(
+            (
+                self.parameters.tank_capacity_kg * inputs.tank_fill_fraction,
+                _lift(self.parameters.tank_com_m, height_m),
+            )
+        )
         mast = self.parameters.mast_cases[inputs.mast_case]
         mast_length = self.parameters.mast_retracted_length_m + inputs.extension_m
         direction = _mast_direction(inputs.yaw_rad, inputs.elevation_rad)
+        mast_base = _lift(self.parameters.mast_base_m, height_m)
         mast_com = _advance(
-            self.parameters.mast_base_m,
+            mast_base,
             direction,
             mast.center_offset_m(
                 inputs.extension_m, self.parameters.mast_retracted_length_m
             ),
         )
-        head_com = _advance(self.parameters.mast_base_m, direction, mast_length)
-        return [
-            (self.parameters.chassis_mass_kg, self.parameters.chassis_com_m),
-            (
-                self.parameters.tank_capacity_kg * inputs.tank_fill_fraction,
-                self.parameters.tank_com_m,
-            ),
-            (mast.mass_kg, mast_com),
-            (self.parameters.cleaning_head_mass_kg, head_com),
-        ]
+        head_com = _advance(mast_base, direction, mast_length)
+        components.append((mast.mass_kg, mast_com))
+        components.append((self.parameters.cleaning_head_mass_kg, head_com))
+        return components
 
     def _wind_application_point(self, inputs: StabilityInput) -> Point3D:
         mast = self.parameters.mast_cases[inputs.mast_case]
         return _advance(
-            self.parameters.mast_base_m,
+            _lift(self.parameters.mast_base_m, self.parameters.chassis_height_m),
             _mast_direction(inputs.yaw_rad, inputs.elevation_rad),
             mast.center_offset_m(
                 inputs.extension_m, self.parameters.mast_retracted_length_m
@@ -225,9 +239,27 @@ class StabilityEvaluator:
         return safe
 
 
-def load_stability_parameters(path: Path) -> StabilityParameters:
-    """Load a versioned Pydantic parameter set from a checked-in JSON file."""
-    return StabilityParameters.model_validate_json(path.read_text())
+def load_stability_parameters(
+    path: Path, components_path: Path | None = None
+) -> StabilityParameters:
+    """Load a versioned Pydantic parameter set from a checked-in JSON file.
+
+    The mass rows are not repeated in the gate's file: they come from the one
+    component list, so the mechanism and the gate cannot describe different
+    machines. The tank's capacity and centre follow the tank shell.
+    """
+    mass = load_mass_components(components_path or mass_components_path())
+    document = json.loads(path.read_text(encoding="utf-8"))
+    x_m, y_m, z_m = mass.tank_center_m
+    document.update(
+        {
+            "components": [component.model_dump() for component in mass.components],
+            "chassis_height_m": mass.chassis_height_m,
+            "tank_capacity_kg": mass.tank_capacity_kg,
+            "tank_com_m": {"x_m": x_m, "y_m": y_m, "z_m": z_m},
+        }
+    )
+    return StabilityParameters.model_validate_json(json.dumps(document))
 
 
 def sample_wind(profile: WindProfile, at_s: float) -> tuple[float, float]:
@@ -280,6 +312,17 @@ def _advance(origin: Point3D, direction: Point3D, distance_m: float) -> Point3D:
         y_m=origin.y_m + direction.y_m * distance_m,
         z_m=origin.z_m + direction.z_m * distance_m,
     )
+
+
+def _lift(point: Point3D, height_m: float) -> Point3D:
+    """Return a chassis-frame point in the ground frame the supports sit in."""
+    return Point3D(x_m=point.x_m, y_m=point.y_m, z_m=point.z_m + height_m)
+
+
+def _above_ground(center_m: tuple[float, float, float], height_m: float) -> Point3D:
+    """Return a component centre in the ground frame."""
+    x_m, y_m, z_m = center_m
+    return Point3D(x_m=x_m, y_m=y_m, z_m=z_m + height_m)
 
 
 def _weighted_center(components: list[tuple[float, Point3D]]) -> Point3D:

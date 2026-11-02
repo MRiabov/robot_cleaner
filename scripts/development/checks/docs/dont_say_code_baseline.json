@@ -13,7 +13,7 @@
     "scripts/qualification/final_scene_assets.py": 4,
     "scripts/qualification/reserve_populations.py": 1,
     "scripts/robot/render_stability_review.py": 2,
-    "src/robot_cleaner/policy/features/cleaning/single_pane.py": 1
+    "src/robot_cleaner/shared/machine_parameters.py": 1
   },
   "schema_version": 1
 }

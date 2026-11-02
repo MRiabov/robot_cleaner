@@ -3,11 +3,10 @@
 Backs `docs/hardware/stability.md`. The question is what deploying the legs to
 the support pose does to the machine, and how much mount height removes it.
 
-Run it after the leg geometry, the pad spring, the mount height, or the study
-mass changes.
+Run it after the leg geometry, the pad spring, the mount height, or the
+component masses change.
 
     uv run --locked python scripts/numeric-derivation/hardware/stability/derive.py \
-        --mass-results <the cached study result> \
         --stability-parameters <the gate's parameter file>
 """
 
@@ -25,11 +24,7 @@ import numpy as np
 NUMERIC_DERIVATION_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(NUMERIC_DERIVATION_ROOT))
 
-from hardware.research.base_internal_mass_arrangement.models import (  # noqa: E402
-    MassResults,
-)
 from hardware.stability.models import (  # noqa: E402
-    BASE_BODY_PREFIXES,
     CHASSIS_HALF_HEIGHT_M,
     FLOATING_Z_M,
     PAD_HALF_HEIGHT_M,
@@ -44,6 +39,11 @@ from hardware.stability.models import (  # noqa: E402
 )
 from robot_cleaner.runtime.features.stability.evaluator import (  # noqa: E402
     load_stability_parameters,
+)
+from robot_cleaner.simulation.hardware_definition.mass_components import (  # noqa: E402
+    TANK_WATER_BODY,
+    MassComponents,
+    load_mass_components,
 )
 from robot_cleaner.simulation.models import ActuatorId  # noqa: E402
 from robot_cleaner.simulation.mujoco.backend import (  # noqa: E402
@@ -96,42 +96,70 @@ def apply_mount_raise(mechanism: Any, raise_m: float) -> None:
         mechanism.body_pos[int(mechanism.body(name).id)][2] += raise_m
 
 
-def set_study_base(mechanism: Any, data: Any, results: MassResults) -> None:
-    """Set the base to the study's full-tank mass and centre.
+def check_mass_components(backend: MuJoCoBackend, components: MassComponents) -> None:
+    """Fail loudly if the built chassis does not carry the declared mass.
 
-    Absolute, not a delta, so a build that already carries the study mass is left
-    alone. The chassis link absorbs the difference so the lumped base lands on
-    the study value whatever the legs and wheels weigh.
+    The mechanism places one mass body per chassis-rigid component, so this
+    compares what compiled against what the file declares. It replaces the
+    derivation that used to overwrite the chassis to match the study: a build
+    that already carries the mass is left alone, and one that drifts is a
+    failure, not a silent correction.
     """
-    total = results.base_mass_kg + results.tank_mass_kg
-    target = (
-        results.base_mass_kg * np.asarray(results.base_center_m, dtype=float)
-        + results.tank_mass_kg * np.asarray(results.tank_center_m, dtype=float)
-    ) / total
-
-    base = [
-        body_id
-        for body_id in range(1, mechanism.nbody)
-        if (mechanism.body(body_id).name or "").startswith(BASE_BODY_PREFIXES)
-    ]
-    chassis = int(mechanism.body("chassis").id)
-    other_mass, other_centre = lump(
-        mechanism, data, [body_id for body_id in base if body_id != chassis]
-    )
-    chassis_mass = total - other_mass
-    wanted = (total * target - other_mass * other_centre) / chassis_mass
-    scale = chassis_mass / float(mechanism.body_mass[chassis])
     mujoco = native_mujoco()
+    mechanism, data = backend.mechanism, backend.data
+    mujoco.mj_forward(mechanism, data)
+    chassis = int(mechanism.body("chassis").id)
+    rotation = np.asarray(data.xmat[chassis], dtype=float).reshape(3, 3)
+    origin = np.asarray(data.xpos[chassis], dtype=float)
+    built_mass = 0.0
+    moment = np.zeros(3)
+    for component in components.chassis_components:
+        body_id = int(mechanism.body(component.id).id)
+        body_mass = float(mechanism.body_mass[body_id])
+        centre = np.asarray(data.xpos[body_id], dtype=float) + np.asarray(
+            data.xmat[body_id], dtype=float
+        ).reshape(3, 3) @ np.asarray(mechanism.body_ipos[body_id], dtype=float)
+        built_mass += body_mass
+        moment += body_mass * (rotation.T @ (centre - origin))
+    expected_mass = sum(item.mass_kg for item in components.chassis_components)
+    drift_kg = built_mass - expected_mass
+    drift_m = float(
+        np.linalg.norm(moment / built_mass - np.asarray(components.chassis_center_m))
+    )
+    if abs(drift_kg) > 1.0e-6 or drift_m > 1.0e-6:
+        raise ValueError(
+            "BUILT_CHASSIS_DOES_NOT_MATCH_MASS_COMPONENTS: "
+            f"{drift_kg:+.3f} kg and {drift_m * 1000:+.1f} mm"
+        )
+    mast = int(mechanism.body("mast_yaw_base").id)
+    base_mass = float(np.sum(mechanism.body_mass)) - float(
+        mechanism.body_subtreemass[mast]
+    )
+    expected_base = components.base_mass_kg + float(
+        mechanism.body_mass[int(mechanism.body(TANK_WATER_BODY).id)]
+    )
+    if abs(base_mass - expected_base) > 1.0e-6:
+        raise ValueError(
+            "BUILT_BASE_DOES_NOT_MATCH_MASS_COMPONENTS: "
+            f"{base_mass:.3f} kg against {expected_base:.3f} kg"
+        )
 
-    mechanism.body_mass[chassis] = chassis_mass
-    mechanism.body_inertia[chassis] = mechanism.body_inertia[chassis] * scale
-    for _ in range(3):
-        mujoco.mj_forward(mechanism, data)
-        mechanism.body_ipos[chassis] += wanted - body_centre(mechanism, data, chassis)
-        mujoco.mj_setConst(mechanism, data)
+
+def built_base_mass_kg(components: MassComponents) -> float:
+    """Return the built base mass after checking it against the components."""
+    backend = build(SPAWN_Z_M, 0.0)
+    try:
+        check_mass_components(backend, components)
+        mechanism = backend.mechanism
+        mast = int(mechanism.body("mast_yaw_base").id)
+        return float(np.sum(mechanism.body_mass)) - float(
+            mechanism.body_subtreemass[mast]
+        )
+    finally:
+        backend.close()
 
 
-def free_geometry(results: MassResults, stowed_height_m: float) -> FreeGeometry:
+def free_geometry(stowed_height_m: float) -> FreeGeometry:
     """Return the pad's free position by moving the legs with the machine raised.
 
     Heights are reported as if the chassis sat at its stowed height on the
@@ -142,7 +170,6 @@ def free_geometry(results: MassResults, stowed_height_m: float) -> FreeGeometry:
     try:
         mechanism, data = backend.mechanism, backend.data
         mujoco = native_mujoco()
-        set_study_base(mechanism, data, results)
 
         pad = int(mechanism.body("stabilizer_left_foot_pad").id)
         chassis = int(mechanism.body("chassis").id)
@@ -218,11 +245,10 @@ def pitch_deg(quaternion: np.ndarray) -> float:
     return float(np.degrees(np.arcsin(np.clip(2.0 * (w * y - z * x), -1.0, 1.0))))
 
 
-def stowed_height_m(results: MassResults) -> float:
+def stowed_height_m() -> float:
     """Return the chassis height the wheels alone hold, before any leg touches."""
     backend = build(SPAWN_Z_M, 0.0)
     try:
-        set_study_base(backend.mechanism, backend.data, results)
         for _ in range(SETTLE_TICKS):
             backend.step(1)
         return float(backend.data.xpos[int(backend.mechanism.body("chassis").id)][2])
@@ -230,18 +256,12 @@ def stowed_height_m(results: MassResults) -> float:
         backend.close()
 
 
-def stance_row(
-    results: MassResults,
-    extension_m: float,
-    raise_m: float,
-    stowed_z_m: float,
-) -> StanceRow:
+def stance_row(extension_m: float, raise_m: float, stowed_z_m: float) -> StanceRow:
     """Settle one deployment and measure the stance it holds."""
     backend = build(SPAWN_Z_M, extension_m)
     try:
         mechanism, data = backend.mechanism, backend.data
         apply_mount_raise(mechanism, raise_m)
-        set_study_base(mechanism, data, results)
         for _ in range(SETTLE_TICKS):
             backend.step(1)
 
@@ -270,14 +290,12 @@ def stance_row(
         backend.close()
 
 
-def stance_sweep(
-    results: MassResults, raise_m: float, stowed_z_m: float
-) -> StanceSweep:
+def stance_sweep(raise_m: float, stowed_z_m: float) -> StanceSweep:
     """Measure every documented deployment at one mount height."""
     return StanceSweep(
         mount_raise_m=raise_m,
         rows=tuple(
-            stance_row(results, extension_m, raise_m, stowed_z_m)
+            stance_row(extension_m, raise_m, stowed_z_m)
             for extension_m in STANCE_EXTENSIONS_M
         ),
     )
@@ -286,12 +304,6 @@ def stance_sweep(
 def main(argv: list[str] | None = None) -> int:
     """Write the cached result; print it only when asked."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--mass-results",
-        type=Path,
-        required=True,
-        help="the cached packaging study result",
-    )
     parser.add_argument(
         "--stability-parameters",
         type=Path,
@@ -305,23 +317,22 @@ def main(argv: list[str] | None = None) -> int:
     )
     arguments = parser.parse_args(argv)
 
-    results = MassResults.model_validate_json(
-        arguments.mass_results.read_text(encoding="utf-8")
-    )
     parameters = load_stability_parameters(arguments.stability_parameters)
+    components = load_mass_components()
     minimum_load_n = max(point.minimum_load_n for point in parameters.support_points)
-    stowed_height = stowed_height_m(results)
-    geometry = free_geometry(results, stowed_height)
+    base_mass_kg = built_base_mass_kg(components)
+    stowed_height = stowed_height_m()
+    geometry = free_geometry(stowed_height)
     compression_m = minimum_load_n / pad_stiffness_n_m()
     raise_m = geometry.pad_drop_at_support_m - compression_m
 
-    as_built = stance_sweep(results, 0.0, stowed_height)
-    raised = stance_sweep(results, raise_m, stowed_height)
+    as_built = stance_sweep(0.0, stowed_height)
+    raised = stance_sweep(raise_m, stowed_height)
     stowed = as_built.rows[0]
 
     stance = OutriggerStanceResults(
         derived_at=date.today(),
-        base_mass_kg=results.base_mass_kg + results.tank_mass_kg,
+        base_mass_kg=base_mass_kg,
         support_pose_m=SUPPORT_POSE_M,
         contact_extension_m=geometry.contact_extension_m,
         pad_drop_at_support_m=geometry.pad_drop_at_support_m,
@@ -341,7 +352,7 @@ def main(argv: list[str] | None = None) -> int:
     if arguments.show:
         from hardware.stability.report import show
 
-        show(results, minimum_load_n, stance)
+        show(components, minimum_load_n, stance)
     return 0
 
 

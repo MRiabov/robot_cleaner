@@ -6,8 +6,8 @@ is passed.
 
 from __future__ import annotations
 
-from hardware.research.base_internal_mass_arrangement.models import MassResults
 from hardware.stability.models import OutriggerStanceResults, StanceSweep
+from robot_cleaner.simulation.hardware_definition.mass_components import MassComponents
 
 
 def mm(value_m: float) -> str:
@@ -16,13 +16,13 @@ def mm(value_m: float) -> str:
 
 
 def describe(
-    results: MassResults, minimum_load_n: float, stance: OutriggerStanceResults
+    components: MassComponents, minimum_load_n: float, stance: OutriggerStanceResults
 ) -> None:
     """Print every input and where it came from, then the derived values."""
     print("inputs")
     print(
         f"  base and tank    {stance.base_mass_kg:8.3f} kg   "
-        f"cached study result, {results.revision}"
+        f"built from {len(components.components)} mass components"
     )
     print(f"  support pose     {stance.support_pose_m:8.3f} m   hardware ADR 09 and 14")
     print(f"  pad minimum load {minimum_load_n:8.1f} N   stability parameters")
@@ -57,9 +57,9 @@ def print_sweep(sweep: StanceSweep) -> None:
 
 
 def show(
-    results: MassResults, minimum_load_n: float, stance: OutriggerStanceResults
+    components: MassComponents, minimum_load_n: float, stance: OutriggerStanceResults
 ) -> None:
     """Print the inputs and both sweeps."""
-    describe(results, minimum_load_n, stance)
+    describe(components, minimum_load_n, stance)
     print_sweep(stance.as_built)
     print_sweep(stance.raised)

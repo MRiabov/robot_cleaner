@@ -20,10 +20,16 @@
   <material name="lens_blue"><color rgba="0.12 0.28 0.38 1"/></material>
 
   <link name="chassis">
+    <!--
+      The chassis link carries the frame's geometry and kinematics only. Every
+      kilogram of the base is a component in config/hardware/mass-components.json,
+      which the build places as mass-only bodies here, so a hand-written lump and
+      its inertia would be counted twice.
+    -->
     <inertial>
       <origin xyz="0 0 0"/>
-      <mass value="10"/>
-      <inertia ixx="0.152" ixy="0" ixz="0" iyy="0.488" iyz="0" izz="0.602"/>
+      <mass value="0"/>
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/>
     </inertial>
     <visual>
       <geometry><box size="0.75 0.4 0.15"/></geometry>
@@ -176,7 +182,7 @@
     forces into the independently controlled mast-elevation coordinate.
   -->
   <link name="elevation_actuator_body">
-    <inertial><origin xyz="0 0 0.13"/><mass value="0.4"/><inertia ixx="0.0024" ixy="0" ixz="0" iyy="0.0024" iyz="0" izz="0.00033"/></inertial>
+    <inertial><origin xyz="0 0 0.13"/><mass value="0"/><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/></inertial>
     <visual><origin xyz="0 0 0.13"/><geometry><box size="0.07 0.07 0.26"/></geometry><material name="support_gray"/></visual>
   </link>
   <joint name="elevation_actuator_body_fixed" type="fixed">
@@ -185,7 +191,7 @@
   </joint>
 
   <link name="elevation_actuator_rod">
-    <inertial><origin xyz="0 0 -0.09"/><mass value="0.15"/><inertia ixx="0.0005" ixy="0" ixz="0" iyy="0.0005" iyz="0" izz="0.00003"/></inertial>
+    <inertial><origin xyz="0 0 -0.09"/><mass value="0"/><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/></inertial>
     <visual><origin xyz="0 0 -0.09"/><geometry><box size="0.036 0.036 0.18"/></geometry><material name="actuator_silver"/></visual>
   </link>
   <joint name="elevation_actuator_rod_fixed" type="fixed">

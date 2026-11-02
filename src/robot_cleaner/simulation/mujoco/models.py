@@ -87,6 +87,7 @@ class RobotBuildOptions(BaseModel):
     brush_representation: BrushRepresentation = BrushRepresentation.TUFT_ARRAY
     brush_revision: Annotated[str, Field(min_length=1)] = "m3-r4-mujoco-tuft-v1"
     include_cameras: bool = True
+    tank_fill_fraction: Annotated[float, Field(ge=0.0, le=1.0)] = 1.0
 
 
 class MuJoCoSceneStats(BaseModel):
