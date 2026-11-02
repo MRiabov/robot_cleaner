@@ -49,21 +49,25 @@ ROBOT_URDF_PATH = (
 
 # Outer-tube bending stiffness of the 50 mm by 48 mm pultruded tube.
 _BEAM_EI_NM2 = 125.0e9 * np.pi / 64.0 * (0.050**4 - 0.048**4)
-# The elevation joint's `1.047 rad` stop is the linear actuator's stroke end.
-# MuJoCo joint limits are soft by default, so a faulted or unpowered axis could
-# follow gravity past it. A 2-substep reference and a near-rigid impedance keep
-# the stop within a few hundredths of a radian under the preload's overturning
-# moment without making the limit active during normal motion.
+# The elevation joint's `0.18` and `1.047 rad` stops are the linear actuator's
+# stroke ends. MuJoCo joint limits are soft by default, so a faulted or unpowered
+# axis could follow gravity past them. A 2-substep reference and a near-rigid
+# impedance keep each stop within a few hundredths of a radian under the
+# preload's overturning moment without making the limit active in the working elevation band.
 ELEVATION_STOP_SOLREF = [2.0 * PHYSICS_SUBSTEP_S, 1.0]
 ELEVATION_STOP_SOLIMP = [0.999, 0.9999, 1.0e-6, 0.5, 2.0]
-# A mechanical stop pair makes the `1.047 rad` stroke end a real support. The
-# block rides the trunnion and the sphere the boom; only this pair collides.
+# A mechanical stop pair makes each end of the working elevation band a real
+# support. The block rides the trunnion and the spheres the boom; only these
+# pairs collide.
 ELEVATION_STOP_CONTYPE = 4
 ELEVATION_STOP_CONTACT_SOLREF = [2.0 * PHYSICS_SUBSTEP_S, 1.0]
 ELEVATION_STOP_CONTACT_SOLIMP = [0.95, 0.99, 1.0e-3, 0.5, 2.0]
 ELEVATION_STOP_BLOCK_POS = (0.228, 0.0, 0.237)
 ELEVATION_STOP_BLOCK_SIZE = (0.010, 0.060, 0.020)
 ELEVATION_STOP_SPHERE_POS = (0.050, 0.0, 0.200)
+# The lower sphere meets the same block at the `0.18 rad` end of the
+# working elevation band.
+ELEVATION_LOWER_STOP_SPHERE_POS = (0.221, 0.0, 0.058)
 ELEVATION_STOP_SPHERE_RADIUS = 0.020
 # The tuft pair is the one contact the mechanism declares. The tip is hard
 # against a pane and the tuft's slide is the compliance the acceptance bounds,
@@ -182,12 +186,12 @@ def _apply_passive_mast(spec: ModuleType) -> None:
 
 
 def _harden_elevation_stop(spec: ModuleType) -> None:
-    """Make the elevation stroke end a support, not a soft suggestion.
+    """Make each elevation stroke end a support, not a soft suggestion.
 
-    The URDF's `1.047 rad` limit is the linear actuator at the end of its
-    travel. The default limit impedance lets a sustained moment push the axis
-    past it; these settings hold the preload's measured load at the stop while
-    staying inactive everywhere else in the working elevation band.
+    The URDF's `0.18` and `1.047 rad` limits are the linear actuator at the ends
+    of its travel. The default limit impedance lets a sustained moment push the
+    axis past them; these settings hold the preload's measured load at each stop
+    while staying inactive everywhere in the working elevation band.
     """
     joint = spec.joint("mast_elevation")
     if joint is None:
@@ -197,13 +201,13 @@ def _harden_elevation_stop(spec: ModuleType) -> None:
 
 
 def _add_elevation_stop(spec: ModuleType) -> None:
-    """Add the mechanical stop pair at the elevation stroke end.
+    """Add the mechanical stop pairs at each end of the working elevation band.
 
-    The actuator bottoms out at `1.047 rad`, and the joint limit alone is a soft
-    constraint. The block on the trunnion and the sphere on the boom meet at
-    that angle, so the stop is a unilateral contact rather than a servo target.
-    The pair uses its own contact bits: robot self-collision stays disabled and
-    the stop cannot touch the scene.
+    The actuator bottoms out at `0.18` and `1.047 rad`, and the joint limit
+    alone is a soft constraint. The block on the trunnion and the two spheres on
+    the boom meet at those angles, so each stop is a unilateral contact rather
+    than a servo target. The pairs use their own contact bits: robot
+    self-collision stays disabled and the stops cannot touch the scene.
     """
     mujoco = native_mujoco()
     trunnion = spec.body("mast_trunnion")
@@ -220,16 +224,20 @@ def _add_elevation_stop(spec: ModuleType) -> None:
         solref=ELEVATION_STOP_CONTACT_SOLREF,
         solimp=ELEVATION_STOP_CONTACT_SOLIMP,
     )
-    boom.add_geom(
-        name="elevation_stop_sphere",
-        type=mujoco.mjtGeom.mjGEOM_SPHERE,
-        size=[ELEVATION_STOP_SPHERE_RADIUS, 0.0, 0.0],
-        pos=list(ELEVATION_STOP_SPHERE_POS),
-        contype=ELEVATION_STOP_CONTYPE,
-        conaffinity=ELEVATION_STOP_CONTYPE,
-        solref=ELEVATION_STOP_CONTACT_SOLREF,
-        solimp=ELEVATION_STOP_CONTACT_SOLIMP,
-    )
+    for name, position in (
+        ("elevation_stop_sphere", ELEVATION_STOP_SPHERE_POS),
+        ("elevation_lower_stop_sphere", ELEVATION_LOWER_STOP_SPHERE_POS),
+    ):
+        boom.add_geom(
+            name=name,
+            type=mujoco.mjtGeom.mjGEOM_SPHERE,
+            size=[ELEVATION_STOP_SPHERE_RADIUS, 0.0, 0.0],
+            pos=list(position),
+            contype=ELEVATION_STOP_CONTYPE,
+            conaffinity=ELEVATION_STOP_CONTYPE,
+            solref=ELEVATION_STOP_CONTACT_SOLREF,
+            solimp=ELEVATION_STOP_CONTACT_SOLIMP,
+        )
 
 
 def _replace_mast_with_reduced_beam(spec: ModuleType, segments: int) -> None:

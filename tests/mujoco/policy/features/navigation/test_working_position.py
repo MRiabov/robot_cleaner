@@ -37,7 +37,7 @@ def _target_and_kinematics(
         heading_rad=target.heading_rad,
         standoff_m=0.0,
         mast_extension_m=0.0,
-        mast_elevation_rad=0.1,
+        mast_elevation_rad=0.18,
     ).model_copy(update={"stabilizer_m": 0.0})
     backend = build_mujoco_backend(spawn=spawn, seed=scene.seed)
     try:

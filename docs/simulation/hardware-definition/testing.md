@@ -250,9 +250,10 @@ elevation, and extension each produce at least 20 progressive non-terminal
 samples, land within `0.01 rad` or `0.01 m`, stay inside their joint limits, and
 settle below their residual speed; extension spends the tip section's stroke
 before the next section moves; a sustained `200 N·m` moment on the elevation
-axis leaves the modeled `1.047 rad` top stop within `0.05 rad`; the `0.18 rad`
-bottom stop required by hardware ADR 15 is not modeled yet, so its case is
-planned with the description change; roll and pitch stay within
+axis leaves the modeled `1.047 rad` top stop within `0.05 rad`, and a `-200 N·m`
+moment leaves the `0.18 rad` bottom stop within `0.05 rad`
+(`test_the_lower_elevation_stop_holds_against_an_upright_moment`); roll and
+pitch stay within
 `5` degrees and base drift below `0.02 m`; and stop, timeout, and an
 out-of-limit request each leave a finite held pose with the matching reason.
 

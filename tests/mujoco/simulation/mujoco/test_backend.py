@@ -280,6 +280,33 @@ def test_the_elevation_stop_holds_against_an_overturning_load() -> None:
     backend.close()
 
 
+def test_the_lower_elevation_stop_holds_against_an_upright_moment() -> None:
+    """ADR 15: the bottom of the band is structural, not a soft joint default."""
+    backend = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
+    )
+    backend.set_outrigger_anchor(True)
+    backend.execute_mast(
+        MastPositionActuatorCommand(
+            sequence_id=1,
+            issued_at_s=0.0,
+            yaw_rad=0.0,
+            elevation_rad=0.18,
+            extension_m=0.0,
+        )
+    )
+    backend.step(200)
+    dof = int(backend.mechanism.joint("mast_elevation").dofadr[0])
+    lowest = 1.0
+    for _ in range(500):
+        backend.data.qfrc_applied[dof] = -200.0
+        lowest = min(lowest, backend.step(1).joint_positions[ActuatorId.MAST_ELEVATION])
+    backend.data.qfrc_applied[dof] = 0.0
+    assert lowest == pytest.approx(0.18, abs=0.05)
+    backend.close()
+
+
 def test_a_zero_mast_velocity_holds_the_commanded_pose() -> None:
     """A held jog keeps the preload pose instead of following the sag."""
     backend = build_mujoco_backend(

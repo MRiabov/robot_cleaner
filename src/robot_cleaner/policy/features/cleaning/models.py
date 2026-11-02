@@ -47,7 +47,7 @@ class MastTargetPose(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     yaw_rad: Annotated[float, Field(ge=-3.14, le=3.14)]
-    elevation_rad: Annotated[float, Field(ge=0.0, le=1.57)]
+    elevation_rad: Annotated[float, Field(ge=0.18, le=1.57)]
     extension_m: Annotated[float, Field(ge=0.0, le=6.0)]
 
 

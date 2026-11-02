@@ -100,7 +100,7 @@ merged tree.
 | [Hardware ADR 12](../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face): convex tuft bed, tufts on the curved face and both flat sides | `CODE+TEST` | `BrushParameters` geometry and `_add_tuft_brush`; geometry and tip-placement tests. |
 | [Hardware ADR 13](../../docs/hardware/ADR.md#13-the-stability-gate-is-a-tipping-margin-per-support-edge): per-edge `a = g·d/h` margin | `CODE+TEST` | `StabilityEvaluator` reports `available_acceleration_g`, `required_acceleration_g`, and `margin_g` for every hull edge, and refuses a pose below the `0.10 g` requirement (`runtime/features/stability/evaluator.py`). `test_hand_calculated_symmetric_fixture_matches_signed_edge_margin` and `test_the_front_edge_limits_a_pose_that_reaches_forward` cover the calculation and the limiting edge. |
 | [Hardware ADR 14](../../docs/hardware/ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load): deployed outrigger locks and carries support load | `CODE+TEST` | Each leg carries an inactive joint equality, engaged when the deployment settles and released before retraction (`MuJoCoBackend.set_outrigger_lock`), so the servo's `120 N` ceiling no longer bounds the support. `test_a_deployed_outrigger_locks_under_a_support_load` holds the deployed extension within `2 mm` under a working mast load and reads the measured pad loads. |
-| [Hardware ADR 15](../../docs/hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band): elevation stop is structural at each end of the band | `DOC` | Merged from main. The simulated joint stops and spawn poses still disagree, as the commit says; there is no stowed `0°` pose and mobility is `75°`. |
+| [Hardware ADR 15](../../docs/hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band): elevation stop is structural at each end of the band | `CODE+TEST` | The URDF stops are `0.18` to `1.047 rad`, both joint limits are stiffened, and a contact pair on the trunnion meets a sphere on the boom at each end. `test_the_lower_elevation_stop_holds_against_an_upright_moment` holds the bottom within `0.05 rad` of `0.18` under `-200 N·m`; the existing top-stop test covers `1.047`. The entry, spawn, and policy poses now start at `0.18`. |
 | [Simulation ADR 07](../../docs/simulation/hardware-definition/ADR.md#07-the-simulated-mast-spends-the-tip-section-first): the simulated mast spends the tip section first | `CODE+TEST` | `mast_extension_section_targets`, spawn/control paths, URDF order, and two tests. |
 | [Simulation ADR 08](../../docs/simulation/hardware-definition/ADR.md#08-the-simulated-brush-is-a-convex-tuft-bed): convex bed, engaged centroid, engaged width reported | `CODE` | Each waypoint result reports `engaged_width_m` and `tuft_compression_m`; the press is the carrier bound, not the first tip. |
 | [Simulation ADR 09](../../docs/simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed): simulated outrigger locks at `0.24 m` | `CODE+TEST` | The lock is a joint equality on each `stabilizer_left`/`stabilizer_right` axis, activated above the interlock and released for retraction; the named test exists. The cleaning executor feeds the runtime the measured pad loads directly, and the declared `60 N` floor is gone. `_settle_base` now waits for the commanded preload pose as well as a still base, so the loads describe the pose the machine reached. |
@@ -161,10 +161,10 @@ either a doc fix or an implementation, and should be chosen deliberately.
    `_joint_increment` addition, no yaw check in `MastStrokeEnvelope.permits`, and
    no per-waypoint record of the refusal.
 9. **The elevation lower stop is required and not simulated.** Hardware ADR 15
-   requires `0.18 rad`; the URDF and controller still allow `0`, the reach
-   envelope's joint-band check also starts at `0`, and the entry and spawn poses
-   use `0.08` to `0.1 rad`. The docs now separate "current" from "required"; the
-   implementation gap is in [the hardware todo](../../docs/hardware/todo.md).
+   requires `0.18 rad`; the URDF and controller still allowed `0`. **Resolved**
+   (step 13): the URDF and controller start at `0.18`, the reach envelope's
+   joint-band check reads the same constant, the entry and spawn poses start at
+   `0.18`, and a contact pair makes the lower end structural.
 10. **`ROB-006` still budgets particles.** The PRD says a compliant volume and a
     particle budget; ADR 12, the simulation requirements, and the simulated
     brush say a tuft bed and a tuft budget. Changing a P0 requirement is an
@@ -319,8 +319,9 @@ order, and alongside step 6b.
       measured-support oracle, and the `60 N` declared floor goes with it.
       Done: one joint equality per leg engaged above the interlock, released
       for retraction, with the measured pad loads read directly.
-- [ ] **13. Elevation lower stop.** The `0.18 rad` stop lands before the static
-      pass.
+- [x] **13. Elevation lower stop.** The `0.18 rad` stop lands before the static
+      pass. Done: the URDF, the controller bound, the reach envelope, the entry
+      and spawn poses, and a lower contact stop all carry `0.18 rad`.
 - [ ] **14. Compression and brush design.** The `0.005 m` design compression,
       the held-compression swath, the `90` degree tuft bed, and `ROB-006`'s
       tuft budget.

@@ -18,7 +18,7 @@ TICK_S = 0.01
 
 def test_the_outriggers_reach_their_target_before_the_preload_starts() -> None:
     deployment = SupportDeployment.planned(
-        tick_s=TICK_S, extension_m=0.0, elevation_rad=0.08
+        tick_s=TICK_S, extension_m=0.0, elevation_rad=0.18
     )
 
     assert deployment.outrigger_ticks == pytest.approx(
@@ -36,7 +36,7 @@ def test_the_outriggers_reach_their_target_before_the_preload_starts() -> None:
 
 def test_the_preload_reaches_its_pose_at_the_extension_rate() -> None:
     deployment = SupportDeployment.planned(
-        tick_s=TICK_S, extension_m=0.0, elevation_rad=0.08
+        tick_s=TICK_S, extension_m=0.0, elevation_rad=0.18
     )
     previous = deployment.pose_at(0)
     for elapsed in range(1, deployment.total_ticks + 1):

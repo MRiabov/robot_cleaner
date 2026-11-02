@@ -55,7 +55,7 @@ def test_one_glass_stroke_writes_a_carrier_record_that_reads_back(
         heading_rad=target.heading_rad,
         standoff_m=_STANDOFF_M,
         mast_extension_m=0.0,
-        mast_elevation_rad=0.1,
+        mast_elevation_rad=0.18,
     ).model_copy(update={"stabilizer_m": 0.0})
     backend = build_mujoco_backend(scene=scene_801, spawn=spawn, seed=801)
     runtime = RuntimeController(
