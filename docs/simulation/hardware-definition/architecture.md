@@ -15,13 +15,15 @@ as such. Visual detail may be finer than the collision shape. The description
 carries both, and a rendered frame draws one geometry per part: a part whose
 contact shape is the part itself carries one geometry that both draws and
 collides, and the backend reads contact from the geometry it draws
-([the MuJoCo backend](../backend-mujoco.md)). The mast, the cleaning head, the
-brush carrier, and the camera on the head are rigid parts at the property, so
-each one carries the geometry it collides with; the camera housing, not its
-`9 mm` lens, is the shape that would meet the pane. A part draws a second
-geometry only for visible detail that cannot be a contact shape. A collision
-shape that no part carries — a tuft's contact sphere, the elevation stop pair —
-is a solver device, and the backend keeps it out of every rendered frame.
+([the MuJoCo backend](../backend-mujoco.md)). The mast sections and the camera
+on the head are rigid parts at the property, so each carries the geometry it
+collides with; the camera housing, not its `9 mm` lens, is the shape that would
+meet the pane. The head is the exception: its box is a conservative contact
+bound behind the brush, so it keeps the contact and no rendered group, and the
+brush in front of it is what a reviewer sees. A part draws a second geometry
+only for visible detail that cannot be a contact shape. A collision shape that
+no part carries — a tuft's contact sphere, the elevation stop pair — is a solver
+device, and the backend keeps it out of every rendered frame.
 
 Coordinates are metres, seconds, radians, newtons, and kilograms. Robot `+X` is
 forward, `+Y` is left, and `+Z` is up; positive chassis yaw is counter-clockwise

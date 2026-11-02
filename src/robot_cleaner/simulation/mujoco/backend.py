@@ -47,9 +47,6 @@ from robot_cleaner.simulation.hardware_definition.brush import (
 from robot_cleaner.simulation.hardware_definition.elastic_mast import (
     ElasticMastParameters,
 )
-from robot_cleaner.simulation.hardware_definition.kinematics import (
-    mast_extension_section_targets,
-)
 from robot_cleaner.simulation.models import (
     ActuatorId,
     BrushCarrierPose,
@@ -61,14 +58,14 @@ from robot_cleaner.simulation.models import (
 )
 from robot_cleaner.simulation.mujoco.binding import MuJoCoBinding
 from robot_cleaner.simulation.mujoco.kinematics import (
+    assign_extension,
+    extension_section_targets,
     limit_mast_hinges,
     resolve_mast_stations,
 )
 from robot_cleaner.simulation.mujoco.models import (
     CONTROL_TICK_S,
     DRIVEN_WHEEL_JOINTS,
-    MAST_EXTENSION_JOINTS,
-    MAST_EXTENSION_PER_SECTION_MAX_M,
     MAST_EXTENSION_TOTAL_MAX_M,
     MUJOCO_BACKEND_REVISION,
     PHYSICS_SUBSTEP_S,
@@ -767,7 +764,7 @@ class MuJoCoBackend:
         ]
         self._assign_joint("mast_yaw", self.spawn.mast_yaw_rad)
         self._assign_joint("mast_elevation", self.spawn.mast_elevation_rad)
-        self._assign_extension(self.spawn.mast_extension_m)
+        assign_extension(self._mechanism, self._data, self.spawn.mast_extension_m)
         self._assign_joint("stabilizer_left", self.spawn.stabilizer_m)
         self._assign_joint("stabilizer_right", self.spawn.stabilizer_m)
 
@@ -797,26 +794,6 @@ class MuJoCoBackend:
     def _assign_joint(self, name: str, value: float) -> None:
         joint = self._mechanism.joint(name)
         self._data.qpos[int(joint.qposadr[0])] = value
-
-    def _extension_section_targets(self, total_m: float) -> dict[str, float]:
-        """Name each extension joint's share of one semantic extension."""
-        return dict(
-            zip(
-                MAST_EXTENSION_JOINTS,
-                mast_extension_section_targets(
-                    total_m,
-                    section_count=len(MAST_EXTENSION_JOINTS),
-                    section_stroke_m=MAST_EXTENSION_PER_SECTION_MAX_M,
-                ),
-                strict=True,
-            )
-        )
-
-    def _assign_extension(self, total_m: float) -> None:
-        for name, target in self._extension_section_targets(total_m).items():
-            joint = self._mechanism.joint(name)
-            if joint is not None:
-                self._data.qpos[int(joint.qposadr[0])] = target
 
     def _measured_mast(self) -> tuple[float, float, float]:
         addresses = {
@@ -878,7 +855,7 @@ class MuJoCoBackend:
         ctrl = self._data.ctrl
         ctrl[self._actuator_id("mast_yaw")] = yaw
         ctrl[self._actuator_id("mast_elevation")] = elevation
-        for name, target in self._extension_section_targets(extension).items():
+        for name, target in extension_section_targets(extension).items():
             actuator_id = self._actuator_id(name)
             if actuator_id >= 0:
                 ctrl[actuator_id] = target

@@ -24,7 +24,6 @@ RIGID_PARTS = (
     "mast_extension_section_2",
     "mast_extension_section_3",
     "mast_extension_section_4",
-    "cleaning_head",
     "cleaning_head_camera",
 )
 CORNER_SIGNS = np.array(
@@ -117,18 +116,23 @@ def test_a_contact_only_geom_sits_inside_the_drawn_part() -> None:
 
 
 def test_a_solver_device_is_outside_every_drawn_group() -> None:
-    """The tuft spheres and the elevation stop pair are contact, not product."""
+    """A tuft's contact sphere and the stop pair are contact, not product."""
     mechanism = Mechanism()
     devices = [
         geom
         for geom in range(mechanism.model.ngeom)
-        if mechanism.model.body(mechanism.model.geom_bodyid[geom]).name.startswith(
-            "tuft_"
+        if mechanism.model.geom_contype[geom] != 0
+        and (
+            mechanism.model.body(mechanism.model.geom_bodyid[geom]).name.startswith(
+                "tuft_"
+            )
+            or mechanism.model.geom(geom).name
+            in ("elevation_stop_block", "elevation_stop_sphere")
         )
-        or mechanism.model.geom(geom).name
-        in ("elevation_stop_block", "elevation_stop_sphere")
     ]
-    assert devices, "the mechanism carries no tuft or stop geometry to check"
+    assert len(devices) == 42, (
+        f"expected 40 tuft spheres and the stop pair, got {len(devices)}"
+    )
     for geom in devices:
         assert mechanism.model.geom_group[geom] == HIDDEN_GEOM_GROUP, (
             f"{mechanism.model.geom(geom).name or geom} is a solver device and "

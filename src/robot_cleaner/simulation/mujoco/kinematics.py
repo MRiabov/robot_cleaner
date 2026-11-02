@@ -7,8 +7,15 @@ from typing import Any, NamedTuple
 
 import numpy as np
 
-from robot_cleaner.simulation.hardware_definition.kinematics import MastKinematics
+from robot_cleaner.simulation.hardware_definition.kinematics import (
+    MastKinematics,
+    mast_extension_section_targets,
+)
 from robot_cleaner.simulation.models import ActuatorId
+from robot_cleaner.simulation.mujoco.models import (
+    MAST_EXTENSION_JOINTS,
+    MAST_EXTENSION_PER_SECTION_MAX_M,
+)
 
 
 def measure_mast_kinematics(backend: Any) -> MastKinematics:
@@ -151,3 +158,26 @@ def limit_mast_hinges(
         )
         for joint_id in (station.yaw_joint_id, station.pitch_joint_id):
             mechanism.jnt_range[joint_id] = (-angle, angle)
+
+
+def extension_section_targets(total_m: float) -> dict[str, float]:
+    """Name each extension joint's share of one semantic extension."""
+    return dict(
+        zip(
+            MAST_EXTENSION_JOINTS,
+            mast_extension_section_targets(
+                total_m,
+                section_count=len(MAST_EXTENSION_JOINTS),
+                section_stroke_m=MAST_EXTENSION_PER_SECTION_MAX_M,
+            ),
+            strict=True,
+        )
+    )
+
+
+def assign_extension(mechanism: Any, data: Any, total_m: float) -> None:
+    """Write the per-section share of one semantic extension to the joints."""
+    for name, target in extension_section_targets(total_m).items():
+        joint = mechanism.joint(name)
+        if joint is not None:
+            data.qpos[int(joint.qposadr[0])] = target

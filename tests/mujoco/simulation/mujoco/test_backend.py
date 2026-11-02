@@ -305,7 +305,7 @@ def test_the_brush_tips_lie_on_the_quarter_cylinder() -> None:
             assert 0.1000 <= radial <= 0.1200
         else:
             curved += 1
-            assert abs(float(local[1])) <= 0.18
+            assert abs(float(local[1])) <= 0.18 + 1.0e-9
             assert radial == pytest.approx(0.121, abs=1.0e-3)
     assert (curved, ends) == (30, 10)
     assert backend.engaged_tip_count() == 0

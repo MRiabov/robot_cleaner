@@ -75,7 +75,10 @@ already prevents. They are the part now, and the outrigger leg's contact box no
 longer stands `2.5 mm` proud on each side of the leg. A part draws a second geom
 only where the visible detail cannot be a contact shape. The lens is the
 example: it stands `9 mm` proud of the camera housing, so it is drawn without
-collision, and the housing behind it is what meets the pane. The visible detail
+collision, and the housing behind it is what meets the pane. The head is the
+other direction: its box is a conservative contact bound behind the brush, so it
+keeps the contact and no rendered group, and the bed and bristle clusters in
+front of it are what a reviewer sees. The visible detail
 may overlap a scene member by that `9 mm`, and the mechanism review bounds the
 overlap.
 
@@ -88,8 +91,8 @@ The elevation stop block and sphere are the other two devices, and both are
 group `3`.
 
 **Verification.** `tests/mujoco/simulation/mujoco/test_review_frame_shells.py`
-requires no body to draw two geometries at one pose, requires the mast sections,
-the head, and the camera housing on the head to draw a geometry that collides,
+requires no body to draw two geometries at one pose, requires the mast sections
+and the camera housing on the head to draw a geometry that collides,
 requires every contact-only geometry to sit inside the drawn part it stands for,
 and requires each solver device — the tuft spheres and the elevation stop pair —
 to be group `3`. The build with the merge disabled carries `17` coincident drawn
