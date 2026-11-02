@@ -165,6 +165,20 @@ The carrier is rigid, and the tips stand `0.0762 m` radially off it
 | `0.0562 m` | `0.020 m` | top of the accepted compression range |
 | `0.002 m` | bottomed out | hard bound, the plastic must never reach the glass |
 
+**Amended (2026-11-02):** that table is the square presentation. The tips stand
+radially off the carrier, so at a presentation angle `theta` between the bed's
+face and the pane normal the tangent point moves `theta` round the arc and every
+gap above scales by `cos theta`: first contact is `0.0762 cos theta`, and the
+carrier gap that holds a compression `c` is `(0.0762 - c) cos theta`. The mast
+has no wrist, and the quarter cylinder is what keeps tufts on the glass across
+the working elevation band
+([hardware mechanism](../../../hardware/mechanism.md#cleaning-head)), so the
+executor measures `theta` from the carrier's pose at each waypoint, clamps it to
+the bed's half arc, and derives its press gap that way. At the seed `801` stile
+the measured presentation runs `35` to `58` degrees, which puts first contact
+between `0.040` and `0.062 m`; the flat-face table would have pressed about
+`25 mm` short of contact at the lower waypoints and reported no contact at all.
+
 So the approach is a tolerance problem, not a measurement problem: an `18 mm`
 operating window below first contact, and `64 mm` of slack between the design
 point and the hard bound. That budget is spent on the two estimates the approach

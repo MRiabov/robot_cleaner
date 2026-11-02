@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from math import ceil, hypot
+from math import ceil, cos, hypot, radians
 from time import perf_counter
 from typing import Protocol
 
@@ -209,11 +209,17 @@ class _Measured:
 
 @dataclass
 class _Arrival:
-    """Where tracking one waypoint left the mast, and what it measured."""
+    """Where tracking one waypoint left the mast, and what it measured.
+
+    `presentation_rad` is the angle between the bed's face and the pane normal
+    there. The tips stand radially off the carrier, so the press gap that holds
+    a compression scales with that angle (cleaning ADR 06).
+    """
 
     pose: MastJointPose | None
     refusal: WaypointRefusal | None
     snapshot: SimulationRuntimeStateSnapshot
+    presentation_rad: float
 
 
 @dataclass
@@ -256,7 +262,7 @@ class WindowCleaningExecutor:
     joint_tolerance: float = 1.0e-4
     settle_stall_ticks: int = 10
     position_tolerance_m: float = 0.010
-    gap_tolerance_m: float = 0.005
+    gap_tolerance_m: float = 0.002
     # A pose the rigid kinematics cannot put within this of its target is
     # outside the joint travel, not a tracking error.
     reach_tolerance_m: float = 0.02
@@ -399,15 +405,8 @@ class WindowCleaningExecutor:
         stroke never starts under load.
         """
         pane_surface_depth_m = self.frame.glass_depth_m + stroke.proud_of_glass_m
-        press_gap_m = self.brush.bristle_length_m - self.region_depths.compression_m(
-            stroke.contact_region
-        )
         free_gap_m = self.brush.bristle_length_m + self.baseline_clearance_m
         waypoints = self._waypoints(stroke.start, stroke.end)
-        pressed = tuple(
-            self._point_world_frame(point, pane_surface_depth_m, press_gap_m)
-            for point in waypoints
-        )
         free = tuple(
             self._point_world_frame(point, pane_surface_depth_m, free_gap_m)
             for point in waypoints
@@ -420,12 +419,32 @@ class WindowCleaningExecutor:
             speed_m_s=self.free_lane_speed_m_s,
             slot_s=self.free_lane_slot_s,
             corrections=self.free_lane_corrections,
+            compression_m=None,
         )
         baselines = {
             order[position]: arrival.snapshot.joint_efforts
             for position, arrival in enumerate(free_arrivals)
             if arrival.refusal is None
         }
+        # The press gap depends on how square the bed meets the pane, and the
+        # free lane has just visited every waypoint, so the presentation it
+        # measured places the pressed points.
+        presentations: list[float] = []
+        previous = 0.0
+        for position in range(len(waypoints)):
+            arrival = free_arrivals[order.index(position)]
+            if arrival.refusal is None:
+                previous = arrival.presentation_rad
+            presentations.append(previous)
+        compression_m = self.region_depths.compression_m(stroke.contact_region)
+        pressed = tuple(
+            self._point_world_frame(
+                point,
+                pane_surface_depth_m,
+                self._gap_for_compression(compression_m, angle),
+            )
+            for point, angle in zip(waypoints, presentations, strict=True)
+        )
         records: list[WindowWaypointResult] = []
         for index, point in enumerate(waypoints):
             arrival = self._track_lane(
@@ -434,6 +453,7 @@ class WindowCleaningExecutor:
                 speed_m_s=self.sweep_speed_m_s,
                 slot_s=self.waypoint_slot_s,
                 corrections=self.waypoint_corrections,
+                compression_m=compression_m,
             )[0]
             records.append(
                 self._measure_waypoint(
@@ -476,6 +496,7 @@ class WindowCleaningExecutor:
         speed_m_s: float,
         slot_s: float,
         corrections: int,
+        compression_m: float | None,
     ) -> tuple[_Arrival, ...]:
         """Track every destination in order, holding at each before moving on."""
         return tuple(
@@ -486,6 +507,7 @@ class WindowCleaningExecutor:
                 speed_m_s=speed_m_s,
                 slot_s=slot_s,
                 corrections=corrections,
+                compression_m=compression_m,
             )
             for destination in destinations
         )
@@ -499,6 +521,7 @@ class WindowCleaningExecutor:
         speed_m_s: float,
         slot_s: float,
         corrections: int,
+        compression_m: float | None,
     ) -> _Arrival:
         """Track one segment, then hold its end and correct until it is settled.
 
@@ -521,7 +544,12 @@ class WindowCleaningExecutor:
         for tick in range(max(1, ceil(lane.duration_s / tick_s)) + 1):
             sent = self._track_tick(lane.position_at(tick * tick_s), plane_point)
             if sent.refusal is not None:
-                return _Arrival(sent.pose, sent.refusal, self.machine.observe())
+                return _Arrival(
+                    sent.pose,
+                    sent.refusal,
+                    self.machine.observe(),
+                    self._presentation(),
+                )
             self._step()
             spent += 1
         minimum = 0
@@ -534,7 +562,7 @@ class WindowCleaningExecutor:
                 minimum_ticks=minimum,
                 maximum_ticks=budget - spent,
             )
-            measured = self._tracking_error(endpoint, plane_point)
+            measured = self._tracking_error(endpoint, plane_point, compression_m)
             if (
                 float(np.linalg.norm(measured.in_plane_m)) <= self.position_tolerance_m
                 and abs(measured.normal_m) <= self.gap_tolerance_m
@@ -542,7 +570,7 @@ class WindowCleaningExecutor:
                 break
             self._apply_correction(measured)
             minimum = ceil(self.correction_interval_s / tick_s)
-        return _Arrival(sent.pose, None, self.machine.observe())
+        return _Arrival(sent.pose, None, self.machine.observe(), self._presentation())
 
     def _hold(
         self,
@@ -608,15 +636,28 @@ class WindowCleaningExecutor:
         return sent
 
     def _tracking_error(
-        self, reference: np.ndarray, plane_point: np.ndarray
+        self,
+        reference: np.ndarray,
+        plane_point: np.ndarray,
+        compression_m: float | None,
     ) -> _Measured:
-        """Return the in-plane and depth error of the measured head."""
+        """Return the in-plane and depth error of the measured head.
+
+        The depth target is the compression, not a fixed gap: the same
+        compression sits at a different carrier gap as the bed's presentation
+        changes along the stroke, so the gap is derived from the angle measured
+        here rather than fixed when the lane was built.
+        """
         normal = np.asarray(self.frame.normal, dtype=float)
         target = np.asarray(reference, dtype=float)
         tip, clearance = self._head(plane_point)
         error = target - tip
         in_plane = error - float(error @ normal) * normal
-        gap = float((target - np.asarray(plane_point, dtype=float)) @ normal)
+        gap = (
+            float((target - np.asarray(plane_point, dtype=float)) @ normal)
+            if compression_m is None
+            else self._gap_for_compression(compression_m, self._presentation())
+        )
         return _Measured(
             in_plane_m=in_plane, normal_m=gap - clearance, clearance_m=clearance
         )
@@ -694,6 +735,40 @@ class WindowCleaningExecutor:
             )
         return self._reference
 
+    def _presentation(self) -> float:
+        """Return the angle between the bed's face and the pane normal."""
+        face = np.asarray(self.machine.brush_carrier_pose().face_direction, dtype=float)
+        normal = np.asarray(self.frame.normal, dtype=float)
+        return float(np.arccos(min(1.0, abs(float(face @ normal)))))
+
+    def _contact_angle(self, presentation_rad: float) -> float:
+        """Clamp a presentation to the arc the bed actually meets the pane on."""
+        return min(presentation_rad, radians(self.brush.carrier_arc_deg) / 2.0)
+
+    def _gap_for_compression(
+        self, compression_m: float, presentation_rad: float
+    ) -> float:
+        """Return the carrier gap that holds a compression at this angle.
+
+        The tips stand radially off the carrier, so the tangent point moves round
+        the bed's arc as the mast pitches and the gap scales with the cosine of
+        the presentation, clamped to the bed's half arc where the end tufts take
+        over (cleaning ADR 06).
+        """
+        return (self.brush.bristle_length_m - compression_m) * cos(
+            self._contact_angle(presentation_rad)
+        )
+
+    def _compression_for_gap(
+        self, clearance_m: float, presentation_rad: float
+    ) -> float:
+        """Return the radial compression a carrier gap holds at this angle."""
+        return max(
+            0.0,
+            self.brush.bristle_length_m
+            - clearance_m / cos(self._contact_angle(presentation_rad)),
+        )
+
     def _head(self, plane_point: np.ndarray) -> tuple[np.ndarray, float]:
         """Return the measured mean tip and the carrier's clearance."""
         tip = np.asarray(self.machine.brush_center_world_frame(), dtype=float)
@@ -732,7 +807,7 @@ class WindowCleaningExecutor:
             (float(tip_centre[0]), float(tip_centre[1]), float(tip_centre[2]))
         )
         carrier_point = PanePoint(x_m=projected[0], y_m=projected[1])
-        held_compression_m = max(0.0, self.brush.bristle_length_m - clearance)
+        held_compression_m = self._compression_for_gap(clearance, self._presentation())
         compression = snapshot.brush_compression_m
         if arrival.refusal is None and compression is not None:
             self._compression_total_m += compression

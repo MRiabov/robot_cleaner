@@ -73,6 +73,23 @@ floor up, and the east stile's lowest waypoint still misses joint travel by
 `0.067 m`. The plan is right; the working position or the elevation lower stop
 is what has to change before the frame acceptance can pass.
 
+The bed meets the pane at an angle, and the angle sets the press. The mast has
+no wrist, so the quarter cylinder carries the working elevation band
+([hardware mechanism](hardware/mechanism.md#cleaning-head)): on the seed `801`
+stile the measured presentation runs `35` to `58` degrees from the pane normal,
+against the `5` degrees the brush table calls `maximum_tilt_rad`. The tips stand
+radially off the carrier, so the carrier gap that holds a compression scales
+with the cosine of that presentation
+([cleaning ADR 06](policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)):
+the design `0.010 m` press needs a gap of `0.047` to `0.055 m` along that
+stroke, and the tracked loop reaches `0.040` at the top waypoints but leaves
+`0.052` to `0.063 m` at the rest. Two waypoints seat at `19` to `20 mm` of
+compression; the others hold `0` to `3 mm` and stay uncredited on `CARRIED`.
+Where the press does land, the bed is wedged and the in-plane error stops
+converging (`35` to `51 mm`), so those waypoints fail `ON_PLAN`. The press law
+is right; the reachable gaps and the lateral compliance are what have to change
+next.
+
 ## What is proven
 
 These claims are backed by a test or a measurement in this repository.
