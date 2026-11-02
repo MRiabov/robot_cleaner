@@ -183,6 +183,44 @@ do not steady roll. If passage width, property obstacles, or leg kinematics
 prevent enough lateral spread, the answer is constrained yaw and reach, or added
 rear and side support, rather than a leg that cannot deploy.
 
+### The deployed stance
+
+Four wheels hold the chassis height and attitude. The legs are extra contacts
+that must conform to that plane, so deploying them leaves the stance where it
+is: it reinforces the stance the wheels already hold. The leg axis is pitched
+`17.5°` below horizontal, and reaching the `0.285 m` support pose at the
+`0.497 m` front edge drags the pad `59.7 mm` below the wheel plane. That
+over-travel is absorbed by the pad spring and the mount height, never by lifting
+the chassis:
+
+| Quantity | Value |
+| --- | --- |
+| First pad contact | `0.086 m` of extension |
+| Pad drop below the wheel plane at the support pose | `59.7 mm` |
+| Pad compression that carries the gate's `50 N` minimum | `10.0 mm` |
+| Mount height above the built geometry | `49.7 mm` |
+| Chassis rise, built mount, at the support pose | `17.4 mm` |
+| Chassis rise, corrected mount, at the support pose | `2.5 mm` |
+| Pitch, built mount, at the support pose | `4.79°` |
+| Pitch, corrected mount, at the support pose | `0.66°` |
+
+The residue at the corrected mount is the unlocked deployment servo yielding
+under the pad load
+([ADR 14](ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load)); a
+deployed leg that holds its pose removes it, leaving the pad spring's own
+compression.
+
+The numbers above come from
+[the stance derivation](../../scripts/numeric-derivation/hardware/stability/derive.py),
+which measures them on the packaging study's mass. Rerun it when the leg
+geometry, the pad spring, the mount height, or the study mass changes.
+
+Anchoring the chassis changes the failure, not the geometry. With a weld from
+the chassis to the world frame the over-travel cannot lift it, so the same
+`59.7 mm` becomes `208 N` per pad of contact force, about `1.06` times the
+machine's own weight. That number is a property of the anchor and the rigid pad,
+not of the support the machine needs.
+
 ## Stability sensing
 
 A multi-axis force and torque sensor directly under the mast fits a test rig and
