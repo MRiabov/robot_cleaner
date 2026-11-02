@@ -467,6 +467,16 @@ and attitude the wheels hold are the same after deployment. Every number here
 comes from
 [the stance derivation](../../scripts/numeric-derivation/hardware/stability/derive.py).
 
+Amended 2026-11-02: the leg behind these numbers is a **stub**. The mechanism
+carries a `0.3 m` prismatic stroke at `17.5°` below horizontal with a cylinder
+foot and a compliant pad, all chosen when the MuJoCo backend was built rather
+than specified. The `50.4 mm` is therefore a correction to that stub's travel,
+not a product requirement: a leg whose stroke puts the pad on the ground at the
+support pose needs no raise, and every number in this decision moves with the
+real leg. What survives a redesign is the acceptance — deploying the legs leaves
+the chassis where the wheels put it — and the preload the gate needs. The leg
+itself is an owner action in [the hardware todo](todo.md).
+
 2026-11-02
 
 ### 17. The machine measures its own tilt

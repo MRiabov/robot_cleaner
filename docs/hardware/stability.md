@@ -223,6 +223,14 @@ which measures them on the machine's component list and refuses to run if the
 built mechanism does not add up to it. Rerun it when the leg geometry, the pad
 spring, the mount height, or a component mass changes.
 
+They are the **stub's** numbers. The leg in the mechanism is a `0.3 m` stroke
+at `17.5°` with a cylinder foot and an `80 × 80 × 60 mm` compliant pad, chosen
+when the MuJoCo backend was built; its material, section, stroke, angle, foot,
+and compliance are open, and carbon fibre is preferred over steel because the
+leg does not need mass. The stance acceptance and the `50 N` preload survive a
+redesign; the mount correction, the drop, and the first-contact distance do not.
+The leg is an owner action in [the hardware todo](todo.md).
+
 Anchoring the chassis changes the failure, not the geometry. With a weld from
 the chassis to the world frame the over-travel cannot lift it, so the same
 `60.4 mm` becomes pad contact force instead: `548 N` across the two pads at the
