@@ -2,10 +2,10 @@
 
 ## Outcome
 
-One pane is cleaned by a repeatable pass that stays inside it, holds brush
-contact, runs water only while it is cleaning, and ends in a recorded outcome
-with pane coverage and water use. The machine reaches that outcome without a
-person confirming the target, the alignment, or the pass.
+One pane and its frame are cleaned by a repeatable pass that stays inside them,
+holds brush contact, and ends in a recorded outcome with pane coverage. At P0
+the pass is dry; water and rinse are P2. The machine reaches that outcome
+without a person confirming the target, the alignment, or the pass.
 
 ## Requirements
 
@@ -27,7 +27,8 @@ The executor must hold:
 2. A pane-coverage path inside the pane, with the engaged brush swath clipped at
    the edge, and a configured minimum pane coverage ratio checked before the
    pass starts. The swath is the engaged width the brush actually touches —
-   `2√(2Rδ)` at the design compression — not the carrier's nominal size
+   `2√(2Rδ)` at the compression the pass holds — not the carrier's nominal
+   size. The plan uses `0.005 m` as its design compression
    ([ADR 03](ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre)).
 3. Every pose inside the current stability envelope, and water enabled only
    while the workflow state is `CLEANING` and the assessment is current.
@@ -53,17 +54,20 @@ The executor must hold:
 
 ## Acceptance
 
-### A rectangular pane completes inside its bounds
+### A rectangular pane and its frame complete inside their bounds
 
-- Given a pane with known width and height and an assessment that allows the
-  cleaning-start pose.
-- When the workflow stabilizes, aligns, enables water, runs every pass and the
-  edge and rinse path, disables water, and retracts.
-- Then every path point is inside the pane, the pane coverage ratio meets the
-  minimum, water is off when the pass ends, and the result names the pane, its
-  pane coverage, and the completed passes. Every point credited to pane coverage
-  came from a carrier held inside the accepted gap range, and the result reports
-  the engaged width it swept.
+- Given a pane with known width and height, its frame, and an assessment that
+  allows the cleaning-start pose.
+- When the workflow stabilizes, aligns, runs the dry mechanism pass over the
+  glass and the frame, and retracts.
+- Then every path point is inside the pane or its frame, the pane coverage ratio
+  meets the minimum, the frame pass is complete, and the result names the pane,
+  its pane coverage, and the completed passes. Every point credited to pane
+  coverage came from a carrier held inside the accepted gap range, and the
+  result reports the engaged width it swept.
+
+Water and rinse are not modelled at P0 and are not part of this case; the P0
+pass is dry.
 
 ### The carrier bounds the approach and the contact origin is named
 
@@ -131,6 +135,8 @@ The executor must hold:
   reference own them.
 - Real dirt removal, streak-free glass, and cleaning-fluid behaviour. P0 records
   pane coverage and the decision, not cleaning quality.
+- Water, rinse, and the fluid path. The P0 pass is dry; the water requirements
+  (`CLN-001`, `CLN-002`, `CLN-006`, `CLN-007`) are P2.
 - Firmware, physical brush dynamics, and sim-to-real transfer, which are P2.
 - The job order and the window statuses. Window order owns them.
 - A second working position on one face. P0 cleans each face from a single

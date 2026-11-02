@@ -247,13 +247,21 @@ step. Do not skip ahead because a later item is easier.
 - [ ] **6. Rung 0**: one stroke, plan cut with `--max-strokes 1`, recorded in
       `artifacts/` and as a row beside the plan.
 - [ ] **7. Rungs 1 to 3**, one run each: 2, 4, and 10 strokes.
-- [ ] **8. Rung 4**: the whole static pass, the recording, and the
-      `manual-verification.md` row.
-- [ ] **9. Several faces** on one window: a front and two cheeks at `45`
-      degrees, each from its own working position, as the acceptance case now
-      requires. This follows a sweeping rung 4, not a rung that has not swept.
-- [ ] **10. Faces and multi-face windows**: the canted bay and the reposition
-      between faces. This follows the position acceptance.
+- [ ] **8. Frame completion.** The frame, including the top pass, is part of P0
+      pane completion; the acceptance and the manual-verification case name it.
+- [ ] **9. Per-edge stability gate.** Replace the `20 N·m` margin with the
+      per-edge `0.10 g` margin; keep `0.15 m` as its full-stroke form.
+- [ ] **10. Outrigger lock.** A deployed leg locks and carries its own load; no
+      measured-support oracle.
+- [ ] **11. Elevation lower stop.** The `0.18 rad` stop lands before the static
+      pass.
+- [ ] **12. Compression and brush design.** The `0.005 m` design compression,
+      the held-compression swath, the `90` degree tuft bed, and `ROB-006`'s
+      tuft budget.
+- [ ] **13. Faces and named regions.** ADR 05's partition and ADR 07's faces;
+      the canted bay and the reposition between faces.
+- [ ] **14. Rung 4**: the whole static pass, the recording, and the
+      `manual-verification.md` row. This is the last acceptance.
 
 ## What not to do yet
 
@@ -262,36 +270,27 @@ step. Do not skip ahead because a later item is easier.
 - Do not raise a rung to make a lower one pass.
 - Do not trade settle time, waypoint spacing, correction steps, or tick budget
   for wall time.
-- Do not implement ADR 04's water order, ADR 05's region partition, ADR 07's
-  faces, the per-edge stability gate, or the outrigger lock until the static
-  pass sweeps. They are real decisions, but they are downstream of rung 0.
+- Do not accept the static pass before the documented decisions land. Rungs 0 to
+  3 are development; the static pass is the last acceptance
+  ([the next-hours plan](../nov-02/next-hours.plan.md#the-static-pass-is-the-last-acceptance)).
 
 The P0 mass question is resolved: the packaging study's `21.8 kg` chassis plus
 its `10 kg` tank governs; the `10 kg` chassis is a P2/P3 target
 ([hardware ADR 08](../../docs/hardware/ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band)).
 The code and the curve are the drift, not a decision.
 
-## Owner decisions still open
+## Owner decisions answered on 2026-11-02
 
-These change a product requirement, an acceptance criterion, or a safety
-invariant, so they are asked rather than decided in code.
-
-1. Does the stability gate move to the per-edge `g` margin now, or stay in
-   `N·m` until the static pass runs?
-2. Is the outrigger lock part of rung 0, or does the measured support oracle
-   stand in until a window sweeps?
-3. Is the window frame, including the top pass, part of P0 pane completion, or
-   is completion glass-only?
-4. Does the P0 cleaning acceptance run the water and rinse path, or is the dry
-   mechanism pass a separate case?
-5. Is the coverage swath taken at the design compression (`0.010 m`) or at the
-   compression the pass actually holds?
-6. What tolerance invalidates a claim when the policy's coverage and the
-   independent measurement disagree?
-7. Does `ROB-006` change from a particle budget to a tuft budget, so the PRD
-   matches ADR 12 and the simulation requirements?
-8. Does the elevation lower stop land at `0.18 rad` before rung 0, or after the
-   static pass sweeps?
+| Question | Answer |
+| --- | --- |
+| Per-edge gate or `N·m` | The per-edge `0.10 g` gate before the static pass. `0.15 m` was the old clearance proxy, not a separate distance. |
+| Outrigger lock or oracle | The lock; a deployed leg is locked, so there is no oracle. |
+| Frame in P0 completion | Yes; glass alone is incomplete. |
+| Water and rinse in P0 | Not modelled; the P0 pass is dry. |
+| Swath compression | `0.005 m` design; credit the compression the pass holds. |
+| Claim tolerance | Set with the measurement; low priority, not a blocker. |
+| `ROB-006` | A `90` degree tuft bed and a tuft budget. |
+| Elevation lower stop | Before the static pass. |
 
 ## Recorded evidence on the branch
 

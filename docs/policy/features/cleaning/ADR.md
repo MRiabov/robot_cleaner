@@ -238,6 +238,25 @@ cycle like any other.
 
 2026-11-02
 
+### 08. Pane coverage credits the compression the pass holds
+
+**Decided:** the plan uses `0.005 m` as its design compression against the pane,
+inside the accepted `0.002`–`0.020 m` range. The pane coverage swath is the
+engaged width at the compression the pass actually holds, `2√(2Rδ)`, not a fixed
+`0.010 m`; the credit uses the measured compression. A plan that needs a wider
+swath uses more strokes rather than more press.
+
+**Why:** `0.010 m` is more press than the cleaning needs. It puts the brush, the
+pane, and the return at more risk, and the extra compression does not clean
+more. `0.005 m` engages about `0.071 m` of the `0.127 m` bed, which is a
+workable swath; the measured compression decides what was actually swept.
+
+**Rejected:** crediting a fixed design compression the pass did not hold, which
+credits glass the bed never touched; pressing harder to widen the swath, which
+risks the brush and the pane.
+
+2026-11-02
+
 ## Open questions
 
 - [02](#02-water-is-enabled-only-inside-an-authorized-cleaning-pass) leaves a
@@ -249,19 +268,6 @@ cycle like any other.
   passes. Is area the right bound at all, or is the repeat count alone enough?
   If area stays, should `25 %` be derived from brush width and water budget
   rather than stated?
-- Is the window frame, including the top pass the planner withholds when the
-  pose cannot reach it, part of P0 cleaning, or is pane completion glass-only?
-  It changes
-  [03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre) and the
-  pane coverage requirement.
-- Does the P0 cleaning acceptance run the water and rinse path, or is the dry
-  whole-window mechanism pass a separate case? It changes the acceptance case in
-  [testing](testing.md) and the executor's water handling.
-- Is pane coverage measured with the swath at the design compression (`0.010 m`)
-  or at the compression the pass actually holds? The pass has exceeded the
-  design compression, and the answer changes
-  [03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre) and the
-  reported swath.
 
 ## Resolved questions
 
@@ -277,3 +283,14 @@ cycle like any other.
   whole window; the policy partitions it into cleanable regions from the terrain
   and reach, and job completion stays the job specification's required panes
   ([05](#05-the-region-partition-is-a-policy-decision-job-completion-is-the-whole-window)).
+- Is the window frame, including the top pass, part of P0 cleaning? *Answered
+  (owner, 2026-11-02):* yes. Pane completion is glass and frame; a glass-only
+  pass is incomplete, and the acceptance case names both
+  ([requirements](requirements.md#a-rectangular-pane-and-its-frame-complete-inside-their-bounds)).
+- Does the P0 cleaning acceptance run the water and rinse path? *Answered
+  (owner, 2026-11-02):* no. The P0 pass is dry and water is not modelled; water
+  and rinse are P2 ([requirements](requirements.md#out-of-scope)).
+- Is pane coverage measured at the design compression or the held compression?
+  *Answered (owner, 2026-11-02):* at the held compression, with `0.005 m` as the
+  design compression
+  ([08](#08-pane-coverage-credits-the-compression-the-pass-holds)).

@@ -25,9 +25,9 @@ Context and decisions:
 
 ## Goal
 
-One window the job does not skip completes a static pass, scored by a measurement
-that fails on known-bad data. Rung 0 is the first gate; the batch stops at the
-first rung that fails.
+One face reaches a measured rung 0, with a measurement that fails on known-bad
+data. Rungs 1 to 3 follow; the static pass is the branch's last acceptance, after
+the documented decisions land.
 
 The batch is judged by the measurement, not by a screenshot. The pass may take up
 to 5 minutes of simulation time; there is no wall-time target.
@@ -54,6 +54,41 @@ to 5 minutes of simulation time; there is no wall-time target.
 8. The P0 and P1 machine is the packaging study's `21.8 kg` chassis plus its
    `10 kg` tank. The `10 kg` chassis is a P2/P3 target and does not govern a
    run.
+
+## The static pass is the last acceptance
+
+The branch's documented decisions land before the static pass is accepted. A
+static pass accepted first would be invalidated by the next decision that lands,
+so rung 4 is the end of the branch, not the first milestone.
+
+Rungs 0 to 3 are development runs. They may run before every decision lands;
+they are not acceptance.
+
+The decisions that land before rung 4:
+
+- the carrier-clearance press and the per-stroke credit;
+- faces and named regions, and the frame as part of pane completion;
+- the per-edge `g` stability gate;
+- the outrigger lock;
+- the elevation lower stop at `0.18 rad`;
+- the `0.005 m` design compression and the held-compression swath;
+- the 90 degree tuft bed and the `ROB-006` tuft budget;
+- the independent measurement and the plan view.
+
+Water and rinse are not modelled at P0; they are P2 and are not on this list.
+
+## Decisions recorded on 2026-11-02
+
+| Question | Answer |
+| --- | --- |
+| Per-edge gate now, or `N·m` until later | Per-edge `0.10 g` before the static pass; `0.15 m` was the old clearance proxy, not a separate distance |
+| Outrigger lock or oracle | The lock; a deployed leg is locked, so there is no oracle |
+| Frame in P0 completion | Yes; glass alone is incomplete |
+| Water and rinse in P0 | Not modelled; the P0 pass is dry |
+| Swath compression | `0.005 m` design; credit the compression the pass holds |
+| Claim tolerance | Set with the measurement; not a blocker |
+| `ROB-006` | A tuft bed on a `90` degree convex bed, with a tuft budget |
+| Elevation lower stop | Before the static pass |
 
 ## PR 1 — Freeze the credited stroke (docs)
 
@@ -176,18 +211,17 @@ Out of scope: changing the plan or the pass.
 Acceptance: the scene opens, the left button orbits and the right button pans,
 the plan is visible over the window, and the manual case can be run.
 
-## PR 7 — Rungs 1 to 4 (runs)
+## PR 7 — Rungs 1 to 3 (runs)
 
-Goal: 2, 4, 10, and the whole static pass, each scored by PR 2, then the
-workable-window completion case on at least three windows.
+Goal: 2, 4, and 10 strokes, each scored by PR 2.
 
-In scope: the four recorded runs, the reward sequence, the measurement per rung,
-and the manual case.
+In scope: the three recorded runs, the reward sequence, and the measurement per
+rung.
 
-Out of scope: faces, multi-window execution, and water.
+Out of scope: the static pass, faces, multi-window execution, and water.
 
-Acceptance: each rung's record and measurement; rung 4 completes a window the
-job does not skip at or above the `0.80` pane coverage minimum.
+Acceptance: each rung's record and measurement. Rung 3 is ten strokes; the
+static pass is a later acceptance, after the documented decisions.
 
 ## Order and handoff
 
@@ -201,6 +235,9 @@ job does not skip at or above the `0.80` pane coverage minimum.
    measurement.
 5. PR 5 follows PR 3; rung 0 is the first result.
 6. PR 7 follows PR 5, one run per rung, each measured before the next starts.
+7. The static pass follows the documented decisions, not this batch. It is the
+   last acceptance, after faces, the frame, the per-edge gate, the outrigger,
+   the elevation stop, the compression, the brush design, and the measurement.
 
 Do not start a rung until the measurement can fail on a known-bad record.
 
@@ -216,8 +253,9 @@ mass. PR 1b carries the correction.
 
 ## What not to do
 
-- No multi-face windows, multi-window execution, navigation, water, or P1
-  splits.
+- No multi-face windows in this batch; they land before the static pass. No
+  multi-window execution, navigation, water, or P1 splits.
+- No static pass acceptance before the documented decisions land.
 - No `10 kg` chassis and no mixing the research curve with the shipped config.
 - No new shared evaluation framework.
 - No wall-time target and no raising a rung to make a lower one pass.

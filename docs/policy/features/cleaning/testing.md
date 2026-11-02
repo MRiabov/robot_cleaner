@@ -11,11 +11,11 @@ These run `PaneCleaningWorkflow` against the real runtime controller, the real
 stability evaluator, and a fixed-seed scene, in
 `tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py`.
 
-### A rectangular pane completes with water only during cleaning
+### A rectangular pane and its frame complete with water only during cleaning
 
 #### Setup
 
-A fixed-seed pane and an allowed cleaning-start pose.
+A fixed-seed pane with its frame and an allowed cleaning-start pose.
 
 #### Exercise
 
@@ -23,8 +23,9 @@ Advance from `STABILIZING` to `COMPLETED`, one action at a time.
 
 #### Verify
 
-Water is on only in `CLEANING`, every path point is inside the pane, pane
-coverage meets the minimum, and the result names the pane and that figure.
+Water is on only in `CLEANING`, every path point is inside the pane or its
+frame, pane coverage meets the minimum, the frame pass is complete, and the
+result names the pane and that figure.
 
 ### A refused assessment pauses, and a resume reauthorizes water
 

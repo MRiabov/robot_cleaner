@@ -12,7 +12,7 @@ detail.
 
 | Case | Status |
 | --- | --- |
-| A rectangular pane completes inside its bounds | Not run |
+| A rectangular pane and its frame complete inside their bounds | Not run |
 | The fixed-rule pass cleans each face of a multi-face window from its own working position | Not run |
 | A refused assessment stops motion, and a resume reauthorizes water | Not run |
 | Contact loss, force, and e-stop reach named outcomes | Not run |
