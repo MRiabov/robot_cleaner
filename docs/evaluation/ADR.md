@@ -35,6 +35,13 @@ evaluator never reads the policy's estimated map as truth. A unit evaluation
 first runs on clean oracle truth to isolate the capability, then on realistic
 noisy input once the clean case passes.
 
+At P0 the estimator that builds the estimated map does not exist; it is P1
+work. The policy's estimated map is therefore the compiled scene passed through
+an adapter that stands in for the estimator. Both readers then use the same
+geometry, and a P0 evaluation tests the cleaning capability, not the estimator.
+P1 replaces the adapter with the estimator, so the policy's estimated map
+carries its error and the evaluation tests both.
+
 **Why:** one definition of a credited stroke, two information sources. The
 adapters keep the sources apart; the typed input keeps the two measurements
 comparable. Sharing the predicate keeps the definition from drifting, while
