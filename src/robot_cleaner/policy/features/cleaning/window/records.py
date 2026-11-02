@@ -314,6 +314,18 @@ def reward_sequence(
     return tuple(rewards)
 
 
+class FrameRegionOutcome(BaseModel):
+    """What one run did to one derived frame region."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    region_id: Annotated[str, Field(min_length=1)]
+    contact_region: CleaningStrokeRegion
+    planned_strokes: Annotated[int, Field(ge=0)]
+    credited_strokes: Annotated[int, Field(ge=0)]
+    complete: bool
+
+
 class WindowCleaningResult(BaseModel):
     """What one whole-window run actually swept."""
 
@@ -328,6 +340,8 @@ class WindowCleaningResult(BaseModel):
     reward_sequence: tuple[int, ...]
     pane_coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
     breakdown: WindowPaneCoverageBreakdown
+    frame_regions: tuple[FrameRegionOutcome, ...] = Field(default=())
+    frame_pass_complete: bool = True
     maximum_compression_m: Annotated[float, Field(ge=0.0)]
     mean_compression_m: Annotated[float, Field(ge=0.0)]
     contact_sample_count: Annotated[int, Field(ge=0)]

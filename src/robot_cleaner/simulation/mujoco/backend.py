@@ -709,13 +709,15 @@ class MuJoCoBackend:
         *,
         width: int = 640,
         height: int = 360,
+        geom_groups: tuple[int, ...] = (),
     ) -> np.ndarray:
         """Render one frame through MuJoCo's OpenGL renderer.
 
         Active contacts are marked with MuJoCo's contact-point flag, so a review
         frame or a recording shows where the machine is touching. The marker is
         presentation only: it enters no mechanism description and changes no
-        measurement.
+        measurement. `geom_groups` turns on visual groups the scene does not
+        show by default, such as the review plan's.
         """
         mujoco = native_mujoco()
         if self._renderer is None:
@@ -723,6 +725,10 @@ class MuJoCoBackend:
             options = mujoco.MjvOption()
             options.flags[mujoco.mjtVisFlag.mjVIS_CONTACTPOINT] = True
             self._render_options = options
+        if geom_groups:
+            assert self._render_options is not None
+            for group in geom_groups:
+                self._render_options.geomgroup[group] = 1
         free = mujoco.MjvCamera()
         free.type = mujoco.mjtCamera.mjCAMERA_FREE
         free.lookat[:] = camera.lookat

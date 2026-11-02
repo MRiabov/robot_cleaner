@@ -72,8 +72,10 @@ class CleaningStrokeRegion(StrEnum):
     """The window region one planned stroke contacts."""
 
     FRAME_TOP = "FRAME_TOP"
+    FRAME_BOTTOM = "FRAME_BOTTOM"
     FRAME_STILE = "FRAME_STILE"
     FRAME_MULLION = "FRAME_MULLION"
+    FRAME_TRANSOM = "FRAME_TRANSOM"
     REVEAL = "REVEAL"
     LINTEL = "LINTEL"
     GLASS = "GLASS"
@@ -90,6 +92,7 @@ class FrameRegion(BaseModel):
     upper_x_m: float
     lower_y_m: float
     upper_y_m: float
+    proud_of_glass_m: Annotated[float, Field(ge=0.0, le=0.5)] = 0.0
 
     @model_validator(mode="after")
     def validate_bounds(self) -> "FrameRegion":
@@ -227,6 +230,10 @@ class CleaningStroke(BaseModel):
     nominal_scale_m: Annotated[float, Field(gt=0.0)]
     pane_coverage_credit: bool = True
     contact_region: CleaningStrokeRegion = CleaningStrokeRegion.GLASS
+    # How far the contacted region stands proud of the glass. The executor
+    # presses at `glass_depth_m + proud_of_glass_m`, so a frame stroke and a
+    # glass stroke never share one plane.
+    proud_of_glass_m: Annotated[float, Field(ge=0.0, le=0.5)] = 0.0
     pane_coverage_band_index: Annotated[int, Field(ge=0)] = 0
     intersected_member_ids: tuple[str, ...] = ()
     pane_edge_anchor_ids: tuple[str, ...] = ()

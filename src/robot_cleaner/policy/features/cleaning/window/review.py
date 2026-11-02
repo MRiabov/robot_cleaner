@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
+import numpy as np
+
 from robot_cleaner.policy.features.cleaning.window.cleaning import WindowTargetSet
 from robot_cleaner.policy.features.cleaning.window.models import WindowCleaningPathPlan
 from robot_cleaner.policy.features.cleaning.window.planning import TopFirstWindowPlanner
@@ -18,6 +20,9 @@ from robot_cleaner.policy.features.navigation.planning.working_position import (
     reachable_upper_y_m,
 )
 from robot_cleaner.simulation.hardware_definition.kinematics import MastKinematics
+from robot_cleaner.simulation.hardware_definition.reach_envelope import (
+    P0_MAST_STROKE_ENVELOPE,
+)
 
 
 @dataclass(frozen=True)
@@ -56,6 +61,9 @@ def plan_window_pass(
         kinematics,
         obstacles=target.approach_obstacles,
     )
+    _refuse_unreachable_frame_regions(
+        target, kinematics, planner, reachable_lower_y_m=lower_y_m
+    )
     top_frame_y_m = target.geometry.top_frame_contact_y_m
     planned_with = replace(
         planner,
@@ -83,3 +91,47 @@ def plan_window_pass(
         reachable_lower_y_m=lower_y_m,
         reachable_upper_y_m=upper_y_m,
     )
+
+
+def _refuse_unreachable_frame_regions(
+    target: WindowTargetSet,
+    kinematics: MastKinematics,
+    planner: TopFirstWindowPlanner,
+    *,
+    reachable_lower_y_m: float,
+) -> None:
+    """Refuse the face when a required plastic member cannot be seated.
+
+    The check runs on the same lanes the planner emits, so a region that is
+    reachable only at its centre cannot pass on a corner it will not sweep. A
+    lane below the reachable floor is already clipped there, so the lowest
+    `0.25 m` is best-effort for the frame as it is for the glass.
+    """
+    frame = target.frame
+    for region in target.geometry.frame_regions:
+        depth_m = frame.glass_depth_m + region.proud_of_glass_m
+        for lane_start, lane_end in planner.region_lanes(
+            region, reachable_lower_y_m=reachable_lower_y_m
+        ):
+            # The lowest strip is best-effort: a vertical lane's lower endpoint
+            # may be refused and recorded by the executor. The upper endpoint
+            # must be reachable, or the member is not plannable at all.
+            lane_points = (
+                (max((lane_start, lane_end), key=lambda point: point.y_m),)
+                if region.runs_vertically
+                else (lane_start, lane_end)
+            )
+            for lane_point in lane_points:
+                point = frame.to_world_frame(lane_point.x_m, lane_point.y_m, depth_m)
+                yaw, elevation, extension = kinematics.solve(point)
+                if not P0_MAST_STROKE_ENVELOPE.permits(yaw, elevation, extension):
+                    raise ValueError(
+                        f"FRAME_REGION_UNREACHABLE:{region.region_id}:"
+                        "OUTSIDE_STROKE_ENVELOPE"
+                    )
+                reached = kinematics.brush_point(yaw, elevation, extension)
+                if float(np.linalg.norm(reached - np.asarray(point))) > 0.02:
+                    raise ValueError(
+                        f"FRAME_REGION_UNREACHABLE:{region.region_id}:"
+                        "OUTSIDE_JOINT_TRAVEL"
+                    )
