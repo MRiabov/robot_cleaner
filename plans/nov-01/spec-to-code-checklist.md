@@ -168,9 +168,9 @@ either a doc fix or an implementation, and should be chosen deliberately.
     `view_window_plan.py` and a `clean_window.py` viewer mode; neither exists,
     so the plan is only in the 2D plot and the preview animation.
 12. **The outrigger mount height pitches the machine.** ADR 16 sets the mount
-    `49.7 mm` higher; the URDF still carries the built height, so the support
-    pose lifts the chassis `17.4 mm` and pitches it `4.79°`. Both numbers, and
-    the `49.7 mm`, come from
+    `50.4 mm` higher; the URDF still carries the built height, so the support
+    pose lifts the chassis `17.2 mm` and pitches it `4.75°`. Both numbers, and
+    the `50.4 mm`, come from
     [the stance derivation](../../scripts/numeric-derivation/hardware/stability/derive.py).
 13. **The machine cannot see its own tilt.** ADR 17 and `ROB-007` require a
     measured tilt. There is no `SensorId` for it, no part in the URDF, and no
@@ -182,7 +182,7 @@ either a doc fix or an implementation, and should be chosen deliberately.
 14. **The declared support load hides the measured one.**
     `WindowCleaningExecutor.declared_support_load_n` floors the interlock at
     `60 N` (`cleaning.py:244`). The measured pad load at the support pose is
-    `54.3 N` against the gate's `50 N` minimum, so the floor goes with the mount
+    `61.4 N` against the gate's `50 N` minimum, so the floor goes with the mount
     and the lock.
 
 ## Documentation consistency pass (2026-11-02)
@@ -284,7 +284,7 @@ step. Do not skip ahead because a later item is easier.
       calibration reading the measurement instead of the simulator body matrix.
       It lands before the gate is trusted on a slope.
 - [ ] **11. Outrigger mount height** ([ADR 16](../../docs/hardware/ADR.md#16-the-outrigger-mount-height-keeps-the-deployed-stance-still)).
-      `49.7 mm`, derived: the support pose lands the pad on the ground instead
+      `50.4 mm`, derived: the support pose lands the pad on the ground instead
       of dragging it below the wheel plane.
 - [ ] **12. Outrigger lock.** A deployed leg locks and carries its own load; no
       measured-support oracle, and the `60 N` declared floor goes with it.
@@ -326,7 +326,7 @@ The code and the curve are the drift, not a decision.
 | Claim tolerance | Set with the measurement; low priority, not a blocker. |
 | `ROB-006` | A `90` degree tuft bed and a tuft budget. |
 | Elevation lower stop | Before the static pass. |
-| Outrigger mount height | `49.7 mm` above the built geometry, derived, not the `52.7 mm` a hand formula gave. |
+| Outrigger mount height | `50.4 mm` above the built geometry, derived, not the `52.7 mm` a hand formula gave. |
 | Stance acceptance | Deploying the legs leaves the station where the wheels put it. The load split is not a stability input. |
 | Equal preload per leg | Not required; the target is a stable stance, and the compression is sized to the gate's `50 N` minimum. |
 | Leg lock and preload | Approved, for as long as the chassis does not move. |
@@ -361,6 +361,8 @@ reach derivation reports the stroke table against the research document. Merging
 main exposed three defects in that layer, all fixed: the reach derivation read a
 `MastMassCase` member that does not exist, its comparison column held numbers the
 document never states, and the stability audit cache was stale against the
-parameter file it reads. The reach derivation now computes `3.82 m` at `30°`
-against the document's `4.23 m`; that `-0.41 m` is the tank centre the document's
-table used, and correcting it is `HDL-2`.
+parameter file it reads. The reach derivation now computes `3.92 m` at `30°`
+against the document's `4.23 m`; the remaining `-0.31 m` is the tank centre the
+document's table used and a trim the study draws with the legs stowed.
+Recording that difference in the document is `HDL-2`; the shipped curve carries
+the computed column, not the document's.
