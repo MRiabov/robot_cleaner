@@ -23,7 +23,7 @@ The plan is a serpentine of vertical passes clipped to the pane, with an
 optional closed edge and rinse path. Pane coverage is calculated from the
 clipped brush swaths, not from the commanded path, so a pass that leaves the
 pane contributes nothing; a swath is the band the tips actually engage, credited
-only where a tuft was carrying compression
+only where the carrier is held over the pane inside the accepted gap band
 ([ADR 03](ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre)).
 The approach itself is bounded by the carrier's clearance to the estimated pane
 surface, not by a bristle reading: compression is not a measurable quantity on

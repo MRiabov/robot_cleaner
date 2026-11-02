@@ -67,6 +67,13 @@ that never touched, and a `0.38` by `0.12 m` carrier dimension is not a contact.
 the bed geometry in a constant that changes with wear and elevation; crediting
 the nominal footprint.
 
+**Amended (2026-11-02):** pane coverage is credited from the **carrier's pose
+and the gap it held**, using the band the bed's curvature engages at that gap.
+The centroid of the engaged tufts is retired as the credit basis: it is a
+simulator quantity with no hardware counterpart, so a result scored on it cannot
+be reproduced on the machine. The rejection above still stands — the carrier's
+nominal rectangle is not a contact.
+
 2026-11-01
 
 ### 04. The water path orders the working positions

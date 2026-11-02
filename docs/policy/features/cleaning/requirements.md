@@ -60,8 +60,8 @@ The executor must hold:
 - Then every path point is inside the pane, the pane coverage ratio meets the
   minimum, water is off when the pass ends, and the result names the pane, its
   pane coverage, and the completed passes. Every point credited to pane coverage
-  came from a tuft that was carrying compression, and the result reports the
-  engaged band it swept.
+  came from a carrier held inside the accepted gap band, and the result reports
+  the engaged band it swept.
 
 ### The carrier bounds the approach and the contact origin is named
 

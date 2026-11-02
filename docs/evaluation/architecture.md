@@ -123,13 +123,15 @@ meets the bar or the product scope changes deliberately.
 
 An attempt produces a number about itself: the policy's pane coverage. That
 number is a claim, and this epic never reads it as the measurement. The
-evaluator measures from the episode trace, whose samples carry the pose of every
-engaged tuft in the world frame, and the claim is kept beside it.
+evaluator measures from the episode trace, whose samples carry the carrier's
+pose and the gap it held, in the world frame, and the claim is kept beside it.
 
-1. **Independent truth.** Pane coverage is recomputed from those tuft poses: a
-   cell of the pane counts as swept when a tuft carrying compression passed
-   through it. The computation reads the episode replay, not the executor's
-   credited points, joins, or projections.
+1. **Independent truth.** Pane coverage is recomputed from the carrier's pose: a
+   cell of the pane counts as swept when the carrier, held inside the accepted
+   gap band, passed over it. The swath credited at each pose is the band the
+   bed's curvature engages at that gap, `2√(2Rδ)`, which follows from the bed
+   and the gap rather than from any bristle reading. The computation reads the
+   episode replay, not the executor's credited points, joins, or projections.
 2. **A disagreement invalidates the attempt.** When the claim and the
    independent measurement differ beyond the recorded tolerance, the attempt is
    unmeasured, not worse. It is attributed to its earliest owner — the
@@ -143,9 +145,10 @@ engaged tuft in the world frame, and the claim is kept beside it.
 4. **A ratio is not a result.** Every reported pane coverage carries its panel,
    band, and column profile, because one ratio cannot show a gradient. A
    strongly one-sided profile is a defect even when the ratio looks healthy.
-5. **The trace must carry what the measurement needs.** A trace that cannot
-   reproduce the measurement without the policy's help is a defect in the trace,
-   not a reason to trust the policy.
+5. **The trace must carry what the measurement needs.** It carries the
+   carrier's pose and the gap at every sample. A trace that can only reproduce
+   the measurement with the policy's help is a defect in the trace, not a reason
+   to trust the policy.
 
 A person must be able to check the number in minutes: the evaluator draws the
 credited cells over a frame from the recording, and the person compares the
