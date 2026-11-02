@@ -128,10 +128,11 @@ pose and the gap it held, in the world frame, and the claim is kept beside it.
 
 1. **Independent truth.** Pane coverage is recomputed from the carrier's pose: a
    cell of the pane counts as swept when the carrier, held inside the accepted
-   gap band, passed over it. The swath credited at each pose is the band the
-   bed's curvature engages at that gap, `2√(2Rδ)`, which follows from the bed
-   and the gap rather than from any bristle reading. The computation reads the
-   episode replay, not the executor's credited points, joins, or projections.
+   gap range, passed over it. The swath credited at each pose is the engaged
+   width the bed's curvature gives at that gap, `2√(2Rδ)`, which follows from
+   the bed and the gap rather than from any bristle reading. The computation
+   reads the episode replay, not the executor's credited points, joins, or
+   projections.
 2. **A disagreement invalidates the attempt.** When the claim and the
    independent measurement differ beyond the recorded tolerance, the attempt is
    unmeasured, not worse. It is attributed to its earliest owner — the
@@ -143,8 +144,9 @@ pose and the gap it held, in the world frame, and the claim is kept beside it.
    over the reachable pane are separate numbers, reported separately. A base
    that shrinks with reach is not allowed to become the headline.
 4. **A ratio is not a result.** Every reported pane coverage carries its panel,
-   band, and column profile, because one ratio cannot show a gradient. A
-   strongly one-sided profile is a defect even when the ratio looks healthy.
+   pane coverage band, and column profile, because one ratio cannot show a
+   gradient. A strongly one-sided profile is a defect even when the ratio looks
+   healthy.
 5. **The trace must carry what the measurement needs.** It carries the
    carrier's pose and the gap at every sample. A trace that can only reproduce
    the measurement with the policy's help is a defect in the trace, not a reason

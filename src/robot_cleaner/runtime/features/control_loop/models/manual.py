@@ -19,11 +19,11 @@ MAST_ENTRY_ELEVATION_RAD = 0.08
 MAST_YAW_MIN_RAD = -1.57
 MAST_YAW_MAX_RAD = 1.57
 MAST_ELEVATION_MIN_RAD = 0.0
-# ADR 07: the working band is 30 to 80 degrees above the ground, which is
-# 0.18 to 1.047 rad of forward tilt from vertical. Hardware ADR 15 makes the
-# lower stop structural at 0.18 rad; the simulated joint still starts at the
-# upright datum because the description has not been re-limited. That lower
-# 0 to 0.18 rad travel is a known simulation gap, not a working pose.
+# ADR 07: the working elevation band is 30 to 80 degrees above the ground,
+# which is 0.18 to 1.047 rad of forward tilt from vertical. Hardware ADR 15
+# makes the lower stop structural at 0.18 rad; the simulated joint still starts
+# at the upright datum because the description has not been re-limited. That
+# lower 0 to 0.18 rad travel is a known simulation gap, not a working pose.
 MAST_ELEVATION_MAX_RAD = 1.047
 MAST_EXTENSION_MIN_M = 0.0
 MAST_EXTENSION_MAX_M = 5.0

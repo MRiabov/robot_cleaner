@@ -210,12 +210,12 @@ is what measures whichever drive is in place.
   `1.047 rad` stop is the linear actuator's stroke end: a block on the trunnion
   meets a sphere on the boom there, and the joint limit is stiff as a backstop.
   That models the top end only; the `0.18 rad` bottom stop required by
-  [hardware ADR 15](../hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-band)
+  [hardware ADR 15](../hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band)
   is not modeled yet and is a known simulation gap. Both ends use a `2 ×`
   substep reference, so a faulted or unpowered axis rests on a unilateral
   support instead of following gravity past it. Measured:
   `0.006 rad` overshoot at `50 N·m`, `0.032 rad` at `200 N·m`, and `0.094 rad`
-  at `500 N·m`; the pair does not touch anywhere in the working band.
+  at `500 N·m`; the pair does not touch anywhere in the working elevation band.
 - **Simulation time.** Every `SimulationRuntimeStateSnapshot` carries the step
   index and the simulation timestamp, and every fault carries the simulation
   time at which it was raised. The two-rate split is in

@@ -77,7 +77,7 @@ Yaw, elevation, and extension progress over many steps, the brush compresses and
 recovers, and the pass ends with water off and the head retracted
 ([ARM-012](../../../prd.md#mast-and-reach)). Every pose is reached over many
 ticks at the declared axis rate, never in one tick, and every credited contact
-comes from a carrier held inside the accepted gap band, with the engaged band
+comes from a carrier held inside the accepted gap range, with the engaged width
 reported beside the compression.
 
 ### The pass completes from each face's working position
@@ -125,9 +125,9 @@ inside `0.002` to `0.020 m`, the carrier never comes closer than
 
 #### Fail
 
-A run that presses past the accepted band, that lets the carrier reach the
-glass, or that presents an engaged-set reading as the bound that stopped the
-press.
+A run that presses past the accepted compression range, that lets the carrier
+reach the glass, or that presents an engaged-set reading as the bound that
+stopped the press.
 
 ### A second pass over one bounded region stays inside the budget
 

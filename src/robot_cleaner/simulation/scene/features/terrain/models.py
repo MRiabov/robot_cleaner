@@ -12,8 +12,8 @@ from robot_cleaner.simulation.scene.infrastructure.geometry import (
 )
 
 
-class ElevationBand(BaseModel):
-    """Inclusive vertical extent used by terrain and region placement contracts."""
+class VerticalExtentBand(BaseModel):
+    """Inclusive vertical extent band used by terrain and region placement."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -21,12 +21,18 @@ class ElevationBand(BaseModel):
     maximum_z_m: float
 
     @model_validator(mode="after")
-    def validate_order(self) -> "ElevationBand":
+    def validate_order(self) -> "VerticalExtentBand":
         if self.maximum_z_m < self.minimum_z_m:
             raise GeometryValidationError(
-                GeometryValidationReason.REVERSED_ELEVATION_BAND
+                GeometryValidationReason.REVERSED_VERTICAL_EXTENT_BAND
             )
         return self
+
+    def overlaps(self, other: "VerticalExtentBand") -> bool:
+        return (
+            self.minimum_z_m <= other.maximum_z_m
+            and other.minimum_z_m <= self.maximum_z_m
+        )
 
 
 class HeightFieldTerrain(BaseModel):
@@ -93,8 +99,8 @@ class FrontageGroundProfile(BaseModel):
     """The road-to-house-pad ground the height map carries.
 
     Every sample inside the active lot is the frontage ground: the street keeps
-    the job-site datum, the public footpath band in front of the lot sits at the
-    road level, and the property owner's ground climbs from there to the
+    the job-site datum, the public footpath strip in front of the lot sits at
+    the road level, and the property owner's ground climbs from there to the
     house pad. The same profile places the house, the hardscape, and the garden
     components, so none of them can be buried or left floating by a grade.
     """
@@ -135,9 +141,9 @@ class FrontageGroundProfile(BaseModel):
     def height_at_m(self, x_m: float, y_m: float) -> float:
         """Return the ground height under one plan position, in metres.
 
-        The level apron carries the frontage band the robot can stand on. The
+        The level apron carries the frontage strip the robot can stand on. The
         house sits on a level platform that reaches forward to the window
-        approach band; the entrance corridor keeps its own climb so the stairs
+        approach strip; the entrance corridor keeps its own climb so the stairs
         and terraces remain the only way up.
         """
         if not self.lot_minimum_x_m <= x_m <= self.lot_maximum_x_m:
@@ -184,8 +190,8 @@ class ResidentialTerrainProfile(BaseModel):
     generation_seed: Annotated[int, Field(ge=0)]
     support_intent: Annotated[str, Field(min_length=1)]
     frontage_grade_case: Annotated[str, Field(min_length=1)]
-    # Requested signed terrain-severity band. Positive values raise the house
-    # above the road and negative values lower it. For steep frontages the
+    # Requested signed frontage grade in degrees. Positive values raise the
+    # house above the road and negative values lower it. For steep frontages the
     # realized house-to-road elevation is capped in magnitude; the manifest keeps
     # the resulting signed macro grade separately from this request.
     frontage_grade_deg: Annotated[float, Field(ge=-30.0, le=30.0)]

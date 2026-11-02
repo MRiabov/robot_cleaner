@@ -13,14 +13,14 @@ from robot_cleaner.simulation.hardware_definition.reach_envelope import (
 )
 
 
-def test_full_stroke_is_available_at_the_top_of_the_band() -> None:
+def test_full_stroke_is_available_at_the_top_of_the_working_elevation_band() -> None:
     """Sixty degrees above the ground and above carries the whole stroke."""
     for tilt_deg in (60.0, 70.0, 80.0):
         elevation_rad = radians(90.0 - tilt_deg)
         assert P0_MAST_STROKE_ENVELOPE.allowed_stroke_m(elevation_rad) == 5.0
 
 
-def test_the_bottom_of_the_band_carries_the_short_stroke() -> None:
+def test_the_bottom_of_the_working_elevation_band_carries_the_short_stroke() -> None:
     """Thirty degrees above the ground is the shipped set's 3.59 m pose."""
     assert P0_MAST_STROKE_ENVELOPE.allowed_stroke_m(
         radians(90.0 - 30.0)
@@ -34,12 +34,12 @@ def test_between_two_points_the_limit_interpolates() -> None:
     ) == pytest.approx((3.77 + 3.96) / 2.0)
 
 
-def test_below_the_band_no_stroke_is_permitted() -> None:
-    """A pose lower than the band is not a working pose."""
+def test_below_the_working_elevation_band_no_stroke_is_permitted() -> None:
+    """A pose lower than the working elevation band is not a working pose."""
     assert P0_MAST_STROKE_ENVELOPE.allowed_stroke_m(radians(70.0)) == 0.0
 
 
-def test_a_pose_outside_the_joint_band_is_refused() -> None:
+def test_a_pose_outside_the_joint_travel_is_refused() -> None:
     assert not P0_MAST_STROKE_ENVELOPE.permits(radians(70.0), 0.0)
     assert P0_MAST_STROKE_ENVELOPE.permits(radians(90.0 - 45.0), 3.5)
 

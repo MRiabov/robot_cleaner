@@ -77,14 +77,14 @@ entry, not the smallest change from the approach pose.
 ### 04. The working-position cost is a lexicographic order, not a weighted score
 
 **Decided:** a working position is feasible only when the cleaning planner can
-seat every stroke in the brush band, the mast reaches it, the boom and brush
-envelope clear the building, it keeps the per-edge tipping margin, and it lies
-in the stay region. Among the feasible plans the choice is lexicographic: the
-highest worst-edge margin, then the smallest support-cycle and travel cost, then
-the boom angle nearest the field technician's `20` to `40` degrees from the
-pane. The number of working positions is derived from the region cover the
-policy constructs and priced by the support-cycle cost; it is not a separate
-criterion.
+seat every stroke inside the accepted gap range, the mast reaches it, the boom
+and brush envelope clear the building, it keeps the per-edge tipping margin, and
+it lies in the stay region. Among the feasible plans the choice is
+lexicographic: the highest worst-edge margin, then the smallest support-cycle
+and travel cost, then the boom angle nearest the field technician's `20` to `40`
+degrees from the pane. The number of working positions is derived from the
+region cover the policy constructs and priced by the support-cycle cost; it is
+not a separate criterion.
 
 **Why:** the field technician's practice is not the closest stand-off. About
 `20` to `40` degrees from the pane — `50` to `70` degrees above the ground —
@@ -136,10 +136,10 @@ the cycle and travel, and the angle.
   positions is derived from the region cover the policy constructs and priced by
   the support-cycle cost, not a tie-break
   ([04](#04-the-working-position-cost-is-a-lexicographic-order-not-a-weighted-score)).
-- Is the preferred working angle the middle of the feasible elevation band, or a
-  stated band? *Answered (owner, 2026-11-01):* the field technician's practice
-  is `20` to `40` degrees from the pane, `50` to `70` degrees above the ground,
-  for observability, sill clearance, and the rinse path; the fixed head's pitch
-  tolerance covers the vertical component and the horizontal yaw is the
-  working-position constraint
+- Is the preferred working angle the middle of the feasible part of the working
+  elevation band, or a stated angle range? *Answered (owner, 2026-11-01):* the
+  field technician's practice is `20` to `40` degrees from the pane, `50` to
+  `70` degrees above the ground, for observability, sill clearance, and the
+  rinse path; the fixed head's pitch tolerance covers the vertical component and
+  the horizontal yaw is the working-position constraint
   ([04](#04-the-working-position-cost-is-a-lexicographic-order-not-a-weighted-score)).

@@ -1,7 +1,8 @@
 # Mast reach limits
 
-The elevation band the mast works in, the stroke allowed at each angle, and the
-glass reachable at each stand-off — and why those numbers and not others.
+The working elevation band the mast works in, the stroke allowed at each angle,
+and the glass reachable at each stand-off — and why those numbers and not
+others.
 
 This is a derivation, not a measurement. Every input is a checked-in dimension,
 a packaging-study result, or a stated product requirement. The values that are
@@ -22,7 +23,8 @@ from the pivot:
 The product's stand-off is the **clearance from the chassis front to the wall**.
 The pivot sits `0.525 m` behind that front in the stability parameter set, so
 `d = clearance + 0.525 m`. (The articulated description puts the trunnion a
-further `0.12 m` back; the band moves by about a degree either way.)
+further `0.12 m` back; the working elevation band moves by about a degree either
+way.)
 
 Two consequences carry the argument.
 
@@ -32,14 +34,15 @@ height `H` and pivot stand-off `d` is reachable only when
 `1.5 m ≤ √(d² + (H − h0)²) ≤ 6.5 m`. A low pane therefore needs the base
 *further* from the wall, not closer.
 
-Second, **the band's ends follow from two working rules and one cost trade.**
-The upper storeys are worked with the mast extended and the ground floor with it
-contracted. A contracted mast reaches the sill at `asin(0.51 / 1.5) = 20°`, but
-the elevation linkage stops at `30°`: the last ten degrees need a longer
-elevation stroke and a stronger linkage, which is a mechanism cost the product
-does not need to pay. At `30°` the brush reaches about `1.0 m`, and the `0.25 m`
-strip above the sill is best-effort, so nothing the product promises is lost.
-The top is the closest clearance with the full mast.
+Second, **the working elevation band's ends follow from two working rules and
+one cost trade.** The upper storeys are worked with the mast extended and the
+ground floor with it contracted. A contracted mast reaches the sill at
+`asin(0.51 / 1.5) = 20°`, but the elevation linkage stops at `30°`: the last ten
+degrees need a longer elevation stroke and a stronger linkage, which is a
+mechanism cost the product does not need to pay. At `30°` the brush reaches
+about `1.0 m`, and the `0.25 m` strip above the sill is best-effort, so nothing
+the product promises is lost. The top is the closest clearance with the full
+mast.
 
 - `θ_max = acos((0.6 + 0.525) / 6.5) = 80.0°`
 - `θ_min = 30°`, the linkage floor; the sill alone would need `20°`
@@ -100,12 +103,12 @@ The shipped stability parameter set uses a `10 kg` chassis and no water, so it
 reports smaller reach than this table for the same pose. Which mass the gate
 describes is not settled; it is in the open questions.
 
-## The Two Ends Of The Band
+## The Two Ends Of The Working Elevation Band
 
 **The bottom is `30°`.** It is a mechanism choice, not a glass requirement. A
 ground-floor pane is worked with the mast contracted, so the brush is `1.5 m`
-from the pivot, and the floor of the band decides how far down the brush
-reaches:
+from the pivot, and the floor of the working elevation band decides how far down
+the brush reaches:
 
 | Floor | Brush reaches | Glass left above the sill |
 | --- | --- | --- |
@@ -149,9 +152,9 @@ trade:
   mast's `0.31 m²` projected area — about `21 N` — is roughly `68 N·m` at the
   elevation joint, against the `100 N·m` the P0 joint allows.
 
-The travel pose is `75°`, inside the band. A contracted mast at that angle is
-short enough for transport and low enough for the chassis envelope, and it is
-the pose the mobility interlock validates.
+The travel pose is `75°`, inside the working elevation band. A contracted mast
+at that angle is short enough for transport and low enough for the chassis
+envelope, and it is the pose the mobility interlock validates.
 
 ## The Stroke At Each Angle
 
@@ -177,7 +180,7 @@ moment.
 The machine is `1.5 m` contracted, so the stroke column is the `5 m` semantic
 extension and the mast length is `1.5 m` plus it. Full stroke is available from
 about `46°`; below that the stroke falls slowly, to about `4.2 m` at the bottom
-of the band.
+of the working elevation band.
 
 The table uses the packaging study's `21.8 kg` chassis, a full tank, and the
 `4.5 kg` sequential design mast
@@ -189,8 +192,8 @@ angle.
 
 ## Reach At Each Clearance
 
-The reachable band at each chassis clearance, from the annulus and the two angle
-limits:
+The reachable working elevation band at each chassis clearance, from the annulus
+and the two angle limits:
 
 | Clearance | Highest glass | Lowest glass |
 | --- | --- | --- |
@@ -218,15 +221,17 @@ Three consequences belong in the operating domain:
 ## The Head Has To Stay Flat
 
 The brush face is perpendicular to the mast, so its angle to the glass is
-`90° − θ`. Across the band that is `60°` at the bottom and `10°` at the top. A
-brush `0.12 m` tall with `20 mm` of compliance stays flat only within about
-`10°`, and a fixed mounting angle covers about `20°` of the band.
+`90° − θ`. Across the working elevation band that is `60°` at the bottom and
+`10°` at the top. A brush `0.12 m` tall with `20 mm` of compliance stays flat
+only within about `10°`, and a fixed mounting angle covers about `20°` of the
+working elevation band.
 
-So the band and a rigidly mounted head cannot both hold. Either the head
-articulates — a passive swivel that the contact force aligns to the glass is the
-cheapest candidate — or the product serves a much narrower band. The current
-description mounts the head rigidly with passive compliance, which works near
-the top of the band and not at the bottom.
+So the working elevation band and a rigidly mounted head cannot both hold.
+Either the head articulates — a passive swivel that the contact force aligns to
+the glass is the cheapest candidate — or the product serves a much narrower
+working elevation band. The current description mounts the head rigidly with
+passive compliance, which works near the top of the working elevation band and
+not at the bottom.
 
 ## What Changes Each Number
 
@@ -235,7 +240,7 @@ the top of the band and not at the bottom.
 | Lowest counted sill `0.9 m` instead of `0.75 m` | the `30°` floor reaches `0.99 m`, so the gap shrinks to `0.09 m` |
 | Best-effort strip `0.15 m` instead of `0.25 m` | `0.09 m` of glass falls outside it |
 | Best-effort strip `0.30 m` | the whole gap is inside it |
-| Closest clearance `1.0 m` instead of `0.6 m` | top of the band falls to `76°` |
+| Closest clearance `1.0 m` instead of `0.6 m` | top of the working elevation band falls to `76°` |
 | Required clearance `0.10 m` | full stroke from `38°` instead of `46°` |
 | Required clearance `0.20 m` | full stroke from `53°` |
 | Heavier base | more stroke at every angle, because the restoring moment grows |
@@ -271,16 +276,19 @@ the extension in `1 cm` steps and keep the largest one whose
 
 ## Open questions
 
-- Is the best-effort strip `0.25 m`? It does not move the band; it decides how
-  much glass a floor of `30°` may leave and still count the pane complete.
-- Does the head articulate? The band needs `50°` of face travel and a fixed
-  mount covers about `20°`. If it does not, the low half of the band is
-  unreachable and the band must be narrowed to what the head does.
+- Is the best-effort strip `0.25 m`? It does not move the working elevation
+  band; it decides how much glass a floor of `30°` may leave and still count the
+  pane complete.
+- Does the head articulate? The working elevation band needs `50°` of face
+  travel and a fixed mount covers about `20°`. If it does not, the low half is
+  unreachable and the working elevation band must be narrowed to what the head
+  does.
 - Which mass does the stability gate use? This table uses the packaging study;
   `p0-feasibility-v1` uses a `10 kg` chassis and no water.
 - Is `0.15 m` the required centre-of-mass clearance? `0.10 m` allows full stroke
   from `38°`, `0.20 m` from `53°`.
 - Are garden-level windows at `0.45 m` in scope? They are excluded today, and
-  including them pushes the bottom of the band to about `8°`.
-- What lateral wind is the band expected to work in? At full stroke the lateral
-  limit is about `10 m/s`, so the top of the band is a calm-weather pose.
+  including them pushes the bottom of the working elevation band to about `8°`.
+- What lateral wind is the working elevation band expected to work in? At full
+  stroke the lateral limit is about `10 m/s`, so the top of the working
+  elevation band is a calm-weather pose.

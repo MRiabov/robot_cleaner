@@ -1,9 +1,9 @@
 """Whole-window geometry, stroke, and pane coverage contracts.
 
 The cleaning order is window-wide, not pane-first: the planner emits a dedicated
-top-frame pass, then horizontal bands that cross the whole window, visiting the
-panels inside each band. These models carry that result without a simulator
-handle.
+top-frame pass, then horizontal pane coverage bands that cross the whole window,
+visiting the panels inside each pane coverage band. These models carry that
+result without a simulator handle.
 """
 
 from __future__ import annotations
@@ -51,9 +51,10 @@ class WindowPanelGeometry(BaseModel):
 class CleaningStrokePhase(StrEnum):
     """Repeatable top-first phase ordering for normal window cleaning.
 
-    The band phases name the pane coverage order, not a fixed band count: a window
-    taller than two broad strokes emits additional `LOWER_BOX` bands, each
-    distinguished by `CleaningStroke.band_index`.
+    The pane coverage band phases name the pane coverage order, not a fixed pane
+    coverage band count: a window taller than two broad strokes emits additional
+    `LOWER_BOX` pane coverage bands, each distinguished by
+    `CleaningStroke.pane_coverage_band_index`.
     """
 
     TOP_FRAME_PASS = "TOP_FRAME_PASS"
@@ -62,7 +63,8 @@ class CleaningStrokePhase(StrEnum):
     MIDDLE_BOX = "MIDDLE_BOX"
     LOWER_BOX = "LOWER_BOX"
     # Repeated wide horizontal passes along a panel's top edge, emitted after the
-    # bands. Counting them as band strokes would break the N-pattern invariant.
+    # pane coverage bands. Counting them as pane coverage band strokes would
+    # break the N-pattern invariant.
     TOP_CORNER_SCRUB = "TOP_CORNER_SCRUB"
 
 
@@ -211,36 +213,36 @@ class CleaningStroke(BaseModel):
     nominal_scale_m: Annotated[float, Field(gt=0.0)]
     pane_coverage_credit: bool = True
     contact_region: CleaningStrokeRegion = CleaningStrokeRegion.GLASS
-    band_index: Annotated[int, Field(ge=0)] = 0
+    pane_coverage_band_index: Annotated[int, Field(ge=0)] = 0
     intersected_member_ids: tuple[str, ...] = ()
     pane_edge_anchor_ids: tuple[str, ...] = ()
 
 
 class PaneCoverage(BaseModel):
-    """Swept fraction of one panel, split into top and bottom bands."""
+    """Swept fraction of one panel, split into top and bottom pane coverage bands."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     panel_id: Annotated[str, Field(min_length=1)]
     pane_coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
-    top_band_pane_coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
-    bottom_band_pane_coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
+    top_pane_coverage_band_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
+    bottom_pane_coverage_band_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
     reachable_lower_y_m: Annotated[float, Field(ge=0.0)]
-    unreached_lower_band_m: Annotated[float, Field(ge=0.0)]
+    unreached_lower_pane_coverage_band_m: Annotated[float, Field(ge=0.0)]
 
 
 class WindowPaneCoverageBreakdown(BaseModel):
-    """Per-panel, per-band swept pane coverage for one window.
+    """Per-panel swept pane coverage, split by pane coverage band, for one window.
 
     A window-level mean does not show that any particular region was cleaned:
     one panel can be carried by its sibling. Acceptance is judged on the weakest
-    panel and on the top band.
+    panel and on the top pane coverage band.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     window_id: Annotated[str, Field(min_length=1)]
-    top_band_fraction: Annotated[float, Field(gt=0.0, le=1.0)]
+    top_pane_coverage_band_fraction: Annotated[float, Field(gt=0.0, le=1.0)]
     panels: Annotated[tuple[PaneCoverage, ...], Field(min_length=1)]
 
     @property
@@ -248,8 +250,8 @@ class WindowPaneCoverageBreakdown(BaseModel):
         return min(panel.pane_coverage_ratio for panel in self.panels)
 
     @property
-    def worst_pane_top_band_pane_coverage_ratio(self) -> float:
-        return min(panel.top_band_pane_coverage_ratio for panel in self.panels)
+    def worst_pane_top_pane_coverage_band_ratio(self) -> float:
+        return min(panel.top_pane_coverage_band_ratio for panel in self.panels)
 
     @property
     def mean_pane_coverage_ratio(self) -> float:

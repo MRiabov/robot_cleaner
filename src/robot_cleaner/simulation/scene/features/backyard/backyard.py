@@ -741,13 +741,13 @@ def _dress_centre_y_m(
         or minimum_x_m >= attachment.maximum.x_m
     ):
         return default_centre_y_m
-    band_start_m = attachment.maximum.y_m + clearance_m + depth_m / 2.0
+    placement_start_y_m = attachment.maximum.y_m + clearance_m + depth_m / 2.0
     if (
-        band_start_m + depth_m / 2.0
+        placement_start_y_m + depth_m / 2.0
         > rear_ground.world_frame_bounds.maximum.y_m - REAR_GROUND_EDGE_M
     ):
         return None
-    return band_start_m
+    return placement_start_y_m
 
 
 def _pergola(
@@ -977,7 +977,7 @@ def _clothesline(
 def _storage_and_compost(
     rear_ground: BoxGeometry, shed: BoxGeometry, seed: int
 ) -> tuple[SceneObject, ...]:
-    """Place the stores in the first clear band the fixed structures leave.
+    """Place the stores in the first clear placement strip the structures leave.
 
     The storage box used to sit at a fixed rear-ground offset that ran through
     the shed's rear wall. It now starts one clearance behind that wall and only
@@ -1083,8 +1083,8 @@ def _water_exclusion(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
 
     It is a refused region, not a finish: the fixed offset that put it under the
     greenhouse let the stone rim and the grass pad show through the glazing.
-    Behind the greenhouse is the first band the rear structures leave free at
-    every sampled garden depth.
+    Behind the greenhouse is the first clear placement strip the rear structures
+    leave free at every sampled garden depth.
     """
     greenhouse_bounds = greenhouse.world_frame_bounds
     centre_y_m = (

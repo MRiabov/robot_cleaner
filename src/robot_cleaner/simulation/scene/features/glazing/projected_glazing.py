@@ -100,7 +100,7 @@ def _add_canted_bay_plane(
             *(bottom_m + height_m for _, bottom_m, height_m in window_rows),
         }
     )
-    for band_index, (low_m, high_m) in enumerate(zip(levels, levels[1:])):
+    for wall_band_index, (low_m, high_m) in enumerate(zip(levels, levels[1:])):
         if any(
             bottom_m <= low_m and bottom_m + height_m >= high_m
             for _, bottom_m, height_m in window_rows
@@ -108,7 +108,7 @@ def _add_canted_bay_plane(
             continue
         objects.append(
             _scene_object(
-                f"{prefix}.{plane_id}.wall.band.{band_index}",
+                f"{prefix}.{plane_id}.wall-band.{wall_band_index}",
                 SceneObjectType.BAY,
                 centre_x_m,
                 centre_y_m,

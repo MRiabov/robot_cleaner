@@ -194,7 +194,7 @@ def analyze_scene(
             f"soiling-class:{item.soiling_class.value}" for item in scene.pane_soiling
         )
         buckets.update(
-            f"soiling-severity:{_severity_band(item.severity)}"
+            f"soiling-severity:{_severity_level(item.severity)}"
             for item in scene.pane_soiling
         )
         if any(
@@ -592,7 +592,7 @@ def audit_seed_catalog(
     )
 
 
-def _severity_band(value: float) -> str:
+def _severity_level(value: float) -> str:
     if value <= 0.33:
         return "LIGHT"
     if value <= 0.66:

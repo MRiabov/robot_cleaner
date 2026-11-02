@@ -100,7 +100,7 @@ before anyone may read a number from it as a measurement.
 | `wall_time_s` | seconds, `>= 0` | Run duration, not a simulation quantity |
 | `contact_points` | ordered `PanePoint` list | Where contact was localised |
 | `pane_coverage_ratio` | ratio in `[0.0, 1.0]` | Swept fraction of the reachable pane |
-| `breakdown` | `WindowPaneCoverageBreakdown` | Per-panel, per-band pane coverage |
+| `breakdown` | `WindowPaneCoverageBreakdown` | Per-panel pane coverage, split by pane coverage band |
 | `maximum_compression_m` | metres, `>= 0` | Worst engaged-set compression |
 | `mean_compression_m` | metres, `>= 0` | Mean engaged-set compression |
 | `contact_sample_count` | count, `>= 0` | Contact localisations credited |

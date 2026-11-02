@@ -59,11 +59,11 @@ def plan_working_position(
     """Choose the working position that reaches the most window.
 
     The stand-off a mast needs depends on the window, not on a constant: a mast
-    that leans at most into its working band has to stand further back for a low
-    window whose sill projects, and closer for a high one. The qualified
-    approach pose is the search origin, so the smallest change that reaches the
-    required glass wins, and a window that cannot reach it reports the best
-    position rather than a fictional one.
+    that leans at most into its working elevation band has to stand further back
+    for a low window whose sill projects, and closer for a high one. The
+    qualified approach pose is the search origin, so the smallest change that
+    reaches the required glass wins, and a window that cannot reach it reports
+    the best position rather than a fictional one.
 
     The ground is assumed level over the search, which the spawned approach
     pose's own support field already is.
@@ -152,8 +152,8 @@ def reachable_lower_y_m(
     sill's volume to arrive. The lowest reachable point is also bounded by the
     stroke the pose may use at its elevation, so a parked pose that would tip
     the machine is a floor higher up, not a stroke to sweep. The planner clips
-    bands to this floor and reports the shortfall as a pane coverage number,
-    instead of sweeping a stroke that never contacts glass.
+    pane coverage bands to this floor and reports the shortfall as a pane
+    coverage number, instead of sweeping a stroke that never contacts glass.
     """
     u_m = frame.width_m / 2.0
     steps = max(1, int(geometry.height_m / sample_step_m))
