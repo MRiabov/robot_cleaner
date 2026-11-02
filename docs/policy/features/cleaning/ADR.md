@@ -192,6 +192,11 @@ estimate, and both are reported with the result rather than folded into the
 press. A bound against a declared pane surface is not a measurement of contact
 and is never reported as one.
 
+Two of those channels do not exist yet. The runtime state snapshot carries no
+joint effort, so the effort residual cannot be computed, and there is no
+free-space baseline to compute it against. Until both land, contact is bounded
+against a commanded gap rather than an achieved one, and a result says so.
+
 An openable sash is not modelled as a region, so a stroke planned as glass runs
 at the wrong offset on a sash window. Until it is modelled, a sash window is out
 of scope rather than silently mis-planned. A sill is not a modelling gap but an

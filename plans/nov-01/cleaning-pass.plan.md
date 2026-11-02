@@ -91,6 +91,10 @@ The sill is not a modelling gap; it is an obstruction. It enters from the bottom
 of a stroke and it is why the lowest `0.25 m` is best-effort. It needs its own
 case so that a stroke which hits it fails loudly instead of being credited.
 
+One naming trap in the current code: `WindowGeometry.frame_id` holds the house
+elevation identifier, not a window frame and not a face. When the face layer
+lands, that name will mislead; rename it then, not before.
+
 The tool side is the complementary question, and it has its own sensor: a camera
 on the mount watches emitters on the head
 ([hardware mechanism](../../docs/hardware/mechanism.md#brush-pose)), so where the
@@ -252,7 +256,7 @@ exists is guessing which cost actually dominates.
 
 ## What blocks rung 0
 
-Four things, all small, and none is the planner's geometry.
+Five things, all small, and none is the planner's geometry.
 
 1. **The press is closed on a state the machine cannot produce.** The approach
    stops when a tuft reports `0.002 m` of slide displacement, and
@@ -279,7 +283,18 @@ Four things, all small, and none is the planner's geometry.
    servo can walk a joint outside it; the only check left is the runtime, which
    refuses the actuator command and raises. A pose the machine cannot hold is a
    property of the plan, not an exception: record the waypoint as unreachable
-   and keep the rest of the stroke.
+   and keep the rest of the stroke. The same solver is also why consecutive
+   waypoints disagree: `solve(..., initial=None)` runs five seeds and keeps the
+   best, so two neighbouring targets can land on different solution branches.
+   Each waypoint must seed from the previous one and refine locally, never
+   re-seed globally.
+5. **The contact channel does not exist.**
+   [ADR 06](../../docs/policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)
+   names the effort residual against a free-space baseline as the contact
+   channel. The observation contract carries no joint effort, so the residual
+   cannot be computed, and no baseline exists to compute it against. Until both
+   land, the carrier bound applies to a commanded gap rather than an achieved
+   one, and a result has to say so.
 
 ## Rules
 
@@ -302,24 +317,41 @@ Four things, all small, and none is the planner's geometry.
 
 ## Order and handoff
 
-All four are specification changes before they are code changes, and the
-specification change is committed: [ADR 06](../../docs/policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression),
-the requirement, the two origin labels, and the case in
+The specification changes are committed: [ADR 06](../../docs/policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression),
+[ADR 07](../../docs/policy/features/cleaning/ADR.md#07-the-job-counts-windows-and-a-face-is-the-unit-of-a-working-position),
+the requirements, the data models, and the cases in
 [testing](../../docs/policy/features/cleaning/testing.md). Implementation waits
 for the owner's review, as the repository rule requires.
 
-1. The carrier-clearance bound, replacing the tuft-displacement press.
-2. Per-stroke identity and the reward sequence in the result.
-3. Per-stroke coverage credit against the planned stroke, replacing the flat
+1. The effort channel and the free-space baseline. Without them the achieved gap
+   is unknown, and every later step is measured against a guess.
+2. The carrier-clearance bound, replacing the tuft-displacement press.
+3. Per-stroke identity and the reward sequence in the result.
+4. Per-stroke coverage credit against the planned stroke, replacing the flat
    tuple.
-4. The survivable refusal.
-5. Run rung 0 and record it. If one stroke sweeps, rung 1 is next and nothing
-   else changes. If it does not, the failure is in `_reach_waypoint` or the
-   engaged-tip measurement, and it is fixed there.
-6. Rungs 1 to 3 in order, one run each.
-7. Rung 4, the recording, and the `manual-verification.md` row.
+5. The survivable refusal, with each waypoint seeded from the last.
+6. Run rung 0 and record it. If one stroke sweeps, rung 1 is next and nothing
+   else changes. If it does not, the failure is in the press or in the measured
+   gap, and it is fixed there.
+7. Rungs 1 to 3 in order, one run each.
+8. Rung 4, the recording, and the `manual-verification.md` row.
 
 The rung that first fails is the branch's scope boundary. Everything past it
 (the runoff strip, the second-pass box, the fake safety gate yaw in
 [the cleaning todo](../../docs/policy/features/cleaning/todo.md)) waits for a
 window that sweeps.
+
+## Open questions
+
+- **Does the window map carry an uncertainty per region?** The carrier bound is
+  only as good as the plane and the offsets, and `WindowAssembly` has no error
+  bound to compute the budget from. It is the difference between a bound that is
+  argued and one that is computed.
+- **Does a stroke run as a continuous drag, or stop at every waypoint?**
+  Continuous motion is listed under speed, and it may be a stability decision
+  rather than a speed one: every stop re-excites the beam. It changes the press,
+  `ticks_per_waypoint`, and the per-stroke measurement.
+- **What tolerance invalidates a claim?** The
+  [evaluation rule](../../docs/evaluation/architecture.md#the-measurement-is-not-the-policys-claim)
+  invalidates an attempt whose claim and measurement disagree beyond a recorded
+  tolerance, and the number is not set.
