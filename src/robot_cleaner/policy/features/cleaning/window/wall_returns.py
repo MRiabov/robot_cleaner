@@ -30,6 +30,7 @@ from robot_cleaner.policy.features.cleaning.window.models import (
     FrameRegion,
     WindowWallReturn,
 )
+from robot_cleaner.policy.features.cleaning.window.records import CreditedSegment
 
 
 class LaneEnvelope(BaseModel):
@@ -292,3 +293,60 @@ def lane_centres(
         inset_lower_m + index * (inset_upper_m - inset_lower_m) / (count - 1)
         for index in range(count)
     )
+
+
+def member_swept_fraction(
+    region: FrameRegion,
+    segments: Sequence[CreditedSegment],
+    *,
+    brush_span_m: float,
+    brush_height_m: float,
+) -> float:
+    """Return the member area the brush footprints covered, as a fraction.
+
+    Each accepted segment is the brush's centreline over that pass; the brush
+    footprint is that line grown by the brush's half span and half height, and
+    the pass is credited only where the grown rectangle overlaps the member
+    ([ADR 10](../../../../../../docs/policy/features/cleaning/ADR.md#10-a-wall-return-is-never-touched-and-an-edge-member-is-swept-by-the-side)).
+    The passes are united, so overlapping passes do not credit twice and a pass
+    that covers part of the member credits only that part.
+    """
+    member_area_m2 = region.width_m * region.height_m
+    if member_area_m2 <= 0.0:
+        return 0.0
+    rectangles: list[tuple[float, float, float, float]] = []
+    for segment in segments:
+        x0, x1 = sorted((segment.start.x_m, segment.end.x_m))
+        y0, y1 = sorted((segment.start.y_m, segment.end.y_m))
+        low_x = max(x0 - brush_span_m / 2.0, region.lower_x_m)
+        low_y = max(y0 - brush_height_m / 2.0, region.lower_y_m)
+        high_x = min(x1 + brush_span_m / 2.0, region.upper_x_m)
+        high_y = min(y1 + brush_height_m / 2.0, region.upper_y_m)
+        if high_x > low_x and high_y > low_y:
+            rectangles.append((low_x, low_y, high_x, high_y))
+    if not rectangles:
+        return 0.0
+    return min(1.0, _union_area(rectangles) / member_area_m2)
+
+
+def _union_area(rectangles: Sequence[tuple[float, float, float, float]]) -> float:
+    """Return the area of the union of axis-aligned rectangles."""
+    xs = sorted({value for rect in rectangles for value in (rect[0], rect[2])})
+    area_m2 = 0.0
+    for low_x, high_x in zip(xs, xs[1:], strict=False):
+        if high_x <= low_x:
+            continue
+        spans = sorted(
+            (rect[1], rect[3])
+            for rect in rectangles
+            if rect[0] <= low_x and rect[2] >= high_x
+        )
+        covered_m = 0.0
+        cursor = spans[0][0] if spans else 0.0
+        for low_y, high_y in spans:
+            if high_y <= cursor:
+                continue
+            covered_m += high_y - max(low_y, cursor)
+            cursor = high_y
+        area_m2 += (high_x - low_x) * covered_m
+    return area_m2

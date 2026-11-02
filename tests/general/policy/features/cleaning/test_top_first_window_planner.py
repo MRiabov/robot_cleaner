@@ -20,6 +20,7 @@ from robot_cleaner.policy.features.cleaning.window.models import (
 from robot_cleaner.policy.features.cleaning.window.planning import TopFirstWindowPlanner
 from robot_cleaner.policy.features.cleaning.window.wall_returns import (
     LaneEnvelope,
+    member_swept_fraction,
     place_region_lanes,
 )
 
@@ -339,3 +340,65 @@ def test_a_member_wider_than_the_brush_keeps_its_centre_lane() -> None:
 
     assert len(lanes) == 1
     assert lanes[0][0].x_m == 0.45
+
+
+def _segment(x_m: float, lower_y_m: float, upper_y_m: float) -> CreditedSegment:
+    return CreditedSegment(
+        start=PanePoint(x_m=x_m, y_m=lower_y_m),
+        end=PanePoint(x_m=x_m, y_m=upper_y_m),
+        engaged_width_m=0.05,
+    )
+
+
+def _stile_region() -> FrameRegion:
+    return FrameRegion(
+        region_id="window.test.frame.west",
+        contact_region=CleaningStrokeRegion.FRAME_STILE,
+        lower_x_m=-0.11,
+        upper_x_m=0.0,
+        lower_y_m=0.0,
+        upper_y_m=1.54,
+        proud_of_glass_m=0.0225,
+    )
+
+
+def test_a_side_pass_credits_only_the_member_width_it_covers() -> None:
+    fraction = member_swept_fraction(
+        _stile_region(),
+        (_segment(0.16, 0.0, 1.54),),
+        brush_span_m=0.5124,
+        brush_height_m=0.12,
+    )
+
+    # The brush reaches u [-0.0962, 0.4162]; the stile is covered to -0.0962.
+    assert fraction == pytest.approx(0.0962 / 0.11)
+
+
+def test_a_pass_that_covers_part_of_the_member_height_credits_part() -> None:
+    part = member_swept_fraction(
+        _stile_region(),
+        (_segment(0.16, 0.0, 0.77),),
+        brush_span_m=0.5124,
+        brush_height_m=0.12,
+    )
+
+    # The brush's half height reaches 60 mm past the stroke's lower end.
+    covered_height_m = 0.77 + 0.06
+    assert part == pytest.approx(0.0962 * covered_height_m / (0.11 * 1.54))
+
+
+def test_overlapping_passes_do_not_credit_twice() -> None:
+    once = member_swept_fraction(
+        _stile_region(),
+        (_segment(0.16, 0.0, 1.54),),
+        brush_span_m=0.5124,
+        brush_height_m=0.12,
+    )
+    twice = member_swept_fraction(
+        _stile_region(),
+        (_segment(0.16, 0.0, 1.54), _segment(0.16, 0.0, 1.54)),
+        brush_span_m=0.5124,
+        brush_height_m=0.12,
+    )
+
+    assert twice == pytest.approx(once)

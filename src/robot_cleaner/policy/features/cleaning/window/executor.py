@@ -33,6 +33,7 @@ from robot_cleaner.policy.features.cleaning.window.cleaning import (
 from robot_cleaner.policy.features.cleaning.window.models import (
     CleaningStroke,
     CreditedStrokeSweep,
+    FrameRegion,
     RegionContactDepths,
     WindowCleaningPathPlan,
     WindowGeometry,
@@ -50,6 +51,9 @@ from robot_cleaner.policy.features.cleaning.window.records import (
     reward_sequence,
 )
 from robot_cleaner.policy.features.cleaning.window.tracking import TrackedLane
+from robot_cleaner.policy.features.cleaning.window.wall_returns import (
+    member_swept_fraction,
+)
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )
@@ -72,7 +76,10 @@ from robot_cleaner.runtime.features.command_authorization.models.workflow_state 
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
     SafetyInputs,
 )
-from robot_cleaner.simulation.hardware_definition.brush import BrushParameters
+from robot_cleaner.simulation.hardware_definition.brush import (
+    BED_HALF_LENGTH_M,
+    BrushParameters,
+)
 from robot_cleaner.simulation.hardware_definition.kinematics import MastKinematics
 from robot_cleaner.simulation.hardware_definition.reach_envelope import (
     P0_MAST_STROKE_ENVELOPE,
@@ -85,6 +92,9 @@ from robot_cleaner.simulation.models import (
 )
 
 logger = structlog.get_logger(__name__)
+
+# A member counts as complete when its swept union covers this much of it.
+_MEMBER_COMPLETE_FRACTION = 0.99
 
 _MAST_AXES = (ActuatorId.MAST_YAW, ActuatorId.MAST_ELEVATION, ActuatorId.MAST_EXTENSION)
 
@@ -328,25 +338,7 @@ class WindowCleaningExecutor:
             for stroke, result in zip(plan.strokes, strokes, strict=True)
         )
         frame_regions = tuple(
-            FrameRegionOutcome(
-                region_id=region.region_id,
-                contact_region=region.contact_region,
-                planned_strokes=sum(
-                    1
-                    for stroke in plan.strokes
-                    if stroke.contact_region_id == region.region_id
-                ),
-                credited_strokes=sum(
-                    1
-                    for stroke, result in zip(plan.strokes, strokes, strict=True)
-                    if stroke.contact_region_id == region.region_id and result.credited
-                ),
-                complete=any(
-                    result.credited
-                    for stroke, result in zip(plan.strokes, strokes, strict=True)
-                    if stroke.contact_region_id == region.region_id
-                ),
-            )
+            self._frame_region_outcome(region, plan, strokes)
             for region in self.geometry.frame_regions
         )
         mean_compression_m = (
@@ -394,6 +386,42 @@ class WindowCleaningExecutor:
             pane_coverage_ratio=result.pane_coverage_ratio,
         )
         return result
+
+    def _frame_region_outcome(
+        self,
+        region: FrameRegion,
+        plan: WindowCleaningPathPlan,
+        strokes: Sequence[WindowStrokeResult],
+    ) -> FrameRegionOutcome:
+        """Judge one frame region from the footprints its credited strokes left."""
+        segments = tuple(
+            segment
+            for stroke, result in zip(plan.strokes, strokes, strict=True)
+            if stroke.contact_region_id == region.region_id and result.credited
+            for segment in result.segments
+        )
+        swept_fraction = member_swept_fraction(
+            region,
+            segments,
+            brush_span_m=2.0 * (BED_HALF_LENGTH_M + self.brush.bristle_length_m),
+            brush_height_m=self.planner.brush_height_m,
+        )
+        return FrameRegionOutcome(
+            region_id=region.region_id,
+            contact_region=region.contact_region,
+            planned_strokes=sum(
+                1
+                for stroke in plan.strokes
+                if stroke.contact_region_id == region.region_id
+            ),
+            credited_strokes=sum(
+                1
+                for stroke, result in zip(plan.strokes, strokes, strict=True)
+                if stroke.contact_region_id == region.region_id and result.credited
+            ),
+            swept_fraction=swept_fraction,
+            complete=swept_fraction >= _MEMBER_COMPLETE_FRACTION,
+        )
 
     def _run_stroke(self, stroke: CleaningStroke) -> WindowStrokeResult:
         """Track the free lane up the stroke, then press the way down.

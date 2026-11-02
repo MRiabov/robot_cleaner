@@ -325,6 +325,7 @@ class FrameRegionOutcome(BaseModel):
     contact_region: CleaningStrokeRegion
     planned_strokes: Annotated[int, Field(ge=0)]
     credited_strokes: Annotated[int, Field(ge=0)]
+    swept_fraction: Annotated[float, Field(ge=0.0, le=1.0)]
     complete: bool
 
 
