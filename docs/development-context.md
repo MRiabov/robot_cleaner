@@ -98,7 +98,7 @@ the output, and no such verdict exists.
 | Mast mass | `4.5 kg` design, `1.5 kg` unpowered reference | The specification is `4.5 kg` or less; the section breakdown and the mass at each extension step are unknown |
 | Cleaning head mass | `350` to `500 g` brush plus camera, mount, hose, and retained water | Not assembled or weighed |
 | Chassis mass, target | under `10 kg` dry, about `20 kg` wet, mast excluded | A P2/P3 mass-reduction target, not the P0/P1 machine |
-| Chassis mass, P0/P1 | `21.8 kg` plus a `10 kg` tank, the packaging study | The study's mass; the URDF sums to `22.56 kg`, so the build is not weighed |
+| Chassis mass, P0/P1 | `22.773 kg` dry plus a `9.98 kg` tank, one component list | The study's `21.8 kg` plus the parts it does not describe; the masses are study arithmetic, not a scale measurement |
 | Water use | `1.0` to `1.5 L/min` | Planning figure |
 | Onboard tank | `10 L` candidate | Chosen to fit the mass target, not measured |
 | Battery runtime | 4 hours | A target |

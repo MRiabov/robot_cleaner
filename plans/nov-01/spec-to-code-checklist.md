@@ -131,7 +131,10 @@ either a doc fix or an implementation, and should be chosen deliberately.
    The owner chose the packaging study on 2026-11-02; the code, the config, and
    the curve are the drift to fix. This is a major change: the stability gate,
    the reach envelope, the working position, and the executor all read it. See
-   [the next-hours plan](../nov-02/next-hours.plan.md).
+   [the next-hours plan](../nov-02/next-hours.plan.md). **Resolved** by
+   [hardware ADR 18](../../docs/hardware/ADR.md#18-one-component-list-carries-the-machines-mass):
+   the machine is `22.773 kg`, the gate and the build read one component list,
+   and the curve is `3.92 m` at `30°`, full from `55°`.
 2. **Two testing documents name tests that do not exist**: the multi-position
    cleaning qualification test and the deployed-outrigger lock test. Either add
    the tests or mark them planned.

@@ -184,8 +184,10 @@ lateral component, and a `0.15 N/m` distributed hose drag.
 - Exactly one description file exists. Xacro may generate it later; a second
   hand-maintained copy in another format is refused.
 - Every link that propels, supports, contacts, or constrains the robot carries
-  non-empty collision geometry, a finite mass, and a positive-definite inertia.
-  Every visual-only link is named in the visual-only list.
+  non-empty collision geometry and a positive-definite inertia. Its mass is the
+  component list's, which places one mass body per chassis-rigid part and sets
+  the moving bodies from the same rows. Every visual-only link is named in the
+  visual-only list, and a visual-only link carries no mass.
 - The joint names, limits, and axes in the description equal the limits the
   controller set declares, so a controller can never ask for a pose the
   mechanism does not have.

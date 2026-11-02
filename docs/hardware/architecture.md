@@ -207,10 +207,14 @@ latches, and readiness checks pass.
 | Handling | handles, lifting points, tie-down points, or fixtures | `PHY-007` |
 | Travel envelope | chassis, folded legs, parked head, cameras, guards, and attached mast inside a documented narrow-passage envelope | `PHY-009` |
 
-The packaging study does not meet the dry target and says so. Its recommended
-arrangement is deliberately rear-heavy when dry and close to neutral with the
-tank full: `21.8 kg` empty, `26.8 kg` half full, `31.8 kg` full, with the centre
-of mass moving from `51 mm` behind the axle midpoint to `23 mm` ahead of it.
+The packaging study does not meet the dry target and says so, and the machine
+now carries its component list rather than a lump: `22.773 kg` dry, `32.753 kg`
+at full tank
+([ADR 18](ADR.md#18-one-component-list-carries-the-machines-mass)). The study's
+own arrangement is deliberately rear-heavy when dry and close to neutral with
+the tank full: `21.8 kg` empty, `26.8 kg` half full, `31.8 kg` full, with the
+centre of mass moving from `51 mm` behind the axle midpoint to `23 mm` ahead of
+it.
 With the retracted `4.5 kg` mast and head the mass is `37.0 kg` and the centre
 of mass rises to `232 mm`. The `<10 kg` dry target therefore remains unmet, and
 closing it is a product-level choice among a removable tank, the cartridge

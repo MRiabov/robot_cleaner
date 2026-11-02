@@ -162,6 +162,11 @@ or the stroke curve. The shipped `p0-feasibility-v1` still carries the `10 kg`
 chassis, and `p0-mast-stroke-v1` still carries its conservative numbers; both
 must be corrected to the packaging-study mass before they govern a run.
 
+Amended 2026-11-02 (same day, later): the machine's mass is one component list
+([18](#18-one-component-list-carries-the-machines-mass)) and the curve is
+regenerated on it. Full stroke is available from about `55°` above the ground,
+and the bottom of the working elevation band carries `3.92 m`, not `3.59 m`.
+
 2026-10-30
 
 ### 09. The robot's mechanism proof comes from the P0 backend
@@ -427,34 +432,35 @@ better, and it would win if stop rigidity outweighed them.
 
 ### 16. The outrigger mount height keeps the deployed stance still
 
-**Decided:** both leg mounts sit `49.7 mm` higher in the chassis frame than the
+**Decided:** both leg mounts sit `50.4 mm` higher in the chassis frame than the
 built geometry. The deployment distances do not change: the pad first touches at
-`0.086 m` of extension, the support pose stays at `0.285 m`, and the front
+`0.084 m` of extension, the support pose stays at `0.285 m`, and the front
 support edge stays at `0.497 m`. At that mount height the chassis does not move
-when the legs deploy: the measured rise at the support pose is `2.5 mm` and the
-pitch is `0.66°` against `17.4 mm` and `4.79°` as built, and the residue is the
+when the legs deploy: the measured rise at the support pose is `2.1 mm` and the
+pitch is `0.54°` against `17.2 mm` and `4.75°` as built, and the residue is the
 unlocked servo yielding under the pad load, which the deployed lock
 ([14](#14-a-deployed-outrigger-locks-and-carries-its-own-load)) removes.
 
 **Why:** the leg axis is pitched `17.5°` below horizontal, so reaching the
-support pose drags the pad `59.7 mm` below the plane the wheels hold. On a free
+support pose drags the pad `60.4 mm` below the plane the wheels hold. On a free
 machine that over-travel lifts the chassis and pitches it nose-up; on an
-anchored chassis it becomes `208 N` per pad of contact force, because the weld
-removes the only way the over-travel could go. Neither is a support function.
+anchored chassis it becomes pad contact force instead, `548 N` across the two
+pads in one measurement, because the weld removes the only way the over-travel
+could go. Neither is a support function.
 The stability gate reads the support polygon and the centre of mass, and the
 reported support loads only gate sufficiency and freshness, so loading the front
 pads harder than the rear wheels adds no margin: the stance is the same stance,
 distributed more unevenly. The lift is the price of the leg pointing where it
 points, not of the front edge.
 
-**Rejected:** keeping the mount and accepting the pitch, which is a `4.79°`
+**Rejected:** keeping the mount and accepting the pitch, which is a `4.75°`
 frame error at every working pose and buys nothing; shortening the support pose
 to remove the over-travel, which pulls the front support edge from `0.497 m` to
 `0.363 m` and takes the stroke at the bottom of the working elevation band with
 it; softening the pad spring so it absorbs the over-travel as travel, which lets
 the stance sag as the mast's moment grows.
 
-**Consequence:** the folded pad hangs `4.9 mm` below the chassis underside, so
+**Consequence:** the folded pad hangs `4.3 mm` below the chassis underside, so
 the folded clearance stays a P2 item and is the pad's own height or a shell
 recess, not the mount. Deploying the legs is an acceptance: the chassis height
 and attitude the wheels hold are the same after deployment. Every number here

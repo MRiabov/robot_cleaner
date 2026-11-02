@@ -4,7 +4,9 @@
   0.75 m x 0.40 m chassis shell; they are not production CAD. Camera housings
   and the rigid-stage tuft visualization are explicitly visual-only. Every
   load-bearing, propulsion, support, or working rigid assembly has a separate
-  conservative collision shape and a finite provisional inertia.
+  conservative collision shape and a finite provisional inertia. The base's
+  masses and inertias come from config/hardware/mass-components.json, which the
+  build places; the chassis link below is a frame and carries none of them.
   Mast masses keep the tube proportion and sum to the 4.5 kg design case: a
   2.25 kg boom and 0.72, 0.63, 0.54, and 0.36 kg sections from the base up.
 -->
