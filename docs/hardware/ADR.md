@@ -254,13 +254,14 @@ cross-section is a `90` degree sector of radius `0.0508 m` (2 in); the tufts on
 its curved face stand `0.0762 m` (3 in) radially, so their tips lie on a convex
 envelope of radius `0.127 m` (5 in) concentric with the carrier. The tips
 therefore meet a pane along the local normal `45` degrees each way of head
-pitch, which is wider than the `73` degree swing of the working elevation
-band's transverse axis, so the carrier does not articulate. The two flat end
-faces, perpendicular to the carrier axis, carry their own tufts standing
-`0.0762 m` along that axis: they cover the pane edge beyond the last lateral
-tuft column. The long flat faces are the mount and carry no tufts. On the
-curved face the contact patch is the engaged width `2√(2Rδ)`: `0.045 m` at the
-`0.002 m` compression floor, `0.101 m` at the `0.010 m` working compression,
+pitch, which is wider than the `73` degree swing of the working elevation band's
+transverse axis, so the carrier does not articulate. The two flat end faces,
+perpendicular to the carrier axis, carry their own tufts: they stand on the end
+face at the carrier edge and lean `20` degrees outward from the front normal, so
+every bristle points at the pane and the row covers the edge beyond the last
+lateral tuft column. The long flat faces are the mount and carry no tufts. On
+the curved face the contact patch is the engaged width `2√(2Rδ)`: `0.045 m` at
+the `0.002 m` compression floor, `0.101 m` at the `0.010 m` working compression,
 and `0.143 m` at the `0.020 m` ceiling. An end-face contact is a patch bounded
 by the tuft length, not by the radius.
 

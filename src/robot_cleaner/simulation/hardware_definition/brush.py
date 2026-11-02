@@ -73,6 +73,10 @@ class BrushParameters:
     tuft_slide_travel_m: float = 0.030
     tuft_sphere_radius_m: float = 0.006
     end_face_tufts: bool = True
+    # The end rows stand on the end faces but lean toward the pane: a bristle
+    # points at the glass, not along the carrier axis. The fan is the angle off
+    # the front normal, outward at each end.
+    end_face_tuft_fan_deg: float = 20.0
     tuft_stiffness_n_m: float = 100.0
     tuft_damping_ratio: float = 0.5
 
@@ -142,6 +146,7 @@ class BrushParameters:
             self.tuft_sphere_radius_m,
             self.tuft_stiffness_n_m,
             self.tuft_damping_ratio,
+            self.end_face_tuft_fan_deg,
         )
         if (
             self.seed < 0
@@ -155,6 +160,7 @@ class BrushParameters:
             > 1.0e-9
             or not 0.0 < self.carrier_arc_deg <= 180.0
             or self.tuft_slide_travel_m >= self.bristle_length_m
+            or not 0.0 < self.end_face_tuft_fan_deg < 90.0
             or min(
                 self.stretch_iterations,
                 self.bending_iterations,

@@ -105,7 +105,8 @@ The versioned brush geometry, compliance, capability, and acceptance set.
 | `bristle_length_m` | `0.0762` | radial bristle between the two (3 in) |
 | `carrier_arc_deg` | `90` | the carrier's quarter-cylinder section; it fixes the bed's extent |
 | `bed_arc_length_m`, `bed_chord_m` | `0.200`, `0.180` | derived at the tip radius over `90` degrees |
-| `end_face_tufts` | yes | both end faces carry tufts standing along the carrier axis, which covers the pane edge |
+| `end_face_tufts` | yes | both end faces carry a row leaning at the pane, which covers the pane edge |
+| `end_face_tuft_fan_deg` | `20` | the end row's outward lean from the front normal; a bristle points at the glass, not along the carrier axis |
 | `tuft_count`, `tuft_sphere_radius_m` | `40`, `0.006` | tufts and the sphere that stands for one bristle cluster |
 | `tuft_stiffness_n_m`, `tuft_damping_ratio` | `100.0`, `0.5` | the compliance one tuft reports |
 | `tuft_slide_travel_m` | `0.030` | the travel a tuft may compress along its own axis |

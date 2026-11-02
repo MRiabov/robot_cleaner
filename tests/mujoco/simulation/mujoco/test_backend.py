@@ -299,10 +299,10 @@ def test_the_brush_tips_lie_on_the_quarter_cylinder() -> None:
         local = rotation.T @ (np.asarray(position) - centre)
         radial = float(np.hypot(local[0], local[2]))
         if abs(float(local[1])) > 0.19:
-            # An end tuft stands on the end face and points along the axis.
+            # An end tuft stands on the end face and leans at the pane.
             ends += 1
-            assert abs(float(local[1])) == pytest.approx(0.2502, abs=1.0e-3)
-            assert radial == pytest.approx(0.0508, abs=1.0e-3)
+            assert abs(float(local[1])) == pytest.approx(0.2040, abs=1.0e-3)
+            assert 0.1000 <= radial <= 0.1200
         else:
             curved += 1
             assert abs(float(local[1])) <= 0.18

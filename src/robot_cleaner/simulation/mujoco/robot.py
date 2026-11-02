@@ -344,7 +344,7 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
     The tips lie on a quarter cylinder: a `90` degree sector of radius
     `0.127 m` centred behind the head face, with the tufts standing `0.0762 m`
     radially off a `0.0508 m` carrier. Both end faces carry a row that stands
-    along the axis, so the bed also covers the pane edge.
+    on the face and leans at the pane, so the bed also covers the pane edge.
     Individual bristles are out of scope; one spring-mounted sphere stands for a
     tuft cluster, and its slide displacement is the compression
     ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
@@ -384,21 +384,30 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
     # the end face and pointing along the axis, so the bed covers the pane edge
     # beyond the last lateral column.
     ends = (("left", 1.0), ("right", -1.0)) if parameters.end_face_tufts else ()
+    fan = radians(parameters.end_face_tuft_fan_deg)
     for end, sign in ends:
+        # A bristle points at the pane. The end row stands on the end face at
+        # the carrier edge and leans outward by the fan, not along the axis.
+        axis = [cos(fan), sign * sin(fan), 0.0]
         for index, angle in enumerate(
             np.linspace(-half_angle_rad, half_angle_rad, END_FACE_TUFT_COLUMNS)
         ):
             radial = (cos(float(angle)), 0.0, sin(float(angle)))
+            root = [
+                centre_x_m + parameters.root_radius_m * radial[0],
+                sign * BED_HALF_LENGTH_M,
+                parameters.root_radius_m * radial[2],
+            ]
             tufts += _add_tuft(
                 head,
                 mujoco=mujoco,
                 name=f"tuft_end_{end}_{index}",
                 tip=[
-                    centre_x_m + parameters.root_radius_m * radial[0],
-                    sign * (BED_HALF_LENGTH_M + parameters.bristle_length_m),
-                    parameters.root_radius_m * radial[2],
+                    root[0] + parameters.bristle_length_m * axis[0],
+                    root[1] + parameters.bristle_length_m * axis[1],
+                    root[2] + parameters.bristle_length_m * axis[2],
                 ],
-                axis=[0.0, sign, 0.0],
+                axis=axis,
                 parameters=parameters,
                 mass=tuft_mass,
             )
