@@ -169,8 +169,7 @@
     <visual><origin xyz="0 0 0.09"/><geometry><box size="0.12 0.24 0.18"/></geometry><material name="mast_black"/></visual>
     <visual><origin xyz="0 0.145 0.17" rpy="1.5708 0 0"/><geometry><cylinder radius="0.045" length="0.05"/></geometry><material name="hub_gray"/></visual>
     <visual><origin xyz="0 -0.145 0.17" rpy="1.5708 0 0"/><geometry><cylinder radius="0.045" length="0.05"/></geometry><material name="hub_gray"/></visual>
-    <!-- Clearance proxy stops below the 0.18 m elevation pivot. -->
-    <collision><origin xyz="0 0 0.065"/><geometry><box size="0.12 0.24 0.13"/></geometry></collision>
+    <collision><origin xyz="0 0 0.09"/><geometry><box size="0.12 0.24 0.18"/></geometry></collision>
   </link>
   <joint name="mast_trunnion_fixed" type="fixed">
     <parent link="mast_yaw_base"/><child link="mast_trunnion"/>
@@ -244,8 +243,7 @@
     </inertial>
     <visual><origin xyz="0 0 0.725"/><geometry><box size="0.085 0.085 1.45"/></geometry><material name="support_gray"/></visual>
     <visual><origin xyz="0 0 1.35"/><geometry><box size="0.10 0.10 0.06"/></geometry><material name="hub_gray"/></visual>
-    <!-- Inset from both ends so the nested member clears the pivot housing. -->
-    <collision><origin xyz="0 0 0.75"/><geometry><box size="0.085 0.085 1.35"/></geometry></collision>
+    <collision><origin xyz="0 0 0.725"/><geometry><box size="0.085 0.085 1.45"/></geometry></collision>
   </link>
   <joint name="mast_extension" type="prismatic">
     <parent link="mast_boom"/><child link="mast_elastic_y_1"/>
@@ -306,6 +304,9 @@
     <inertial><origin xyz="0 0 0"/><mass value="0.5"/><inertia ixx="0.001" ixy="0" ixz="0" iyy="0.006" iyz="0" izz="0.006"/></inertial>
     <!-- The visible head is the brush the backend builds; a box here hides it. -->
     <collision><geometry><box size="0.11 0.42 0.14"/></geometry></collision>
+    <!-- The brush carrier is the plate the bed's backing layer bolts to. It is
+         a rigid part in front of the head face, so it carries a contact shape. -->
+    <collision><origin xyz="0.075 0 0"/><geometry><box size="0.04 0.39 0.11"/></geometry></collision>
   </link>
   <joint name="cleaning_head_fixed" type="fixed">
     <parent link="mast_extension_section_4"/><child link="cleaning_head"/>
@@ -359,6 +360,9 @@
   <link name="cleaning_head_camera">
     <visual><geometry><box size="0.07 0.05 0.045"/></geometry><material name="camera_black"/></visual>
     <visual><origin xyz="0.038 0 0" rpy="0 1.5708 0"/><geometry><cylinder radius="0.015" length="0.012"/></geometry><material name="lens_blue"/></visual>
+    <!-- The housing meets the property; the lens stands 9 mm proud of it and
+         stays a visual detail. -->
+    <collision><geometry><box size="0.07 0.05 0.045"/></geometry></collision>
   </link>
   <joint name="cleaning_head_camera_fixed" type="fixed"><parent link="cleaning_head"/><child link="cleaning_head_camera"/><origin xyz="0.075 0 0.09"/></joint>
 
@@ -366,7 +370,7 @@
   <link name="stabilizer_left_leg">
     <inertial><origin xyz="-0.15 0 0"/><mass value="0.45"/><inertia ixx="0.0002" ixy="0" ixz="0" iyy="0.0035" iyz="0" izz="0.0035"/></inertial>
     <visual><origin xyz="-0.15 0 0"/><geometry><box size="0.3 0.045 0.045"/></geometry><material name="support_gray"/></visual>
-    <collision><origin xyz="-0.15 0 0"/><geometry><box size="0.3 0.05 0.05"/></geometry></collision>
+    <collision><origin xyz="-0.15 0 0"/><geometry><box size="0.3 0.045 0.045"/></geometry></collision>
   </link>
   <joint name="stabilizer_left" type="prismatic">
     <parent link="chassis"/><child link="stabilizer_left_leg"/>
@@ -383,7 +387,7 @@
   <link name="stabilizer_right_leg">
     <inertial><origin xyz="-0.15 0 0"/><mass value="0.45"/><inertia ixx="0.0002" ixy="0" ixz="0" iyy="0.0035" iyz="0" izz="0.0035"/></inertial>
     <visual><origin xyz="-0.15 0 0"/><geometry><box size="0.3 0.045 0.045"/></geometry><material name="support_gray"/></visual>
-    <collision><origin xyz="-0.15 0 0"/><geometry><box size="0.3 0.05 0.05"/></geometry></collision>
+    <collision><origin xyz="-0.15 0 0"/><geometry><box size="0.3 0.045 0.045"/></geometry></collision>
   </link>
   <joint name="stabilizer_right" type="prismatic">
     <parent link="chassis"/><child link="stabilizer_right_leg"/>

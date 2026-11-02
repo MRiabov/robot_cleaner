@@ -52,6 +52,49 @@ brush is an active contact at that place, and its disappearance is the contact
 ending. Read a yellow cluster there as a contact marker; the scene never draws
 one.
 
+**A rendered frame draws one geometry per part, and it is the one that
+collides.** MuJoCo's URDF import turns a part's `<visual>` and `<collision>`
+elements into two geoms, the visible one in group `1` and the collision one in
+group `0`, and the renderer draws both. For the mast they are the same box: the
+boom's two both have a `0.0525 m` half width and the first telescope section's
+both `0.0425 m`. The import gives the collision geom a different colour, though
+— the first section's visible box is `(0.28, 0.31, 0.35)` and its collision box
+`(0.35, 0.39, 0.44)` — so the frame held two coincident faces in two colours and
+left the depth test to choose each pixel. The winner follows the view, so the
+telescope read as a mast breaking into blocks at every joint.
+
+A part whose contact shape is the part itself carries one geom that both draws
+and collides. The group decides what is drawn and `contype` and `conaffinity`
+decide what collides, and one geom can do both. The mast, the cleaning head, the
+carrier the brush sits on, and the camera housing on the head are that case:
+rigid parts whose only detail is a material, so the build keeps one geom per
+part and gives it the visible material. Two contact boxes were not the part they
+stood for: the first telescope section's stopped `50 mm` short at each end and
+the trunnion's `50 mm` below its top, both to clear a self-contact the filter
+already prevents. They are the part now, and the outrigger leg's contact box no
+longer stands `2.5 mm` proud on each side of the leg. A part draws a second geom
+only where the visible detail cannot be a contact shape. The lens is the
+example: it stands `9 mm` proud of the camera housing, so it is drawn without
+collision, and the housing behind it is what meets the pane. The visible detail
+may overlap a scene member by that `9 mm`, and the mechanism review bounds the
+overlap.
+
+A collision shape that no product part carries is a solver device, and it
+belongs in group `3`, which the renderer skips by default, rather than group
+`0`, which every frame draws. The brush is the worked example: its forty contact
+spheres are group `3` and the bed drawn over them in group `1` is their
+envelope, so the brush a reviewer watches is the geometry the solver touches.
+The elevation stop block and sphere are the other two devices, and both are
+group `3`.
+
+**Verification.** `tests/mujoco/simulation/mujoco/test_review_frame_shells.py`
+requires no body to draw two geometries at one pose, requires the mast sections,
+the head, and the camera housing on the head to draw a geometry that collides,
+requires every contact-only geometry to sit inside the drawn part it stands for,
+and requires each solver device — the tuft spheres and the elevation stop pair —
+to be group `3`. The build with the merge disabled carries `17` coincident drawn
+pairs, so the first check refuses that frame.
+
 **The plan review view draws the planned strokes and never the mechanism.**
 `view_window_plan.py` opens the compiled scene in the viewer, and
 `clean_window.py --viewer` draws the same strokes in the window that follows the

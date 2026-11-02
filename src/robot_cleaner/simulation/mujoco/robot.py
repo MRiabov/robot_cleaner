@@ -72,8 +72,13 @@ ELEVATION_STOP_SPHERE_RADIUS = 0.020
 # tuft past its travel and the tip through the glass.
 TUFT_CONTACT_SOLREF = [PHYSICS_SUBSTEP_S, 1.0]
 TUFT_CONTACT_SOLIMP = [0.99, 0.999, 1.0e-4, 0.5, 2.0]
-# The tuft spheres are the collision shapes; the visible brush is their envelope.
+# The tuft spheres and the elevation stop pair are collision shapes; the visible
+# bed and housings are their envelope.
 HIDDEN_GEOM_GROUP = 3
+# A part's visible geom arrives in group 1 and its collision geom in group 0; a
+# part that needs one geom for both keeps the collision geom and joins this
+# group.
+VISIBLE_GEOM_GROUP = 1
 BRUSH_BED_RGBA = [0.10, 0.53, 0.49, 1.0]
 BRUSH_CARRIER_RGBA = [0.06, 0.07, 0.09, 1.0]
 # Visible bristles are a presentation proxy: they are massless and never
@@ -123,6 +128,7 @@ def build_robot_spec(
         _replace_mast_with_reduced_beam(spec, settings.reduced_beam_segments)
     _filter_robot_collisions(spec)
     _round_wheel_contacts(spec)
+    _merge_drawn_collision_geoms(spec)
     brush_tufts = (
         _add_tuft_brush(spec, parameters)
         if settings.brush_representation is BrushRepresentation.TUFT_ARRAY
@@ -224,6 +230,7 @@ def _add_elevation_stop(spec: ModuleType) -> None:
         conaffinity=ELEVATION_STOP_CONTYPE,
         solref=ELEVATION_STOP_CONTACT_SOLREF,
         solimp=ELEVATION_STOP_CONTACT_SOLIMP,
+        group=HIDDEN_GEOM_GROUP,
     )
     boom.add_geom(
         name="elevation_stop_sphere",
@@ -234,6 +241,7 @@ def _add_elevation_stop(spec: ModuleType) -> None:
         conaffinity=ELEVATION_STOP_CONTYPE,
         solref=ELEVATION_STOP_CONTACT_SOLREF,
         solimp=ELEVATION_STOP_CONTACT_SOLIMP,
+        group=HIDDEN_GEOM_GROUP,
     )
 
 
@@ -316,6 +324,53 @@ def _filter_robot_collisions(spec: ModuleType) -> None:
         for geom in head.geoms:
             if geom.group == 0:
                 geom.group = HIDDEN_GEOM_GROUP
+
+
+def _merge_drawn_collision_geoms(spec: ModuleType) -> None:
+    """Give each rigid part one geom that both collides and draws.
+
+    The URDF import makes one geom from each `<visual>` element and one from
+    each `<collision>` element, so a part carries two coincident geoms and the
+    renderer draws both. For the mast that was the same box twice in two
+    colours, and the depth test chose between them per pixel; the telescope read
+    as a mast breaking into blocks.
+
+    The collision geom keeps the contact bits `_filter_robot_collisions` set,
+    takes the visible material, and joins the drawn group; the duplicate visible
+    geom is deleted. A part keeps two geoms where the visible detail is not its
+    contact shape: the wheel's tread ellipsoid inside its visible cylinder and
+    the lens proud of its housing have no coincident twin, so nothing merges.
+    """
+    for body in spec.bodies:
+        visible = [geom for geom in body.geoms if geom.group == VISIBLE_GEOM_GROUP]
+        for collision in [geom for geom in body.geoms if geom.group == 0]:
+            twin = next(
+                (item for item in visible if _same_shape(item, collision)), None
+            )
+            if twin is None:
+                continue
+            collision.group = VISIBLE_GEOM_GROUP
+            if twin.material:
+                collision.material = twin.material
+            else:
+                collision.rgba = list(twin.rgba)
+            if collision.parent.mass == 0.0:
+                # The description declares no mass for this part, so its body
+                # weighed nothing. Merging must give it contact and drawing, not
+                # weight; a part's mass belongs in the component list.
+                collision.density = 0.0
+            spec.delete(twin)
+            visible.remove(twin)
+
+
+def _same_shape(first: Any, second: Any) -> bool:
+    """Whether two geoms are the same primitive at the same pose."""
+    return (
+        first.type == second.type
+        and np.allclose(first.size, second.size, atol=1.0e-9)
+        and np.allclose(first.pos, second.pos, atol=1.0e-9)
+        and np.allclose(first.quat, second.quat, atol=1.0e-9)
+    )
 
 
 def _round_wheel_contacts(spec: ModuleType) -> None:
@@ -758,6 +813,7 @@ def _add_outrigger_pads(spec: ModuleType, mass: MassComponents) -> None:
             name=pad_name,
             type=mujoco.mjtGeom.mjGEOM_BOX,
             size=[0.040, 0.040, 0.030],
+            group=VISIBLE_GEOM_GROUP,
             contype=ROBOT_CONTYPE,
             conaffinity=ROBOT_CONAFFINITY,
             friction=[0.9, 0.01, 0.001],

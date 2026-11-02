@@ -43,6 +43,11 @@ close. The legacy backend's scripts were deleted with that backend and never
 accepted a mechanism case
 ([hardware ADR 09](../../hardware/ADR.md#09-the-robots-mechanism-proof-comes-from-the-p0-backend)).
 
+A recording draws one geometry per part, and it is the one the solver touches,
+so the seams at the telescope joints are the telescope itself. A seam is a
+correction to the mechanism description, not to the picture
+([the MuJoCo backend](../backend-mujoco.md)).
+
 The verdict is kept with the recorded output: accepted, or a correction that
 names the case.
 
