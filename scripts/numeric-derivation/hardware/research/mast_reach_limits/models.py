@@ -73,36 +73,36 @@ class ReachResults(BaseModel):
 # The document's stroke table, keyed by elevation in degrees.
 DOCUMENTED_ROWS: dict[float, DocumentedRow] = {
     30.0: DocumentedRow(
-        stroke_m=2.46, mast_length_m=3.96, brush_height_m=2.22, horizontal_reach_m=3.43
+        stroke_m=4.23, mast_length_m=5.73, brush_height_m=3.1, horizontal_reach_m=4.96
     ),
     35.0: DocumentedRow(
-        stroke_m=2.68, mast_length_m=4.18, brush_height_m=2.64, horizontal_reach_m=3.42
+        stroke_m=4.41, mast_length_m=5.91, brush_height_m=3.63, horizontal_reach_m=4.84
     ),
     40.0: DocumentedRow(
-        stroke_m=2.97, mast_length_m=4.47, brush_height_m=3.11, horizontal_reach_m=3.42
+        stroke_m=4.65, mast_length_m=6.15, brush_height_m=4.19, horizontal_reach_m=4.71
     ),
     45.0: DocumentedRow(
-        stroke_m=3.35, mast_length_m=4.85, brush_height_m=3.67, horizontal_reach_m=3.43
+        stroke_m=4.95, mast_length_m=6.45, brush_height_m=4.8, horizontal_reach_m=4.56
     ),
     50.0: DocumentedRow(
-        stroke_m=3.83, mast_length_m=5.33, brush_height_m=4.32, horizontal_reach_m=3.43
+        stroke_m=5.0, mast_length_m=6.5, brush_height_m=5.22, horizontal_reach_m=4.18
     ),
     55.0: DocumentedRow(
-        stroke_m=4.47, mast_length_m=5.97, brush_height_m=5.13, horizontal_reach_m=3.42
+        stroke_m=5.0, mast_length_m=6.5, brush_height_m=5.56, horizontal_reach_m=3.73
     ),
     60.0: DocumentedRow(
-        stroke_m=5.00, mast_length_m=6.50, brush_height_m=5.87, horizontal_reach_m=3.25
+        stroke_m=5.0, mast_length_m=6.5, brush_height_m=5.87, horizontal_reach_m=3.25
     ),
     65.0: DocumentedRow(
-        stroke_m=5.00, mast_length_m=6.50, brush_height_m=6.13, horizontal_reach_m=2.75
+        stroke_m=5.0, mast_length_m=6.5, brush_height_m=6.13, horizontal_reach_m=2.75
     ),
     70.0: DocumentedRow(
-        stroke_m=5.00, mast_length_m=6.50, brush_height_m=6.35, horizontal_reach_m=2.22
+        stroke_m=5.0, mast_length_m=6.5, brush_height_m=6.35, horizontal_reach_m=2.22
     ),
     75.0: DocumentedRow(
-        stroke_m=5.00, mast_length_m=6.50, brush_height_m=6.52, horizontal_reach_m=1.68
+        stroke_m=5.0, mast_length_m=6.5, brush_height_m=6.52, horizontal_reach_m=1.68
     ),
     80.0: DocumentedRow(
-        stroke_m=5.00, mast_length_m=6.50, brush_height_m=6.64, horizontal_reach_m=1.13
+        stroke_m=5.0, mast_length_m=6.5, brush_height_m=6.64, horizontal_reach_m=1.13
     ),
 }
