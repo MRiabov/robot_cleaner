@@ -40,15 +40,21 @@ RuntimeError: ACTUATOR_COMMAND_EXCEEDS_MECHANISM
 
 ## What this plan does not reach
 
-The ladder below ends at **one window**. Everything it counts is a stroke, and a
-window is the unit it stops at.
+The ladder below ends at **one static pass**: one working position, one zone, one
+face, cleaned end to end with the chassis still.
+
+For P0 a window **is** one static pass. There is no repositioning inside a
+window: one position, one zone, and a window that a single position cannot reach
+in full is a P1 case. That is a scope decision, so the EASY suite may only
+contain windows one position reaches; a window needing a second position is not
+an `EASY` job.
 
 P0 is a job-level rate: `30 %` of `EASY` **jobs** completed fully
 ([the build order](../../docs/development-plan.md#the-build-order)). Between one
-window and that rate sit three more steps: multi-window job execution (step 9),
-navigation inside the job site edge (step 10), and the frozen `EASY` policy
-qualification suite (step 13). A failure here is not a shortfall in a rate; it is
-a missing link in that chain.
+static pass and that rate sit three more steps: multi-window job execution
+(step 9), navigation inside the job site edge (step 10), and the frozen `EASY`
+policy qualification suite (step 13). A failure here is not a shortfall in a
+rate; it is a missing link in that chain.
 
 The job step is a different hard problem, not this one repeated: a reposition
 between windows is a support cycle, a failure in one window must not end the job,
@@ -264,7 +270,7 @@ its gate passes.
 | 1 | 2 | The same twice, with the band change between them | Both credited; the second does not degrade the first; no join across the stroke boundary |
 | 2 | 4 | Two band changes and both stroke directions | Four of four credited; per-stroke contact is level, not falling |
 | 3 | 10 | The top-frame pass plus the first body band | Ten of ten credited; the frame strokes do not spend the body strokes' contact |
-| 4 | 38 | The whole window | Whole-pane coverage at or above the `0.80` minimum, every credited sample on its planned stroke |
+| 4 | all | The whole static pass | Pane coverage of the zone at or above the `0.80` minimum, every credited sample on its planned stroke |
 
 A rung gate is per stroke, with the window applied, so a run that credits ten
 strokes but never the first one is not a rung 3 pass: the window pins at `F = 1`
@@ -381,7 +387,7 @@ for the owner's review, as the repository rule requires.
 The rung that first fails is the branch's scope boundary. Everything past it
 (the runoff strip, the second-pass box, the fake safety gate yaw in
 [the cleaning todo](../../docs/policy/features/cleaning/todo.md)) waits for a
-window that sweeps.
+static pass that sweeps.
 
 ## Open questions
 

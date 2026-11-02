@@ -130,3 +130,5 @@ The executor must hold:
   pane coverage and the decision, not cleaning quality.
 - Firmware, physical brush dynamics, and sim-to-real transfer, which are P2.
 - The job order and the window statuses. Window order owns them.
+- A second working position within one window. P0 cleans each window from a
+  single position; a window that position cannot reach in full is a P1 case.

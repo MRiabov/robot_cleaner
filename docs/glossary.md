@@ -1018,6 +1018,12 @@ from the window's qualified approach pose. It is searched, not fixed, because
 the stand-off that reaches a pane and the stand-off that leaves the mast upright
 are different at different heights.
 
+One working position reaches one **zone**: the part of a face it can clean
+without the chassis moving. A narrow face is one zone; a face wider than one
+position's reach is several, each worked from its own position, and the
+reposition between them is a support cycle. A zone cleaned end to end from one
+position is a **static pass**.
+
 `In code:` `WorkingPosition`, `plan_working_position`.
 
 ---
