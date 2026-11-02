@@ -223,7 +223,7 @@ centroid of the *engaged* tips for localisation, while pane coverage is credited
 from the carrier's pose and the gap it held
 ([cleaning ADR 03](../../policy/features/cleaning/ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre));
 and a run reports the engaged width beside the compression. The tip envelope —
-the `0.127 m` arc over `90` degrees plus the tufts on the two flat sides — is
+the `0.127 m` arc over `90` degrees plus the tufts on the two end faces — is
 the collision envelope, and the engaged width on the curved face is the contact
 envelope, `0.101 m` at the `0.010 m` working compression. The two are different
 numbers and are not interchangeable.

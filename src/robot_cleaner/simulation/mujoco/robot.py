@@ -19,7 +19,7 @@ from robot_cleaner.simulation.hardware_definition.brush import (
     BED_HALF_LENGTH_M,
     CURVED_FACE_TUFT_COLUMNS,
     CURVED_FACE_TUFT_ROWS,
-    SIDE_FACE_TUFT_COLUMNS,
+    END_FACE_TUFT_COLUMNS,
     BrushParameters,
 )
 from robot_cleaner.simulation.hardware_definition.mass_components import (
@@ -343,8 +343,8 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
 
     The tips lie on a quarter cylinder: a `90` degree sector of radius
     `0.127 m` centred behind the head face, with the tufts standing `0.0762 m`
-    radially off a `0.0508 m` carrier. Both flat sides of the sector carry tufts
-    as well, so the tangent point stays on the bed as the mast pitches.
+    radially off a `0.0508 m` carrier. Both end faces carry a row that stands
+    along the axis, so the bed also covers the pane edge.
     Individual bristles are out of scope; one spring-mounted sphere stands for a
     tuft cluster, and its slide displacement is the compression
     ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
@@ -379,31 +379,26 @@ def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
                 parameters=parameters,
                 mass=tuft_mass,
             )
-    # Each flat side of the sector carries a row standing on that face at its
-    # outer edge, pointing along the face normal. A pane more than 45 degrees
-    # off the face therefore still meets bristles, and the bristle root stays on
-    # the carrier instead of starting past the tip arc.
-    sides = (("upper", 1.0), ("lower", -1.0)) if parameters.side_face_tufts else ()
-    for side, sign in sides:
-        angle = sign * half_angle_rad
-        radial = (cos(angle), 0.0, sin(angle))
-        normal = (-sin(angle) * sign, 0.0, cos(angle) * sign)
-        for column, y_m in enumerate(
-            np.linspace(-BED_HALF_LENGTH_M, BED_HALF_LENGTH_M, SIDE_FACE_TUFT_COLUMNS)
+    # The two end faces are perpendicular to the carrier axis; the long flat
+    # faces are the mount and carry no tufts. Each end carries a row standing on
+    # the end face and pointing along the axis, so the bed covers the pane edge
+    # beyond the last lateral column.
+    ends = (("left", 1.0), ("right", -1.0)) if parameters.end_face_tufts else ()
+    for end, sign in ends:
+        for index, angle in enumerate(
+            np.linspace(-half_angle_rad, half_angle_rad, END_FACE_TUFT_COLUMNS)
         ):
+            radial = (cos(float(angle)), 0.0, sin(float(angle)))
             tufts += _add_tuft(
                 head,
                 mujoco=mujoco,
-                name=f"tuft_side_{side}_{column}",
+                name=f"tuft_end_{end}_{index}",
                 tip=[
-                    centre_x_m
-                    + parameters.root_radius_m * radial[0]
-                    + parameters.bristle_length_m * normal[0],
-                    float(y_m),
-                    parameters.root_radius_m * radial[2]
-                    + parameters.bristle_length_m * normal[2],
+                    centre_x_m + parameters.root_radius_m * radial[0],
+                    sign * (BED_HALF_LENGTH_M + parameters.bristle_length_m),
+                    parameters.root_radius_m * radial[2],
                 ],
-                axis=list(normal),
+                axis=[0.0, sign, 0.0],
                 parameters=parameters,
                 mass=tuft_mass,
             )

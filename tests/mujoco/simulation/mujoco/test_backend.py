@@ -293,8 +293,21 @@ def test_the_brush_tips_lie_on_the_quarter_cylinder() -> None:
     centre = np.asarray(backend.data.xpos[head], dtype=float) + rotation[:, 0] * (
         0.10 - 0.127
     )
+    curved = 0
+    ends = 0
     for position, _ in samples:
-        assert 0.0500 <= float(np.linalg.norm(position - centre)) <= 0.2350
+        local = rotation.T @ (np.asarray(position) - centre)
+        radial = float(np.hypot(local[0], local[2]))
+        if abs(float(local[1])) > 0.19:
+            # An end tuft stands on the end face and points along the axis.
+            ends += 1
+            assert abs(float(local[1])) == pytest.approx(0.2502, abs=1.0e-3)
+            assert radial == pytest.approx(0.0508, abs=1.0e-3)
+        else:
+            curved += 1
+            assert abs(float(local[1])) <= 0.18
+            assert radial == pytest.approx(0.121, abs=1.0e-3)
+    assert (curved, ends) == (30, 10)
     assert backend.engaged_tip_count() == 0
     assert backend.contact_center_world_frame() == pytest.approx(
         backend.brush_center_world_frame()

@@ -5,10 +5,10 @@ from enum import StrEnum
 from math import isfinite, radians, sin, sqrt
 
 # Where the tufts stand on the bed: rows across the curved face, columns along the
-# carrier axis, and one row on each flat side of the sector.
+# carrier axis, and one row on each end face, perpendicular to that axis.
 CURVED_FACE_TUFT_ROWS = 5
 CURVED_FACE_TUFT_COLUMNS = 6
-SIDE_FACE_TUFT_COLUMNS = 5
+END_FACE_TUFT_COLUMNS = 5
 # Half the carrier's length along its axis, to the outermost tuft column.
 BED_HALF_LENGTH_M = 0.18
 
@@ -62,8 +62,8 @@ class BrushParameters:
     maximum_tilt_rad: float = 0.08726646259971647
     # The convex bed. The tips lie on a quarter cylinder of `tip_radius_m`
     # centred behind the head face, standing `bristle_length_m` radially off a
-    # `root_radius_m` carrier, with tufts on the curved face and both flat
-    # sides (hardware ADR 12). `brush_face_standoff_m` keeps a tip at the head
+    # `root_radius_m` carrier, with tufts on the curved face and on both end
+    # faces (hardware ADR 12). `brush_face_standoff_m` keeps a tip at the head
     # face where earlier mechanism measurements found it.
     tip_radius_m: float = 0.127
     root_radius_m: float = 0.0508
@@ -72,7 +72,7 @@ class BrushParameters:
     brush_face_standoff_m: float = 0.10
     tuft_slide_travel_m: float = 0.030
     tuft_sphere_radius_m: float = 0.006
-    side_face_tufts: bool = True
+    end_face_tufts: bool = True
     tuft_stiffness_n_m: float = 100.0
     tuft_damping_ratio: float = 0.5
 
@@ -90,7 +90,7 @@ class BrushParameters:
     def tuft_count(self) -> int:
         """Return how many tufts the bed carries."""
         curved = CURVED_FACE_TUFT_ROWS * CURVED_FACE_TUFT_COLUMNS
-        return curved + (2 * SIDE_FACE_TUFT_COLUMNS if self.side_face_tufts else 0)
+        return curved + (2 * END_FACE_TUFT_COLUMNS if self.end_face_tufts else 0)
 
     def engaged_width_m(self, compression_m: float) -> float:
         """Return the engaged width the bed puts on a pane at a compression.
