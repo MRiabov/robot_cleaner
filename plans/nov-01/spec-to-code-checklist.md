@@ -255,15 +255,18 @@ position and the reachable floor and head, so it stays ahead of every rung.
 
 ## Order of work
 
-The plan's order is unchanged; this is the same order with a gate before each
-step. Do not skip ahead because a later item is easier.
+**Rule: every decision documented on this branch lands before the static pass
+sweeps.** A rung measured on a machine that later changes is invalidated by the
+change, so the work that changes the machine lands first, and the rungs run on
+the finished machine. The step numbers are kept so other plans can refer to
+them; the groups below are the order. Do not skip ahead within a group because
+a later item is easier.
+
+### Done
 
 - [x] **0. Reconcile the drift above.** Fix or mark the named tests, and decide
       whether the six brush fields become parameters or leave the data model.
       The stroke curve is decided (the packaging study); it is corrected in 0c.
-- [ ] **0b. Plan review instrument.** Draw the plan in the 3D scene and in the
-      `clean_window.py` viewer, with the reward window brighter. It is a review
-      aid, not a rung, and it does not change the order below.
 - [x] **0c. Correct the P0 mass and the stroke curve.** Done with
       [hardware ADR 18](../../docs/hardware/ADR.md#18-one-component-list-carries-the-machines-mass):
       `config/hardware/mass-components.json` is the one list, the build places
@@ -277,14 +280,18 @@ step. Do not skip ahead because a later item is easier.
 - [x] **3. Per-stroke identity and reward sequence** (blocker 2).
 - [x] **4. Per-stroke coverage credit** (blocker 3).
 - [x] **5. Survivable refusal with local seeding** (blocker 4).
-- [x] **6. Rung 0**: one stroke, plan cut with `--max-strokes 1`, recorded in
-      `artifacts/` and as a row beside the plan.
-      Run and recorded; the gate fails on stroke 0 under the lintel (owner
-      decision), and the first glass stroke shows the declared gap is not the
-      achieved compression.
-- [ ] **7. Rungs 1 to 3**, one run each: 2, 4, and 10 strokes.
-- [ ] **8. Frame completion.** The frame, including the top pass, is part of P0
-      pane completion; the acceptance and the manual-verification case name it.
+
+### 1. The machine and the review instrument, independent of the pass
+
+None of these needs a credited stroke, and each changes the machine or the
+scene a rung is measured on. They land before any rung is accepted, in any
+order, and alongside step 6b.
+
+- [ ] **0b. Plan review instrument.** Draw the plan in the 3D scene and in the
+      `clean_window.py` viewer, with the reward window brighter, and give the
+      recording a view that shows the gap between the brush and the pane. The
+      current recording's follow camera points away from the machine, and its
+      window view faces the pane, so neither shows contact.
 - [ ] **9. Per-edge stability gate.** Replace the `20 N·m` margin with the
       per-edge `0.10 g` margin; keep `0.15 m` as its full-stroke form.
 - [ ] **10. Measured chassis tilt** ([ADR 17](../../docs/hardware/ADR.md#17-the-machine-measures-its-own-tilt)).
@@ -304,6 +311,28 @@ step. Do not skip ahead because a later item is easier.
       tuft budget.
 - [ ] **15. Faces and named regions.** ADR 05's partition and ADR 07's faces;
       the canted bay and the reposition between faces.
+
+### 2. The press, until one stroke sweeps
+
+- [ ] **6. Rung 0**: one stroke, plan cut with `--max-strokes 1`, recorded in
+      `artifacts/` and as a row beside the plan. Run and recorded; the gate
+      fails. The stroke is not credited, and on the first glass stroke the held
+      gap gave at most `0.65 mm` of measured tuft compression against the
+      `0.002`–`0.020 m` range. The cause is open; see step 6b.
+- [ ] **6b. Close the gap between the declared and the measured compression.**
+      Record which bodies touch during a stroke (carrier, tufts, lintel, frame,
+      glass), and press the carrier square to the glass at a known gap to
+      compare the declared and the measured depth. The fix belongs in the press
+      or the measured gap, never in the planner's stroke geometry.
+
+### 3. The rungs, on the finished machine
+
+Every rung, rung 0 included, is rerun after groups 1 and 2 land; a rung run
+before that is development evidence, not acceptance.
+
+- [ ] **7. Rungs 1 to 3**, one run each: 2, 4, and 10 strokes.
+- [ ] **8. Frame completion.** The frame, including the top pass, is part of P0
+      pane completion; the acceptance and the manual-verification case name it.
 - [ ] **16. Rung 4**: the whole static pass, the recording, and the
       `manual-verification.md` row. This is the last acceptance.
 

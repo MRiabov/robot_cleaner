@@ -302,16 +302,16 @@ commit `85a31d06`.
 | 0 | `--max-strokes 1` | stroke 0, `TOP_FRAME_PASS` at `v = 1.485` | `[0]` | carried, on plan | 7 of 7 | `0` to `0.023 m` | `0.0025 m` | `56.2 s` | `17.7 s` | `artifacts/verification/clean/rung-0/` |
 | diagnostic, not a rung | `--first-stroke 5 --max-strokes 1` | stroke 5, the first `GLASS` stroke | `[0]` | carried, seated | 3 of 3 | `0.0027` to `0.0057 m` | `0.0006 m` | `10.7 s` | `3.6 s` | `artifacts/verification/clean/diagnostic-first-glass/` |
 
-**Rung 0 fails, and the failure is the stroke's reach, not the press.** Stroke 0
-runs at `v = 1.485` under the lintel. The lintel sits `0.055 m` above the stroke
-line and overhangs the frame face by about `0.21 m`, so the bed's upper tufts
-meet it before the carrier reaches the frame. Waypoint 3 stalled `0.148 m` off
-plan, and the elevation residual (`3` to `61 N·m`) includes the lintel's load,
-so `SEATED` cannot tell the lintel from the frame. `reachable_upper_y_m` checks
-only the boom line in `_boom_clears`, not the bed's tip envelope, which the
-hardware data model requires for reach and clearance checks. Changing that
-check changes the plan, so it waits for the owner under the rule against
-touching stroke geometry at a contact failure.
+**Rung 0 fails, and the cause is open.** Stroke 0 runs at `v = 1.485`, `0.055 m`
+below the lintel's underside, and waypoint 3 stalled `0.148 m` off plan. An
+earlier reading blamed the lintel, from geometry and not from any measured
+contact. By the carrier rule of
+[cleaning ADR 06](../../docs/policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression),
+the stroke is legal: square to the frame, the carrier's upper edge is about
+`0.036 m` above the line and clears the lintel, while the bristle tips at about
+`0.090 m` overlap it. Which bodies actually touched is not yet recorded. The
+upper-reach check, `_boom_clears`, stops short of the head and tests neither the
+carrier nor the tufts, which is a code gap against the specification.
 
 **The glass stroke shows that the declared gap is not the achieved compression.**
 The executor holds the plan to within `0.008 m` and refuses nothing. The carrier
@@ -422,23 +422,30 @@ the requirements, the data models, and the cases in
 [testing](../../docs/policy/features/cleaning/testing.md). Implementation waits
 for the owner's review, as the repository rule requires.
 
-1. The effort channel and the free-space baseline. Without them the achieved gap
-   is unknown, and every later step is measured against a guess.
-2. The carrier-clearance bound, replacing the tuft-displacement press.
-3. Per-stroke identity and the reward sequence in the result.
-4. Per-stroke coverage credit against the planned stroke, replacing the flat
-   tuple.
-5. The survivable refusal, with each waypoint seeded from the last.
-6. Run rung 0 and record it. If one stroke sweeps, rung 1 is next and nothing
-   else changes. If it does not, the failure is in the press or in the measured
-   gap, and it is fixed there.
-7. Rungs 1 to 3 in order, one run each.
+Every decision documented on this branch lands before the static pass sweeps;
+otherwise a later change to the machine invalidates the pass. Steps 1 to 6 are
+the press; the machine work in
+[the checklist's order of work](spec-to-code-checklist.md#order-of-work) — the
+plan view, the per-edge stability gate, measured tilt, the outrigger mount
+height and lock, the elevation lower stop, the compression and brush design,
+and faces — lands alongside the press work, because none of it needs a credited
+stroke.
+
+1. The effort channel and the free-space baseline. Done.
+2. The carrier-clearance bound, replacing the tuft-displacement press. Done.
+3. Per-stroke identity and the reward sequence in the result. Done.
+4. Per-stroke coverage credit against the planned stroke. Done.
+5. The survivable refusal, with each waypoint seeded from the last. Done.
+6. Run rung 0 and record it. Run; it fails, and the failure is in the press or
+   in the measured gap, and it is fixed there.
+7. Rungs 1 to 3 in order, one run each, once the machine work has landed. A
+   rung run before then is development evidence and is rerun.
 8. Rung 4, the recording, and the `manual-verification.md` row.
 
-The rung that first fails is the branch's scope boundary. Everything past it
+The rung that first fails bounds the cleaning work only. Cleaning work past it
 (the runoff strip, the second-pass box, the fake safety gate yaw in
 [the cleaning todo](../../docs/policy/features/cleaning/todo.md)) waits for a
-static pass that sweeps.
+static pass that sweeps; the machine work does not.
 
 ## Open questions
 
