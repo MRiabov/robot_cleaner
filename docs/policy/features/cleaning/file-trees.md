@@ -20,8 +20,10 @@
   `TopFirstWindowPlanner`: the top-first, window-wide stroke plan.
 - `src/robot_cleaner/policy/features/cleaning/window/cleaning.py` —
   `WindowFrame`, `WindowTargetSet`, `build_window_target`, and
-  `lateral_correction`: it derives the window frame and panel geometry from the
-  scene. Where the chassis stands to work the window is navigation's decision
+  `lateral_correction`: it derives the window frame, the panel geometry, and
+  the frame regions from the scene, one region per proud window member
+  ([ADR 09](ADR.md#09-every-proud-member-of-the-window-is-a-frame-region-and-the-sill-is-best-effort)).
+  Where the chassis stands to work the window is navigation's decision
   ([navigation ADR 03](../navigation/ADR.md#03-the-working-position-is-derived-not-a-constant)).
 - `src/robot_cleaner/policy/features/cleaning/window/executor.py` —
   `WindowCleaningExecutor` and `prepare_window_cleaning`: it executes the plan
@@ -34,7 +36,8 @@
   `reward_sequence`: what a run measured, and how a stroke is judged on it.
 - `src/robot_cleaner/policy/features/cleaning/window/review.py` —
   `plan_window_pass` and `WindowPassPlan`: the one plan both the run and the
-  plan view use.
+  plan view use, including the per-region reach preflight that refuses the face
+  when a required frame region cannot be seated.
 - `src/robot_cleaner/policy/features/cleaning/window/presentation.py` —
   `STROKE_PHASE_COLOURS` and `plan_review_boxes`: the plan as non-colliding
   boxes for a 3D review window, with the reward window brightest.

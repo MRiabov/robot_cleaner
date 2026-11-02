@@ -72,6 +72,16 @@ The executor must hold:
 12. The contact channel is the joint effort residual against a free-space
     baseline taken at the same waypoint before the stroke presses. The result
     records the residual per waypoint.
+13. The plan sweeps every derived frame region, not only the glass and the top
+    pass
+    ([ADR 09](ADR.md#09-every-proud-member-of-the-window-is-a-frame-region-and-the-sill-is-best-effort)).
+    `build_window_target` derives one region per window member whose exterior
+    face stands proud of the glass and is parallel to the window face; the head
+    is swept by the top pass and every region carries its own
+    `proud_of_glass_m`. Every derived region is required: a region the working
+    position cannot seat on fails the plan with `FRAME_REGION_UNREACHABLE`
+    rather than being dropped. The projecting sill is not a region; it is
+    recorded best-effort as requirement 7 records the lowest `0.25 m`.
 
 The pass is planned only for a window face the policy's
 [window face workability predicate](../../architecture.md#the-workable-window-face-decision)
@@ -84,15 +94,19 @@ region the plan cannot cover is a planning failure, not a path to clip.
 
 ### A rectangular pane and its frame complete inside their bounds
 
-- Given a pane with known width and height, its frame, and an assessment that
-  allows the cleaning-start pose.
+- Given a pane with known width and height, its frame — head, bottom rail,
+  jambs, any mullion or transom, and the lintel — and an assessment that allows
+  the cleaning-start pose.
 - When the workflow stabilizes, aligns, runs the dry mechanism pass over the
   glass and the frame, and retracts.
-- Then every path point is inside the pane or its frame, the pane coverage ratio
-  meets the minimum, the frame pass is complete, and the result names the pane,
-  its pane coverage, and the completed passes. Every point credited to pane
-  coverage came from a carrier held inside the accepted gap range, and the
+- Then every path point is inside the pane or the frame region it belongs to,
+  the pane coverage ratio meets the minimum, every derived frame region has a
+  credited stroke and `frame_pass_complete` is true, and the result names the
+  pane, its pane coverage, and the completed passes. Every point credited to
+  pane coverage came from a carrier held inside the accepted gap range, and the
   result reports the engaged width it swept.
+- And the projecting sill is recorded best-effort whether or not it ran, and it
+  does not make the pass fail.
 
 Water and rinse are not modelled at P0 and are not part of this case; the P0
 pass is dry.

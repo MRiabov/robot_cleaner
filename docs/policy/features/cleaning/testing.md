@@ -27,6 +27,58 @@ Water is on only in `CLEANING`, every path point is inside the pane or its
 frame, pane coverage meets the minimum, the frame pass is complete, and the
 result names the pane and that figure.
 
+### Every proud window member becomes a required frame region
+
+`tests/environment_generation/policy/features/cleaning/test_window_frame_regions.py`
+(planned; the test does not exist yet)
+
+#### Setup
+
+The fixed-seed `dublin-operable-windows` window
+`house.window.front.centre-east`, whose frame stands `22.5 mm` proud of the
+glass and whose reveal sits behind the frame front.
+
+#### Exercise
+
+Build the window target and plan the pass from one working position.
+
+#### Verify
+
+The target derives a `FrameRegion` for the head, the bottom rail, both stiles,
+both mullions, and the lintel, each with its own `proud_of_glass_m`; the reveal
+yields no region because it is not proud of the glass. The plan emits a
+`FRAME_PASS` stroke for every region except the head, and the top pass carries
+the head region's identifier. Every region's stroke range lies inside that
+region's rectangle, and every frame stroke is bounded at the region's depth
+rather than the glass depth
+([ADR 09](ADR.md#09-every-proud-member-of-the-window-is-a-frame-region-and-the-sill-is-best-effort)).
+
+#### Fail
+
+A plan that contains only the top pass and the glass, or one that drops a
+required region instead of refusing the face, fails the test.
+
+### A required frame region out of reach refuses the window face
+
+#### Setup
+
+A window whose bottom rail the working position cannot seat on because the
+projecting sill blocks the boom.
+
+#### Exercise
+
+Plan the pass.
+
+#### Verify
+
+Planning fails with `FRAME_REGION_UNREACHABLE` naming the region, and no plan is
+produced. The glass is not cleaned alone.
+
+#### Fail
+
+A plan that omits the unreachable region and completes the pane coverage passes
+fails the test.
+
 ### A non-workable window face is never planned
 
 #### Setup
