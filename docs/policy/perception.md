@@ -119,6 +119,11 @@ occupancy, the semantic stay and no-go regions, and the uncertainty each policy
 observation supports. It is what navigation plans against and what the
 localization estimate corrects to.
 
+For cleaning the estimate has a different shape: faces and named regions with a
+depth per region, where a depth map only produces it and planning never reads it
+directly
+([the cleaning map](architecture.md#the-cleaning-map-is-faces-and-regions)).
+
 Localization answers where the robot is in the job site frame, with a confidence
 and a capture time. Initialization, relocalization after a view is lost, drift,
 and map consistency are part of the same responsibility.

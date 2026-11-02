@@ -145,6 +145,27 @@ proposal records the revision it was produced from. A later change does not
 invalidate every policy proposal, only the ones whose supporting input it
 affected.
 
+### The cleaning map is faces and regions
+
+The estimate the cleaning policy plans on is a vector representation, not a
+raster. A window is an assembly of one or more faces, each a plane with a
+normal, and each face carries named regions — glass panels, frame regions,
+exterior members — plus a depth offset per region. A stroke is planned against
+that, and the stroke's region decides its behaviour: a glass stroke is credited
+to pane coverage and a frame stroke is not.
+
+A depth map is a producer of that estimate, never the estimate. It carries no
+region identity, so planning on one would mean segmenting every frame, and a
+segmentation error would land directly in the plan. It is also per-frame and
+noisy, where the representation has to stay stable across a slow pass.
+
+What perception supplies to it is narrow: face normals, one reference depth per
+face, and an uncertainty per region. Not more resolution.
+
+`2.5D` is not the word for this. In vision it means a depth map and in machining
+it means planar islands at different depths, so a reader takes it as the wrong
+one of the two.
+
 ### Slow responsibility
 
 The slow responsibility reasons over a longer horizon. It decides whether and
