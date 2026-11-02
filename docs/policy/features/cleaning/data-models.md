@@ -118,11 +118,11 @@ before anyone may read a number from it as a measurement.
 ([ADR 06](ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
 `pane_surface_source` names `declared_job_specification` for a run bounded
 against the declared window and `reconstructed_depth` once the pane surface
-comes from perception. `tool_pose_source` names `simulator_carrier_oracle` at
-P0: the simulated carrier pose stands in for the head camera on the mount, and
-it is oracle truth, as ADR 06's credit row says. The compression fields are the
-engaged-set reading that locates contact; they never drive the press and never
-credit.
+comes from perception. `tool_pose_source` names `simulator_carrier_oracle_truth`
+at P0: the simulated carrier pose stands in for the head camera on the mount,
+and it is oracle truth, as ADR 06's credit row says. The compression fields are
+the engaged-set reading that locates contact; they never drive the press and
+never credit.
 
 ### `WindowStrokeResult`
 
@@ -133,7 +133,7 @@ One attempted stroke, judged on its own waypoints.
 | `stroke_index` | index, `>= 0` | The planned stroke this attempt ran |
 | `phase` | `CleaningStrokePhase` | The planned stroke's phase |
 | `contact_region` | `CleaningStrokeRegion` | The pane surface or frame member the stroke was bounded against |
-| `waypoints` | ordered `WindowWaypointRecord` list | Every waypoint attempted, in stroke order |
+| `waypoints` | ordered `WindowWaypointResult` list | Every waypoint attempted, in stroke order |
 | `attempted_waypoint_count` | count, `>= 0` | Waypoints the executor tried |
 | `accepted_waypoint_count` | count, `>= 0` | Waypoints whose pose was held without a refusal |
 | `contact_waypoint_count` | count, `>= 0` | Accepted waypoints that reported an engaged tip |
@@ -144,7 +144,7 @@ One attempted stroke, judged on its own waypoints.
 | `credited_pane_coverage_ratio` | ratio in `[0.0, 1.0]` | Fraction of the planned stroke's footprint its credited segments swept |
 | `segments` | ordered `CreditedSegment` list | The swept segments the stroke credited: two carrier points and the engaged width between them |
 
-### `WindowWaypointRecord`
+### `WindowWaypointResult`
 
 What the executor measured at one waypoint. It is the run's own measurement,
 not a restatement of the plan it was given.
@@ -209,7 +209,7 @@ continues; a refusal is a property of the plan at that pose, not an exception.
 ### `ContactInputSource`, `PaneSurfaceSource`, `ToolPoseSource`
 
 `carrier_clearance`; `declared_job_specification` or `reconstructed_depth`;
-`simulator_carrier_oracle` or `head_camera`.
+`simulator_carrier_oracle_truth` or `head_camera`.
 
 ## Invariants
 

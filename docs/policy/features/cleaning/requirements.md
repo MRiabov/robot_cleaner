@@ -52,7 +52,7 @@ The executor must hold:
    The result names the contact channel and the pane surface origin
    ([ADR 06](ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
 9. A stroke is credited only when five predicates hold, each read from the run's
-   own `WindowWaypointRecord` list
+   own `WindowWaypointResult` list
    ([data models](data-models.md#strokepredicate)): **carried** — every accepted
    waypoint held a carrier gap inside the accepted compression range and
    reported an engaged tip; **continuous** — no waypoint between the first and

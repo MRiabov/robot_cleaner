@@ -29,7 +29,7 @@
   baselines each stroke's joint effort in free space, and records every
   waypoint.
 - `src/robot_cleaner/policy/features/cleaning/window/records.py` —
-  `WindowCleaningResult`, `WindowStrokeResult`, `WindowWaypointRecord`,
+  `WindowCleaningResult`, `WindowStrokeResult`, `WindowWaypointResult`,
   `StrokeCreditRule`, `StrokePredicate`, `WaypointRefusal`, and
   `reward_sequence`: what a run measured, and how a stroke is judged on it.
 - `src/robot_cleaner/policy/features/cleaning/models.py` — `PanePoint`,
