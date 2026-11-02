@@ -210,6 +210,13 @@ under the pad load
 deployed leg that holds its pose removes it, leaving the pad spring's own
 compression.
 
+That same measurement retires the declared support load the cleaning path used
+to feed the interlock. At the support pose the pad carries `54.3 N` against the
+gate's `50 N` front minimum, so the runtime reads the measured load rather than
+a stand-in, which is what
+[ADR 09](../simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed)
+requires.
+
 The numbers above come from
 [the stance derivation](../../scripts/numeric-derivation/hardware/stability/derive.py),
 which measures them on the packaging study's mass. Rerun it when the leg
