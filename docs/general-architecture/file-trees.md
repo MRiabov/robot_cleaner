@@ -136,7 +136,7 @@ The list is short on purpose. Adding a directory needs a reason, not a heading.
 `verification/`, and `ci-cd.md`.
 `infrastructure/` holds `README.md`, `ADR.md`, `compute.md`, `assets.md`, and
 `rendering.md`. `hardware/` holds `README.md`, `ADR.md`, `architecture.md`,
-`mechanism.md`, `stability.md`, `images/`, and
+`mechanism.md`, `brush-pose.md`, `stability.md`, `images/`, and
 `research/base-internal-mass-layout/`. `todo/` holds `README.md` and `ADR.md`;
 the feature actions live beside their features. `paper/` holds `README.md`, the
 LaTeX source, and `figures/`, the directory its LaTeX source names.

@@ -46,6 +46,8 @@ measurements of a built machine.
   power, mass, transport, and the build order.
 - [Mechanism](mechanism.md): yaw, elevation, extension, the cleaning head, and
   the mast architecture decision.
+- [Brush pose](brush-pose.md): the optical channel that measures where the
+  cleaning head is and how far the mast has bent.
 - [Stability](stability.md): the movement modes and interlocks, support legs,
   wind, the mass and stability calculation, and self-righting.
 - [Research](research/README.md): the design studies and the numbers they

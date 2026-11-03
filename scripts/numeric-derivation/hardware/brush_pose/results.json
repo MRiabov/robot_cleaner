@@ -1,0 +1,84 @@
+{
+  "derived_at": "2026-11-03",
+  "deflection": {
+    "reference_deflection_m": 0.1127,
+    "reference_load_n": 5.0,
+    "effective_bending_stiffness_n_m2": 4061.2984324164454,
+    "operating_window_m": 0.018,
+    "deflection_over_window": 6.261111111111111
+  },
+  "wind": {
+    "tip_equivalent_load_at_reference_n": 10.461538461538462,
+    "deflection_at_reference_m": 0.23580307692307692,
+    "load_at_window_n": 0.7985803016858918,
+    "speed_at_window_m_s": 2.762876793829187
+  },
+  "angle_sensitivity": [
+    {
+      "elevation_rad": 0.5235987755982988,
+      "gap_gradient_m_per_rad": -0.03559999999999999,
+      "gap_gradient_mm_per_deg": -0.6213372137099812
+    },
+    {
+      "elevation_rad": 0.7853981633974483,
+      "gap_gradient_m_per_rad": -0.050346002820482176,
+      "gap_gradient_mm_per_deg": -0.8787035144357656
+    },
+    {
+      "elevation_rad": 1.0122909661567112,
+      "gap_gradient_m_per_rad": -0.06038102444633753,
+      "gap_gradient_mm_per_deg": -1.053847682315776
+    },
+    {
+      "elevation_rad": 1.3962634015954636,
+      "gap_gradient_m_per_rad": -0.0701183120144692,
+      "gap_gradient_mm_per_deg": -1.2237954105931854
+    }
+  ],
+  "latency": {
+    "latency_s": 0.05,
+    "crossover_hz": 2.5,
+    "window_amplitude_motion_m": 0.005654866776461627,
+    "deflection_amplitude_motion_m": 0.03540574920595697
+  },
+  "observability": [
+    {
+      "markers_per_section": 1,
+      "marker_count": 4,
+      "elastic_degrees_per_axis": 5,
+      "redundancy": -1
+    },
+    {
+      "markers_per_section": 2,
+      "marker_count": 8,
+      "elastic_degrees_per_axis": 5,
+      "redundancy": 3
+    }
+  ],
+  "resolution": [
+    {
+      "range_m": 3.0,
+      "pixel_angle_rad": 0.0010471975511965976,
+      "metres_per_pixel_m": 0.003141592653589793,
+      "metres_per_centroid_m": 0.0003141592653589793
+    },
+    {
+      "range_m": 6.5,
+      "pixel_angle_rad": 0.0010471975511965976,
+      "metres_per_pixel_m": 0.006806784082777885,
+      "metres_per_centroid_m": 0.0006806784082777885
+    }
+  ],
+  "settling": [
+    {
+      "damping_ratio": 0.7,
+      "frequency_hz": 1.0,
+      "settling_time_s": 0.6811222850229138
+    },
+    {
+      "damping_ratio": 0.02,
+      "frequency_hz": 1.0,
+      "settling_time_s": 23.839279975801983
+    }
+  ]
+}

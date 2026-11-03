@@ -647,7 +647,66 @@ camera link's parent, the housing's collision body, and the tests that place it
 on the head move to the mast with the implementation. The policy's
 tool-pose channel still reads the cleaning-head camera; that camera now observes
 the head from the mast, which is the arrangement
-[the brush-pose experiment](mechanism.md#brush-pose) already proposes.
+[the brush-pose experiment](brush-pose.md) already proposes.
+
+2026-11-03
+
+### 20. The pose camera watches the mast from the base
+
+**Decided:** the camera that provides the
+[brush pose](brush-pose.md) is mounted on the base and
+looks up the mast. It does not ride the bend it measures, so one image carries
+the marker at each section exit and the constellation on the cleaning head, on
+one timestamp and one calibration.
+
+**Why:** a camera on the mast rides the bend it is meant to measure. It can
+report the head relative to the mast tip and nothing about the mast below it,
+which is where most of the deflection accumulates.
+
+**Rejected:** the cleaning-head camera as the only source, which sees the head
+and not the mast; a second camera at the tip, which adds tip mass and still
+cannot see the lower stages.
+
+2026-11-03
+
+### 21. A pose marker sits at each section exit
+
+**Decided:** one near-infrared pose marker sits at the exit of each of the four
+telescopic sections, just below the rim, and a constellation of three or four
+markers sits on the cleaning head. The exit of a tube is one of the reduced
+beam's four upper bending stations, so the measurement basis and the mechanism
+description name the same stations
+([simulation hardware-definition ADR 03](../simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)).
+
+**Why:** sequential extension means a section's marker emerges when that
+section is driven, so occlusion by the section above is solved by the mechanism
+rather than by an algorithm. The chain degenerates as the mast contracts, where
+the deflection is smallest because it grows with the cube of reach.
+
+**Rejected:** markers on the section walls, which slide under the next section
+and disappear; a single marker at the tip, which measures a pose and cannot
+resolve the shape that produced it; two markers per section as the baseline,
+which doubles the cable through every overlap for a redundancy the stall and the
+gross shape do not need. A second marker per section is the upgrade when a
+station-by-station comparison against the reduced beam is wanted.
+
+2026-11-03
+
+### 22. A pose marker is identified by its modulation
+
+**Decided:** each pose marker emits at its own frequency, and the camera
+separates them by demodulating a short exposure. Identity never comes from a
+marker's size or its colour.
+
+**Why:** tube diameters differ by a few millimetres, which is sub-pixel at the
+far end of the mast, and the sensor is monochrome so colour is not available. A
+frequency is separable in one image, survives a partial occlusion, and reports a
+failed marker instead of silently reassigning it.
+
+**Rejected:** identity by ordered position along the chain, which a contracted
+mast collapses and one misdetection reorders; identity by size, which is below
+the sensor's resolution at range; continuous unmodulated emitters, which a
+reflective pane and a sunlit wall outshine.
 
 2026-11-03
 
@@ -676,7 +735,7 @@ the head from the mast, which is the arrangement
 - What position error, orientation error, update rate, latency, measurement age,
   stopping distance, and fault-detection time does brush pose sensing have to
   hold before the marker experiment? The numbers become the pose channel's
-  contract in [the mechanism](mechanism.md#brush-pose), and they are
+  contract in [brush pose](brush-pose.md), and they are
   preregistered rather than relaxed after a failure.
 - Do two front outriggers give enough lateral support for a `6.5 m` mast in
   street-channelled wind

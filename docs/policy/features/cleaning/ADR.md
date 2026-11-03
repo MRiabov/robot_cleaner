@@ -490,6 +490,39 @@ the first waypoint.
 
 2026-11-03
 
+### 14. The contact bound spends the measured deflection when the channel is available
+
+**Decided:** the `18 mm` operating window below first contact stays the window,
+and it is spent on the pane-surface estimate and on the mast deflection. When
+the [brush pose](../../../hardware/brush-pose.md) channel is available the
+deflection term is the measured value; when it is unavailable the assumed term
+stands and the bound is the one
+[06](#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)
+sets. A run names which term it spent.
+
+**Why:** the recorded reference is `0.113 m` of tip deflection at `6.5 m` reach
+under a `5 N` transverse load, which is `6.3` times the whole window
+([the derivation](../../../../scripts/numeric-derivation/hardware/brush_pose/derive.py)).
+One assumed number cannot hold across the working elevation band without either
+refusing full reach under load or over-bounding the press everywhere else. The
+measured term changes with the pose the machine is actually in, so the window is
+spent where the machine is rather than where the worst case is.
+
+**Rejected:** keeping the assumed term and refusing full reach under a
+pane-normal load, which gives up the top of the working elevation band; deriving
+the deflection from the joint load, which is the same kinematic chain that
+misses the bending; spending the optical value without a fallback, which makes a
+lost channel more dangerous than no channel.
+
+**Consequence:** the executor reads the measured deflection and the channel
+state together, and a missing, stale, or degraded value returns to the assumed
+term instead of to zero. The pane-surface estimate is unchanged, and the hard
+bound below contact is unchanged. Which term a pass spent is reported with the
+held gap and the wobble the preload was sized against
+([13](#13-the-brush-is-preloaded-and-the-press-rides-out-the-wobble)).
+
+2026-11-03
+
 ## Open questions
 
 - Is a bounded swivel on the head worth adding? The head is fixed to the boom

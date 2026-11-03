@@ -1695,6 +1695,54 @@ provides, not a mount on the cleaning head.
 
 ---
 
+#### Brush pose
+
+The measured position and orientation of the cleaning head together with the
+measured shape of the mast that carries it, reported as one estimate in the
+robot frame. It is the estimate that stands against
+[mast deflection](#mast-deflection): the deflection is the error, and the brush
+pose is the measurement of where the head actually is.
+
+It never reports the bristles' compression. One optical measurement sees mast
+bending, joint play, head compliance, and bristle deflection as one sum, and
+nothing in that sum identifies the bristles.
+
+`In code:` (not built yet)
+
+Distinct from: [brush contact](#brush-contact) (the condition the contact bound
+is built on), [mast deflection](#mast-deflection) (the quantity it estimates).
+
+---
+
+#### Pose camera
+
+The camera that watches the pose markers and provides the
+[brush pose](#brush-pose). It is mounted on the base and looks up the mast, so
+it does not ride the bend it measures and its view covers the whole chain.
+
+`In code:` (not built yet)
+
+Distinct from: [cleaning-head camera](#cleaning-head-camera), which watches the
+brush contact from close range and sees the head but not the mast.
+
+---
+
+#### Pose marker
+
+A light source fixed to the machine at a known point, whose position the
+[pose camera](#pose-camera) localises in an image. Its identity comes from the
+modulation it emits, never from its size or its colour, because size is
+sub-pixel at range and a monochrome sensor discards colour.
+
+A marker at a mast section exit reports the shape; three or four non-collinear
+markers on the cleaning head report the pose.
+
+`In code:` (not built yet)
+
+Distinct from: a scene light, which is content rather than a measurement.
+
+---
+
 #### Outrigger
 
 One of the two front outriggers the robot deploys before mast operation: a
