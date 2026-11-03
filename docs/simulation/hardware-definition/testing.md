@@ -41,9 +41,10 @@ overlap at full travel; the contracted reach is `1.50 m` and the full reach
 retracted; each of the four camera links exists with its declared parent and
 direction, and the cleaning-head camera's parent is the top mast section, with
 the housing behind the head at its bottom edge and set back from the mast's
-forward edge; every load-bearing link has
-collision geometry, mass, and inertia;
-and every visual-only link is listed as visual-only.
+forward edge; every camera housing and the cleaning-head camera's two support
+rods carry collision geometry, and the lens is the only visual-only camera
+detail; every load-bearing link has collision geometry, mass, and inertia; and
+every visual-only link is listed as visual-only.
 
 #### Fail
 

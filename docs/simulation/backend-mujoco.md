@@ -66,19 +66,22 @@ telescope read as a mast breaking into blocks at every joint.
 A part whose contact shape is the part itself carries one geom that both draws
 and collides. The group decides what is drawn and `contype` and `conaffinity`
 decide what collides, and one geom can do both. The mast, the cleaning head's
-carrier, and the camera housing on the mast are that case: rigid parts whose
-only detail is a material, so the build keeps one geom per part and gives it the
-visible material. The carrier is built by the backend rather than the
-description, and the mesh it builds is the one that both draws and collides. Two
-contact boxes were not the part they stood for: the first telescope section's
-stopped `50 mm` short at each end and the trunnion's `50 mm` below its top, both
-to clear a self-contact the filter already prevents. They are the part now, and
-the outrigger leg's contact box no longer stands `2.5 mm` proud on each side of
-the leg. A part draws a second geom only where the visible detail cannot be a
-contact shape. The lens is the example: it stands `9 mm` proud of the camera
-housing, so it is drawn without collision, and the housing behind it is what
-collides. The visible detail may overlap a scene member by that `9 mm`, and the
-mechanism review bounds the overlap.
+carrier, every camera housing, and the two rods that carry the cleaning-head
+camera are that case: rigid parts whose only detail is a material, so the build
+keeps one geom per part and gives it the visible material. The carrier is built
+by the backend rather than the description, and the mesh it builds is the one
+that both draws and collides. Two contact boxes were not the part they stood
+for: the first telescope section's stopped `50 mm` short at each end and the
+trunnion's `50 mm` below its top, both to clear a self-contact the filter
+already prevents. They are the part now, and the outrigger leg's contact box no
+longer stands `2.5 mm` proud on each side of the leg. A part draws a second geom
+only where the visible detail cannot be a contact shape. The lens is the
+example: it stands `9 mm` proud of the camera housing, so it is drawn without
+collision, and the housing behind it is what collides. The visible detail may
+overlap a scene member by that `9 mm`, and the mechanism review bounds the
+overlap. A support that reaches away from the part it carries is not such a
+detail: the cleaning-head camera's rods are drawn where they collide, so a wall
+that stops the camera is a wall the frame reports.
 
 A hidden box standing in for a rigid part is the same defect as a coincident
 twin. The head used to carry the retired flat head's `0.11 × 0.42 × 0.14 m` box
@@ -98,11 +101,12 @@ group `3`.
 
 **Verification.** `tests/mujoco/simulation/mujoco/test_review_frame_shells.py`
 requires no body to draw two geometries at one pose, requires the mast sections,
-the brush carrier, and the camera housing on the mast to draw a geometry that
-collides, requires every contact-only geometry to sit inside the drawn part it
-stands for, and requires each solver device — the tuft spheres and the elevation
-stop pair — to be group `3`. The build with the merge disabled carries `17`
-coincident drawn pairs, so the first check refuses that frame.
+the brush carrier, every camera housing, and the cleaning-head camera's support
+rods to draw a geometry that collides, requires every contact-only geometry to
+sit inside the drawn part it stands for, and requires each solver device — the
+tuft spheres and the elevation stop pair — to be group `3`. The build with the
+merge disabled carries `17` coincident drawn pairs, so the first check refuses
+that frame.
 
 **A telescope's bending limit is the clearance of its overlap.** The four upper
 passive stations sit at the exit of the tube below, so each station's hinge is

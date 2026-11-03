@@ -27,6 +27,12 @@ SWIVELS = (
     "wheel_front_left_swivel",
     "wheel_front_right_swivel",
 )
+CAMERAS = (
+    "front_chassis_camera",
+    "rear_chassis_camera",
+    "elevated_camera",
+    "cleaning_head_camera",
+)
 
 
 def _root() -> ElementTree.Element:
@@ -102,6 +108,46 @@ def test_the_head_carries_no_flat_collision_primitive() -> None:
     head = _link(_root(), "cleaning_head")
     assert head.find("collision") is None
     assert head.find("visual") is None
+
+
+def _cylinders(
+    link: ElementTree.Element, tag: str
+) -> list[tuple[str | None, str, str]]:
+    """Every cylinder under one tag, keyed by the pose and size it draws at."""
+    cylinders: list[tuple[str | None, str, str]] = []
+    for element in link.findall(tag):
+        geometry = element.find("geometry/cylinder")
+        if geometry is None:
+            continue
+        origin = element.find("origin")
+        cylinders.append(
+            (
+                origin.attrib.get("xyz") if origin is not None else None,
+                geometry.attrib["radius"],
+                geometry.attrib["length"],
+            )
+        )
+    return sorted(cylinders)
+
+
+def test_every_camera_housing_collides_and_only_its_lens_is_visual_only() -> None:
+    """A housing the machine carries cannot be drawn where nothing stops it."""
+    root = _root()
+    for camera in CAMERAS:
+        link = _link(root, camera)
+        assert link.find("collision/geometry/box") is not None, camera
+        # The lens is the one drawn detail that stands proud of the housing, so
+        # it has no collision twin.
+        assert link.find("visual/geometry/cylinder") is not None, camera
+        assert link.find("collision/geometry/cylinder") is None, camera
+
+
+def test_the_cleaning_head_camera_rods_collide_where_they_draw() -> None:
+    """The rear boom is a support, not decoration; a wall that stops it is real."""
+    section = _link(_root(), "mast_extension_section_4")
+    rods = _cylinders(section, "visual")
+    assert len(rods) == 2
+    assert _cylinders(section, "collision") == rods
 
 
 def test_the_rear_pair_is_driven_on_the_axle() -> None:

@@ -351,9 +351,11 @@ mast end behind it, which is what a reviewer saw before the winding was fixed.
 
 **Decided:** every named camera frame is the lens its housing link draws. The
 MuJoCo camera sits on the lens's outer face, looks along the lens axis, and
-takes the housing's `+Z` as up. The housing and lens stay visual-only, and no
-camera is placed at its housing's centre or on the body's own axes. The head
-camera's housing stays above the bristle arc and behind the tips
+takes the housing's `+Z` as up. The lens stays a visual-only detail and the
+housing is the contact shape the camera link draws, so a housing is never drawn
+where the solver would not stop it. No camera is placed at its housing's centre
+or on the body's own axes. The head camera's housing stays above the bristle arc
+and behind the tips
 ([ADR 10](#10-the-brush-owns-its-contact-stiffness)).
 
 **Why:** the four camera links arrived as a housing box with a lens barrel along
@@ -382,6 +384,19 @@ Superseded in part 2026-11-03 by
 [hardware ADR 19](../../hardware/ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge):
 the cleaning-head camera moves to the mast, so the head placement in the
 Consequence no longer holds; the lens rule stands.
+
+**Amended (2026-11-03):** every camera housing and the two rods that carry the
+cleaning-head camera are contact shapes. A housing or support the machine
+carries is not decoration, so it is never drawn where the solver would not stop
+it. A visual-only lens is the one exception, because it stands proud of a
+housing that already carries the contact.
+
+**Why:** the rods were visual-only and passed through a wall that should have
+stopped them, so a review could not tell a part that clears a scene member from
+one that crosses it. Making the support collide is the smallest change that
+restores the rule. Whether the mount then limits the reach is
+[hardware ADR 19](../../hardware/ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)'s
+open question, not a reason to keep drawing the support through the wall.
 
 2026-11-02
 

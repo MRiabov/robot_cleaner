@@ -288,11 +288,15 @@
     <inertial><origin xyz="0 0 -0.725"/><mass value="0.36"/><inertia ixx="0.063" ixy="0" ixz="0" iyy="0.063" iyz="0" izz="0.00045"/></inertial>
     <visual><origin xyz="0 0 -0.725"/><geometry><box size="0.04 0.04 1.45"/></geometry><material name="mast_black"/></visual>
     <visual><origin xyz="0 0 -0.25"/><geometry><box size="0.05 0.05 0.06"/></geometry><material name="hub_gray"/></visual>
-    <!-- The cleaning-head camera mount: two visual-only rods from the top of
-         this section down to the housing at the head's bottom edge. -->
+    <!-- The cleaning-head camera mount: two rods from the top of this section
+         down to the housing at the head's bottom edge. The rods carry the
+         camera, so they collide where they draw; only the lens stands proud as
+         a visual detail. -->
     <visual><origin xyz="-0.1425 0.0225 -0.02375" rpy="0 -1.762 0"/><geometry><cylinder radius="0.004" length="0.2496"/></geometry><material name="actuator_silver"/></visual>
     <visual><origin xyz="-0.1425 -0.0225 -0.02375" rpy="0 -1.762 0"/><geometry><cylinder radius="0.004" length="0.2496"/></geometry><material name="actuator_silver"/></visual>
     <collision><origin xyz="0 0 -0.725"/><geometry><box size="0.04 0.04 1.45"/></geometry></collision>
+    <collision><origin xyz="-0.1425 0.0225 -0.02375" rpy="0 -1.762 0"/><geometry><cylinder radius="0.004" length="0.2496"/></geometry></collision>
+    <collision><origin xyz="-0.1425 -0.0225 -0.02375" rpy="0 -1.762 0"/><geometry><cylinder radius="0.004" length="0.2496"/></geometry></collision>
   </link>
   <joint name="mast_extension_section_4" type="prismatic">
     <parent link="mast_elastic_x_4"/><child link="mast_extension_section_4"/>
@@ -320,16 +324,19 @@
     collide on. A flat backing box here would cover the tip envelope.
   -->
 
-  <!-- Visual-only camera housings, retained as stable semantic frames. -->
+  <!-- Camera housings are contact shapes, retained as stable semantic frames.
+       The lens is the one visual detail that stands proud of its housing. -->
   <link name="front_chassis_camera">
     <visual><geometry><box size="0.05 0.08 0.055"/></geometry><material name="camera_black"/></visual>
     <visual><origin xyz="0.028 0 0" rpy="0 1.5708 0"/><geometry><cylinder radius="0.018" length="0.012"/></geometry><material name="lens_blue"/></visual>
+    <collision><geometry><box size="0.05 0.08 0.055"/></geometry></collision>
   </link>
   <joint name="front_chassis_camera_fixed" type="fixed"><parent link="chassis"/><child link="front_chassis_camera"/><origin xyz="0.405 0 0.015"/></joint>
 
   <link name="rear_chassis_camera">
     <visual><geometry><box size="0.05 0.08 0.055"/></geometry><material name="camera_black"/></visual>
     <visual><origin xyz="0.028 0 0" rpy="0 1.5708 0"/><geometry><cylinder radius="0.018" length="0.012"/></geometry><material name="lens_blue"/></visual>
+    <collision><geometry><box size="0.05 0.08 0.055"/></geometry></collision>
   </link>
   <joint name="rear_chassis_camera_fixed" type="fixed"><parent link="chassis"/><child link="rear_chassis_camera"/><origin xyz="-0.405 0 0.015" rpy="0 0 3.1416"/></joint>
 
@@ -354,6 +361,7 @@
   <link name="elevated_camera">
     <visual><geometry><box size="0.07 0.055 0.05"/></geometry><material name="camera_black"/></visual>
     <visual><origin xyz="0.038 0 0" rpy="0 1.5708 0"/><geometry><cylinder radius="0.017" length="0.012"/></geometry><material name="lens_blue"/></visual>
+    <collision><geometry><box size="0.07 0.055 0.05"/></geometry></collision>
   </link>
   <joint name="elevated_camera_fixed" type="fixed"><parent link="elevated_camera_mast"/><child link="elevated_camera"/><origin xyz="0 0 0.325"/></joint>
 

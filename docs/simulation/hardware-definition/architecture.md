@@ -9,17 +9,17 @@ outriggers, the camera frames, and how a bounded actuator command reaches them.
 The robot is one free articulated body, described once in `p0_robot.urdf`
 ([hardware-definition ADR 01](ADR.md#01-the-robot-is-described-in-urdf)). Every
 part that propels, supports, contacts, collides with, or constrains the robot
-has geometry, collision shape, joints, and inertia; the drive camera housings,
-lens detail, and the elevation actuator depiction are visual-only and labelled
-as such. Visual detail may be finer than the collision shape. The description
-carries both, and a rendered frame draws one geometry per part: a part whose
-contact shape is the part itself carries one geometry that both draws and
-collides, and the backend reads contact from the geometry it draws
-([the MuJoCo backend](../backend-mujoco.md)). The mast sections and the
-cleaning-head camera are rigid parts, so each carries the geometry it collides
-with; the camera housing, not its `9 mm` lens, is that geometry. The camera is
-set back from the mast's forward edge, so the brush and the head meet the
-property first
+has geometry, collision shape, joints, and inertia; the lens detail and the
+elevation actuator depiction are visual-only and labelled as such. Visual detail
+may be finer than the collision shape. The description carries both, and a
+rendered frame draws one geometry per part: a part whose contact shape is the
+part itself carries one geometry that both draws and collides, and the backend
+reads contact from the geometry it draws
+([the MuJoCo backend](../backend-mujoco.md)). The mast sections, every camera
+housing, and the cleaning-head camera's two support rods are rigid parts, so
+each carries the geometry it collides with; a camera's housing, not its `9 mm`
+lens, is that geometry. The cleaning-head camera is set back from the mast's
+forward edge, so the brush and the head meet the property first
 ([hardware ADR 19](../../hardware/ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
 The head follows the same rule: the `0.0508 m` carrier the backend builds is the
 mesh a frame draws and the mesh the solver touches, and the tuft spheres in
@@ -123,8 +123,8 @@ the geometry it collides with. The cleaning-head camera is fixed to the mast on
 two rods behind the head at its bottom edge, set back from its forward edge, and
 looks forward at the brush face
 ([hardware ADR 19](../../hardware/ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge));
-its housing is the geometry it collides with, the head no longer carries it,
-and the two rods are visual-only details of the top mast section. The tufts
+its housing and its two rods are the geometry it collides with, and the head no
+longer carries it. The tufts
 carry the compliant contact: their contact spheres are solver devices
 and no rendered frame draws them, and the bed envelope they lie on is the
 geometry a reviewer watches. Two capability modes are recorded with a run:
@@ -150,9 +150,12 @@ ceiling, and the foot contact still measures the support load the runtime reads
 positions. Each camera is the lens its link draws: the sensor sits on the lens's
 outer face, looks along the lens axis, and takes the housing's `+Z` as up, so a
 frame rendered from a modelled camera never contains that camera's own housing
-([ADR 11](ADR.md#11-a-camera-is-the-lens-its-housing-draws)). The rear camera is
-rotated to face backwards; the elevated camera rides a `0.25 m` prismatic
-extension so it can see over the head. The `cleaning_head` camera's link is
+([ADR 11](ADR.md#11-a-camera-is-the-lens-its-housing-draws)). Every housing and
+the two rods that carry the cleaning-head camera are contact shapes; only the
+lens is visual-only, because it stands proud of a housing that already collides.
+The rear camera is rotated to face backwards; the elevated camera rides a
+`0.25 m` prismatic extension so it can see over the head. The `cleaning_head`
+camera's link is
 fixed to the mast on two rods behind the head at its bottom edge, set back from
 its forward edge, and looks forward at the brush face
 ([hardware ADR 19](../../hardware/ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
