@@ -21,7 +21,7 @@ in [stability](stability.md).
 | --- | --- | --- | --- |
 | Front camera | one | the ground ahead, the approach, an obstacle | navigation, supervised driving |
 | Rear camera | one | the ground behind, the towed hose | reversing, hose and cable awareness |
-| Elevated camera | one | the front elevation from above the chassis | window detection, pane selection, remote view |
+| Elevated camera | one | the front elevation, and whatever it is pointed at | window detection, pane selection, remote view |
 | Cleaning-head camera | one | the brush's contact face | tool pose, brush contact, pane edges |
 | Pose camera | one | the pose markers | [brush pose](brush-pose.md) |
 | Chassis inertial unit | one | the gravity direction and the angular rate | tilt, mast calibration, the stability gate, the safety seam |
@@ -48,8 +48,16 @@ approach, so it wants the ground and the obstacle, not the pane.
 **Rear.** Rear or rear-side on the chassis. It serves reversing and the hose and
 cable the machine tows, which is the thing a forward-facing set cannot see.
 
-**Elevated.** On a retractable mast or slide above the chassis. It serves
-front-elevation context, window detection, pane selection, and the remote view.
+**Elevated.** On a retractable mast or slide above the chassis, and it turns to
+look around. It serves front-elevation context, window detection, pane
+selection, the remote view, and the second viewpoint a person asks for. The
+housing is the black semisphere of the CAD draft, in which the camera turns
+inside the shell ([ADR 24](ADR.md#24-the-elevated-camera-turns-to-look-around)).
+
+It cannot serve as the pose camera, because a camera that turns carries its
+calibration with it: every pan and tilt changes the transform between the lens
+and the base, and the pose channel measures that transform
+([ADR 25](ADR.md#25-the-pose-channel-uses-a-camera-that-does-not-move)).
 
 **Cleaning-head.** Behind the cleaning head, on two rods fixed to the mast
 ([ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
@@ -147,6 +155,7 @@ not carried, and each names what it would cost.
 | Candidate | What it would add | What it costs |
 | --- | --- | --- |
 | Stereo pose camera | depth observability, and no monocular ambiguity | a second camera, optics, baseline calibration, and synchronisation |
+| A 360 degree camera for the elevated view | one sealed unit covering every direction, with no mechanism to wear | unit price, off-axis distortion that is harder to calibrate, and dewarping compute. It is not a substitute for the pose camera: a sphere spends its exposure on the whole scene, and a marker read in that exposure is smeared by the wobble |
 | A global shutter | no rolling-shutter smear | justified only if a rolling shutter with short exposure cannot stay inside the error and diagnostic bounds |
 | Fibre strain sensing along the mast | a direct curvature measurement | temperature compensation, shape estimation, telescoping-section routing, and cost |
 | A magnetometer | a heading not tied to the base pose | near a house the field is bent by rebar, frames, gutters, and the robot's own current by more than the angle is worth |
@@ -163,10 +172,6 @@ with a reason rather than a zero.
 
 ## Open questions
 
-- Is the elevated camera the pose camera, or does the pose channel get a
-  dedicated module? The first reuses a mount that already retracts for
-  transport, the second buys a fixed baseline and a filter, and the answer
-  changes [ADR 20](ADR.md#20-the-pose-camera-watches-the-mast-from-the-base).
 - Which water quantity is measured: flow, pressure, a low-flow switch, or the
   reserve estimate alone? The four answer different questions, and the reserve
   warning depends on which one is carried.
@@ -177,3 +182,7 @@ with a reason rather than a zero.
   2026-11-03):* yes, rigid to the mast tip, because the wobble's rate is outside
   every other channel's bandwidth and the mass is negligible against the harness
   it shares ([23](ADR.md#23-the-mast-tip-carries-an-inertial-unit)).
+- How does the elevated camera look around: the semisphere housing of the CAD
+  draft, a pan and tilt assembly, or a 360 degree module? The answer changes
+  [24](ADR.md#24-the-elevated-camera-turns-to-look-around), the simulated
+  camera's degrees of freedom, and the unit cost of the camera set.

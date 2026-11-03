@@ -265,12 +265,6 @@ built mast; the damping row is a material-typical figure the bench replaces.
   orientation, `30 Hz`, `70 ms` latency, `0.1 s` age, `0.020 m` stopping
   distance, and `0.1 s` fault detection. (assistant default, 2026-11-03, not
   owner-verified)
-- Is the pose camera the elevated camera the machine already carries, or a
-  dedicated module? The first costs nothing and inherits a mount that retracts
-  for transport; the second buys a fixed baseline, a wide lens, and a filter.
-  The answer changes
-  [ADR 20](ADR.md#20-the-pose-camera-watches-the-mast-from-the-base) and the
-  camera set in [sensors](sensors.md#cameras).
 - One marker per section or two? One closes the shape and the stall; two close
   the station-by-station comparison against the reduced beam. The answer changes
   [ADR 21](ADR.md#21-a-pose-marker-sits-at-each-section-exit) and what the
@@ -280,3 +274,11 @@ built mast; the damping row is a material-typical figure the bench replaces.
   it? The answer changes the tool-pose row in
   [cleaning ADR 06](../policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)
   and the cleaning-head camera's mount.
+
+## Resolved questions
+
+- Is the pose camera the elevated camera the machine already carries, or a
+  dedicated module? *Answered (owner, 2026-11-03):* a dedicated module, because
+  the elevated camera turns to look around and a camera that turns carries its
+  calibration with it
+  ([25](ADR.md#25-the-pose-channel-uses-a-camera-that-does-not-move)).

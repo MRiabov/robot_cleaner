@@ -731,6 +731,50 @@ deriving the rate from the encoder, which is upstream of every flexible element.
 
 2026-11-03
 
+### 24. The elevated camera turns to look around
+
+**Decided:** the elevated camera is not a fixed forward view. It turns inside a
+semisphere housing, and the machine can point it at what it needs to look at:
+the front elevation, a window it is choosing, or a view the remote supervisor
+asks for. The housing is the black semisphere of the CAD draft, and the camera
+sits inside the shell.
+
+**Why:** a fixed forward camera answers one question and the machine asks
+several. The elevated view serves window detection, pane selection, the remote
+view, and a person's second opinion on a job, and those are not the same
+direction. The retraction already exists for transport and the narrow-passage
+envelope, so a housing that turns adds a motion the mount already tolerates.
+
+**Rejected:** a fixed forward module, which spends a deployable mount on one
+direction; a 360 degree module, which covers every direction in one sealed unit
+but spends its unit price and its off-axis calibration accuracy on a field of
+view this mount does not need.
+
+2026-11-03
+
+### 25. The pose channel uses a camera that does not move
+
+**Decided:** the pose camera of
+[brush pose](brush-pose.md#the-pose-camera) is a dedicated module on a fixed
+mount. It does not pan, it does not tilt, and it does not share the elevated
+camera's housing.
+
+**Why:** the channel measures the transform between the lens and the base. A
+camera that turns changes that transform with every pan, so the measurement
+would depend on the encoders, the backlash, and the calibration of a second
+mechanism, and the unmodelled compliance the channel exists to remove would come
+back through the mount.
+[ADR 20](#20-the-pose-camera-watches-the-mast-from-the-base) puts the camera on
+the base to stop it riding the bend; a turning mount would put a bend of its own
+back in the chain.
+
+**Rejected:** reusing the elevated camera, which saves a module and costs the
+fixed baseline the measurement is; a pan and tilt pose camera that tracks the
+mast tip, which adds a control loop between the measurand and the sensor; an
+unindexed rotating housing, whose pointing direction is unknown.
+
+2026-11-03
+
 ## Open questions
 
 - The cleaning-head camera has no unobstructed position: a lower lens fouls,
