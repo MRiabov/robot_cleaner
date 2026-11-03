@@ -60,11 +60,11 @@ Exactly one of `path` and `refusal` is present.
 ### `MastPathRefusal`
 
 `NO_PATH`, `GOAL_UNREACHABLE`, `GOAL_INSIDE_VOLUME`, `OUTSIDE_AXIS_LIMITS`,
-`NO_TARGET`. `NO_PATH` is a blocked goal the search explored and could not
-reach. `GOAL_UNREACHABLE` is a target the kinematics cannot place a brush on.
-`GOAL_INSIDE_VOLUME` is a target that asks the boom or the head to sit inside a
-volume. `OUTSIDE_AXIS_LIMITS` is a request or a node outside the declared
-travel.
+`GOAL_ABOVE_CEILING`, `NO_TARGET`. `NO_PATH` is a blocked goal the search
+explored and could not reach. `GOAL_UNREACHABLE` is a target the kinematics
+cannot place a brush on. `GOAL_INSIDE_VOLUME` is a target that asks the boom or
+the head to sit inside a volume. `OUTSIDE_AXIS_LIMITS` is a request or a node
+outside the declared travel.
 
 ## Invariants
 
@@ -76,7 +76,9 @@ travel.
 - When the first node is inside a clearance, `retreat` is true, the second node
   strictly increases the minimum clearance, and no node has a smaller minimum
   clearance than the node before it.
-- Every node is inside the three axis limits.
+- Every node keeps every body below the mast guardrail height ceiling.
+- When the first node is above that ceiling, the second node is lower and no
+  later node rises above the node before it.
 - The planner carries the mast guardrail keep-out volume set; it never builds a
   volume, a clearance, or a scene-object name of its own.
 - All times are simulation time. Wall-clock time is never read.

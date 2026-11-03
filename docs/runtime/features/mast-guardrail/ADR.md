@@ -389,6 +389,35 @@ unconstrained station hides a load component the inverse cannot see.
 
 2026-11-03
 
+### 14. Nothing rises above the highest window plus a margin
+
+**Decided:** no part of the boom, the rigid head, or the bristle tips rises
+above the highest window top in the job plus `0.30 m`. The check runs before
+the keep-out test, because the target pane's tips-only exemption must not lift
+it, and it holds the axes that raise the head while allowing the axes that
+lower it.
+
+**Why:** the volume set describes what the map knows, and the thing above a
+window that hurts is often the thing the map models least well: a gutter, a roof
+overhang, a soffit, the top of a downpipe run. A single scalar derived from the
+job is cheap, needs no geometry, and fails safe. It is a backstop, not a bound
+that the keep-out check already provides: the ceiling is a plane over the whole
+work, and the volumes are objects.
+
+**Rejected:** folding the ceiling into the volume set as a large box above the
+plane, which would inherit the tips' exemption and would have to be rebuilt with
+the volumes; deriving it per window, which would move it as the target changes;
+letting it be lifted by a declared target pane.
+
+**Consequence:** the mast guardrail keep-out volume set carries
+`highest_window_top_m`, and the margin is a mechanism parameter. The mast path
+planner reads the same two values, so a planned path cannot rise above what the
+clamp would hold. A job with no window has no ceiling, and that is
+`HEIGHT_UNKNOWN` with the same hold, because a job is a precondition rather than
+a map that happens to be empty.
+
+2026-11-03
+
 ## Open questions
 
 - **The tips' allowed contacts when no target pane is declared.** With an

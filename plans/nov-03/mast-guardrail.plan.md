@@ -593,6 +593,10 @@ The next implementing change must not:
 - **Every mast guardrail decision is a notification:** it is published on every
   applied step with the requested and allowed pose; it does not authorize the
   step and clearing it does not release the clamp. Confirmed 2026-11-03.
+- **Nothing rises above the highest window plus `0.30 m`.** The ceiling applies
+  to the boom, the head, and the tips alike, so the target pane's exemption
+  cannot lift it; the axes that lower the head stay available. A job with no
+  window is `HEIGHT_UNKNOWN` with the same hold. Confirmed 2026-11-03.
 - **An empty mast guardrail keep-out volume set is a no-op, and mast operation
   is not entered without an installed work area:** the keep-out check has
   nothing to test, so it applies the step and reports `KEEP_OUT_UNKNOWN`,

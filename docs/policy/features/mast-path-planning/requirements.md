@@ -20,6 +20,7 @@ that reaches a target is a path that avoids what the map holds.
 | `MP-009` | Planning runs on request, at entry, at a retreat, at a reposition, and after a divergence. It never runs per tick, and its cost is measured and reported with the change. |
 | `MP-010` | A mast guardrail keep-out volume set with no volumes is not free space and is not a refusal: the planner plans against nothing, returns the path, and reports `KEEP_OUT_UNKNOWN`, mirroring `MG-019` of the mast guardrail. |
 | `MP-011` | The planner reads no wall clock. Every time it carries is simulation time. |
+| `MP-012` | Every node keeps the boom, the rigid head, and the tips below the mast guardrail height ceiling: `highest_window_top_m` from the volume set plus `height_ceiling_margin_m`. A target above it is refused with `GOAL_ABOVE_CEILING`. When the measured pose is already above it, the first leg descends and no later pose rises above the pose before it. |
 
 ## Acceptance
 

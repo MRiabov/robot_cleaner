@@ -2452,3 +2452,6 @@ moves to its section, with or without code.
   each one keeps. Internal.
 - **mast path planner** — the component that turns a mast path request into a
   mast path or a refusal. Internal; it is specified and not implemented.
+- **mast guardrail height ceiling** — the plane above the highest window top in
+  the job, plus the margin, that no part of the boom, the head, or the tips may
+  cross. Internal; it is specified and not implemented.

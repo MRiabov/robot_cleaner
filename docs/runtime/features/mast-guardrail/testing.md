@@ -246,6 +246,29 @@ subset, every axis holds and the blocking scene objects are reported.
 
 The mast guardrail input is a typed data model.
 
+### MG-023: nothing rises above the highest window plus the margin
+
+Planned at
+`tests/general/runtime/features/mast_guardrail/test_mast_guard.py::test_a_step_above_the_height_ceiling_is_held`.
+
+#### Setup
+
+A mast guardrail keep-out volume set with `highest_window_top_m`, a load channel
+that is free, and a step that raises the head above the ceiling plus `0.30 m`.
+
+#### Exercise
+
+Evaluate the mast guardrail.
+
+#### Verify
+
+The axes that raise the head are held, the axes that lower it apply, and
+`HEIGHT_CEILING` is reported with the highest body point.
+
+#### Mocked
+
+The mast guardrail input is a typed data model.
+
 ### MG-019: an empty mast guardrail keep-out volume set is a no-op and never safe
 
 Planned at

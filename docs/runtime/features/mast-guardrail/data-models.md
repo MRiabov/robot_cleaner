@@ -35,6 +35,7 @@ The precomputed set the mast guardrail reads each tick.
 | `target_frame_ids` | tuple of string | — | the frame regions whose members the tips may touch |
 | `source` | `SCENE` or `ESTIMATED_MAP` | — | where the mast guardrail keep-out volume set came from |
 | `observed_at_s` | float, `>= 0` | s | simulation time the mast guardrail keep-out volume set was taken at |
+| `highest_window_top_m` | float or absent | m | the height in the world frame of the highest window top in the job; absent when the job carries no window |
 
 The mast guardrail keep-out volume set is rebuilt when the target window
 changes, not on every tick. A `volumes` tuple with no entries is a violated
@@ -212,7 +213,8 @@ the first leaves the step free, the second holds it as `CHANNEL_UNAVAILABLE`.
 ### `MastGuardrailReason`
 
 `NONE`, `GENERAL_WALL`, `WINDOW_RETURN`, `SILL`, `LINTEL`, `SCENE_OBJECT`,
-`PRESS_SOFT`, `PRESS_HARD`, `NO_LOAD_CHANNEL`, `KEEP_OUT_UNKNOWN`, `NO_TARGET`.
+`PRESS_SOFT`, `PRESS_HARD`, `NO_LOAD_CHANNEL`, `KEEP_OUT_UNKNOWN`, `NO_TARGET`,
+`HEIGHT_CEILING`, `HEIGHT_UNKNOWN`.
 
 ### `MastGuardrailSurface`
 
@@ -235,6 +237,9 @@ minus `no_pressure_effort_n`; it is the second fallback.
 
 ## Invariants
 
+- The height ceiling is checked before the mast guardrail keep-out test: it
+  applies to the boom, the rigid head, and the tips alike, so the target
+  pane's exemption cannot lift it.
 - The mast guardrail keep-out test runs before the mast guardrail press limit
   check. A step held by the mast guardrail keep-out check is not also reported
   as a mast guardrail press limit hold.

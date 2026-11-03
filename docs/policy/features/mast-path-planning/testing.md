@@ -68,6 +68,13 @@ still recorded, with the request's time, and the caller can report
 `KEEP_OUT_UNKNOWN`. The planner does not refuse a set it cannot read, because
 the mast guardrail's `MG-019` already makes the empty set a no-op.
 
+### A target above the height ceiling is refused
+
+`.../test_search.py::test_a_target_above_the_height_ceiling_is_refused`
+
+A volume set with `highest_window_top_m` and a target `0.5 m` above it. Then
+`refusal` is `GOAL_ABOVE_CEILING` and no path is returned.
+
 ### The same request returns the same path
 
 `.../test_search.py::test_the_search_is_repeatable`

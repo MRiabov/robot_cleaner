@@ -192,6 +192,7 @@ section owns the numbers; the mast guardrail owns the behaviour.
 | `press_hysteresis_n` | `2.0` | the soft press releases this far below the bound that engaged it |
 | `compression_hysteresis_m` | `0.001` | the soft compression backstop releases this far below the bound that engaged it |
 | `maximum_channel_age_s` | `0.05` | the oldest load measurement the mast guardrail will press on |
+| `height_ceiling_margin_m` | `0.30` | how far above the highest window top in the job the boom, head, or tips may reach |
 | `status` | `PROVISIONAL` | replaced by the P2 brush-stiffness and seal/frame-wear measurement |
 
 The force is the working limit and the compression is the mechanism backstop;
