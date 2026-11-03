@@ -57,9 +57,10 @@ measurement.
 - **A failure path is tested, not just the success path.** Publishing a feature
   without its failure test leaves its behaviour half specified.
 - **Hot loops are computing code.** A per-step, per-tick, per-frame, or
-  per-scene-object loop applies the vectorization rule in
-  [the stack](stack.md): cross into contiguous arrays once, and keep Pydantic,
-  formatted logging, file input, and frame encoding outside the loop.
+  per-scene-object loop applies
+  [the array rule](ADR.md#09-numerical-work-runs-on-numpy-arrays): cross into
+  contiguous arrays once, and keep Pydantic, formatted logging, file input, and
+  frame encoding outside the loop.
 - **Safety does not depend on the simulator.** A safety check may read an
   estimate; it may not read exact simulated geometry just because the simulator
   offers it.
