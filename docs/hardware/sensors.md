@@ -49,9 +49,10 @@ cable the machine tows, which is the thing a forward-facing set cannot see.
 
 **Elevated.** On a retractable mast or slide above the chassis, and it turns to
 look around. It serves front-elevation context, window detection, pane
-selection, the remote view, and the second viewpoint a person asks for. The
-housing is the black semisphere of the CAD draft, in which the camera turns
-inside the shell ([ADR 24](ADR.md#24-the-elevated-camera-turns-to-look-around)).
+selection, the remote view, and the second viewpoint a person asks for. It pans
+about the vertical and tilts about the horizontal, inside the black semisphere
+housing of the CAD draft
+([ADR 24](ADR.md#24-the-elevated-camera-turns-to-look-around)).
 
 It is also the measuring camera. While the mast operates it is held at a home
 direction and the [brush pose](brush-pose.md) channel reads the markers from

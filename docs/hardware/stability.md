@@ -27,8 +27,8 @@ job is doing.
 
 ### The elevated camera's pointing
 
-The elevated camera's gimbal is an actuator, so the physical mode says when it
-may move
+The elevated camera's pan and tilt are actuators, so the physical mode says
+when they may move
 ([ADR 26](ADR.md#26-the-elevated-cameras-pointing-follows-the-physical-mode)).
 Its freedom runs opposite to the mast's. It points only in `MOBILITY`, inside
 the swept envelope the narrow-passage rule already validates, and every other
