@@ -1,12 +1,13 @@
 # ruff: noqa: ANN401
 # The MuJoCo model and data handles are C objects with no Python stub, so the
 # helpers below take them as `Any`.
-"""The cleaning-head camera looks over the brush from the mast, set back.
+"""The cleaning-head camera looks forward from behind the head, set back.
 
 The camera used to sit on the cleaning head above the brush, where the housing
 stood over the contact face and hid about half of it. It is now fixed to the
-mast, with the housing's forward face at least `0.10 m` behind the mast's
-forward edge, so the brush and the head are the only parts that reach the pane.
+mast on a bracket behind the head, at the head's top edge, with the housing's
+forward face at least `0.10 m` behind the mast's forward edge, so the brush and
+the head are the only parts that reach the pane.
 """
 
 from __future__ import annotations
@@ -109,12 +110,40 @@ def _mast_forward_face_m(model: Any) -> float:
     raise AssertionError("the top mast section draws no contact box")
 
 
+def _head_top_m(model: Any) -> float:
+    """The head's top edge above its origin, from the contact boxes it draws."""
+    mujoco = native_mujoco()
+    head = int(model.body("cleaning_head").id)
+    tops = [
+        float(model.geom_aabb[geom][5])
+        for geom in range(model.ngeom)
+        if int(model.geom_bodyid[geom]) == head
+        and int(model.geom_type[geom]) == mujoco.mjtGeom.mjGEOM_BOX
+        and int(model.geom_contype[geom]) != 0
+    ]
+    assert tops, "the cleaning head draws no contact box"
+    return max(tops)
+
+
 def test_the_cleaning_head_camera_is_fixed_to_the_mast() -> None:
     """A brush swivel or a head change cannot move the camera."""
     model, _ = _built()
     camera = int(model.body("cleaning_head_camera").id)
     mast = int(model.body("mast_extension_section_4").id)
     assert int(model.body(camera).parentid[0]) == mast
+
+
+def test_the_cleaning_head_camera_is_not_above_the_head() -> None:
+    """The camera sits behind the head at its top edge, not on a raised stalk."""
+    model, data = _built()
+    head = int(model.body("cleaning_head").id)
+    camera = int(model.body("cleaning_head_camera").id)
+    height = float(
+        (data.xpos[camera] - data.xpos[head]) @ data.xmat[head].reshape(3, 3)[:, 2]
+    )
+    assert height <= _head_top_m(model) + 1.0e-6, (
+        f"camera sits {height:.3f} m above the head centre"
+    )
 
 
 def test_the_camera_housing_stays_behind_the_mast_forward_edge() -> None:

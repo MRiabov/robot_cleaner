@@ -288,6 +288,9 @@
     <inertial><origin xyz="0 0 -0.725"/><mass value="0.36"/><inertia ixx="0.063" ixy="0" ixz="0" iyy="0.063" iyz="0" izz="0.00045"/></inertial>
     <visual><origin xyz="0 0 -0.725"/><geometry><box size="0.04 0.04 1.45"/></geometry><material name="mast_black"/></visual>
     <visual><origin xyz="0 0 -0.25"/><geometry><box size="0.05 0.05 0.06"/></geometry><material name="hub_gray"/></visual>
+    <!-- The cleaning-head camera bracket: a visual-only strut from the top of
+         this section to the housing behind the head. -->
+    <visual><origin xyz="-0.0675 0 0.02375" rpy="0 0.4636 0"/><geometry><box size="0.1062 0.02 0.02"/></geometry><material name="support_gray"/></visual>
     <collision><origin xyz="0 0 -0.725"/><geometry><box size="0.04 0.04 1.45"/></geometry></collision>
   </link>
   <joint name="mast_extension_section_4" type="prismatic">
@@ -362,11 +365,12 @@
          the housing is the contact shape. The setback is on the joint. -->
     <collision><geometry><box size="0.07 0.05 0.045"/></geometry></collision>
   </link>
-  <!-- The housing's forward face stands 0.10 m behind the mast's forward edge
-       (+0.02 m in this section's frame), so no part of the camera is in the
-       brush's contact envelope and a brush swivel cannot move it. The lens is
-       a visual detail; the housing is the contact shape. -->
-  <joint name="cleaning_head_camera_fixed" type="fixed"><parent link="mast_extension_section_4"/><child link="cleaning_head_camera"/><origin xyz="-0.115 0 0.135"/></joint>
+  <!-- The bracket on this section carries the housing behind the head at the
+       head's top edge. The housing's forward face stands 0.10 m behind the
+       mast's forward edge (+0.02 m in this section's frame), so no part of the
+       camera is in the brush's contact envelope and a brush swivel cannot move
+       it. The lens is a visual detail; the housing is the contact shape. -->
+  <joint name="cleaning_head_camera_fixed" type="fixed"><parent link="mast_extension_section_4"/><child link="cleaning_head_camera"/><origin xyz="-0.115 0 0.07"/></joint>
 
   <!-- Retracted legs and feet remain inside the drawing-backed chassis shell. -->
   <link name="stabilizer_left_leg">
