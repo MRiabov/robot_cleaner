@@ -23,7 +23,6 @@ in [stability](stability.md).
 | Rear camera | one | the ground behind, the towed hose | reversing, hose and cable awareness |
 | Elevated camera | one | the front elevation, and whatever it is pointed at | window detection, pane selection, remote view |
 | Cleaning-head camera | one | the brush's contact face | tool pose, brush contact, pane edges |
-| Pose camera | one | the pose markers | [brush pose](brush-pose.md) |
 | Chassis inertial unit | one | the gravity direction and the angular rate | tilt, mast calibration, the stability gate, the safety seam |
 | Head inertial unit | one | the head's angular rate and acceleration | [brush pose](brush-pose.md), the wobble the preload is sized against, impact detection |
 | Pose markers | four on the mast, three or four on the head | their own positions in an image | [brush pose](brush-pose.md) |
@@ -54,24 +53,22 @@ selection, the remote view, and the second viewpoint a person asks for. The
 housing is the black semisphere of the CAD draft, in which the camera turns
 inside the shell ([ADR 24](ADR.md#24-the-elevated-camera-turns-to-look-around)).
 
-It cannot serve as the pose camera, because a camera that turns carries its
-calibration with it: every pan and tilt changes the transform between the lens
-and the base, and the pose channel measures that transform
-([ADR 25](ADR.md#25-the-pose-channel-uses-a-camera-that-does-not-move)).
+It is also the measuring camera. While the mast operates it is held at a home
+direction and the [brush pose](brush-pose.md) channel reads the markers from
+there, so one camera covers looking around and measuring
+([ADR 27](ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
+The mast is the only phase where the pose matters, and that is the one phase the
+camera is parked; while the chassis moves there is no pose to measure and it is
+free
+([ADR 26](ADR.md#26-the-elevated-cameras-pointing-follows-the-physical-mode)).
 
-It is the only camera of the five that turns. The front, rear, cleaning-head,
-and pose cameras are fixed to the part that carries them.
+It is the only camera of the four that turns. The front, rear, and
+cleaning-head cameras are fixed to the part that carries them.
 
 **Cleaning-head.** Behind the cleaning head, on two rods fixed to the mast
 ([ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
 It serves fine alignment, the brush contact, the pane edges, and the
 cleaning-path input. Its name is the view it provides, not a mount on the head.
-
-**Pose.** On the base, looking up the mast, and the only camera that does not
-ride the deflection it measures
-([ADR 20](ADR.md#20-the-pose-camera-watches-the-mast-from-the-base)). The
-arrangement, the markers, and the estimate are in [brush pose](brush-pose.md),
-and the camera is counted here so the set has one home.
 
 ## Inertial
 
@@ -99,8 +96,8 @@ cable shares the camera harness.
 
 It exists because nothing else sees the wobble at the rate the wobble happens.
 An encoder sits upstream of the gearbox, the mast, and the head compliance, so
-it reports the pose the machine asked for. The pose camera is `30` to `70` ms
-behind, and a `50 ms` delay keeps `45` degrees of phase margin only below
+it reports the pose the machine asked for. The measuring camera is `30` to `70`
+ms behind, and a `50 ms` delay keeps `45` degrees of phase margin only below
 `2.5 Hz`, so a ring at `1 Hz` is inside its bound and a ring at `3 Hz` is
 outside it. The inertial unit is the only channel whose bandwidth covers the
 oscillation, and the optical channel bounds its drift in return
@@ -157,8 +154,8 @@ not carried, and each names what it would cost.
 
 | Candidate | What it would add | What it costs |
 | --- | --- | --- |
-| Stereo pose camera | depth observability, and no monocular ambiguity | a second camera, optics, baseline calibration, and synchronisation |
-| A 360 degree camera for the elevated view | one sealed unit covering every direction, with no mechanism to wear | unit price, off-axis distortion that is harder to calibrate, and dewarping at the frame rate the view needs. As a fixed pose camera it is not disqualified, only worse: the same sensor spread over a whole sphere is about `1.2` times coarser and puts the markers in the lens's least accurate region |
+| A stereo pair on the measuring camera | depth observability, and no monocular ambiguity | a second camera, optics, baseline calibration, and synchronisation |
+| A 360 degree camera for the elevated view | one sealed unit covering every direction, no mechanism to wear, and no need to hold it at home while it measures | unit price, off-axis distortion that is harder to calibrate, and dewarping at the frame rate the view needs; the same sensor spread over a whole sphere is about `1.2` times coarser and puts the markers in the lens's least accurate region |
 | A global shutter | no rolling-shutter smear | justified only if a rolling shutter with short exposure cannot stay inside the error and diagnostic bounds |
 | Fibre strain sensing along the mast | a direct curvature measurement | temperature compensation, shape estimation, telescoping-section routing, and cost |
 | A magnetometer | a heading not tied to the base pose | near a house the field is bent by rebar, frames, gutters, and the robot's own current by more than the angle is worth |
@@ -175,6 +172,24 @@ with a reason rather than a zero.
 
 ## Open questions
 
+- How does the elevated camera look around: the semisphere housing of the CAD
+  draft, a pan and tilt assembly, or a 360 degree module? The answer changes
+  [24](ADR.md#24-the-elevated-camera-turns-to-look-around), the simulated
+  camera's degrees of freedom, and the unit cost of the camera set. The shell is
+  intended to be load- and scratch-bearing, so the lens is protected from the
+  pane, the spray, and the debris, and the cover is the replaceable part.
+  A transparent shell is then a refractive element in the optical path and a
+  mounting surface that scratches and fogs, so the cover's interval is decided
+  with the mount. Deferred by the owner on 2026-11-03 as P2.
+- Who points the elevated camera: the active operator, or the policy through a
+  named action? The first is a remote view and needs only the mechanism and a
+  collision check that keeps the turning housing inside the swept envelope. The
+  second also needs an entry in the actuator command set, a reason to point it,
+  and a job outcome that changes when it does, because a policy capability that
+  only confirms what a fixed rule already chose owns nothing
+  ([policy perception](../policy/perception.md#the-rule-every-estimator-follows)).
+  It also makes what the policy sees a function of what the policy chose to look
+  at, which is a different learning problem from a fixed view.
 - Which water quantity is measured: flow, pressure, a low-flow switch, or the
   reserve estimate alone? The four answer different questions, and the reserve
   warning depends on which one is carried.
@@ -185,21 +200,7 @@ with a reason rather than a zero.
   2026-11-03):* yes, rigid to the mast tip, because the wobble's rate is outside
   every other channel's bandwidth and the mass is negligible against the harness
   it shares ([23](ADR.md#23-the-mast-tip-carries-an-inertial-unit)).
-- How does the elevated camera look around: the semisphere housing of the CAD
-  draft, a pan and tilt assembly, or a 360 degree module? The answer changes
-  [24](ADR.md#24-the-elevated-camera-turns-to-look-around), the simulated
-  camera's degrees of freedom, and the unit cost of the camera set. The shell is
-  intended to be load- and scratch-bearing, so the lens is protected from the
-  pane, the spray, and the debris, and the cover is the replaceable part.
-  A transparent shell is then a refractive element in the optical path and a
-  mounting surface that scratches and fogs, so the cover's interval is
-  decided with the mount. Deferred by the owner on 2026-11-03 as P2.
-- Who points the elevated camera: the active operator, or the policy through a
-  named action? The first is a remote view and needs only the mechanism and a
-  collision check that keeps the turning housing inside the swept envelope. The
-  second also needs an entry in the actuator command set, a reason to point it,
-  and a job outcome that changes when it does, because a policy capability that
-  only confirms what a fixed rule already chose owns nothing
-  ([policy perception](../policy/perception.md#the-rule-every-estimator-follows)).
-  It also makes what the policy sees a function of what the policy chose to look
-  at, which is a different learning problem from a fixed view.
+- Is the measuring camera the elevated camera or a dedicated module? *Answered
+  (owner, 2026-11-03):* the elevated camera, held at home while the mast
+  operates, so no second camera is carried
+  ([27](ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).

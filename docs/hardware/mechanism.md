@@ -317,8 +317,9 @@ and angular rate; without an independent aiding source, integrating it does not
 give a bounded absolute position. It remains useful for impact, vibration,
 angular-rate, and short-dropout detection.
 
-[Brush pose](brush-pose.md) owns the measurement that closes that gap: the pose
-camera on the base, the marker chain along the mast, the marker constellation on
+[Brush pose](brush-pose.md) owns the measurement that closes that gap: the
+elevated camera held at home, the marker chain along the mast, the marker
+constellation on
 the head, the estimate that fuses them with joint feedback and the inertial
 unit, the channel contract a consumer may rely on, and the numbers that size it.
 The camera watches from the base so it measures the deflection instead of riding

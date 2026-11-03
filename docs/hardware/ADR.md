@@ -669,6 +669,11 @@ cannot see the lower stages.
 
 2026-11-03
 
+Amended 2026-11-03: the camera is the elevated camera, not a second module. It
+is on the chassis side and looks up the mast, so the placement above stands, and
+it measures while it is held at home
+([27](#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
+
 ### 21. A pose marker sits at each section exit
 
 **Decided:** one near-infrared pose marker sits at the exit of each of the four
@@ -755,7 +760,7 @@ view this mount does not need.
 ### 25. The pose channel uses a camera that does not move
 
 **Decided:** the pose camera of
-[brush pose](brush-pose.md#the-pose-camera) is a dedicated module on a fixed
+[brush pose](brush-pose.md#the-camera) is a dedicated module on a fixed
 mount. It does not pan, it does not tilt, and it does not share the elevated
 camera's housing.
 
@@ -774,6 +779,12 @@ mast tip, which adds a control loop between the measurand and the sensor; an
 unindexed rotating housing, whose pointing direction is unknown.
 
 2026-11-03
+
+Superseded 2026-11-03 by
+[27](#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home):
+there is no second camera. The elevated camera measures while it is held at
+home, and the mount's repeatability is what replaces the fixed mount this entry
+assumed.
 
 ### 26. The elevated camera's pointing follows the physical mode
 
@@ -795,6 +806,33 @@ function of an action exactly where the machine stands closest to the property;
 a fixed view in every mode, which spends a deployable mount on one direction and
 loses the view the chassis needs; an unindexed housing, whose home direction is
 wherever it happened to stop.
+
+2026-11-03
+
+### 27. The elevated camera provides the brush pose while it is held at home
+
+**Decided:** there is no second camera. The elevated camera is the measuring
+camera, and it measures only while it is held at a home direction during
+`MAST_OPERATION`. It may deviate there for a bounded interval and returns to
+home, and the [brush pose](brush-pose.md) channel is unknown until the return is
+verified ([26](#26-the-elevated-cameras-pointing-follows-the-physical-mode)).
+
+Held is not the same as fixed. Each axis needs a reference, a home it approaches
+from one direction so backlash cancels, and a lock that holds it while the
+measurement runs, because a commanded zero velocity in a gearbox is not a fixed
+axis.
+
+**Why:** one camera covers both jobs, and the two jobs want opposite phases. The
+mast operation is the only phase where the pose matters, and it is the one phase
+the camera is parked; while the chassis moves the mast is contracted and there
+is no pose to measure, so the camera is free exactly when the measurement is
+worthless.
+
+**Rejected:** a second fixed module, which buys a mount and a calibration chain
+for a measurement the carried camera can make; pointing during mast operation,
+which makes the transform a function of the action and puts the unmodelled
+compliance back in the chain; an unindexed housing, whose home is wherever it
+stopped.
 
 2026-11-03
 

@@ -60,19 +60,26 @@ The channel is one camera and two marker groups. Both groups are watched by the
 same camera in the same image, so the mast's shape and the head's pose share one
 timestamp and one calibration.
 
-### The pose camera
+### The camera
 
-The camera sits on the base and looks up the mast. That placement is the whole
-point: a camera on the mast rides the bend it is meant to measure, so it can
-report the head relative to the mast tip and nothing about the mast below it. A
-camera on the base sees the entire chain and is the only viewpoint from which
-the deflection is observable.
+The measuring camera is the [elevated camera](sensors.md#cameras) on its own
+short mast above the chassis. There is no second camera
+([ADR 27](ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
+The placement is the whole point: a camera on the cleaning mast rides the bend
+it is meant to measure, so it can report the head relative to the mast tip and
+nothing about the mast below it. A camera on the chassis side sees the entire
+chain and is the only viewpoint from which the deflection is observable
+([ADR 20](ADR.md#20-the-pose-camera-watches-the-mast-from-the-base)).
 
 The camera has no clean position either. The mast stands in the middle of the
 view at short range, and the view has to cover the `30` to `80` degree working
-elevation band. The elevated camera already on the machine is the cheap
-candidate; a dedicated module with a wide lens and a band-pass filter is the
-robust one. Which of them it is stays open.
+elevation band. That is why it is held at home and calibrated there rather than
+tracking: a direction that changes is a transform that changes with it.
+
+Held is not the same as fixed. Each axis needs a reference, a home it approaches
+from one direction so backlash cancels, and a lock that holds it while the
+measurement runs, because a commanded zero velocity in a gearbox is not a fixed
+axis.
 
 ### The marker chain on the mast
 
@@ -189,6 +196,12 @@ revision, and a conservative error bound. Its
 unknown: the controller always knows whether the estimate is usable, and a
 stale value never stays authoritative.
 
+An unverified or non-home pointing direction is one of the conditions that make
+the channel state unknown, not a small calibration error. The channel is
+measured from a camera that can be elsewhere, so the camera's own direction is
+part of the measurement and is refused with it
+([ADR 27](ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
+
 Missing, stale, non-finite, geometrically impossible, under-constrained, or
 over-bound measurements cannot authorize continued hazardous motion. Losing the
 channel turns the water off and stops or holds mast motion; automatic retraction
@@ -270,15 +283,16 @@ built mast; the damping row is a material-typical figure the bench replaces.
   [ADR 21](ADR.md#21-a-pose-marker-sits-at-each-section-exit) and what the
   measurement may claim about the reduced beam.
 - Does the cleaning-head camera remain the tool-pose channel for the near-field
-  contact, with this channel adding the shape, or does the pose camera replace
+  contact, with this channel adding the shape, or does the held camera replace
   it? The answer changes the tool-pose row in
   [cleaning ADR 06](../policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)
   and the cleaning-head camera's mount.
 
 ## Resolved questions
 
-- Is the pose camera the elevated camera the machine already carries, or a
+- Is the measuring camera the elevated camera the machine already carries, or a
   dedicated module? *Answered (owner, 2026-11-03):* a dedicated module, because
   the elevated camera turns to look around and a camera that turns carries its
-  calibration with it
-  ([25](ADR.md#25-the-pose-channel-uses-a-camera-that-does-not-move)).
+  calibration with it. Overturned the same day: there is no second camera, and
+  the elevated camera measures while it is held at home
+  ([27](ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).

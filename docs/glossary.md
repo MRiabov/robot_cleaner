@@ -1692,14 +1692,16 @@ front-elevation context, window detection, pane selection, and the remote view,
 and it turns inside its semisphere housing to look around
 ([hardware ADR 24](hardware/ADR.md#24-the-elevated-camera-turns-to-look-around)).
 
-It is the only camera of the five that turns; the front, rear, cleaning-head,
-and pose cameras are fixed to the part that carries them.
+It is the only camera that turns; the front, rear, and cleaning-head cameras are
+fixed to the part that carries them. It is also the measuring camera: held at a
+home direction while the mast operates it provides the
+[brush pose](#brush-pose), and it looks around only while the chassis moves
+([hardware ADR 27](hardware/ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
 
 `In code:` (not built to turn yet)
 
-Distinct from: [cleaning-head camera](#cleaning-head-camera), which is fixed and
-close to the brush, and [pose camera](#pose-camera), which is fixed and
-measures.
+Distinct from: [cleaning-head camera](#cleaning-head-camera), which is fixed,
+close to the brush, and never measures the mast.
 
 ---
 
@@ -1732,23 +1734,11 @@ is built on), [mast deflection](#mast-deflection) (the quantity it estimates).
 
 ---
 
-#### Pose camera
-
-The camera that watches the pose markers and provides the
-[brush pose](#brush-pose). It is mounted on the base and looks up the mast, so
-it does not ride the bend it measures and its view covers the whole chain.
-
-`In code:` (not built yet)
-
-Distinct from: [cleaning-head camera](#cleaning-head-camera), which watches the
-brush contact from close range and sees the head but not the mast.
-
----
-
 #### Pose marker
 
 A light source fixed to the machine at a known point, whose position the
-[pose camera](#pose-camera) localises in an image. Its identity comes from the
+[elevated camera](#elevated-camera) localises in an image while it is held at
+home. Its identity comes from the
 modulation it emits, never from its size or its colour, because size is
 sub-pixel at range and a monochrome sensor discards colour.
 
