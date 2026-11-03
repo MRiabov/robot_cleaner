@@ -94,6 +94,7 @@ from robot_cleaner.simulation.mujoco.robot import (
     add_outrigger_anchor,
     add_outrigger_locks,
     build_robot_spec,
+    capture_outrigger_anchor,
 )
 from robot_cleaner.simulation.mujoco.scene import (
     STATIC_CONAFFINITY,
@@ -672,7 +673,17 @@ class MuJoCoBackend:
         )
 
     def set_outrigger_anchor(self, engaged: bool) -> None:
-        """Clamp or release the chassis for mast operation; never moves it."""
+        """Clamp or release the chassis for mast operation; never moves it.
+
+        Engaging first retargets the weld to the chassis's current pose.
+        """
+        if engaged and not self._data.eq_active[self._anchor_eq_id]:
+            position = capture_outrigger_anchor(self._mechanism, self._data)
+            logger.info(
+                "simulation.outrigger_anchor_captured",
+                simulation_time_s=self.clock.now_s,
+                chassis_position_m=[round(value, 4) for value in position],
+            )
         self._data.eq_active[self._anchor_eq_id] = 1 if engaged else 0
         self._snapshot_cache = None
 

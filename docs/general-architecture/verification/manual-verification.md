@@ -136,14 +136,21 @@ case the readout is for: tilt, mount rise, deployed-leg lock, and elevation
 limits are all read from the same session instead of from a special script per
 case.
 
-A placement rebuilds the machine at the new pose rather than resetting it in
-place, because the chassis anchor is a weld whose rest pose is fixed when the
-mechanism is compiled. The review window and the recorder are rebound to the
-rebuilt machine. If the planned working position puts the pads on ground higher
-than the wheel plane, the deployment stalls below the `0.24 m` interlock; the
-instrument prints that refusal and retries closer to the approach, because a
-support that cannot carry the mast is not a working position. A stand-off the
-reviewer named is never overridden.
+The chassis anchor holds the chassis where it stands. Mast entry engages a weld
+between the chassis and the world frame, and the weld's target is the chassis
+pose measured at that moment, so engaging the anchor never moves the machine;
+any drive actuator command releases it. The target is not the compiled spawn
+pose: a weld left there pulled a machine that had driven `1.1 m` away back
+across that distance in two control ticks, through the wheels and the ground,
+which read as a teleport into the terrain.
+
+A placement rebuilds the machine at the new pose, so the new pose is the
+episode's opening pose that `B` returns to. The review window and the recorder
+are rebound to the rebuilt machine. If the planned working position puts the
+pads on ground higher than the wheel plane, the deployment stalls below the
+`0.24 m` interlock; the instrument prints that refusal and retries closer to the
+approach, because a support that cannot carry the mast is not a working
+position. A stand-off the reviewer named is never overridden.
 
 `--preset plan` and `--preset clean` are the special cases: they build the same
 session, select a window, and either draw its plan or run its pass. The

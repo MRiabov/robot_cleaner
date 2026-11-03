@@ -1008,6 +1008,28 @@ def add_outrigger_anchor(spec: Any) -> None:
     equality.solimp = [0.9, 0.95, 0.001, 0.5, 2.0]
 
 
+def capture_outrigger_anchor(mechanism: Any, data: Any) -> tuple[float, ...]:
+    """Retarget the anchor weld to the chassis's current pose; return its position.
+
+    The compiled weld targets the spawn pose, so engaging it after a drive would
+    pull the chassis back across that distance through its wheels and the
+    ground. MuJoCo's weld data is `anchor[3], relpos[3], relquat[4],
+    torquescale`, the anchor in the world frame and the relative pose in the
+    chassis frame: `relpos = R⁻¹(anchor - p)` and `relquat = q⁻¹`.
+    """
+    mujoco = native_mujoco()
+    chassis_id = int(mechanism.body("chassis").id)
+    position = np.asarray(data.xpos[chassis_id], dtype=float)
+    inverse = np.zeros(4)
+    mujoco.mju_negQuat(inverse, data.xquat[chassis_id])
+    weld = mechanism.eq_data[int(mechanism.equality("outrigger_anchor").id)]
+    relative = np.zeros(3)
+    mujoco.mju_rotVecQuat(relative, weld[0:3] - position, inverse)
+    weld[3:6] = relative
+    weld[6:10] = inverse
+    return tuple(float(value) for value in position)
+
+
 def add_outrigger_locks(spec: Any) -> None:
     """Add one inactive joint equality per leg, the deployed lock of ADR 14."""
     mujoco = native_mujoco()

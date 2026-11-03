@@ -139,8 +139,10 @@ A backend that writes `extension / 4` to every joint puts all four sections at
 
 #### Setup
 
-The built robot on the flat scene, spawned at a known pitch and roll and held by
-the outrigger anchor.
+The built robot on the flat scene, spawned at a known pitch and roll and held
+there by the chassis weld at its compiled spawn pose. Mast entry's anchor holds
+the pose measured when it engages, which on flat ground is the settled, level
+pose, so the case activates the compiled weld directly as a jig.
 
 #### Exercise
 

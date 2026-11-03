@@ -113,6 +113,36 @@ def test_wheel_direction_matches_the_forward_command() -> None:
     backend.close()
 
 
+def test_the_anchor_holds_a_driven_chassis_where_it_stands() -> None:
+    """Engaging the anchor away from the spawn must not pull the chassis back.
+
+    The compiled weld targets the spawn pose; a chassis that turned and drove
+    away was snapped back across the whole distance in two ticks.
+    """
+    backend = build_mujoco_backend(seed=801)
+    spawn = np.asarray(backend.observe().chassis_position_m)
+    for sequence_id, (linear_mps, angular_radps, duration_s) in enumerate(
+        ((0.0, -0.3, 3.0), (0.2, 0.0, 5.0), (0.0, 0.0, 1.0)), start=1
+    ):
+        backend.execute_drive(
+            DriveVelocityActuatorCommand(
+                sequence_id=sequence_id,
+                issued_at_s=backend.clock.now_s,
+                linear_velocity_mps=linear_mps,
+                angular_velocity_radps=angular_radps,
+            )
+        )
+        backend.step(round(duration_s / CONTROL_TICK_S))
+    driven = np.asarray(backend.observe().chassis_position_m)
+    assert np.linalg.norm(driven - spawn) > 0.5, "the drive must leave the spawn"
+
+    backend.set_outrigger_anchor(True)
+    backend.step(round(1.0 / CONTROL_TICK_S))
+    held = np.asarray(backend.observe().chassis_position_m)
+    assert np.linalg.norm(held - driven) < 0.002
+    backend.close()
+
+
 def test_repeated_reset_reproduces_the_final_pose() -> None:
     backend = build_mujoco_backend(seed=801)
 
@@ -273,7 +303,11 @@ def test_the_chassis_imu_measures_the_chassis_tilt() -> None:
                 roll_rad=roll_rad,
             ),
         )
-        backend.set_outrigger_anchor(True)
+        # A jig, not the mast-entry anchor: the compiled weld targets the spawn
+        # pose, so activating it directly holds the declared tilt the settled
+        # reset levelled out. `set_outrigger_anchor` would hold the level pose.
+        anchor_id = backend.mechanism.equality("outrigger_anchor").id
+        backend.data.eq_active[anchor_id] = 1
         backend.step(200)
         tilt = backend.observe().chassis_tilt
         assert tilt is not None
