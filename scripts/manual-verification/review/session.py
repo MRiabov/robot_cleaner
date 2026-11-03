@@ -66,6 +66,7 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
 from robot_cleaner.simulation.models import (
     ReviewBox,
+    ReviewMarker,
     SimulationRuntimeStateSnapshot,
 )
 from robot_cleaner.simulation.mujoco.backend import (
@@ -80,6 +81,7 @@ from robot_cleaner.simulation.mujoco.viewer import (
     LEGEND_EXPANDED,
     MuJoCoViewer,
     Panel,
+    brush_markers,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
@@ -382,6 +384,19 @@ class ReviewSession:
         if has_viewer:
             self.attach_viewer()
 
+    def brush_markers(self) -> tuple[ReviewMarker, ...]:
+        """Return the expected and measured brush points while the mast operates.
+
+        The pair is the instrument for "the brush did not go where I asked": the
+        yellow sphere is where the rigid kinematics believe the brush is, the
+        red one is where the tuft tips actually are. They are drawn only while
+        the mast owns the machine, because a mobility frame has nothing to
+        compare.
+        """
+        if self.runtime.physical_mode is not PhysicalMode.MAST_OPERATION:
+            return ()
+        return brush_markers(self.machine)
+
     def attach_viewer(self) -> None:
         """Open the review window over the current machine."""
         viewer = MuJoCoViewer(
@@ -390,6 +405,7 @@ class ReviewSession:
             legend=LEGEND_EXPANDED + ("",) + self.legend(),
             readout=self.readout_lines,
             panel=Panel.COLLAPSED,
+            markers=self.brush_markers,
         )
         self.viewer = viewer
         self.loop.should_stop = lambda: viewer.closed

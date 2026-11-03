@@ -213,6 +213,26 @@ class ReviewBox(BaseModel):
     ]
 
 
+class ReviewMarker(BaseModel):
+    """One sphere a review window draws over the scene.
+
+    Presentation only, for the same reason as `ReviewBox`: it enters no
+    mechanism description, carries no mass, and takes part in no contact.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    marker_id: Annotated[str, Field(min_length=1)]
+    centre_m: tuple[float, float, float]
+    radius_m: Annotated[float, Field(gt=0.0)]
+    rgba: tuple[
+        Annotated[float, Field(ge=0.0, le=1.0)],
+        Annotated[float, Field(ge=0.0, le=1.0)],
+        Annotated[float, Field(ge=0.0, le=1.0)],
+        Annotated[float, Field(ge=0.0, le=1.0)],
+    ]
+
+
 class EpisodeReplayResult(BaseModel):
     """Compact repeatable result from the fixed-seed smoke scenario."""
 

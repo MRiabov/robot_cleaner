@@ -81,6 +81,12 @@ it. `H` walks the panel a press further: collapsed, then hidden entirely, then
 expanded, then collapsed again. Hiding it hides the measured readout too, so a
 frame can be looked at without numbers over it.
 
+While the mast owns the machine the window draws two spheres at the brush: the
+yellow one is where the rigid kinematics put the brush for the joints it has
+measured, and the red one is where the tuft tips actually are. The gap between
+them is the tracking error a person would otherwise have to infer, and it is
+drawn rather than commanded, so it changes nothing about the step.
+
 The view starts behind the machine at a distance that keeps both the machine and
 the window it faces in frame. Left-drag orbits it, right-drag pans what is being
 looked at, the wheel zooms between one and forty metres, and `Z` puts the view

@@ -57,6 +57,7 @@ def test_a_review_session_measures_and_restages_on_the_anchor(
         assert first.tilt.gate == "UNSAFE_TILT"
         assert not first.mast_ready
         assert not first.left.locked
+        assert session.brush_markers() == (), "a mobility frame compares nothing"
 
         target = build_window_target(scene_801, session.selected_window_id)
         staged = spawn_for(target, scene_801, 0.0)
@@ -76,6 +77,9 @@ def test_a_review_session_measures_and_restages_on_the_anchor(
         assert deployed.right.extension_m >= 0.24
         assert deployed.left.load_n >= 50.0
         assert deployed.right.load_n >= 50.0
+        expected, measured = session.brush_markers()
+        assert expected.marker_id == "brush.expected"
+        assert measured.marker_id == "brush.measured"
     finally:
         session.machine.close()
 
