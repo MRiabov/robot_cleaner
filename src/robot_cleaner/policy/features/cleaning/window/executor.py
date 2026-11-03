@@ -25,6 +25,9 @@ from typing import Protocol
 import numpy as np
 import structlog
 
+from robot_cleaner.policy.features.cleaning.brush_pose.models import (
+    BrushPoseEstimate,
+)
 from robot_cleaner.policy.features.cleaning.models import PanePoint
 from robot_cleaner.policy.features.cleaning.window.cleaning import (
     Vec3Tuple,
@@ -44,6 +47,7 @@ from robot_cleaner.policy.features.cleaning.window.records import (
     MastJointPose,
     StrokeAttempt,
     StrokeCreditRule,
+    ToolPoseSource,
     WaypointRefusal,
     WindowCleaningResult,
     WindowStrokeResult,
@@ -72,6 +76,9 @@ from robot_cleaner.runtime.features.command_authorization.models.results import 
 from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
     PhysicalMode,
     WorkflowState,
+)
+from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
+    ChannelState,
 )
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
     SafetyInputs,
@@ -128,6 +135,10 @@ class MeasuredMastBackend(Protocol):
     def brush_center_world_frame(self) -> Vec3Tuple: ...
 
     def brush_carrier_pose(self) -> BrushCarrierPose: ...
+
+    def brush_carrier_pose_from_channel(self) -> BrushCarrierPose | None: ...
+
+    def brush_pose_estimate(self) -> BrushPoseEstimate | None: ...
 
     def engaged_tip_count(self) -> int: ...
 
@@ -320,6 +331,11 @@ class WindowCleaningExecutor:
     # The most the carried offset may grow to. The feedback is the measured
     # head, so a jammed head cannot wind the estimate up without bound.
     maximum_offset_m: float = 0.30
+    # A waypoint is refused when the optical channel cannot measure the head.
+    # The channel is the pose source, so a run that cannot see the head must
+    # not keep pressing on a remembered offset
+    # ([brush pose](../../../../../docs/hardware/brush-pose.md#the-channel-state)).
+    pose_channel_required: bool = True
     on_step: Callable[[SimulationRuntimeStateSnapshot], None] | None = None
     on_stroke: Callable[[WindowStrokeResult], None] | None = None
 
@@ -343,6 +359,9 @@ class WindowCleaningExecutor:
     _support_load_minimum_n: float | None = field(default=None, init=False)
     _support_load_maximum_n: float | None = field(default=None, init=False)
     _base_speed_maximum_m_s: float = field(default=0.0, init=False)
+    _tool_pose_source: ToolPoseSource = field(
+        default=ToolPoseSource.SIMULATOR_CARRIER_ORACLE_TRUTH, init=False
+    )
 
     def prepare(self) -> None:
         """Deploy the outriggers and enter mast operation through runtime."""
@@ -403,6 +422,7 @@ class WindowCleaningExecutor:
             maximum_base_speed_m_s=self._base_speed_maximum_m_s,
             minimum_measured_support_load_n=self._support_load_minimum_n or 0.0,
             maximum_measured_support_load_n=self._support_load_maximum_n or 0.0,
+            tool_pose_source=self._tool_pose_source,
         )
         logger.info(
             "cleaning.window_run_finished",
@@ -683,6 +703,10 @@ class WindowCleaningExecutor:
             # The measured head is already in a wall return. A wall touch is a
             # failure, so no further motion is requested.
             return _Sent(self._pose, WaypointRefusal.WALL_RETURN_CONTACT)
+        if self.pose_channel_required and not self._channel_available():
+            # The loop closes on a measured carrier. Without the channel the
+            # carried offset is the only thing left, and it is not a measurement.
+            return _Sent(self._pose, WaypointRefusal.BRUSH_POSE_CHANNEL_UNAVAILABLE)
         normal = np.asarray(self.frame.normal, dtype=float)
         _, clearance = self._head(plane_point)
         minimum_m = self.brush.minimum_carrier_clearance_m
@@ -800,9 +824,29 @@ class WindowCleaningExecutor:
             )
         return self._reference
 
+    def _channel_available(self) -> bool:
+        """Whether the optical channel has a usable estimate at this step."""
+        estimate = self.machine.brush_pose_estimate()
+        return estimate is not None and estimate.channel_state is ChannelState.AVAILABLE
+
+    def _carrier_pose(self) -> BrushCarrierPose:
+        """Return the carrier sector the loop closes on.
+
+        The optical channel is the pose source while it is usable. The oracle-truth
+        fallback exists for a run without the channel and is recorded, so a
+        result never claims a measurement it did not spend.
+        """
+        if self._channel_available():
+            measured = self.machine.brush_carrier_pose_from_channel()
+            if measured is not None:
+                self._tool_pose_source = ToolPoseSource.BRUSH_POSE_CHANNEL
+                return measured
+        self._tool_pose_source = ToolPoseSource.SIMULATOR_CARRIER_ORACLE_TRUTH
+        return self.machine.brush_carrier_pose()
+
     def _presentation(self) -> float:
         """Return the angle between the bed's face and the pane normal."""
-        face = np.asarray(self.machine.brush_carrier_pose().face_direction, dtype=float)
+        face = np.asarray(self._carrier_pose().face_direction, dtype=float)
         normal = np.asarray(self.frame.normal, dtype=float)
         return float(np.arccos(min(1.0, abs(float(face @ normal)))))
 
@@ -835,16 +879,21 @@ class WindowCleaningExecutor:
         )
 
     def _head(self, plane_point: np.ndarray) -> tuple[np.ndarray, float]:
-        """Return the measured mean tip and the carrier's clearance."""
+        """Return the measured mean tip and the carrier's clearance.
+
+        The carrier is the optical channel's when it is usable, and the
+        simulator's pose only for the recorded fallback. The tip is the bed's
+        own measured centre: the channel never claims a bristle quantity.
+        """
         tip = np.asarray(self.machine.brush_center_world_frame(), dtype=float)
-        _, clearance = self.machine.brush_carrier_pose().closest_point_to_plane(
+        _, clearance = self._carrier_pose().closest_point_to_plane(
             (float(plane_point[0]), float(plane_point[1]), float(plane_point[2])),
             self.frame.normal,
         )
         return tip, clearance
 
     def _carrier(self, surface: np.ndarray) -> tuple[np.ndarray, float]:
-        point, clearance = self.machine.brush_carrier_pose().closest_point_to_plane(
+        point, clearance = self._carrier_pose().closest_point_to_plane(
             (float(surface[0]), float(surface[1]), float(surface[2])),
             self.frame.normal,
         )
@@ -874,6 +923,7 @@ class WindowCleaningExecutor:
         carrier_point = PanePoint(x_m=projected[0], y_m=projected[1])
         held_compression_m = self._compression_for_gap(clearance, self._presentation())
         compression = snapshot.brush_compression_m
+        estimate = self.machine.brush_pose_estimate()
         if arrival.refusal is None and compression is not None:
             self._compression_total_m += compression
             self._compression_count += 1
@@ -905,6 +955,12 @@ class WindowCleaningExecutor:
             head_speed_m_s=snapshot.elastic_mast_head_speed_m_s,
             wall_return_contacts=self.machine.wall_return_contacts(
                 self.wall_return_ids
+            ),
+            pose_channel_state=(None if estimate is None else estimate.channel_state),
+            measured_deflection_m=(
+                None
+                if estimate is None or estimate.tip_deflection_robot_m is None
+                else float(np.linalg.norm(estimate.tip_deflection_robot_m))
             ),
             accepted=arrival.refusal is None,
             refusal=arrival.refusal,

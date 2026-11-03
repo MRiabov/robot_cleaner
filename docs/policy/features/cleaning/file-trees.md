@@ -29,7 +29,15 @@
   `WindowCleaningExecutor` and `prepare_window_cleaning`: it tracks the plan
   through `RuntimeController` at the mechanism rate, bounds the press on the
   carrier's clearance, baselines each stroke's joint effort in free space, and
-  records every waypoint.
+  records every waypoint. The loop closes on the optical channel and refuses a
+  waypoint when the channel is not usable.
+- `src/robot_cleaner/policy/features/cleaning/brush_pose/models.py` —
+  `BrushPoseEstimate`, `BrushPoseFrame`, `BrushPoseRig`, `MastReference`,
+  `MarkerDetection`, `BrushPoseContract`, the marker specs, and the channel's
+  refusal and source enums: the channel's contract.
+- `src/robot_cleaner/policy/features/cleaning/brush_pose/estimator.py` —
+  `BrushPoseEstimator`: the ray-plane shape, the planar constellation pose, the
+  error bound, and the named refusals.
 - `src/robot_cleaner/policy/features/cleaning/window/tracking.py` —
   `TrackedLane`: the time-parameterized reference a stroke is tracked against,
   with one eased segment per waypoint so the reference is at rest at a step and
@@ -49,16 +57,19 @@
   `PaneGeometry`, `ExteriorMemberInterval`, `MastTargetPose`, `PaneTarget`,
   `VerticalPass`, `CleaningPathPlan`.
 - `tests/general/policy/features/cleaning/test_vertical_pass_planner.py`,
-  `tests/general/policy/features/cleaning/test_top_first_window_planner.py`,
+  `tests/general/policy/features/cleaning/window/test_top_first_window_planner.py`,
   `tests/general/policy/features/cleaning/test_complex_glazing_cleaning.py`,
   `tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py`,
   `tests/general/policy/features/cleaning/test_single_pane_scenario.py`,
-  `tests/general/policy/features/cleaning/test_waypoint_correction.py`,
-  `tests/general/policy/features/cleaning/test_stroke_records.py`, and
-  `tests/general/policy/features/cleaning/test_window_plan_view.py`.
+  `tests/general/policy/features/cleaning/window/test_waypoint_correction.py`,
+  `tests/general/policy/features/cleaning/window/test_stroke_records.py`,
+  `tests/general/policy/features/cleaning/window/test_window_plan_view.py`, and
+  `tests/general/policy/features/cleaning/test_brush_pose_estimator.py`.
 - `tests/environment_generation/policy/features/cleaning/test_window_surface_depths.py`
   and `tests/mujoco/policy/features/cleaning/test_window_stroke_record.py` — the
   generated-scene and MuJoCo checks of the whole-window path.
+- `tests/mujoco/policy/features/cleaning/test_brush_pose_channel.py` — the
+  optical channel on the built robot, against the simulator's own head pose.
 - `tests/mujoco/simulation/mujoco/test_review_boxes.py` — the view-scene
   drawing appends boxes and never touches the compiled mechanism.
 - `scripts/manual-verification/review_scene.py` — the live review instrument:
@@ -101,6 +112,12 @@
   mast position.
 - `src/robot_cleaner/simulation/models.py` — `ActuatorId`, owned by the
   simulation epic.
+- `src/robot_cleaner/simulation/infrastructure/bindings/brush_pose_binding.py`
+  — `IdealBrushPoseSensor`, the calibrated rig, and the ideal camera chain that
+  projects the markers; owned by the simulation epic.
+- `src/robot_cleaner/simulation/mujoco/brush_pose.py` — `BrushPoseReader`, which
+  composes the reader from the built mechanism, holds one estimate per step, and
+  maps it back to the scene frame.
 
 ## Generated
 

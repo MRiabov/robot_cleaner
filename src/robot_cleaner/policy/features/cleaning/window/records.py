@@ -23,6 +23,9 @@ from robot_cleaner.policy.features.cleaning.window.models import (
     CreditedStrokeSweep,
     WindowPaneCoverageBreakdown,
 )
+from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
+    ChannelState,
+)
 from robot_cleaner.simulation.models import ActuatorId
 
 # How many uncredited strokes, from the frontier, an attempt may be inside.
@@ -40,13 +43,14 @@ class StrokePredicate(StrEnum):
 
 
 class WaypointRefusal(StrEnum):
-    """Why a waypoint was not held; a property of the plan at that pose."""
+    """Why a waypoint was not held: the plan at that pose, or the channel."""
 
     OUTSIDE_JOINT_TRAVEL = "OUTSIDE_JOINT_TRAVEL"
     OUTSIDE_STROKE_ENVELOPE = "OUTSIDE_STROKE_ENVELOPE"
     MECHANISM_REJECTED = "MECHANISM_REJECTED"
     CARRIER_CLEARANCE_BOUND = "CARRIER_CLEARANCE_BOUND"
     WALL_RETURN_CONTACT = "WALL_RETURN_CONTACT"
+    BRUSH_POSE_CHANNEL_UNAVAILABLE = "BRUSH_POSE_CHANNEL_UNAVAILABLE"
 
 
 class ContactInputSource(StrEnum):
@@ -61,6 +65,7 @@ class PaneSurfaceSource(StrEnum):
 class ToolPoseSource(StrEnum):
     SIMULATOR_CARRIER_ORACLE_TRUTH = "simulator_carrier_oracle_truth"
     HEAD_CAMERA = "head_camera"
+    BRUSH_POSE_CHANNEL = "brush_pose_channel"
 
 
 class MastJointPose(BaseModel):
@@ -93,6 +98,8 @@ class WindowWaypointResult(BaseModel):
     effort_residual: dict[ActuatorId, float] = Field(default_factory=dict)
     head_speed_m_s: Annotated[float, Field(ge=0.0)] | None = Field(default=None)
     wall_return_contacts: tuple[str, ...] = Field(default=())
+    pose_channel_state: ChannelState | None = Field(default=None)
+    measured_deflection_m: Annotated[float, Field(ge=0.0)] | None = Field(default=None)
     accepted: bool
     refusal: WaypointRefusal | None = Field(default=None)
 

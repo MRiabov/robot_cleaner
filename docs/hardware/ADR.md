@@ -730,9 +730,13 @@ was asked for. The inertial unit is the only channel whose bandwidth covers the
 oscillation, and the optical channel bounds its drift in return.
 
 **Rejected:** relying on the pose camera alone, which leaves the ring unobserved
-between frames; a second inertial unit on the camera mount to separate the
-mount's own motion, which senses a mounting defect instead of fixing it;
-deriving the rate from the encoder, which is upstream of every flexible element.
+between frames; a second inertial unit on the camera mount
+**to explain a compliant mount**, which senses a mounting defect instead of
+fixing it (the camera unit
+[29](#29-the-optical-channel-measures-position-and-the-inertial-units-measure-pose)
+adds is not that: it measures a camera that rides a mast and turns, not a
+springy bracket); deriving the rate from the encoder, which is upstream of every
+flexible element.
 
 2026-11-03
 
@@ -912,6 +916,72 @@ deadline that never arrives.
 **Consequence:** a window does not cross a mast movement. A request that arrives
 while the mast moves is refused with a reason rather than queued, and the return
 completes before the next pose.
+
+2026-11-03
+
+### 29. The optical channel measures position, and the inertial units measure pose
+
+**Decided:** the elevated camera's channel measures the head's **position** and
+the mast's **shape**. It does not solve the head's orientation. The orientation
+is supplied by three inertial units: one rigid to the chassis, one rigid to the
+camera, and one rigid to the mast tip beside the brush. The camera inertial unit
+and the head inertial unit give the relative camera-to-head rotation the optical
+solve consumes; the chassis unit gives the vehicle's orientation. The camera
+unit measures the housing's own direction, not a compliant mount's deflection;
+[23](#23-the-mast-tip-carries-an-inertial-unit) rejects the second reading only.
+
+The head markers are four coplanar emitters on the head's bottom face, spread
+across the brush, where the base camera sees the plane nearly fronto-parallel.
+Because the rotation is known, the estimator solves the translation alone, as a
+linear least-squares over the marker bearings. Centroid noise is modelled at
+`1.0 px` as the conservative case, with `0.1 px` as the stretch a
+higher-resolution or deliberately defocused spot has to earn; the exact-centroid
+chain is not the claim.
+
+Both groups feed the one estimate. The four section bearings constrain the
+shape, the rigid chain carries that shape to the head, and the four head
+bearings observe the head directly. The two groups are averaged within the
+exposure, so the mast markers also denoise the head position; the redundancy is
+eight bearings against the translation and the elastic coordinates together.
+
+The camera's own direction is measured on every exposure: the camera inertial
+unit gives the gravity-referenced part and the pan and tilt feedback the rest.
+The home view is the calibrated preferred direction, not an assumption.
+
+**Why:** the camera is a bearing sensor, and its pose solve is weakest in the
+two quantities it is worst at. A rear-face plane is edge-on to a camera that
+looks up the mast, so the pose solve is degenerate under any noise; a
+fronto-parallel plane leaves the plane normal's tilt nearly unobservable,
+because a few degrees of tilt changes a head-sized target's projected size by a
+fraction of a pixel. The gap lies in the image plane and is the well-conditioned
+direction: `3.1` to `6.8 mm` per pixel at `3.0` and `6.5 m`, and the four-marker
+translation solve gives `2.09` and `4.82 mm` at those ranges under the
+conservative `1.0 px`. The rear-face group is not useless once the rotation is
+known — its translation gap is `5.86` and `13.24 mm` — but it is three times
+worse conditioned, its along-pane error is three times larger, and it sits
+behind the brush where the camera sees it edge-on. The brush tolerates `±5°`
+(`maximum_tilt_rad`), and the inertial units are far better than that at a
+higher rate. Asking the camera for orientation asks it for its worst
+measurement, while its unique contribution is the absolute position and the
+shape.
+
+**Rejected:** the rear-face planar constellation, which is degenerate under
+noise; a 3D constellation with a general PnP, which recovers a rotation the
+inertial units already have and leaves the translation worse conditioned;
+dropping the camera, because neither the inertial units nor the encoders observe
+the absolute tip position or the bending shape; an emitter at the camera,
+because the mast markers already give the camera its reference and a lens cannot
+image its own housing.
+
+**Consequence:** the contract loses its orientation row. `±5°` is the brush's
+tolerance and the inertial units supply the orientation; the translation solve
+needs their relative rotation better than about `0.5°`, which is well inside
+their accuracy. The head markers move from the rear face to the bottom face and
+stay coplanar. The estimator becomes a translation solve. A pointed camera can
+measure while it is pointed, because its direction is measured; the cost of
+[27](#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)
+and [28](#28-any-caller-may-point-the-camera-and-the-pose-pays) becomes
+visibility and update time rather than a lost measurement.
 
 2026-11-03
 

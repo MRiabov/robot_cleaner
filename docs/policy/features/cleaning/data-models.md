@@ -174,17 +174,17 @@ before anyone may read a number from it as a measurement.
 | `support_input_source` | text, non-empty | Where the support decision's input came from |
 | `contact_input_source` | `ContactInputSource` | The channel that bounded contact |
 | `pane_surface_source` | `PaneSurfaceSource` | Where the pane surface estimate came from |
-| `tool_pose_source` | `ToolPoseSource` | Where the carrier pose the bound and the credit read came from |
+| `tool_pose_source` | `ToolPoseSource` | Where the carrier pose the press read came from |
 
 `contact_input_source` names `carrier_clearance` for a run bounded on geometry
 ([ADR 06](ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
 `pane_surface_source` names `declared_job_specification` for a run bounded
 against the declared window and `reconstructed_depth` once the pane surface
-comes from perception. `tool_pose_source` names `simulator_carrier_oracle_truth`
-at P0: the simulated carrier pose stands in for the cleaning-head camera on
-the mast, and it is oracle truth, as ADR 06's credit row says. The compression
-fields are the engaged-set reading that locates contact; they never drive the
-press and never credit.
+comes from perception. `tool_pose_source` names `brush_pose_channel` when the
+loop closed on the optical estimate. A run without the channel records
+`simulator_carrier_oracle_truth` instead, and that fallback is oracle truth, as
+ADR 06's credit row says. The compression fields are the engaged-set reading
+that locates contact; they never drive the press and never credit.
 
 ### `WindowStrokeResult`
 
@@ -226,12 +226,43 @@ not a restatement of the plan it was given.
 | `tuft_compression_m` | metres, or none | The simulated engaged-set compression; localises, never credits |
 | `effort_residual` | map of actuator to newtons or newton-metres | Joint effort minus the free-space baseline at the same waypoint |
 | `head_speed_m_s` | metres per second, or none | The head's speed when the waypoint was measured |
+| `pose_channel_state` | `ChannelState`, or none | The optical channel state when the waypoint was measured |
+| `measured_deflection_m` | metres, or none | The channel's measured tip deflection at that waypoint |
 | `accepted` | boolean | The pose was held without a refusal |
 | `refusal` | `WaypointRefusal`, or none | Why the waypoint was not accepted |
 
 ### `MastJointPose`
 
 One commanded mast pose: `yaw_rad`, `elevation_rad`, and `extension_m`.
+
+### The brush pose channel
+
+One exposure of the elevated camera through the direction it actually has. It
+is the position and shape source the loop closes on while it is available; the
+simulator's carrier pose is the recorded fallback. The orientation in the
+estimate is the head inertial unit's input, not a camera measurement. The
+measurement arrangement is [hardware's](../../../hardware/brush-pose.md), and
+the estimator is this feature's.
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `rig_revision` | text, non-empty | The calibration the estimate was read through |
+| `channel_state` | `ChannelState` | Whether the estimate may be spent |
+| `reason` | `BrushPoseRefusalReason`, or none | Why an unavailable estimate is not usable |
+| `captured_at_s`, `age_s` | seconds, `>= 0` | Mid-exposure time and its age when the estimate was made |
+| `head_origin_robot_m` | metres in the robot frame | The head's measured position |
+| `head_orientation_wxyz` | unit w-first quaternion | The head frame in the robot frame, from the head inertial unit and kinematics |
+| `face_direction_robot`, `lateral_direction_robot` | unit vectors | The head's `+x` and `+y`, from the same orientation input |
+| `station_offsets_robot_m` | one 3-vector per section marker | The measured shape at each section exit |
+| `tip_deflection_robot_m` | metres in the robot frame | The head origin minus the rigid tip |
+| `position_error_bound_m` | metres, `>= 0` | The gap bound the optical solve claims |
+| `orientation_error_bound_deg` | degrees, `>= 0` | The inertial unit's orientation bound, carried with the input |
+| `residual_m` | metres, `>= 0` | The translation solve's reprojection error |
+| `source_set` | `BrushPoseSource` list | What contributed; the orientation input is named separately from the optical sources |
+
+An `AVAILABLE` estimate is complete and carries no reason. An unavailable one
+carries a reason and no measurement at all, so a consumer cannot spend a
+remembered value as if it were current.
 
 ### The plan view
 
@@ -290,13 +321,22 @@ The five conditions a credited stroke meets.
 ### `WaypointRefusal`
 
 `OUTSIDE_JOINT_TRAVEL`, `OUTSIDE_STROKE_ENVELOPE`, `MECHANISM_REJECTED`,
-`CARRIER_CLEARANCE_BOUND`. A refused waypoint is recorded and the stroke
+`CARRIER_CLEARANCE_BOUND`, `WALL_RETURN_CONTACT`,
+`BRUSH_POSE_CHANNEL_UNAVAILABLE`. A refused waypoint is recorded and the stroke
 continues; a refusal is a property of the plan at that pose, not an exception.
+A required optical channel that is not `AVAILABLE` refuses before any further
+press.
 
 ### `ContactInputSource`, `PaneSurfaceSource`, `ToolPoseSource`
 
 `carrier_clearance`; `declared_job_specification` or `reconstructed_depth`;
-`simulator_carrier_oracle_truth` or `head_camera`.
+`brush_pose_channel`, `head_camera`, or `simulator_carrier_oracle_truth`.
+
+### `BrushPoseRefusalReason`, `BrushPoseSource`
+
+`MISSING_MARKER`, `MARKER_IDENTITY_MISMATCH`, `STALE_MEASUREMENT`,
+`OVER_BOUND`, `UNDER_CONSTRAINED`, `DEGENERATE_GEOMETRY`, `INVALID_CAPTURE`;
+`SECTION_MARKERS`, `CARRIER_CONSTELLATION`, `JOINT_FEEDBACK`.
 
 ## Invariants
 
@@ -341,3 +381,10 @@ continues; a refusal is a property of the plan at that pose, not an exception.
     true only when every `FrameRegionOutcome` is complete, so a run with
     credited glass and an uncredited frame region is not a completed pass
     ([ADR 09](ADR.md#09-every-plastic-member-on-the-glass-is-a-frame-region-and-the-sill-is-best-effort)).
+14. A run whose waypoints closed on the optical channel records
+    `brush_pose_channel`; the simulator's carrier pose is recorded only as the
+    fallback. A run never reports a measurement it did not spend.
+15. With a required channel, a waypoint is refused
+    `BRUSH_POSE_CHANNEL_UNAVAILABLE` before any further press when the channel
+    is not `AVAILABLE`. The carried offset is a correction, not a measurement,
+    so it cannot stand in for a lost channel.

@@ -318,9 +318,9 @@ give a bounded absolute position. It remains useful for impact, vibration,
 angular-rate, and short-dropout detection.
 
 [Brush pose](brush-pose.md) owns the measurement that closes that gap: the
-elevated camera held at home, the marker chain along the mast, the marker
-constellation on
-the head, the estimate that fuses them with joint feedback and the inertial
-unit, the channel contract a consumer may rely on, and the numbers that size it.
+elevated camera with its measured direction, the marker chain along the mast,
+the marker group on the head, the translation solve that fuses the markers with
+the inertial units and joint feedback, the channel contract a consumer may rely
+on, and the numbers that size it.
 The camera watches from the base so it measures the deflection instead of riding
 it ([ADR 20](ADR.md#20-the-pose-camera-watches-the-mast-from-the-base)).

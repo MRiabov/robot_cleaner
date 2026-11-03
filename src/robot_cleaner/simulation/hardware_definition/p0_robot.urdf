@@ -20,6 +20,8 @@
   <material name="brush_teal"><color rgba="0.10 0.53 0.49 1"/></material>
   <material name="camera_black"><color rgba="0.02 0.025 0.03 1"/></material>
   <material name="lens_blue"><color rgba="0.12 0.28 0.38 1"/></material>
+  <material name="emitter_black"><color rgba="0.04 0.03 0.03 1"/></material>
+  <material name="emitter_lens"><color rgba="0.22 0.04 0.03 1"/></material>
 
   <link name="chassis">
     <!--
@@ -249,7 +251,7 @@
     <parent link="mast_elastic_x_1"/><child link="mast_extension_stage"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="200" velocity="0.3"/>
   </joint>
-  <link name="mast_elastic_y_1"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
+  <link name="mast_elastic_y_1"><visual name="pose_marker_mast_1"><origin xyz="0.0565 0 -0.020" rpy="0 1.5708 0"/><geometry><cylinder radius="0.005" length="0.005"/></geometry><material name="emitter_black"/></visual><visual name="pose_marker_mast_1_lens"><origin xyz="0.0600 0 -0.020" rpy="0 1.5708 0"/><geometry><cylinder radius="0.0035" length="0.0015"/></geometry><material name="emitter_lens"/></visual><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <link name="mast_elastic_x_1"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <joint name="mast_elastic_y_1" type="revolute"><parent link="mast_boom"/><child link="mast_elastic_y_1"/><origin xyz="0 0 1.5"/><axis xyz="0 1 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
   <joint name="mast_elastic_x_1" type="revolute"><parent link="mast_elastic_y_1"/><child link="mast_elastic_x_1"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
@@ -264,7 +266,7 @@
     <parent link="mast_elastic_x_2"/><child link="mast_extension_section_2"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="160" velocity="0.3"/>
   </joint>
-  <link name="mast_elastic_y_2"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
+  <link name="mast_elastic_y_2"><visual name="pose_marker_mast_2"><origin xyz="0.0465 0 -0.020" rpy="0 1.5708 0"/><geometry><cylinder radius="0.005" length="0.005"/></geometry><material name="emitter_black"/></visual><visual name="pose_marker_mast_2_lens"><origin xyz="0.0500 0 -0.020" rpy="0 1.5708 0"/><geometry><cylinder radius="0.0035" length="0.0015"/></geometry><material name="emitter_lens"/></visual><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <link name="mast_elastic_x_2"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <joint name="mast_elastic_y_2" type="revolute"><parent link="mast_extension_stage"/><child link="mast_elastic_y_2"/><origin xyz="0 0 0"/><axis xyz="0 1 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
   <joint name="mast_elastic_x_2" type="revolute"><parent link="mast_elastic_y_2"/><child link="mast_elastic_x_2"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
@@ -279,7 +281,7 @@
     <parent link="mast_elastic_x_3"/><child link="mast_extension_section_3"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="120" velocity="0.3"/>
   </joint>
-  <link name="mast_elastic_y_3"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
+  <link name="mast_elastic_y_3"><visual name="pose_marker_mast_3"><origin xyz="0.0390 0 -0.020" rpy="0 1.5708 0"/><geometry><cylinder radius="0.005" length="0.005"/></geometry><material name="emitter_black"/></visual><visual name="pose_marker_mast_3_lens"><origin xyz="0.0425 0 -0.020" rpy="0 1.5708 0"/><geometry><cylinder radius="0.0035" length="0.0015"/></geometry><material name="emitter_lens"/></visual><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <link name="mast_elastic_x_3"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <joint name="mast_elastic_y_3" type="revolute"><parent link="mast_extension_section_2"/><child link="mast_elastic_y_3"/><origin xyz="0 0 0"/><axis xyz="0 1 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
   <joint name="mast_elastic_x_3" type="revolute"><parent link="mast_elastic_y_3"/><child link="mast_elastic_x_3"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
@@ -302,12 +304,20 @@
     <parent link="mast_elastic_x_4"/><child link="mast_extension_section_4"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="80" velocity="0.3"/>
   </joint>
-  <link name="mast_elastic_y_4"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
+  <link name="mast_elastic_y_4"><visual name="pose_marker_mast_4"><origin xyz="0.0315 0 -0.020" rpy="0 1.5708 0"/><geometry><cylinder radius="0.005" length="0.005"/></geometry><material name="emitter_black"/></visual><visual name="pose_marker_mast_4_lens"><origin xyz="0.0350 0 -0.020" rpy="0 1.5708 0"/><geometry><cylinder radius="0.0035" length="0.0015"/></geometry><material name="emitter_lens"/></visual><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <link name="mast_elastic_x_4"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <joint name="mast_elastic_y_4" type="revolute"><parent link="mast_extension_section_3"/><child link="mast_elastic_y_4"/><origin xyz="0 0 0"/><axis xyz="0 1 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
   <joint name="mast_elastic_x_4" type="revolute"><parent link="mast_elastic_y_4"/><child link="mast_elastic_x_4"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
 
   <link name="cleaning_head">
+    <visual name="pose_marker_head_1"><origin xyz="-0.12 0.17 -0.045"/><geometry><cylinder radius="0.005" length="0.005"/></geometry><material name="emitter_black"/></visual>
+    <visual name="pose_marker_head_1_lens"><origin xyz="-0.12 0.17 -0.0480"/><geometry><cylinder radius="0.0035" length="0.0015"/></geometry><material name="emitter_lens"/></visual>
+    <visual name="pose_marker_head_2"><origin xyz="-0.12 -0.17 -0.045"/><geometry><cylinder radius="0.005" length="0.005"/></geometry><material name="emitter_black"/></visual>
+    <visual name="pose_marker_head_2_lens"><origin xyz="-0.12 -0.17 -0.0480"/><geometry><cylinder radius="0.0035" length="0.0015"/></geometry><material name="emitter_lens"/></visual>
+    <visual name="pose_marker_head_3"><origin xyz="0.10 0.17 -0.045"/><geometry><cylinder radius="0.005" length="0.005"/></geometry><material name="emitter_black"/></visual>
+    <visual name="pose_marker_head_3_lens"><origin xyz="0.10 0.17 -0.0480"/><geometry><cylinder radius="0.0035" length="0.0015"/></geometry><material name="emitter_lens"/></visual>
+    <visual name="pose_marker_head_4"><origin xyz="0.10 -0.17 -0.045"/><geometry><cylinder radius="0.005" length="0.005"/></geometry><material name="emitter_black"/></visual>
+    <visual name="pose_marker_head_4_lens"><origin xyz="0.10 -0.17 -0.0480"/><geometry><cylinder radius="0.0035" length="0.0015"/></geometry><material name="emitter_lens"/></visual>
     <inertial><origin xyz="0 0 0"/><mass value="0.5"/><inertia ixx="0.001" ixy="0" ixz="0" iyy="0.006" iyz="0" izz="0.006"/></inertial>
     <!-- No head primitive: the backend builds the carrier, and the mesh it draws
          is the one that collides. A box or plate here reaches past the carrier

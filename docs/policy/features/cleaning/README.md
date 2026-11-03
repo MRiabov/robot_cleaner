@@ -95,6 +95,12 @@ resume reauthorizes it before the next pass.
 - `PaneTargetProvider` from
   `src/robot_cleaner/policy/features/cleaning/oracle_reference.py`, which
   supplies the pane geometry and the bounded start and retraction poses.
+- `BrushPoseEstimate` and `ChannelState` from
+  `src/robot_cleaner/policy/features/cleaning/brush_pose/models.py` and
+  `src/robot_cleaner/runtime/features/control_loop/models/policy_observation.py`,
+  the optical pose channel this feature measures and spends. The channel's
+  measurement arrangement is [hardware's](../../../hardware/brush-pose.md); the
+  estimator, the channel state, and the fallback are this feature's.
 - `PolygonPaneGeometry`, `GablePrismGeometry`, and `PaneSurfaceBoundary` from
   `src/robot_cleaner/simulation/scene/features/glazing/models.py`,
   `src/robot_cleaner/simulation/scene/features/house_structure/models.py`, and
@@ -133,5 +139,9 @@ resume reauthorizes it before the next pass.
   and the clock.
 - `src/robot_cleaner/policy/features/cleaning/window/` — the whole-window path:
   its models, its top-first planner, and the mounted cleaning executor.
+- `src/robot_cleaner/policy/features/cleaning/brush_pose/` — the optical
+  channel's models and estimator: the marker arrangement, the ray-plane shape,
+  the translation solve, and the named refusals. The camera adapter
+  and the MuJoCo reader are shared with the simulation epic.
 - The tests in `tests/general/policy/features/cleaning/`, and the
   generated-scene and MuJoCo checks of the whole-window path.
