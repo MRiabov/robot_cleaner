@@ -43,6 +43,7 @@ _GLFW_KEY_9 = 57
 _GLFW_KEY_A = 65
 _GLFW_KEY_H = 72
 _GLFW_KEY_Z = 90
+_MAXIMUM_PAN_M = 30.0
 _GLFW_KEY_ESCAPE = 256
 _GLFW_KEY_LEFT_CONTROL = 341
 _GLFW_KEY_RIGHT_CONTROL = 345
@@ -77,7 +78,8 @@ LEGEND_EXPANDED: tuple[str, ...] = (
     "MAST       W/S up/down   A/D left/right",
     "           Space press in   Ctrl back out",
     "           0 home   V back to mobility   X stop",
-    "VIEW       left-drag orbit   wheel zoom",
+    "VIEW       left-drag orbit   right-drag pan",
+    "           wheel zoom   Z recentre",
     "GLOBAL     Q / Esc / close window   stop and quit",
 )
 LEGEND_COLLAPSED: tuple[str, ...] = ("H  controls",)
@@ -314,7 +316,11 @@ class MuJoCoViewer:
         self._orbit_deg = 0.0
         self._elevation_deg = FOLLOW_ELEVATION_DEG
         self._distance_m = FOLLOW_DISTANCE_M
+        self._pan_offset_m = np.zeros(3, dtype=float)
+        self._camera_azimuth_deg = 90.0
+        self._camera_elevation_deg = FOLLOW_ELEVATION_DEG
         self._dragging = False
+        self._panning = False
         self._cursor: tuple[float, float] | None = None
         self._advance_px = 10
         self._mj: Any | None = None
@@ -326,6 +332,53 @@ class MuJoCoViewer:
         self._camera: Any | None = None
         self._options: Any | None = None
         self._perturbation: Any | None = None
+
+    @property
+    def pan_offset_m(self) -> tuple[float, float, float]:
+        """How far the view has been panned away from the machine."""
+        return (
+            float(self._pan_offset_m[0]),
+            float(self._pan_offset_m[1]),
+            float(self._pan_offset_m[2]),
+        )
+
+    def orbit_camera(self, delta_x_px: float, delta_y_px: float) -> None:
+        """Turn the view around the machine."""
+        self._orbit_deg = (self._orbit_deg - delta_x_px * 0.4) % 360.0
+        self._elevation_deg = max(
+            -89.0, min(-1.0, self._elevation_deg - delta_y_px * 0.3)
+        )
+
+    def pan_camera(self, delta_x_px: float, delta_y_px: float) -> None:
+        """Move the lookat with the cursor, the way a modelling window does.
+
+        The scene follows the cursor: dragging right moves what is being looked
+        at to the left, so the picture moves with the hand. The step scales with
+        the zoom, so a pan at 30 m does not throw the machine off the frame.
+        """
+        azimuth = np.radians(self._camera_azimuth_deg)
+        elevation = np.radians(self._camera_elevation_deg)
+        right = np.array([np.sin(azimuth), -np.cos(azimuth), 0.0])
+        up = np.array(
+            [
+                -np.cos(azimuth) * np.sin(elevation),
+                -np.sin(azimuth) * np.sin(elevation),
+                np.cos(elevation),
+            ]
+        )
+        step = self._distance_m * 0.0012
+        self._pan_offset_m = (
+            self._pan_offset_m + (-right * delta_x_px + up * delta_y_px) * step
+        )
+        limit = _MAXIMUM_PAN_M
+        self._pan_offset_m = np.clip(self._pan_offset_m, -limit, limit)
+
+    def recentre_camera(self) -> None:
+        """Put the view back behind the machine, as it started."""
+        self._orbit_deg = 0.0
+        self._elevation_deg = FOLLOW_ELEVATION_DEG
+        self._distance_m = FOLLOW_DISTANCE_M
+        self._pan_offset_m = np.zeros(3, dtype=float)
 
     @property
     def presented(self) -> int:
@@ -488,7 +541,9 @@ class MuJoCoViewer:
             elevation_deg=self._elevation_deg,
             height_offset_m=FOLLOW_HEIGHT_M,
         )
-        camera.lookat[:] = follow.lookat
+        camera.lookat[:] = np.asarray(follow.lookat, dtype=float) + self._pan_offset_m
+        self._camera_azimuth_deg = follow.azimuth_deg
+        self._camera_elevation_deg = follow.elevation_deg
         camera.distance = follow.distance_m
         camera.azimuth = follow.azimuth_deg
         camera.elevation = follow.elevation_deg
@@ -543,6 +598,10 @@ class MuJoCoViewer:
             if action == glfw.PRESS:
                 self.cycle_panel()
             return
+        if key == _GLFW_KEY_Z:
+            if action == glfw.PRESS:
+                self.recentre_camera()
+            return
         self._keys.handle(viewer_key_name(key), action == glfw.PRESS)
 
     def _on_mouse_button(
@@ -550,13 +609,16 @@ class MuJoCoViewer:
     ) -> None:
         glfw = self._glfw
         assert glfw is not None
-        if button != glfw.MOUSE_BUTTON_LEFT:
+        if button == glfw.MOUSE_BUTTON_LEFT:
+            self._dragging = action == glfw.PRESS
+        elif button == glfw.MOUSE_BUTTON_RIGHT:
+            self._panning = action == glfw.PRESS
+        else:
             return
-        self._dragging = action == glfw.PRESS
         self._cursor = None
 
     def _on_cursor(self, _window: Any, x: float, y: float) -> None:
-        if not self._dragging:
+        if not self._dragging and not self._panning:
             self._cursor = None
             return
         if self._cursor is None:
@@ -565,8 +627,10 @@ class MuJoCoViewer:
         delta_x = x - self._cursor[0]
         delta_y = y - self._cursor[1]
         self._cursor = (x, y)
-        self._orbit_deg = (self._orbit_deg - delta_x * 0.4) % 360.0
-        self._elevation_deg = max(-89.0, min(-1.0, self._elevation_deg - delta_y * 0.3))
+        if self._panning:
+            self.pan_camera(delta_x, delta_y)
+        else:
+            self.orbit_camera(delta_x, delta_y)
 
     def _on_scroll(self, _window: Any, _x_offset: float, y_offset: float) -> None:
         self._distance_m = max(

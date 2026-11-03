@@ -317,3 +317,26 @@ def test_the_window_frames_the_machine_from_behind() -> None:
         assert position[2] > chassis[2]
     finally:
         machine.close()
+
+
+def test_the_right_button_pans_the_view_and_z_recentres() -> None:
+    """A pan moves the scene with the cursor; Z puts the view back behind."""
+    viewer = MuJoCoViewer(machine=None)
+    assert viewer.pan_offset_m == (0.0, 0.0, 0.0)
+
+    viewer.pan_camera(10.0, 0.0)
+
+    x, y, _ = viewer.pan_offset_m
+    assert x < 0.0, "a right drag moves the lookat left, so the scene moves right"
+    assert abs(y) < 1.0e-9
+
+    viewer.recentre_camera()
+    assert viewer.pan_offset_m == (0.0, 0.0, 0.0)
+
+    viewer.pan_camera(0.0, -10.0)
+
+    _, _, z = viewer.pan_offset_m
+    assert z < 0.0, "an upward drag moves the lookat down, so the scene moves up"
+
+    viewer.recentre_camera()
+    assert viewer.pan_offset_m == (0.0, 0.0, 0.0)

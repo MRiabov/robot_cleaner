@@ -81,6 +81,13 @@ it. `H` walks the panel a press further: collapsed, then hidden entirely, then
 expanded, then collapsed again. Hiding it hides the measured readout too, so a
 frame can be looked at without numbers over it.
 
+The view starts behind the machine at a distance that keeps both the machine and
+the window it faces in frame. Left-drag orbits it, right-drag pans what is being
+looked at, the wheel zooms between one and forty metres, and `Z` puts the view
+back behind the machine at its starting distance. Panning moves the scene with
+the cursor rather than the camera, so a drag carries the picture the way a hand
+would.
+
 Mobility and mast operation are mutually exclusive, so the drive keys carry the
 brush while the mast owns the machine, and they carry it through the space the
 person is looking at: `W`/`S` raise and lower it, `A`/`D` move it left and
