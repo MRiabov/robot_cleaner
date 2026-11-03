@@ -159,6 +159,29 @@ route gate remains the path authority.
   [03](#03-the-working-position-is-derived-not-a-constant), `WorkingPosition`,
   and the route target.
 
+### 06. A window face is the unit of a working position
+
+**Decided:** a window face is the unit of a working position. Each window face
+is approached, planned, and cleaned from its own position, and the reposition
+between two window faces of one window is a support cycle like any other.
+
+**Why:** a canted bay's cheeks sit at `45` degrees to the front, and a cheek
+cannot be reached square-on from the position that reaches the front: the brush
+meets it at grazing incidence and the carrier approaches obliquely. The window
+face, not the window, is what a working position reaches.
+
+**Rejected:** one working position per window with the mast yawing to the
+cheeks, which meets a cheek at `45` degrees and foreshortens the brush by the
+same factor.
+
+**Consequence:** the working-position search runs per window face, and the
+support cycle between a window's faces is priced into that search. What the job
+counts is
+[window-order ADR 04](../window-order/ADR.md#04-the-job-counts-windows), not
+this entry.
+
+2026-11-02
+
 ## Resolved questions
 
 - Does the working-position search consume the stay region, or does the route

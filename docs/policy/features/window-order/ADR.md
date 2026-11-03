@@ -48,6 +48,52 @@ distinct from a policy skip.
 
 2026-11-02
 
+### 03. Job completion is the whole window, not the region set
+
+**Decided:** the policy decides how a window is segregated into cleanable
+regions — by terrain, reach, and the members in front of the glass. The
+partition never changes what "complete" means: a window is complete when the
+job specification's required panes are cleaned, and a region the policy leaves
+best-effort is recorded, as the runoff strip is.
+
+**Why:** the same window needs different regions on level ground and on a slope,
+at different stand-offs, and around a sill or a hedge; that is a decision the
+policy makes from its policy observation and its mechanism. Job completion is a
+product rule, not a planning output, so it stays fixed.
+
+**Rejected:** deriving job completion from the region set, which would let a
+policy pass by defining small regions; a fixed region grid that cannot follow
+terrain and reach.
+
+**Consequence:** the required and best-effort split comes from
+[the workable window face decision](../../architecture.md#the-workable-window-face-decision).
+A window face whose required regions need a second working position is not
+attempted at P0; it is skipped with `SECOND_POSITION_REQUIRED`, not partially
+cleaned.
+
+2026-11-01
+
+### 04. The job counts windows
+
+**Decided:** a window is the unit of the job — the job counts it, the window
+order orders it, and job completion judges it. A window carries one or more
+window faces, and the faces are ordered by the same rules that order windows.
+
+**Why:** the glossary already calls a bay one window with its own roof, cheeks,
+and glazing. Counting window faces as separate windows would compute three
+independent positions for one projection and let the window order interleave
+them with the rest of the house.
+
+**Rejected:** a bay as three windows, which is what the pane-id prefix produces
+today.
+
+**Consequence:** the pane-id prefix no longer identifies a window. `window_id`
+identifies the window, a `window_face_id` names the window face, and
+`WindowTargetSet` is per window face with the window as the group of them. A
+window order entry expands to its window faces' working positions.
+
+2026-11-02
+
 ## Open questions
 
 - The order is stable over an append-only job record

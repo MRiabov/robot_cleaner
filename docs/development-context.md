@@ -90,6 +90,28 @@ converging (`35` to `51 mm`), so those waypoints fail `ON_PLAN`. The press law
 is right; the reachable gaps and the lateral compliance are what have to change
 next.
 
+A window cleaner cleans downward or side to side; up is only a return
+([cleaning ADR 11](policy/features/cleaning/ADR.md#11-a-cleaning-pass-goes-down-or-across-up-is-a-return)).
+The pane coverage bands currently sweep upward because a loaded downward pass
+asks the extension axis to retract, which it cannot do. That is a mechanism
+workaround, not the intended direction, and it is recorded here as the gap to
+close.
+
+The credit and the measurement are not yet the area the brush covers. A pass is
+judged by `ON_PLAN` on a single carrier point against a `0.020 m` margin, and
+the point is the mean of every tuft tip, which the convex bed puts about
+`0.081 m` behind the tangent point. The measured quantity is therefore a point
+on a patch, and at a `45` degree presentation it reads roughly `100 mm` from the
+commanded boom-axis point even when the joints sit at the commanded pose. The
+area credit (`swept_fraction`) exists and is truthful; the waypoint gate in
+front of it is not
+([cleaning ADR 12](policy/features/cleaning/ADR.md#12-a-pass-covers-an-area-a-waypoint-is-one-sample-of-it)).
+
+The press is not yet preloaded. The run reaches the pane and then holds a gap;
+nothing sets a floor above the head's wobble, and the wobble and restitution of
+the mast and the bristles have not been measured
+([cleaning ADR 13](policy/features/cleaning/ADR.md#13-the-brush-is-preloaded-and-the-press-rides-out-the-wobble)).
+
 The frame strokes also ran into the wall returns. The reveals stand `60 mm` in
 front of the frame face and the lintel `250 mm`, so a `0.38 m` bed centred on a
 `110 mm` stile reaches across the reveal, and the top pass ran under the

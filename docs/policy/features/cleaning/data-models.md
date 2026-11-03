@@ -283,7 +283,7 @@ The five conditions a credited stroke meets.
 | --- | --- |
 | `CARRIED` | Every accepted waypoint held a carrier gap inside the accepted compression range and reported an engaged tip |
 | `CONTINUOUS` | No waypoint between the first and the last was refused |
-| `ON_PLAN` | Every accepted waypoint's carrier point is within the credit margin of its planned point |
+| `ON_PLAN` | Every accepted waypoint's swept footprint stayed inside the stroke's planned corridor; it reports the distance from the planned footprint and does not gate credit |
 | `SEATED` | Every accepted waypoint carries a contact load on the effort residual and the head has settled |
 | `COMPLETE` | The stroke's last waypoint was accepted |
 

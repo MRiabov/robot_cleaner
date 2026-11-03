@@ -47,8 +47,11 @@ The executor must hold:
    estimated pane surface, never by a bristle-deflection reading, and the bound
    is never closer than `minimum_carrier_clearance_m`. The engaged tufts locate
    the contact and do not drive the press; pane coverage is credited from the
-   carrier's pose and the gap it held
-   ([ADR 03](ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre)).
+   carrier's pose and the gap it held. The brush is pressed into the pane before
+   the stroke starts and held there through it: the preload is the cleaning
+   contact and the reaction the stance carries, so the pass does not rely on
+   intermittent touch
+   ([ADR 13](ADR.md#13-the-brush-is-preloaded-and-the-press-rides-out-the-wobble)).
    The result names the contact channel and the pane surface origin
    ([ADR 06](ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
 9. A stroke is credited only when five predicates hold, each read from the run's
@@ -59,8 +62,11 @@ The executor must hold:
    by the side of the bed is carried by the engaged side and the effort
    residual, with the gap held over the glass beside it; **continuous** — no
    waypoint between the first and
-   the last was refused; **on plan** — every accepted carrier point lies within
-   the credit margin of its planned point; **seated** — every accepted waypoint
+   the last was refused; **on plan** — every accepted waypoint's swept footprint
+   stayed inside the stroke's planned corridor, reported as the distance from
+   the planned footprint rather than as a gate on a single point
+   ([ADR 12](ADR.md#12-a-pass-covers-an-area-a-waypoint-is-one-sample-of-it));
+   **seated** — every accepted waypoint
    carries a contact load on the effort residual and the head has settled;
    **complete** — the last waypoint was accepted. A partial stroke is a partial
    result, reported as such.
@@ -107,6 +113,20 @@ The executor must hold:
     is not dropped. At run time the executor measures the head and the bed
     against every return each tick and fails the stroke with a recorded
     wall-return contact; a waypoint that would enter one is not driven.
+15. A cleaning pass runs downward or side to side; an upward move is a
+    non-cleaning return and is not credited. A down pass may be followed by an
+    up return on the same line. The current upward pane coverage bands are a
+    recorded mechanism workaround — the extension axis cannot retract under load
+    — and are not the rule; the gap is tracked in the development context.
+16. A pass is judged on the area it covered, not on the waypoint line
+    ([ADR 12](ADR.md#12-a-pass-covers-an-area-a-waypoint-is-one-sample-of-it)).
+    The waypoint grid is the discretisation of a planned region; the credit is
+    the union of the footprints the pass laid on the target, and a footprint
+    that leaves the target loses only the part that left.
+17. The press holds a preload above the head's measured wobble and below the
+    carrier bound, and a pass that loses it fails. The wobble amplitude and the
+    restitution of the mast and the bristles are measured, not assumed
+    ([ADR 13](ADR.md#13-the-brush-is-preloaded-and-the-press-rides-out-the-wobble)).
 
 The pass is planned only for a window face the policy's
 [window face workability predicate](../../architecture.md#the-workable-window-face-decision)

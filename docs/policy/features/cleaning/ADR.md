@@ -74,6 +74,16 @@ credit basis: it is a simulator quantity with no hardware counterpart, so a
 result scored on it cannot be reproduced on the machine. The rejection above
 still stands — the carrier's nominal rectangle is not a contact.
 
+**Amended (2026-11-03):** the quantity measured is the area, not a centroid. The
+pass is credited from the footprint the bed laid on the target, whatever part of
+the bed touched
+([12](#12-a-pass-covers-an-area-a-waypoint-is-one-sample-of-it)). Neither the
+mean of every tip nor the centroid of the engaged tips is the point a waypoint
+is corrected toward or the basis of credit: both are points on a bed whose
+contact is a patch, and a patch has an area. The engaged set still localises
+contact for the press, and the carrier's nominal rectangle is still not a
+contact.
+
 2026-11-01
 
 ### 04. The water path orders the working positions
@@ -110,28 +120,10 @@ the cover and priced by the support-cycle cost
 
 ### 05. The region partition is a policy decision; job completion is the whole window
 
-**Decided:** the policy decides how a window is segregated into cleanable
-regions — by terrain, reach, and the members in front of the glass. The
-partition never changes what "complete" means: a window is complete when the
-job specification's required panes are cleaned, and a region the policy leaves
-best-effort is recorded, as the runoff strip is.
-
-**Why:** the same window needs different regions on level ground and on a slope,
-at different stand-offs, and around a sill or a hedge; that is a decision the
-policy makes from its policy observation and its mechanism. Job completion is a
-product rule, not a planning output, so it stays fixed.
-
-**Rejected:** deriving job completion from the region set, which would let a
-policy pass by defining small regions; a fixed region grid that cannot follow
-terrain and reach.
-
-**Consequence:** the required and best-effort split comes from
-[the workable window face decision](../../architecture.md#the-workable-window-face-decision).
-A window face whose required regions need a second working position is not
-attempted at P0; it is skipped with `SECOND_POSITION_REQUIRED`, not partially
-cleaned.
-
-2026-11-01
+**Moved (2026-11-03):** job completion over a window belongs to
+[window-order ADR 03](../window-order/ADR.md#03-job-completion-is-the-whole-window-not-the-region-set),
+which is the whole of this decision. What stays here is the region set that
+partition hands one window face's pass.
 
 ### 06. The contact bound is the carrier's clearance, not the bristle's compression
 
@@ -231,32 +223,11 @@ fails loudly.
 
 ### 07. The job counts windows, and a window face is the unit of a working position
 
-**Decided:** a window is the unit of the job — the job counts it, the window
-order orders it, and job completion judges it. A window carries one or more
-window faces, and a window face is the unit of a working position: each window
-face is approached, planned, and cleaned from its own position. Within a window
-the window faces are ordered by the same rules that order windows.
-
-**Why:** the glossary already calls a bay one window with its own roof, cheeks,
-and glazing. A canted bay's cheeks sit at `45` degrees to the front, and a cheek
-cannot be reached square-on from the position that reaches the front: the brush
-meets it at grazing incidence and the carrier approaches obliquely. So the robot
-repositions per window face, and the window face, not the window, is what a
-working position reaches. Counting window faces as separate windows would
-compute three independent positions for one projection and let the window order
-interleave them with the rest of the house.
-
-**Rejected:** a bay as three windows, which is what the pane-id prefix produces
-today; one working position per window with the mast yawing to the cheeks, which
-meets a cheek at `45` degrees and foreshortens the brush by the same factor.
-
-**Consequence:** the pane-id prefix no longer identifies a window. `window_id`
-identifies the window, a `window_face_id` names the window face, and
-`WindowTargetSet` is per window face with the window as the group of them. A
-window order entry expands to its window faces' working positions, and the
-reposition between window faces is a support cycle like any other.
-
-2026-11-02
+**Moved (2026-11-03):** the two halves of this title are two decisions. The job
+counts windows in
+[window-order ADR 04](../window-order/ADR.md#04-the-job-counts-windows); a
+window face is the unit of a working position in
+[navigation ADR 06](../navigation/ADR.md#06-a-window-face-is-the-unit-of-a-working-position).
 
 ### 08. Pane coverage credits the compression the pass holds
 
@@ -427,10 +398,106 @@ stroke that covers part of a member credits that part and not the whole. The
 depth map's layers name the layer under the footprint at each height, which
 is how the member's layer is credited apart from the glass beside it.
 
+### 11. A cleaning pass goes down or across; up is a return
+
+**Decided:** a cleaning pass runs downward or side to side. An upward move is a
+non-cleaning return: the brush is lifted or backed off, it carries no cleaning
+credit, and it is only made after a downward pass. A down pass followed by an
+up return on the same line is the normal pair.
+
+**Why:** that is how a window is cleaned by hand: the tool works down the pane
+or across it, so the water runs ahead of the brush instead of back over the pane
+surface just cleaned. The direction is the rule even where the mechanism makes
+it hard. On the current mast a downward stroke asks the extension axis to
+retract under the loaded brush; the measured cost is `0.87–0.91 mm` of
+retraction per mm of descent, and the axis holds only `2.5 mm` of error against
+`200 N`. The existing pane coverage bands therefore sweep upward. That is a
+mechanism workaround, recorded in the development context, not the rule: a
+downward cleaning pass that stalls is a mechanism gap to close, not a reason to
+clean upward.
+
+**Rejected:** cleaning upward because the extension cannot retract; that makes
+the mechanism's limitation the cleaning policy, and it runs the brush back over
+the pane surface it just cleaned.
+
+**Consequence:** a `CleaningStroke`'s start-to-end order is the cleaning
+direction, and the executor's return move is not credited. A planner that emits
+an upward cleaning pass is out of spec until the mechanism can hold a loaded
+downward pass. The upward pane coverage bands are a recorded exception; glass
+and frame strokes move to downward passes when the extension axis can retract
+under load.
+
 2026-11-02
+
+### 12. A pass covers an area; a waypoint is one sample of it
+
+**Decided:** a cleaning pass is judged on the area the brush covered, not on the
+line its reference point followed. A stroke is a planned region plus a
+discretisation of that region into waypoints; the waypoints exist because the
+mast is commanded to poses, and they are neither the thing cleaned nor the thing
+credited. A pass's credit is the union of the footprints it laid on the target,
+and the discretisation is an approximation that the credit corrects.
+
+**Why:** at the working compression the bed lays a swath about `0.10 m` wide,
+and the waypoint grid samples that swath at points. Judging the pass at the
+sample lets a systematic offset fail a stroke whose swath covered the member
+completely, and crediting the sample credits a line where the brush laid a
+swath. The area is also the only quantity that survives the mechanism changing:
+a finer grid, a slower stroke, or another approach angle changes the samples and
+not the area.
+
+**Rejected:** judging a stroke by waypoint error, which turns an offset between
+the commanded point and the touched area into a failed pass; treating the
+waypoint list as the pane coverage, which credits a path rather than a sweep.
+
+**Consequence:** `ON_PLAN` reports how far the swept footprint sat from the
+planned one and does not fail a stroke whose footprint stayed on the target. The
+predicates that decide credit read the footprint
+([10](#10-a-wall-return-is-never-touched-and-an-edge-member-is-swept-by-the-side)).
+The lowest `0.25 m` stays best-effort under requirement 7: a pass that misses it
+still credits the area it covered.
+
+2026-11-03
+
+### 13. The brush is preloaded, and the press rides out the wobble
+
+**Decided:** the bristles are compressed against the pane before the stroke
+starts and held through it. The preload sits above the head's measured wobble
+over the stroke's working elevation band, so the contact patch does not open on
+the rebound, and below the carrier bound. A pass that loses the preload fails.
+The wobble amplitude and the restitution of the mast and the bristles are
+measured for the machine; a press sized on an assumed wobble is not a press.
+
+**Why:** a brush that touches only on the down-beat of the head's motion cleans
+for part of the stroke and hands the machine an impact instead of a load. The
+preload also sets the reaction the stance sees: a loaded brush pushes the mast
+back along the pane normal, into the direction the front outriggers carry, while
+an intermittent touch is a series of impulses the stance has to absorb.
+
+**Rejected:** pressing to a chosen compression without measuring the wobble and
+letting the stroke run at whatever gap the mechanism settles to; a spring
+preload at the head, which adds a compliant element between the mast and the
+point that is measured.
+
+**Consequence:** the press has a floor and a ceiling — above the measured
+wobble, below the carrier bound
+([06](#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression))
+— and a run reports the held gap, the wobble it was sized against, and the
+swing it saw. The press starts preloaded rather than settling into contact after
+the first waypoint.
+
+2026-11-03
 
 ## Open questions
 
+- Is a bounded swivel on the head worth adding? The head is fixed to the boom
+  and the convex bed carries the pitch
+  ([hardware ADR 12](../../../hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)),
+  and a cylinder is invariant under a turn about the contact normal, so the
+  engaged width does not change with a swivel. What it would add is the choice
+  of the contact line's direction through a stroke; what it costs is a larger
+  swept box at the `0.010 m` reveal clearance that already fails. Answering this
+  changes a hardware decision, not only a cleaning one.
 - [02](#02-water-is-enabled-only-inside-an-authorized-cleaning-pass) leaves a
   field technician unable to rinse by hand, while `OPR-002` promises a manual
   cleaning start and stop. Does manual water return, and in which workflow
