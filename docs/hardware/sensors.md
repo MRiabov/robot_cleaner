@@ -191,3 +191,12 @@ with a reason rather than a zero.
   A transparent shell is then a refractive element in the optical path and a
   mounting surface that scratches and fogs, so the cover's interval is
   decided with the mount. Deferred by the owner on 2026-11-03 as P2.
+- Who points the elevated camera: the active operator, or the policy through a
+  named action? The first is a remote view and needs only the mechanism and a
+  collision check that keeps the turning housing inside the swept envelope. The
+  second also needs an entry in the actuator command set, a reason to point it,
+  and a job outcome that changes when it does, because a policy capability that
+  only confirms what a fixed rule already chose owns nothing
+  ([policy perception](../policy/perception.md#the-rule-every-estimator-follows)).
+  It also makes what the policy sees a function of what the policy chose to look
+  at, which is a different learning problem from a fixed view.
