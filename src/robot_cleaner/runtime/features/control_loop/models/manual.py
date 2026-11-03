@@ -15,32 +15,29 @@ MAXIMUM_MAST_EXTENSION_MPS = 0.60
 YAW_STEP_RAD = 0.10
 ELEVATION_STEP_RAD = 0.05
 EXTENSION_STEP_M = 0.25
-MAST_ENTRY_ELEVATION_RAD = 0.08
+MAST_ENTRY_ELEVATION_RAD = 0.18
 MAST_YAW_MIN_RAD = -1.57
 MAST_YAW_MAX_RAD = 1.57
-MAST_ELEVATION_MIN_RAD = 0.0
 # ADR 07: the working elevation band is 30 to 80 degrees above the ground,
 # which is 0.18 to 1.047 rad of forward tilt from vertical. Hardware ADR 15
-# makes the lower stop structural at 0.18 rad; the simulated joint still starts
-# at the upright datum because the description has not been re-limited. That
-# lower 0 to 0.18 rad travel is a known simulation gap, not a working pose.
+# makes the lower stop structural at 0.18 rad, and the description carries it.
+MAST_ELEVATION_MIN_RAD = 0.18
 MAST_ELEVATION_MAX_RAD = 1.047
 MAST_EXTENSION_MIN_M = 0.0
 MAST_EXTENSION_MAX_M = 5.0
 MOBILITY_HOLD_YAW_RAD = 0.0
 MOBILITY_HOLD_ELEVATION_RAD = 0.26
 MOBILITY_HOLD_EXTENSION_M = 0.0
-# Mast entry deploys the support legs first and then preloads them with the
-# mast's own weight. Both phases run at the declared axis rates so the motion is
-# visible over many control ticks instead of landing in one frame.
+# Mast entry deploys the support legs at the declared axis rate so the motion is
+# visible over many control ticks instead of landing in one frame. The pads carry
+# the interlock's load through the deployed stance, so entry never moves the mast.
 OUTRIGGER_DEPLOY_TARGET_M = 0.30
 OUTRIGGER_DEPLOY_MPS = 0.12
-SUPPORT_PRELOAD_ELEVATION_RAD = 0.30
-SUPPORT_PRELOAD_EXTENSION_M = 0.80
-# The actuator command reaches the preload pose before the mechanism does, so
-# the last half second holds the pose and lets the measured telescope catch up.
-# Without it, mast operation starts on a setpoint the servo has not arrived at.
-MAST_MOVE_SETTLE_S = 0.50
+# A commanded mechanism pose reaches the actuator before the mechanism does, so
+# each sequence holds its final pose for half a second and lets the measured
+# joint catch up. Without it, mast operation starts on a setpoint the servo has
+# not reached, and the interlock reads a stance the machine has not settled on.
+POSE_SETTLE_S = 0.50
 
 
 @dataclass(frozen=True)
@@ -198,7 +195,16 @@ class MastTarget:
 
 @dataclass(frozen=True)
 class MastVelocityTarget:
-    """Dead-man mast velocity target derived from held viewer keys."""
+    """Dead-man mast velocity target derived from held viewer keys.
+
+    This is the joint vocabulary, kept for looking at one actuator on its own
+    and for an adapter that has no forward kinematics: `J`/`L` yaw, `I`/`K`
+    elevation, `U`/`O` telescope. The drive keys and `Space`/control are not
+    here, because while the mast owns the machine they move the brush through
+    space instead: `W`/`S` forward and back, `A`/`D` left and right, `Space` up,
+    control down. One key must not mean a joint on one machine and a direction
+    on another.
+    """
 
     yaw_radps: float = 0.0
     elevation_radps: float = 0.0
@@ -206,103 +212,51 @@ class MastVelocityTarget:
 
     @classmethod
     def from_pressed(cls, pressed_keys: set[str]) -> MastVelocityTarget:
-        """Return full bounded velocities for every unopposed held axis."""
+        """Return full bounded velocities for every unopposed held joint key."""
         return cls(
-            yaw_radps=_opposed_velocity(pressed_keys, "j", "l", MAXIMUM_MAST_YAW_RADPS),
+            yaw_radps=_opposed_velocity(
+                pressed_keys, ("j",), ("l",), MAXIMUM_MAST_YAW_RADPS
+            ),
             elevation_radps=_opposed_velocity(
-                pressed_keys, "i", "k", MAXIMUM_MAST_ELEVATION_RADPS
+                pressed_keys, ("i",), ("k",), MAXIMUM_MAST_ELEVATION_RADPS
             ),
             extension_mps=_opposed_velocity(
-                pressed_keys, "u", "o", MAXIMUM_MAST_EXTENSION_MPS
+                pressed_keys, ("u",), ("o",), MAXIMUM_MAST_EXTENSION_MPS
             ),
         )
-
-
-@dataclass(frozen=True)
-class SupportPreload:
-    """The mast pose that loads the outriggers before mast operation."""
-
-    extension_m: float
-    elevation_rad: float
-
-
-@dataclass(frozen=True)
-class SupportDeploymentPose:
-    """The support target at one tick of the mast-entry sequence."""
-
-    stabilizer_m: float
-    preload: SupportPreload | None
 
 
 @dataclass(frozen=True)
 class SupportDeployment:
-    """A paced outrigger deployment and mast preload.
+    """A paced outrigger deployment.
 
-    The outriggers reach their support target first, then the mast walks to the
-    preload pose. Both phases are counted in control ticks so a caller can step
-    and present every one of them, instead of landing the whole sequence between
-    two rendered frames.
+    The outriggers reach their support target over the counted control ticks, then
+    the sequence holds that pose for the settle window so the interlock reads a
+    stance the pads have settled into. The mast is not touched: the pad load is a
+    property of the deployed stance, not of a mast pose.
     """
 
     outrigger_ticks: int
-    preload_ticks: int
     settle_ticks: int
-    extension_start_m: float
-    elevation_start_rad: float
 
     @classmethod
-    def planned(
-        cls, *, tick_s: float, extension_m: float, elevation_rad: float
-    ) -> SupportDeployment:
-        """Build a sequence whose phases run no faster than the declared rates."""
-        extension_start_m = max(0.0, extension_m)
+    def planned(cls, *, tick_s: float) -> SupportDeployment:
+        """Build a sequence whose phases run no faster than the declared rate."""
         return cls(
             outrigger_ticks=max(
                 1, ceil(OUTRIGGER_DEPLOY_TARGET_M / OUTRIGGER_DEPLOY_MPS / tick_s)
             ),
-            preload_ticks=max(
-                1,
-                ceil(
-                    (SUPPORT_PRELOAD_EXTENSION_M - extension_start_m)
-                    / MAXIMUM_MAST_EXTENSION_MPS
-                    / tick_s
-                ),
-                ceil(
-                    abs(SUPPORT_PRELOAD_ELEVATION_RAD - elevation_rad)
-                    / MAXIMUM_MAST_ELEVATION_RADPS
-                    / tick_s
-                ),
-            ),
-            settle_ticks=max(1, ceil(MAST_MOVE_SETTLE_S / tick_s)),
-            extension_start_m=extension_start_m,
-            elevation_start_rad=elevation_rad,
+            settle_ticks=max(1, ceil(POSE_SETTLE_S / tick_s)),
         )
 
     @property
     def total_ticks(self) -> int:
-        return self.outrigger_ticks + self.preload_ticks + self.settle_ticks
+        return self.outrigger_ticks + self.settle_ticks
 
-    def pose_at(self, elapsed_ticks: int) -> SupportDeploymentPose:
-        """Return the support target after `elapsed_ticks` control ticks."""
-        if elapsed_ticks <= self.outrigger_ticks:
-            return SupportDeploymentPose(
-                stabilizer_m=(
-                    OUTRIGGER_DEPLOY_TARGET_M * elapsed_ticks / self.outrigger_ticks
-                ),
-                preload=None,
-            )
-        fraction = min(
-            1.0,
-            (elapsed_ticks - self.outrigger_ticks) / self.preload_ticks,
-        )
-        return SupportDeploymentPose(
-            stabilizer_m=OUTRIGGER_DEPLOY_TARGET_M,
-            preload=SupportPreload(
-                extension_m=self.extension_start_m
-                + (SUPPORT_PRELOAD_EXTENSION_M - self.extension_start_m) * fraction,
-                elevation_rad=self.elevation_start_rad
-                + (SUPPORT_PRELOAD_ELEVATION_RAD - self.elevation_start_rad) * fraction,
-            ),
+    def stabilizer_m(self, elapsed_ticks: int) -> float:
+        """Return the outrigger target after `elapsed_ticks` control ticks."""
+        return OUTRIGGER_DEPLOY_TARGET_M * min(
+            1.0, elapsed_ticks / self.outrigger_ticks
         )
 
     def complete(self, elapsed_ticks: int) -> bool:
@@ -344,10 +298,10 @@ class MastRetraction:
                         / tick_s
                     ),
                 )
-                + ceil(MAST_MOVE_SETTLE_S / tick_s)
+                + ceil(POSE_SETTLE_S / tick_s)
             ),
             stabilizer_ticks=max(1, ceil(stabilizer_m / OUTRIGGER_DEPLOY_MPS / tick_s)),
-            stabilizer_settle_ticks=max(1, ceil(MAST_MOVE_SETTLE_S / tick_s)),
+            stabilizer_settle_ticks=max(1, ceil(POSE_SETTLE_S / tick_s)),
             stabilizer_start_m=stabilizer_m,
         )
 
@@ -365,10 +319,13 @@ def _bounded_increment(value: float, delta: float, lower: float, upper: float) -
 
 
 def _opposed_velocity(
-    pressed_keys: set[str], positive: str, negative: str, magnitude: float
+    pressed_keys: set[str],
+    positive: tuple[str, ...],
+    negative: tuple[str, ...],
+    magnitude: float,
 ) -> float:
-    positive_held = positive in pressed_keys
-    negative_held = negative in pressed_keys
+    positive_held = any(key in pressed_keys for key in positive)
+    negative_held = any(key in pressed_keys for key in negative)
     if positive_held == negative_held:
         return 0.0
     return magnitude if positive_held else -magnitude

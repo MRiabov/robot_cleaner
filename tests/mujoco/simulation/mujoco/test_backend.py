@@ -25,8 +25,10 @@ from robot_cleaner.simulation.mujoco.backend import (
 from robot_cleaner.simulation.mujoco.models import (
     CONTROL_TICK_S,
     SUBSTEPS_PER_TICK,
+    RobotBuildOptions,
 )
 from robot_cleaner.simulation.mujoco.native import native_mujoco
+from robot_cleaner.simulation.mujoco.robot import build_robot_spec
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
@@ -38,6 +40,13 @@ from robot_cleaner.simulation.scene.models import (
     ResidentialSceneSpec,
     SceneObjectType,
 )
+
+
+def test_a_spawn_accepts_an_absolute_height_below_the_origin() -> None:
+    """A raised-basement terrace drops to a street level below scene zero."""
+    spawn = MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=-0.047)
+
+    assert spawn.z_m == pytest.approx(-0.047)
 
 
 def test_flat_scene_resets_settles_and_steps() -> None:
@@ -103,6 +112,36 @@ def test_wheel_direction_matches_the_forward_command() -> None:
     moved = np.asarray(backend.observe().chassis_position_m) - start
     assert moved[0] == pytest.approx(0.2, abs=0.08)
     assert abs(moved[1]) < 0.05
+    backend.close()
+
+
+def test_the_anchor_holds_a_driven_chassis_where_it_stands() -> None:
+    """Engaging the anchor away from the spawn must not pull the chassis back.
+
+    The compiled weld targets the spawn pose; a chassis that turned and drove
+    away was snapped back across the whole distance in two ticks.
+    """
+    backend = build_mujoco_backend(seed=801)
+    spawn = np.asarray(backend.observe().chassis_position_m)
+    for sequence_id, (linear_mps, angular_radps, duration_s) in enumerate(
+        ((0.0, -0.3, 3.0), (0.2, 0.0, 5.0), (0.0, 0.0, 1.0)), start=1
+    ):
+        backend.execute_drive(
+            DriveVelocityActuatorCommand(
+                sequence_id=sequence_id,
+                issued_at_s=backend.clock.now_s,
+                linear_velocity_mps=linear_mps,
+                angular_velocity_radps=angular_radps,
+            )
+        )
+        backend.step(round(duration_s / CONTROL_TICK_S))
+    driven = np.asarray(backend.observe().chassis_position_m)
+    assert np.linalg.norm(driven - spawn) > 0.5, "the drive must leave the spawn"
+
+    backend.set_outrigger_anchor(True)
+    backend.step(round(1.0 / CONTROL_TICK_S))
+    held = np.asarray(backend.observe().chassis_position_m)
+    assert np.linalg.norm(held - driven) < 0.002
     backend.close()
 
 
@@ -201,13 +240,13 @@ def test_a_mast_pose_command_is_reached_at_the_axis_rate() -> None:
     backend.close()
 
 
-def test_support_preload_walks_instead_of_jacking_the_mast_up() -> None:
+def test_the_mast_pose_setup_action_walks_instead_of_jacking_the_mast_up() -> None:
     """Entering mast operation moves at 0.6 m/s, not in one control tick."""
     backend = build_mujoco_backend(
         seed=801,
         spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
     )
-    backend.prime_support(extension_m=0.8, elevation_rad=0.30)
+    backend.set_mast_pose(extension_m=0.8, elevation_rad=0.30)
     # Installing the setup target moves nothing by itself.
     assert backend.observe().joint_positions[ActuatorId.MAST_EXTENSION] == (
         pytest.approx(0.0, abs=0.01)
@@ -215,12 +254,71 @@ def test_support_preload_walks_instead_of_jacking_the_mast_up() -> None:
     observation = backend.step(10)
     assert observation.joint_positions[ActuatorId.MAST_EXTENSION] < 0.08
     assert not backend.mast_setpoint_reached()
-    backend.step(140)
+    # Arrival is measured (runtime ADR 04), so the loaded servo settles after
+    # the setpoint's own ramp has finished.
+    backend.step(210)
     assert backend.mast_setpoint_reached()
     assert backend.observe().joint_positions[ActuatorId.MAST_EXTENSION] == (
         pytest.approx(0.8, abs=0.05)
     )
     backend.close()
+
+
+def test_a_deployed_outrigger_locks_under_a_support_load() -> None:
+    """Simulation ADR 09: the deployed leg is a strut, not a loaded servo."""
+    backend = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.0),
+    )
+    lock_ids = backend.outrigger_lock.equality_ids
+    assert not any(bool(backend.data.eq_active[index]) for index in lock_ids)
+    backend.set_outrigger_anchor(True)
+    backend.set_stabilizers(0.3)
+    backend.step(200)
+    assert all(bool(backend.data.eq_active[index]) for index in lock_ids)
+    held_m = backend.observe().joint_positions[ActuatorId.STABILIZER_LEFT]
+    assert held_m >= 0.24
+
+    # Load the mast at a working pose. The deployed leg's servo ceiling cannot
+    # carry this; the lock must, and the foot contact must still read the load.
+    backend.set_mast_pose(extension_m=1.6, elevation_rad=0.5)
+    observations = backend.step(600)
+    loaded_m = observations.joint_positions[ActuatorId.STABILIZER_LEFT]
+    left_load_n, right_load_n = backend.support_loads_n()
+    assert loaded_m == pytest.approx(held_m, abs=0.002)
+    assert left_load_n >= 50.0
+    assert right_load_n >= 50.0
+
+    backend.set_stabilizers(0.0)
+    assert not any(bool(backend.data.eq_active[index]) for index in lock_ids)
+    backend.close()
+
+
+def test_the_chassis_imu_measures_the_chassis_tilt() -> None:
+    """Hardware ADR 17: the tilt is the measured gravity direction, not a pose."""
+    for pitch_rad, roll_rad in ((0.05, 0.0), (0.0, 0.04), (0.03, -0.02)):
+        backend = build_mujoco_backend(
+            seed=801,
+            spawn=MuJoCoSpawn(
+                x_m=0.0,
+                y_m=0.0,
+                z_m=0.16,
+                pitch_rad=pitch_rad,
+                roll_rad=roll_rad,
+            ),
+        )
+        # A jig, not the mast-entry anchor: the compiled weld targets the spawn
+        # pose, so activating it directly holds the declared tilt the settled
+        # reset levelled out. `set_outrigger_anchor` would hold the level pose.
+        anchor_id = backend.mechanism.equality("outrigger_anchor").id
+        backend.data.eq_active[anchor_id] = 1
+        backend.step(200)
+        tilt = backend.observe().chassis_tilt
+        assert tilt is not None
+        assert tilt.pitch_rad == pytest.approx(pitch_rad, abs=5.0e-3)
+        assert tilt.roll_rad == pytest.approx(roll_rad, abs=5.0e-3)
+        assert tilt.observed_at_s == pytest.approx(backend.clock.now_s)
+        backend.close()
 
 
 def test_the_elevation_stop_holds_against_an_overturning_load() -> None:
@@ -250,13 +348,40 @@ def test_the_elevation_stop_holds_against_an_overturning_load() -> None:
     backend.close()
 
 
-def test_a_zero_mast_velocity_holds_the_commanded_pose() -> None:
-    """A held jog keeps the preload pose instead of following the sag."""
+def test_the_lower_elevation_stop_holds_against_an_upright_moment() -> None:
+    """ADR 15: the bottom of the band is structural, not a soft joint default."""
     backend = build_mujoco_backend(
         seed=801,
         spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
     )
-    backend.prime_support(extension_m=0.8, elevation_rad=0.30)
+    backend.set_outrigger_anchor(True)
+    backend.execute_mast(
+        MastPositionActuatorCommand(
+            sequence_id=1,
+            issued_at_s=0.0,
+            yaw_rad=0.0,
+            elevation_rad=0.18,
+            extension_m=0.0,
+        )
+    )
+    backend.step(200)
+    dof = int(backend.mechanism.joint("mast_elevation").dofadr[0])
+    lowest = 1.0
+    for _ in range(500):
+        backend.data.qfrc_applied[dof] = -200.0
+        lowest = min(lowest, backend.step(1).joint_positions[ActuatorId.MAST_ELEVATION])
+    backend.data.qfrc_applied[dof] = 0.0
+    assert lowest == pytest.approx(0.18, abs=0.05)
+    backend.close()
+
+
+def test_a_zero_mast_velocity_holds_the_commanded_pose() -> None:
+    """A held mast velocity command keeps the commanded pose instead of following the sag."""
+    backend = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
+    )
+    backend.set_mast_pose(extension_m=0.8, elevation_rad=0.30)
     backend.step(200)
     held = backend.observe().joint_positions
     for sequence_id in range(1, 501):
@@ -299,13 +424,13 @@ def test_the_brush_tips_lie_on_the_quarter_cylinder() -> None:
         local = rotation.T @ (np.asarray(position) - centre)
         radial = float(np.hypot(local[0], local[2]))
         if abs(float(local[1])) > 0.19:
-            # An end tuft stands on the end face and points along the axis.
+            # An end tuft stands on the end face and leans at the pane.
             ends += 1
-            assert abs(float(local[1])) == pytest.approx(0.2502, abs=1.0e-3)
-            assert radial == pytest.approx(0.0508, abs=1.0e-3)
+            assert abs(float(local[1])) == pytest.approx(0.2040, abs=1.0e-3)
+            assert 0.1000 <= radial <= 0.1200
         else:
             curved += 1
-            assert abs(float(local[1])) <= 0.18
+            assert abs(float(local[1])) <= 0.18 + 1.0e-9
             assert radial == pytest.approx(0.121, abs=1.0e-3)
     assert (curved, ends) == (30, 10)
     assert backend.engaged_tip_count() == 0
@@ -313,6 +438,22 @@ def test_the_brush_tips_lie_on_the_quarter_cylinder() -> None:
         backend.brush_center_world_frame()
     )
     backend.close()
+
+
+def test_every_tuft_carries_its_declared_mass() -> None:
+    """Hardware-definition ADR 10: the hard tip pair holds only for a 5 g tuft.
+
+    The compiler otherwise takes the mass from the contact sphere, 0.9 g, and
+    the lighter tuft bounces into the glass instead of resting on it.
+    """
+    model = build_robot_spec(RobotBuildOptions()).spec.compile()
+    masses = [
+        float(model.body_mass[body])
+        for body in range(model.nbody)
+        if (model.body(body).name or "").startswith("tuft_")
+    ]
+    assert len(masses) == 40
+    assert masses == pytest.approx([0.005] * 40)
 
 
 def test_the_visible_brush_is_a_carrier_and_a_cluster_per_tuft() -> None:
@@ -331,7 +472,8 @@ def test_the_visible_brush_is_a_carrier_and_a_cluster_per_tuft() -> None:
     carrier = names["brush_carrier"]
     assert model.geom_type[carrier] == mujoco.mjtGeom.mjGEOM_MESH
     assert model.geom_group[carrier] == 1
-    assert model.geom_contype[carrier] == 0
+    # The carrier is the head's rigid contact; no hidden box stands in for it.
+    assert model.geom_contype[carrier] != 0
     # An inward-wound mesh is culled and the head shows through it instead.
     mesh = int(model.geom_dataid[carrier])
     vertex_adr = int(model.mesh_vertadr[mesh])
@@ -351,9 +493,11 @@ def test_the_visible_brush_is_a_carrier_and_a_cluster_per_tuft() -> None:
     }
     assert len(bristles) == 40
     for geom in bristles.values():
-        assert model.geom_type[geom] == mujoco.mjtGeom.mjGEOM_CAPSULE
+        assert model.geom_type[geom] == mujoco.mjtGeom.mjGEOM_MESH
         assert model.geom_group[geom] == 1
         assert model.geom_contype[geom] == 0
+        mesh = int(model.geom_dataid[geom])
+        assert int(model.mesh_vertnum[mesh]) >= 16
         # The cluster rides the tuft's own slide, so it retracts when it compresses.
         body = int(model.geom_bodyid[geom])
         assert int(model.body_jntnum[body]) == 1

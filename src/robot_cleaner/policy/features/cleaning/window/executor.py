@@ -97,6 +97,11 @@ logger = structlog.get_logger(__name__)
 _MEMBER_COMPLETE_FRACTION = 0.99
 
 _MAST_AXES = (ActuatorId.MAST_YAW, ActuatorId.MAST_ELEVATION, ActuatorId.MAST_EXTENSION)
+# The pose a pass opens from: inside the working envelope, so the first stroke
+# starts from where the plan re-measures the mast. It is not a support preload;
+# the deployed stance carries the pad load.
+CLEANING_START_EXTENSION_M = 1.2
+CLEANING_START_ELEVATION_RAD = 0.35
 
 
 class MeasuredMastBackend(Protocol):
@@ -112,11 +117,13 @@ class MeasuredMastBackend(Protocol):
 
     def set_stabilizers(self, extension_m: float) -> None: ...
 
+    def mast_setpoint_reached(self) -> bool: ...
+
     def set_parking_brake(self, engaged: bool) -> None: ...
 
     def set_outrigger_anchor(self, engaged: bool) -> None: ...
 
-    def prime_support(self, *, extension_m: float, elevation_rad: float) -> None: ...
+    def set_mast_pose(self, *, extension_m: float, elevation_rad: float) -> None: ...
 
     def brush_center_world_frame(self) -> Vec3Tuple: ...
 
@@ -130,17 +137,24 @@ class MeasuredMastBackend(Protocol):
 def prepare_window_cleaning(
     machine: MeasuredMastBackend, runtime: RuntimeController
 ) -> None:
-    """Anchor the outriggers, preload them, and enter mast operation.
+    """Anchor the outriggers, open at the pass's starting pose, and enter mast operation.
 
     The base must be anchored and settled *before* the mast kinematics are
     measured: a free base creeps under the mast's moment, and a calibration
-    taken at the unloaded spawn does not describe the parked robot.
+    taken at the unloaded spawn does not describe the parked robot. The starting
+    pose puts the mast inside the working envelope so the first stroke begins
+    from a pose the plan re-measures. It is not a pad preload: the support load
+    comes from the deployed stance, not from a mast pose chosen to make the
+    number.
     """
     machine.set_outrigger_anchor(True)
     machine.set_parking_brake(True)
     machine.set_stabilizers(0.3)
     _settle_base(machine, ticks=120)
-    machine.prime_support(extension_m=1.2, elevation_rad=0.35)
+    machine.set_mast_pose(
+        extension_m=CLEANING_START_EXTENSION_M,
+        elevation_rad=CLEANING_START_ELEVATION_RAD,
+    )
     _settle_base(machine, ticks=400)
     if runtime.physical_mode is PhysicalMode.TRANSPORT:
         runtime.update_safety_inputs(
@@ -154,20 +168,28 @@ def prepare_window_cleaning(
         runtime.transition_physical_mode(PhysicalMode.MOBILITY)
     if runtime.physical_mode is PhysicalMode.MOBILITY:
         runtime.transition_physical_mode(PhysicalMode.STABILIZING)
-    runtime.update_safety_inputs(_measured_safety(machine, runtime, 60.0))
+    runtime.update_safety_inputs(_measured_safety(machine, runtime))
     runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
-    runtime.select_control_source(ActuatorCommandAuthority.AUTONOMY)
+    runtime.select_operator(ActuatorCommandAuthority.AUTONOMY)
     runtime.transition_workflow(WorkflowState.ASSISTED)
     runtime.transition_workflow(WorkflowState.READY_TO_CLEAN)
 
 
 def _settle_base(machine: MeasuredMastBackend, *, ticks: int) -> None:
+    """Step until the base is still and the commanded pose has been reached.
+
+    Velocity alone is not enough while the base is anchored: the weld holds the
+    chassis at zero velocity from the first tick, so an early return would leave
+    the mast part-way to its commanded pose and the kinematics would describe a
+    pose the machine never reached.
+    """
     still_ticks = 0
     for _ in range(ticks):
         snapshot = machine.step(1)
         if (
             abs(snapshot.chassis_velocity[0]) < 0.01
             and abs(snapshot.chassis_velocity[1]) < 0.01
+            and machine.mast_setpoint_reached()
         ):
             still_ticks += 1
             if still_ticks >= 25:
@@ -177,11 +199,12 @@ def _settle_base(machine: MeasuredMastBackend, *, ticks: int) -> None:
 
 
 def _measured_safety(
-    machine: MeasuredMastBackend, runtime: RuntimeController, declared_load_n: float
+    machine: MeasuredMastBackend, runtime: RuntimeController
 ) -> SafetyInputs:
     snapshot = machine.observe()
     left, right = machine.support_loads_n()
     stations = snapshot.joint_positions
+    tilt = snapshot.chassis_tilt
     return SafetyInputs(
         observed_at_s=runtime.clock.now_s,
         mast_head_mobility_safe=False,
@@ -192,8 +215,11 @@ def _measured_safety(
             stations.get(ActuatorId.STABILIZER_LEFT, 0.0) >= 0.24
             and stations.get(ActuatorId.STABILIZER_RIGHT, 0.0) >= 0.24
         ),
-        left_support_load_n=max(left, declared_load_n),
-        right_support_load_n=max(right, declared_load_n),
+        left_support_load_n=left,
+        right_support_load_n=right,
+        tilt_roll_rad=0.0 if tilt is None else tilt.roll_rad,
+        tilt_pitch_rad=0.0 if tilt is None else tilt.pitch_rad,
+        tilt_observed_at_s=None if tilt is None else tilt.observed_at_s,
     )
 
 
@@ -234,6 +260,11 @@ class _Arrival:
     presentation_rad: float
 
 
+# One waypoint's slot: long enough for the reference to travel through it at
+# the sweep speed and for the head to settle and be corrected afterwards.
+DEFAULT_WAYPOINT_SLOT_S = 14.0
+
+
 @dataclass
 class WindowCleaningExecutor:
     """Drive one planned whole-window pattern through the runtime authority."""
@@ -253,7 +284,7 @@ class WindowCleaningExecutor:
     # be measured (cleaning requirement 9). Time is not the constraint: a
     # waypoint that travels in two seconds and settles in one does not use the
     # rest of its slot.
-    waypoint_slot_s: float = 14.0
+    waypoint_slot_s: float = DEFAULT_WAYPOINT_SLOT_S
     waypoint_corrections: int = 8
     sweep_speed_m_s: float = 0.06
     # The free lane only has to carry the head past each waypoint, so it runs
@@ -289,10 +320,6 @@ class WindowCleaningExecutor:
     # The most the carried offset may grow to. The feedback is the measured
     # head, so a jammed head cannot wind the estimate up without bound.
     maximum_offset_m: float = 0.30
-    # The URDF outriggers are under-modelled for a measured 50 N preload per
-    # side; the support interlock is therefore fed a declared oracle truth and
-    # the measured loads are recorded beside it. See the job record.
-    declared_support_load_n: float = 60.0
     on_step: Callable[[SimulationRuntimeStateSnapshot], None] | None = None
     on_stroke: Callable[[WindowStrokeResult], None] | None = None
 
@@ -982,6 +1009,4 @@ class WindowCleaningExecutor:
             self._base_speed_maximum_m_s,
             float(np.hypot(snapshot.chassis_velocity[0], snapshot.chassis_velocity[1])),
         )
-        return _measured_safety(
-            self.machine, self.runtime, self.declared_support_load_n
-        )
+        return _measured_safety(self.machine, self.runtime)

@@ -254,13 +254,14 @@ cross-section is a `90` degree sector of radius `0.0508 m` (2 in); the tufts on
 its curved face stand `0.0762 m` (3 in) radially, so their tips lie on a convex
 envelope of radius `0.127 m` (5 in) concentric with the carrier. The tips
 therefore meet a pane along the local normal `45` degrees each way of head
-pitch, which is wider than the `73` degree swing of the working elevation
-band's transverse axis, so the carrier does not articulate. The two flat end
-faces, perpendicular to the carrier axis, carry their own tufts standing
-`0.0762 m` along that axis: they cover the pane edge beyond the last lateral
-tuft column. The long flat faces are the mount and carry no tufts. On the
-curved face the contact patch is the engaged width `2√(2Rδ)`: `0.045 m` at the
-`0.002 m` compression floor, `0.101 m` at the `0.010 m` working compression,
+pitch, which is wider than the `73` degree swing of the working elevation band's
+transverse axis, so the carrier does not articulate. The two flat end faces,
+perpendicular to the carrier axis, carry their own tufts: they stand on the end
+face at the carrier edge and lean `20` degrees outward from the front normal, so
+every bristle points at the pane and the row covers the edge beyond the last
+lateral tuft column. The long flat faces are the mount and carry no tufts. On
+the curved face the contact patch is the engaged width `2√(2Rδ)`: `0.045 m` at
+the `0.002 m` compression floor, `0.101 m` at the `0.010 m` working compression,
 and `0.143 m` at the `0.020 m` ceiling. An end-face contact is a patch bounded
 by the tuft length, not by the radius.
 
@@ -376,6 +377,12 @@ as a deployment value.
 
 2026-11-01
 
+Amended 2026-11-02: the simulated leg carries the lock as a joint equality,
+engaged when the deployment settles and released before retraction
+([simulation ADR 09](../simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed)).
+The cleaning path feeds the runtime the measured pad loads, so the `60 N`
+declared floor is gone.
+
 ### 15. The elevation stop is structural at each end of the working elevation band
 
 **Decided:** the elevation is a nut-and-bolt (lead-screw) linear actuator
@@ -435,9 +442,11 @@ better, and it would win if stop rigidity outweighed them.
 ### 16. The outrigger mount height keeps the deployed stance still
 
 **Decided:** both leg mounts sit `50.4 mm` higher in the chassis frame than the
-built geometry. The deployment distances do not change: the pad first touches at
-`0.084 m` of extension, the support pose stays at `0.285 m`, and the front
-support edge stays at `0.497 m`. At that mount height the chassis does not move
+built geometry. The support pose stays at `0.285 m` and the front support edge
+stays at `0.497 m`. Raising the mount moves the first pad contact from
+`0.084 m` to `0.252 m` of extension, because the pad now has `50.4 mm` further
+to drop before it meets the ground; the pad's compression at the support pose is
+unchanged at `10.0 mm`. At that mount height the chassis does not move
 when the legs deploy: the measured rise at the support pose is `2.1 mm` and the
 pitch is `0.54°` against `17.2 mm` and `4.75°` as built, and the residue is the
 unlocked servo yielding under the pad load, which the deployed lock
@@ -521,6 +530,16 @@ the prior beyond a bound re-plans rather than silently correcting.
 
 2026-11-02
 
+Amended 2026-11-02: the simulated machine carries a three-axis accelerometer
+and gyroscope rigid to the chassis, fused by a complementary filter into a roll
+and a pitch with the sample's simulation time. The runtime safety seam carries
+the measurement and refuses mast operation with `MISSING_TILT`, `STALE_TILT`, or
+`UNSAFE_TILT`; the stability gate reads it as its gravity direction; and the
+mast kinematics calibration takes its roll and pitch from the measurement, with
+only the heading from the base pose. See
+[hardware data models](../simulation/hardware-definition/data-models.md#enums)
+and the stability requirements' 3 and 11.
+
 ### 18. One component list carries the machine's mass
 
 **Decided:** the machine's dry mass is one list of components, each with a mass,
@@ -572,8 +591,80 @@ regenerated, so full stroke is available from about `55°` above the ground and
 
 2026-11-02
 
+### 19. The cleaning-head camera is set back from the mast's forward edge
+
+**Decided:** the camera that provides the `cleaning_head` role is fixed to the
+mast behind the cleaning head, with the nearest point of its housing at least
+`0.25 m` behind the mast's forward edge. The lens sits at the cleaning head's
+bottom edge, not on a raised stalk above the head. Two rods fixed to the top
+mast
+section carry the housing; the camera is mounted to neither the head nor the
+brush. It looks forward from behind the head at the brush contact, and no part
+of it stands in the brush's contact envelope. The mount is mast-relative, so a
+brush swivel, a head change, or a brush replacement does not move the camera. A
+fisheye lens covers the contact face from the setback, so field of view never
+pulls the housing forward.
+
+**Why:** the housing sat on the cleaning head above the brush. In the simulated
+robot it stood over the brush's contact face and hid about half of it, so the
+brush met the pane over the rest. A camera raised above the head is a second
+obstruction and a stalk the mast has to carry. The bottom edge is the lower
+position: it fits under a soffit or a deep reveal that a top-edge mount meets,
+at the cost of the water film and debris the lens collects, which the shield
+and wipe mitigate. A `0.10 m` setback still read as part of the brush in a
+scene view, so the housing stands `0.25 m` behind the mast's forward edge on a
+distinct rear boom. The position is the best of four bad ones, not a clean one:
+[the constraints](architecture.md#cameras-and-sensing-hardware) name why a
+lower, higher, front, or farther-back lens also fails. The head is the part
+that is meant to change; a swivel on it would make "behind the brush" a
+reference that moves. The mast carries the head and does not move with it, so a
+setback from its forward edge is a pose the machine can keep.
+
+**Rejected:** keeping the housing on the head and moving it only behind the
+bristle tips, which
+[hardware-definition ADR 11](../simulation/hardware-definition/ADR.md#11-a-camera-is-the-lens-its-housing-draws)
+recorded and which still leaves it over the contact face; defining the setback
+from the brush or from the head, which a swivel or a head change makes
+ill-defined; raising the housing above the head on a stalk, which is a second
+obstruction and adds height at the mast tip; sitting at the top edge, which a
+soffit or a deep reveal meets before the brush reaches the top of the pane;
+recovering the field of view by putting the housing on a forward bracket, which
+returns it to the contact envelope.
+
+**Consequence:** the cleaning head carries the brush, its backing, and the rinse
+jets; the camera package moves to the mast, so the head-mass table in
+[the mechanism](mechanism.md#cleaning-head) and the stability derivation move
+the package to the mast tip. The rear boom enters the swept envelope. The two
+rods are visual-only details of the top mast section; the camera housing
+remains the contact shape on the camera link. The bottom edge addresses the
+overhang case; the dirty-lens case is not solved: the lens sits in the water
+film and the debris the brush leaves, and the shield and wipe decide whether it
+stays usable. The mast stands in the centre of the view, so the fisheye and the
+side offset of the two rods are the available view. The alternatives are in
+[the open question](#open-questions). The role keeps its name because it names
+the view, not the mount. The simulated
+camera link's parent, the housing's collision body, and the tests that place it
+on the head move to the mast with the implementation. The policy's
+tool-pose channel still reads the cleaning-head camera; that camera now observes
+the head from the mast, which is the arrangement
+[the brush-pose experiment](mechanism.md#brush-pose) already proposes.
+
+2026-11-03
+
 ## Open questions
 
+- The cleaning-head camera has no unobstructed position: a lower lens fouls,
+  a higher lens meets a soffit or a deep reveal, a front lens meets the pane,
+  and a rear lens looks past the brush
+  ([the constraints](architecture.md#cameras-and-sensing-hardware)). The bottom
+  mount clears the soffit but puts the lens in the water film and debris, and
+  the mast stands in the centre of its view. Which arrangement resolves the
+  dirty-lens and blocked-view cases: a low side camera outside the brush width
+  with a shield and air wipe, a periscope or fibre from the brush edge, the
+  existing elevated camera as the contact channel, or a mount that retracts
+  when the head reaches the top of the pane? The answer changes
+  [19](#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)
+  and the head camera's mount.
 - What are the section masses and strokes of the `4.5 kg` mast? P0 and P1 assume
   four `1.25 m` sections at `0.72`, `1.08`, `1.26`, and `1.44 kg` from the top
   down, which is the URDF tube proportion scaled to `4.5 kg`; a supplier

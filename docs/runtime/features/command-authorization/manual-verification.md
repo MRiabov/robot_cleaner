@@ -17,7 +17,7 @@ detail.
 | Given one outrigger under load, a mast actuator command is refused | Not run |
 | Given deployed outriggers, a drive actuator command is refused | Not run |
 | Given a replayed sequence, when it arrives, then it is refused | Not run |
-| A remote actor without the source is refused | Not run |
+| A remote operator without control is refused | Not run |
 | Given an active emergency stop, any actuator command is refused | Not run |
 
 ## Verdict

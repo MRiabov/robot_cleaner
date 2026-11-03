@@ -3,11 +3,14 @@
 ## Context
 
 The runtime is the decision layer between a request and the machine. Three
-actors produce requests: the [policy](../policy/README.md), the field technician
-at the local control panel, and the remote supervisor. None of them reaches an
-actuator. A request becomes a bounded
+parties produce requests: the [human operator](../glossary.md#human-operator)
+at the local control panel, the human operator in the remote session, and the
+[autonomous operator](../glossary.md#autonomous-operator), which is the
+software policy. None of them reaches an actuator. A request becomes a bounded
 [actuator command](../glossary.md#actuator-command), and the runtime either
 forwards it to one adapter port or refuses it with a `CommandRejectionReason`.
+The `authority` label on the actuator command names which operator sent it
+([03](ADR.md#03-human-and-autonomous-operators-drive-the-same-machine)).
 
 Two dimensions describe the machine, and neither implies the other:
 
@@ -16,7 +19,7 @@ Two dimensions describe the machine, and neither implies the other:
 | [Workflow state](../glossary.md#workflow-state) | `BOOTING`, `DISABLED`, `MANUAL`, `ASSISTED`, `READY_TO_CLEAN`, `CLEANING`, `PAUSED`, `FAULT`, `E_STOP` | where the job stands |
 | [Physical mode](../glossary.md#physical-mode) | `TRANSPORT`, `MOBILITY`, `STABILIZING`, `MAST_OPERATION`, `CONTROLLED_RECOVERY`, `FAULT_LOCKOUT` | which actuators may move |
 
-`MANUAL` says a person holds the control source. It proves nothing about the
+`MANUAL` says a person holds the controls. It proves nothing about the
 mast, the cleaning head, or the outriggers, and the runtime checks those
 separately on every actuator command. `MAST_OPERATION` says the machine is
 configured to raise the mast. It does not say whether the job is paused, and a
@@ -36,22 +39,23 @@ An actuator command runs through the same steps every time.
 
 1. **A request becomes a bounded actuator command.** `DriveVelocityCommand`,
    `MastPositionCommand`, `MastVelocityCommand`, and `WaterSetCommand` each
-   carry a positive `sequence_id`, the simulation time the actor issued the
-   request, and an `authority` label. The data model bounds every value, so an
+   carry a positive `sequence_id`, the simulation time the request was issued,
+   and an `authority` label. The data model bounds every value, so an
    out-of-range request never becomes an actuator command.
-2. **The control source is fixed.** Local, remote, and autonomy are the three
-   labels. Local takes precedence: a local request stops persistent actuation
-   and takes the source. Remote can be selected only after the local control
-   panel enables it, and disabling it restores local control. A request whose
-   label is not the active source is rejected with `UNAUTHORIZED_ACTOR`, so a
-   source that has lost control cannot move the machine with a late request.
+2. **The active operator is fixed.** The `authority` label names which operator
+   sent the request, and local, remote, and autonomy are its three values. Local
+   takes precedence: a local request stops persistent actuation and takes
+   control. Remote can be selected only after the local control panel enables
+   it, and disabling it restores local control. A request whose label is not
+   the active one is rejected with `UNAUTHORIZED_ACTOR`, so one that has lost
+   control cannot move the machine with a late request.
 3. **The safety check runs in one order and stops at the first failure.** The
    reason code that comes back names the single check that refused.
 
    | Order | Check | Reason |
    | --- | --- | --- |
    | 1 | the emergency stop is inactive | `E_STOP_ACTIVE` |
-   | 2 | the actor holds the active control source | `UNAUTHORIZED_ACTOR` |
+   | 2 | the label names the active operator | `UNAUTHORIZED_ACTOR` |
    | 3 | the actuator command is at most 0.5 s old and not future-dated | `STALE_COMMAND` |
    | 4 | a safety input is present | `MISSING_SAFETY_OBSERVATION` |
    | 5 | the safety input is at most 0.5 s old and not future-dated | `STALE_OBSERVATION` |
@@ -120,7 +124,7 @@ An actuator command runs through the same steps every time.
 | A fault is raised | halt, `FAULT` workflow state, `FAULT_LOCKOUT` physical mode | `runtime.fault` with the fault code |
 | The emergency stop is asserted | halt from every workflow state, then `E_STOP` | `runtime.e_stop` |
 | The emergency stop is released | the workflow returns to `DISABLED`, and `FAULT_LOCKOUT` also returns the physical mode to `TRANSPORT` | `runtime.e_stop` with the workflow state it returned to |
-| A pause, resume, or abort is requested | halt; resume names the workflow state to resume into and needs the active authority | `runtime.operator_intervention`, `runtime.abort` |
+| A pause, resume, or abort is requested | halt; resume names the workflow state to resume into and needs the active authority | `runtime.operator_action`, `runtime.abort` |
 | A policy observation channel is missing, stale, or failed | the channel keeps its stated reason and no value is invented | `ChannelState` and `ObservationChannelReason` |
 
 **The emergency stop preempts everything.** It is valid from every workflow

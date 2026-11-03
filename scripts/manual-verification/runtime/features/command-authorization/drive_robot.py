@@ -8,8 +8,8 @@ key contract on a tick schedule so a recording can be produced without a
 field technician.
 
 Controls (terminal, incremental targets):
-  MOBILITY  W/S accelerate, A/D steer, C straighten, Space/X stop, M mast mode
-  MAST      J/L yaw, I/K elevation, U/O extension, 0 home, V return to mobility
+  MOBILITY  W/S accelerate, A/D steer, C straighten, Space/X stop, M mast mode (toggle)
+  MAST      J/L yaw, I/K elevation, U/O extension, 0 home, M return to mobility
   GLOBAL    Q/Esc stop and quit
 
 Controls (viewer, held keys): the same letters as held keys, so W drives while
@@ -246,7 +246,7 @@ def _scripted_input(arguments: object) -> ScriptedInput:
             (190, ("w", "d")),
             (260, ("s",)),
             (320, ()),
-            # Mast entry presents the support sequence for about 4.3 s, so the
+            # Mast entry presents the outrigger deployment for about 3 s, so the
             # articulation keys start after it has reached mast operation.
             (380, ("m",)),
             (900, ("j",)),
@@ -254,7 +254,7 @@ def _scripted_input(arguments: object) -> ScriptedInput:
             (1100, ("u",)),
             (1200, ("o",)),
             (1300, ()),
-            (1400, ("v",)),
+            (1400, ("m",)),
             (1900, ("w",)),
             (2000, ()),
         )

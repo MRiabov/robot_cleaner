@@ -1,6 +1,6 @@
 """Measure where the mast kinematics put the brush, with and without the turret.
 
-Backs `docs/hardware/mechanism.md` and simulation hardware-definition ADR 11. The
+Backs `docs/hardware/mechanism.md` and simulation hardware-definition ADR 12. The
 question is how far the measured kinematics miss the measured tip across the
 working elevation band, the telescope travel, and a yaw sweep, and how much of
 that error is the elevation pivot being held still while the turret turns.

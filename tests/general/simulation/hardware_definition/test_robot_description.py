@@ -92,6 +92,18 @@ def test_every_wheel_carries_inertia_and_a_collision_shape() -> None:
         assert link.find("collision/geometry/cylinder") is not None
 
 
+def test_the_head_carries_no_flat_collision_primitive() -> None:
+    """The backend builds the carrier, and the mesh it draws is what collides.
+
+    A box or plate here is a second description of the carrier. The retired flat
+    head's box and backing plate reached past the carrier into the bristle bed,
+    so at a window's head they met the proud frame before the tufts met the glass.
+    """
+    head = _link(_root(), "cleaning_head")
+    assert head.find("collision") is None
+    assert head.find("visual") is None
+
+
 def test_the_rear_pair_is_driven_on_the_axle() -> None:
     root = _root()
     for wheel in ("wheel_rear_left", "wheel_rear_right"):

@@ -30,8 +30,10 @@ def describe(
     print("derived")
     print(f"  first pad contact       {stance.contact_extension_m:8.3f} m extension")
     print(f"  pad drop at support     {mm(stance.pad_drop_at_support_m)}")
+    print(f"  pad drop before mount   {mm(stance.pad_drop_before_mount_m)}")
     print(f"  preload compression     {mm(stance.preload_compression_m)}")
-    print(f"  mount raise             {mm(stance.mount_raise_m)}")
+    print(f"  built mount raise       {mm(stance.built_mount_raise_m)}")
+    print(f"  mount raise residual    {mm(stance.mount_raise_m)}")
     print(f"  pad x at contact        {stance.pad_x_at_contact_m:8.3f} m")
     print(f"  pad x at support        {stance.pad_x_at_support_m:8.3f} m")
     print(f"  front wheel x           {stance.front_wheel_x_m:8.3f} m")
@@ -61,5 +63,5 @@ def show(
 ) -> None:
     """Print the inputs and both sweeps."""
     describe(components, minimum_load_n, stance)
-    print_sweep(stance.as_built)
-    print_sweep(stance.raised)
+    print_sweep(stance.before_mount)
+    print_sweep(stance.built)

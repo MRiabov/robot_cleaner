@@ -39,7 +39,10 @@ the trunnion; the four extension joints each travel `1.25 m` and retain `0.20 m`
 overlap at full travel; the contracted reach is `1.50 m` and the full reach
 `6.50 m`; both outriggers and their feet stay inside the chassis shell when
 retracted; each of the four camera links exists with its declared parent and
-direction; every load-bearing link has collision geometry, mass, and inertia;
+direction, and the cleaning-head camera's parent is the top mast section, with
+the housing behind the head at its bottom edge and set back from the mast's
+forward edge; every load-bearing link has
+collision geometry, mass, and inertia;
 and every visual-only link is listed as visual-only.
 
 #### Fail
@@ -130,10 +133,35 @@ not the reach.
 A backend that writes `extension / 4` to every joint puts all four sections at
 `0.40 m` and fails.
 
+### The chassis IMU measures the tilt
+
+`tests/mujoco/simulation/mujoco/test_backend.py::test_the_chassis_imu_measures_the_chassis_tilt`
+
+#### Setup
+
+The built robot on the flat scene, spawned at a known pitch and roll and held
+there by the chassis weld at its compiled spawn pose. Mast entry's anchor holds
+the pose measured when it engages, which on flat ground is the settled, level
+pose, so the case activates the compiled weld directly as a jig.
+
+#### Exercise
+
+Settle the machine and read the snapshot's chassis tilt.
+
+#### Verify
+
+The measured roll and pitch are within `0.005 rad` of the spawned attitude, and
+the sample's simulation time equals the snapshot time. The accelerometer and
+gyroscope are resolved by name from the chassis frame, not from the body matrix.
+
+#### Fail
+
+Reading the chassis rotation from the solver, or defaulting to level, would
+report an attitude the machine does not measure.
+
 ### A deployed outrigger carries a load above its actuator ceiling
 
 `tests/mujoco/simulation/mujoco/test_backend.py::test_a_deployed_outrigger_locks_under_a_support_load`
-(planned; the test does not exist yet)
 
 #### Setup
 
@@ -251,9 +279,10 @@ elevation, and extension each produce at least 20 progressive non-terminal
 samples, land within `0.01 rad` or `0.01 m`, stay inside their joint limits, and
 settle below their residual speed; extension spends the tip section's stroke
 before the next section moves; a sustained `200 N·m` moment on the elevation
-axis leaves the modeled `1.047 rad` top stop within `0.05 rad`; the `0.18 rad`
-bottom stop required by hardware ADR 15 is not modeled yet, so its case is
-planned with the description change; roll and pitch stay within
+axis leaves the modeled `1.047 rad` top stop within `0.05 rad`, and a `-200 N·m`
+moment leaves the `0.18 rad` bottom stop within `0.05 rad`
+(`test_the_lower_elevation_stop_holds_against_an_upright_moment`); roll and
+pitch stay within
 `5` degrees and base drift below `0.02 m`; and stop, timeout, and an
 out-of-limit request each leave a finite held pose with the matching reason.
 

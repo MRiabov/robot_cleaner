@@ -54,10 +54,15 @@ class BrushParameters:
     recovery_time_s: float = 1.0
     minimum_compression_m: float = 0.002
     maximum_compression_m: float = 0.020
+    # The design point the plan's swath is drawn at; the run credits the
+    # compression it actually holds.
+    design_compression_m: float = 0.005
     minimum_carrier_clearance_m: float = 0.002
     maximum_recovery_error_m: float = 0.002
     maximum_attachment_error_m: float = 0.001
-    maximum_particles: int = 500
+    # ROB-006's tuft budget: the bed's tuft count is fixed by the row and
+    # column arrangement above, and this is the ceiling it may use.
+    maximum_tufts: int = 40
     maximum_base_drift_m: float = 0.02
     maximum_tilt_rad: float = 0.08726646259971647
     # The convex bed. The tips lie on a quarter cylinder of `tip_radius_m`
@@ -73,6 +78,10 @@ class BrushParameters:
     tuft_slide_travel_m: float = 0.030
     tuft_sphere_radius_m: float = 0.006
     end_face_tufts: bool = True
+    # The end rows stand on the end faces but lean toward the pane: a bristle
+    # points at the glass, not along the carrier axis. The fan is the angle off
+    # the front normal, outward at each end.
+    end_face_tuft_fan_deg: float = 20.0
     tuft_stiffness_n_m: float = 100.0
     tuft_damping_ratio: float = 0.5
 
@@ -91,6 +100,16 @@ class BrushParameters:
         """Return how many tufts the bed carries."""
         curved = CURVED_FACE_TUFT_ROWS * CURVED_FACE_TUFT_COLUMNS
         return curved + (2 * END_FACE_TUFT_COLUMNS if self.end_face_tufts else 0)
+
+    @property
+    def design_swath_width_m(self) -> float:
+        """Return the plan's horizontal swath: the bed's length along its axis."""
+        return 2.0 * BED_HALF_LENGTH_M
+
+    @property
+    def design_swath_height_m(self) -> float:
+        """Return the plan's vertical swath at the design compression."""
+        return self.engaged_width_m(self.design_compression_m)
 
     def engaged_width_m(self, compression_m: float) -> float:
         """Return the engaged width the bed puts on a pane at a compression.
@@ -128,6 +147,7 @@ class BrushParameters:
             self.recovery_time_s,
             self.minimum_compression_m,
             self.maximum_compression_m,
+            self.design_compression_m,
             self.minimum_carrier_clearance_m,
             self.maximum_recovery_error_m,
             self.maximum_attachment_error_m,
@@ -142,6 +162,7 @@ class BrushParameters:
             self.tuft_sphere_radius_m,
             self.tuft_stiffness_n_m,
             self.tuft_damping_ratio,
+            self.end_face_tuft_fan_deg,
         )
         if (
             self.seed < 0
@@ -149,12 +170,15 @@ class BrushParameters:
             or self.particle_size_m < 0.015
             or self.backing_layer_thickness_m >= self.brush_size_m[0]
             or not 0.0 <= self.rest_elevation_rad < self.contact_elevation_rad <= 1.047
-            or self.minimum_compression_m >= self.maximum_compression_m
-            or self.maximum_particles <= 0
+            or not self.minimum_compression_m
+            <= self.design_compression_m
+            <= self.maximum_compression_m
+            or self.maximum_tufts <= 0
             or abs(self.root_radius_m + self.bristle_length_m - self.tip_radius_m)
             > 1.0e-9
             or not 0.0 < self.carrier_arc_deg <= 180.0
             or self.tuft_slide_travel_m >= self.bristle_length_m
+            or not 0.0 < self.end_face_tuft_fan_deg < 90.0
             or min(
                 self.stretch_iterations,
                 self.bending_iterations,
@@ -163,3 +187,5 @@ class BrushParameters:
             <= 0
         ):
             raise ValueError("invalid R4 brush parameters")
+        if self.tuft_count > self.maximum_tufts:
+            raise ValueError("brush tuft count exceeds the declared budget")

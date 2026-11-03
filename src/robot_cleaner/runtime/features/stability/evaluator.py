@@ -83,10 +83,16 @@ class StabilityEvaluator:
             self.parameters.wind_freshness_s,
         ):
             reasons.append(StabilityReason.STALE_WIND)
+        if _is_stale(
+            inputs.evaluated_at_s,
+            inputs.tilt_observed_at_s,
+            self.parameters.tilt_freshness_s,
+        ):
+            reasons.append(StabilityReason.STALE_TILT)
         if inputs.wind.uncertainty_n > self.parameters.maximum_wind_uncertainty_n:
             reasons.append(StabilityReason.EXCESSIVE_WIND_UNCERTAINTY)
         if (
-            max(abs(inputs.slope_roll_rad), abs(inputs.slope_pitch_rad))
+            max(abs(inputs.tilt_roll_rad), abs(inputs.tilt_pitch_rad))
             > self.parameters.maximum_slope_rad
         ):
             reasons.append(StabilityReason.UNSAFE_SLOPE)
@@ -119,15 +125,15 @@ class StabilityEvaluator:
         total_mass = sum(mass for mass, _ in components)
         gravity = self.parameters.gravity_mps2
         force = Point3D(
-            x_m=total_mass * gravity * sin(inputs.slope_pitch_rad),
+            x_m=total_mass * gravity * sin(inputs.tilt_pitch_rad),
             y_m=-total_mass
             * gravity
-            * sin(inputs.slope_roll_rad)
-            * cos(inputs.slope_pitch_rad),
+            * sin(inputs.tilt_roll_rad)
+            * cos(inputs.tilt_pitch_rad),
             z_m=-total_mass
             * gravity
-            * cos(inputs.slope_roll_rad)
-            * cos(inputs.slope_pitch_rad),
+            * cos(inputs.tilt_roll_rad)
+            * cos(inputs.tilt_pitch_rad),
         )
         com = _weighted_center(components)
         height_m = max(com.z_m, 1.0e-9)

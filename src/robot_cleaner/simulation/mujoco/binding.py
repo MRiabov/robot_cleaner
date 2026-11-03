@@ -31,6 +31,11 @@ _CONTACT_BODIES: dict[SensorId, str] = {
     SensorId.CHASSIS_CONTACT: "chassis",
 }
 
+_IMU_SENSORS: dict[SensorId, str] = {
+    SensorId.CHASSIS_IMU_ACCELEROMETER: "chassis_imu_accelerometer",
+    SensorId.CHASSIS_IMU_GYROSCOPE: "chassis_imu_gyroscope",
+}
+
 _CAMERA_BODIES: dict[SensorId, str] = {
     SensorId.CAMERA_FRONT_FRAME: "front_chassis_camera",
     SensorId.CAMERA_REAR_FRAME: "rear_chassis_camera",
@@ -85,6 +90,7 @@ class MuJoCoBinding:
     joints: dict[ActuatorId, JointAddress]
     contact_geom_ids: dict[SensorId, frozenset[int]]
     camera_ids: dict[SensorId, int]
+    imu_sensor_addresses: dict[SensorId, int]
     wheel_dof_addresses: dict[str, int]
     brush_tuft_qpos_addresses: tuple[int, ...]
     brush_tuft_ranges: tuple[float, ...]
@@ -186,6 +192,10 @@ class MuJoCoBinding:
             joints=joints,
             contact_geom_ids=contact_geom_ids,
             camera_ids=camera_ids,
+            imu_sensor_addresses={
+                sensor_id: int(mechanism.sensor(name).adr[0])
+                for sensor_id, name in _IMU_SENSORS.items()
+            },
             wheel_dof_addresses=wheel_dof_addresses,
             brush_tuft_qpos_addresses=tuple(
                 int(joint.qposadr[0]) for joint in tuft_joints

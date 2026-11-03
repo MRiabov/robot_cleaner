@@ -9,12 +9,16 @@ and it is rewritten every batch. The build order is
 ## Where the work stands
 
 The runtime, the safety layer, the reference planner, and the scene generator
-exist. The robot's simulated motion is the open blocker, and the model-backed
+exist. The robot's simulated motion is the open blocker: the drive is a
+rear-wheel differential on passive front casters with no yaw-rate loop, so a
+held key reaches its target rate and a quick reverse-turn keeps the old yaw
+before the caster unwinds
+([backend](simulation/backend-mujoco.md#wheel-traction)). The model-backed
 policy is not started.
 
 | Part | Status |
 | --- | --- |
-| Runtime and actuator command path | Built: workflow state and physical mode are separate, an actuator command is checked for actor, workflow state, physical mode, freshness, and sequence, and a refusal carries a reason code |
+| Runtime and actuator command path | Built: workflow state and physical mode are separate, an actuator command is checked for operator, workflow state, physical mode, freshness, and sequence, and a refusal carries a reason code |
 | Safety and stability | Built: drive and mast exclusion, outrigger and support-load preconditions, freshness bounds, parameterised stability with support polygon and overturning moment |
 | Reference policy | Built as a fixed-rule planner: window order, cleaning path, and navigation against the job specification, in `policy/`. No motion-backed acceptance has passed for any of them |
 | Scene generation | Built: the residential scene specification, one terrain height map, OpenUSD export with a sidecar, imported-asset preparation, and a review harness |
@@ -119,7 +123,7 @@ yaw axis, so the pivot swings on that circle and a fixed point is wrong by
 mast-kinematics
 derivation](../scripts/numeric-derivation/hardware/mechanism/derive.py)).
 The kinematics turn the pivot now
-([simulation hardware-definition ADR 11](simulation/hardware-definition/ADR.md#11-the-kinematics-turn-the-pivot-with-the-turret)),
+([simulation hardware-definition ADR 12](simulation/hardware-definition/ADR.md#12-the-kinematics-turn-the-pivot-with-the-turret)),
 and what remains between the kinematics and the measured tip is the boom's own
 bend and weight: `4.9 mm` at a stile's yaw and `10.6 mm` at `0.5 rad`.
 
@@ -175,6 +179,22 @@ These claims are backed by a test or a measurement in this repository.
 - Runtime throughput on the hot path: the mechanism and safety loop runs at
   `100 Hz`; the elastic-mast diagnostic in the development profile is sampled at
   `10 Hz` and at every step in the production profile.
+- Choosing a working position is slow, and nothing specifies how it should be
+  done. Measured 2026-11-03 on seed 801 (`house.window.front.centre-east`, this
+  laptop's CPU), one `plan_working_position` call takes about `50 s`: 12,245
+  mast pose solves and 3.43 million `MastKinematics.brush_point` calls of about
+  `15 µs` each. It tries 49 stand-offs (`-4.0` to `+0.8 m` in `0.1 m` steps).
+  At each one it samples the pane every `2 cm` up from the sill, solving the
+  mast pose by an iterative Newton method from several starting poses (up to
+  40 iterations, a numerical Jacobian of 4 evaluations each). Probe builds take
+  about `1.5 s` each and the stroke plan about `0.3 s`. The review's `P`, `Y`,
+  and `G` pay this every press, about `60 s`, and `plan_supported` pays it once
+  more for a stand-off that then fails outrigger preparation.
+  [Navigation ADR 03](policy/features/navigation/ADR.md#03-the-working-position-is-derived-not-a-constant)
+  decides that the position is searched, but no document decides the search
+  grid or the mast pose solver; both arrived with the code. The review runs the
+  search in a child process so the window stays responsive. That keeps the
+  window responsive; the search is just as slow.
 
 Every other number in this repository is a design target, a manufacturer quote,
 or a simulator result on the legacy backend, recorded before that backend was
@@ -196,7 +216,7 @@ the output, and no such verdict exists.
 | --- | --- | --- |
 | Side access clear width | `0.8 m` | A hypothesis until representative Irish and UK gates and paths are measured |
 | Mast mass | `4.5 kg` design, `1.5 kg` unpowered reference | The specification is `4.5 kg` or less; the section breakdown and the mass at each extension step are unknown |
-| Cleaning head mass | `350` to `500 g` brush plus camera, mount, hose, and retained water | Not assembled or weighed |
+| Cleaning head mass | `350` to `500 g` brush plus mount, hose, and retained water; the camera package is mast mass | Not assembled or weighed |
 | Chassis mass, target | under `10 kg` dry, about `20 kg` wet, mast excluded | A P2/P3 mass-reduction target, not the P0/P1 machine |
 | Chassis mass, P0/P1 | `22.773 kg` dry plus a `9.98 kg` tank, one component list | The study's `21.8 kg` plus the parts it does not describe; the masses are study arithmetic, not a scale measurement |
 | Water use | `1.0` to `1.5 L/min` | Planning figure |

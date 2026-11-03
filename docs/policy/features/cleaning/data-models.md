@@ -181,10 +181,10 @@ before anyone may read a number from it as a measurement.
 `pane_surface_source` names `declared_job_specification` for a run bounded
 against the declared window and `reconstructed_depth` once the pane surface
 comes from perception. `tool_pose_source` names `simulator_carrier_oracle_truth`
-at P0: the simulated carrier pose stands in for the head camera on the mount,
-and it is oracle truth, as ADR 06's credit row says. The compression fields are
-the engaged-set reading that locates contact; they never drive the press and
-never credit.
+at P0: the simulated carrier pose stands in for the cleaning-head camera on
+the mast, and it is oracle truth, as ADR 06's credit row says. The compression
+fields are the engaged-set reading that locates contact; they never drive the
+press and never credit.
 
 ### `WindowStrokeResult`
 

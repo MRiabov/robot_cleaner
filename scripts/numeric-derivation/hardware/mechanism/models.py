@@ -1,6 +1,6 @@
 """The mast kinematics' models and constants.
 
-Backs `docs/hardware/mechanism.md` and simulation hardware-definition ADR 11.
+Backs `docs/hardware/mechanism.md` and simulation hardware-definition ADR 12.
 Only the shapes and the constants live here; the measurement that fills them is
 in `derive.py`.
 """

@@ -9,9 +9,9 @@ extend it.
 
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
-| `sequence_id` | integer, `> 0` | — | the position of this actuator command in its actor's stream |
-| `issued_at_s` | float, `>= 0` | s | simulation time at which the actor issued it |
-| `authority` | `CommandAuthority` | — | the control source that issued it |
+| `sequence_id` | integer, `> 0` | — | the position of this actuator command in its operator's stream |
+| `issued_at_s` | float, `>= 0` | s | simulation time at which the sending operator issued it |
+| `authority` | `CommandAuthority` | — | the sending operator |
 
 ### `DriveVelocityCommand`
 
@@ -97,7 +97,7 @@ names the one check that refused, in the order the check runs.
 | Value | The check that refused |
 | --- | --- |
 | `E_STOP_ACTIVE` | the emergency stop is asserted |
-| `UNAUTHORIZED_ACTOR` | the actor does not hold the active control source |
+| `UNAUTHORIZED_ACTOR` | the sending operator is not the active one |
 | `STALE_COMMAND` | the actuator command is older than 0.5 s or future-dated |
 | `MISSING_SAFETY_OBSERVATION` | no safety input was supplied |
 | `STALE_OBSERVATION` | the safety input is older than 0.5 s or future-dated |
@@ -105,7 +105,10 @@ names the one check that refused, in the order the check runs.
 | `INVALID_PHYSICAL_MODE` | the physical mode does not admit this actuator |
 | `INVALID_WORKFLOW_STATE` | the workflow state does not admit motion, or water is enabled outside `CLEANING` |
 | `DRIVE_PRECONDITION_FAILED` | the mast, head, or an outrigger is not in its mobility hold |
-| `MAST_PRECONDITION_FAILED` | the chassis is not stationary and held, or an outrigger is not deployed and loaded |
+| `MAST_PRECONDITION_FAILED` | the chassis is not stationary and held, an outrigger is not deployed and loaded, or the tilt is not current and safe |
+| `MISSING_TILT` | no measured chassis tilt was supplied |
+| `STALE_TILT` | the measured tilt is older than `0.1 s` or future-dated |
+| `UNSAFE_TILT` | the measured roll or pitch exceeds the accepted `0.12 rad` slope |
 | `WATCHDOG_EXPIRED` | the keepalive expired while motion was active; the expiry itself is recorded as `runtime.watchdog_timeout` |
 
 ## Invariants
@@ -117,8 +120,8 @@ names the one check that refused, in the order the check runs.
 - A refusal carries exactly one reason code. The check stops at the first
   failure, and a second failure that was not reached is not recorded.
 - Acceptance remembers the sequence, and the next actuator command from any
-  actor must be higher. Sequence numbers are not reused after a refusal,
+  operator must be higher. Sequence numbers are not reused after a refusal,
   because a refusal does not consume one.
-- The actor of an accepted actuator command equals the active control source.
-  Selecting a different source halts persistent actuation before the new source
-  can be accepted.
+- The sending operator of an accepted actuator command is the active one.
+  Selecting a different operator halts persistent actuation before the new
+  operator can be accepted.

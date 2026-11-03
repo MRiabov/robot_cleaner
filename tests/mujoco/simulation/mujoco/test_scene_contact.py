@@ -184,7 +184,7 @@ def _spawn_for(
         heading_rad=target.heading_rad,
         standoff_m=standoff_m,
         mast_extension_m=0.0,
-        mast_elevation_rad=0.1,
+        mast_elevation_rad=0.18,
     ).model_copy(update={"stabilizer_m": 0.0})
 
 

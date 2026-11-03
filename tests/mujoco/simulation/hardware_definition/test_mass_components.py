@@ -34,8 +34,8 @@ def test_the_built_base_mass_matches_the_component_list() -> None:
     mast_kg = float(MECHANISM.body_subtreemass[MECHANISM.body("mast_yaw_base").id])
     water_kg = float(MECHANISM.body_mass[MECHANISM.body(TANK_WATER_BODY).id])
 
-    assert total_kg - mast_kg == pytest.approx(mass.base_mass_kg + water_kg)
-    assert water_kg == pytest.approx(mass.tank_capacity_kg)
+    assert total_kg - mast_kg == pytest.approx(mass.base_mass_kg + water_kg, abs=1.0e-6)
+    assert water_kg == pytest.approx(mass.tank_capacity_kg, abs=1.0e-6)
 
 
 def test_the_chassis_rigid_masses_sit_where_the_components_put_them() -> None:

@@ -61,6 +61,19 @@ def test_the_wall_returns_and_the_sill_are_not_frame_regions() -> None:
     assert f"{_WINDOW_ID}.sill" not in region_ids
 
 
+def test_between_glass_georgian_bars_are_not_frame_regions() -> None:
+    """The gridded window's visual-only bars neither classify nor become regions."""
+    scene = ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
+    gridded = "house.window.front.centre-west"
+    assert any(".decorative-grid." in item.semantic_id for item in scene.objects)
+
+    target = build_window_target(scene, gridded)
+
+    region_ids = {region.region_id for region in target.geometry.frame_regions}
+    assert f"{gridded}.frame.top" in region_ids
+    assert not any(".decorative-grid." in region_id for region_id in region_ids)
+
+
 def test_the_plan_sweeps_every_frame_region_at_its_own_depth() -> None:
     target = _target()
     planner = TopFirstWindowPlanner(

@@ -171,6 +171,7 @@ iteration is software-only and proves the same job in simulation:
 | ARM-011 | P2 | The robot shall reject mast operation until chassis speed is zero, drive hold is engaged, and both outriggers are deployed with sufficient measured support load. |
 | ARM-012 | P0 | Accepted mast motion shall show yaw, elevation, and extension progressing over simulation time under bounded control, with stop and fault behaviour. Setting the final joint value may initialize a fixture and shall not satisfy alignment or cleaning. |
 | ARM-013 | P0 | Before extended-mast stability, alignment, or brush contact is qualified, the simulator shall represent load-dependent elastic bending and damped recovery of the mast under versioned gravity, head, contact, hose, and lateral loads. The representation needs its own mechanics decision and shall not be inferred from the rigid visual geometry. |
+| ARM-014 | P2 | The robot shall not press an obstruction with the mast's full actuator force. Whichever operator holds the controls, an axis that an obstruction holds shall stop being driven further, and its pressing force shall stay inside a declared bound that carries the brush contact a cleaning pass needs and stays below the force that bends the mast or damages the glass, seal, or frame. |
 
 ### Cleaning
 

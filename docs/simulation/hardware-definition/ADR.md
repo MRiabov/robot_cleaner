@@ -191,8 +191,15 @@ to be represented.
 topmost, thinnest, lightest one moves first. At semantic extension `e` the `i`th
 joint counted from the top is out by `e` minus the strokes above it, clamped to
 its own `1.25 m`, so the coordinate still reaches `0..5 m` and the measured
-value is the sum of the four joints. The versioned assembly mass is `4.5 kg`,
-and the stepped-beam reference reflects the same sequential overlap.
+value is the sum of the four joints. The sequence is measured, not only
+commanded: a section below advances only while every section above it has
+arrived at its own setpoint, and holds its last commanded travel otherwise. A
+tip stopped by a blocker therefore spends none of the lower strokes. Retraction
+is never held: when the commanded total is below the measured total the split
+is applied directly, so a section blocked short cannot hold the sections under
+it and the telescope can always come back off a blocker. The
+versioned assembly mass is `4.5 kg`, and the stepped-beam reference reflects the
+same sequential overlap.
 
 **Why:** the simulated mechanism has to be the one being qualified. Hardware
 [ADR 11](../../hardware/ADR.md#11-the-mast-extends-sequentially) records the
@@ -203,7 +210,9 @@ the stability calculation reads: the whole-machine centre of mass sat `63 mm`
 higher and `23 mm` further forward at a `2.4 m` extension, and a sequential mast
 is up to `52 %` more compliant at mid stroke than an equal-travel stepped-beam
 reference, so the same reference can no longer be used with a joint-level
-distribution it does not describe.
+distribution it does not describe. An open-loop split also spent the lower
+strokes while the tip was held short by a soffit or gutter, which is neither the
+sequence above nor the machine being qualified.
 
 **Rejected:** keeping the equal split behind a flag, which leaves two machines
 and two reference models in the tree; giving each joint a rate of its own, which
@@ -272,6 +281,12 @@ measured foot load. The leg's force ceiling is a deployment value.
 
 2026-11-01
 
+Amended 2026-11-02: the lock is one joint equality per leg, holding the
+prismatic axis at the extension captured when the deployment settles and
+released before a retraction (`MuJoCoBackend.set_outrigger_lock`). The cleaning
+path now reads the measured pad loads directly; the `60 N` declared floor is
+gone.
+
 ### 10. The brush owns its contact stiffness
 
 **Decided:** the brush is the only part that declares a contact pair. The
@@ -279,20 +294,26 @@ scene's material table carries friction and density, not solver softness
 ([the backend](../backend-mujoco.md#scene-contact-is-not-configured)).
 Each tuft's collision sphere is posed so its outer face, not its centre, lies on
 the `0.127 m` tip envelope. The tuft geoms carry `geom_priority = 1` with a
-one-substep reference time, `solref = (0.002, 1.0)` and `solimp = (0.99, 0.999,
-1e-4, 0.5, 2)`, so the tip is a hard contact against the pane. The compliance
-stays where the mechanism already has it: each tuft's slide travel of `0.030 m`
-is what `ROB-006` bounds as compression, and its stop uses the same near-rigid
-pair (`jnt_solref`, `jnt_solimp`). The visible brush is the solid plastic
-carrier hardware ADR 12 describes — one `90` degree sector of radius `0.0508 m`,
-built from `BrushParameters` at MuJoCo build time and wound so its outward faces
-render — plus one visible bristle cluster on each spring-mounted tuft body: a
-capsule from the carrier to the `0.127 m` tip envelope. A cluster retracts with
-its tuft's measured slide, so the compression a reviewer sees is the compression
-the run reports. The forty tuft spheres are collision shapes in render group
-`3`. A URDF box or plate at the head would sit in front of the tips and make the
-brush read as a box, so the description carries neither. The recording reports
-the deepest tuft compression, and the run keeps the mean beside it.
+one-substep reference time, `solref = (0.002, 1.0)` and
+`solimp = (0.99, 0.999, 1e-4, 0.5, 2)`, so the tip is a hard contact against the
+pane. The compliance stays where the mechanism already has it: each tuft's slide
+travel of `0.030 m` is what `ROB-006` bounds as compression, and its stop uses
+the same near-rigid pair (`jnt_solref`, `jnt_solimp`). The pair is hard only for
+the declared `5 g` tuft: a tuft that takes the `0.9 g` of its contact sphere
+instead rings at `50 Hz` against the one-substep reference time and bounces up
+to `5 mm` into the glass with the head held still. The visible brush is the
+solid plastic carrier hardware ADR 12 describes — one `90` degree sector of
+radius `0.0508 m`, built from `BrushParameters` at MuJoCo build time and wound
+so its outward faces render — plus a visible bristle lattice on each
+spring-mounted tuft body, one mesh from the carrier to the `0.127 m` tip
+envelope. The lattice retracts with its tuft's measured slide, so the
+compression a reviewer sees is the compression the run reports. The forty tuft
+spheres are collision shapes in render group `3`. The description carries
+neither a box nor a plate at the head: the rigid carrier the backend builds is
+the one mesh that both draws and collides, and a flat stand-in would be a second
+description of that part that reaches past the carrier into the bristles. The
+recording reports the deepest tuft compression, and the run keeps the mean
+beside it.
 
 **Why:** measured on seed `801` `clean_window` against the centre-east pane. The
 `brush=` field is the mean of forty tufts, so it read `0.0007 m` at a pose where
@@ -318,16 +339,53 @@ behind the flat visual, which hides the convex bed the mechanism actually has;
 reporting the mean compression, which hides an edge-loaded bed.
 
 **Consequence:** the brush is a visible quarter-cylinder carrier with one
-visible bristle cluster per tuft, so the compression a reviewer sees is the
+visible bristle lattice per tuft, so the compression a reviewer sees is the
 measured slide, and the recorded compression is the deepest tuft rather than a
 bed average. A scene material can no longer change how the robot collides with
-it. A brush mesh wound the other way is hidden by face culling and leaves the
-head box showing through, which is the box a reviewer saw before the winding
-was fixed.
+it. A brush mesh wound the other way is hidden by face culling and shows the
+mast end behind it, which is what a reviewer saw before the winding was fixed.
 
 2026-11-02
 
-### 11. The kinematics turn the pivot with the turret
+### 11. A camera is the lens its housing draws
+
+**Decided:** every named camera frame is the lens its housing link draws. The
+MuJoCo camera sits on the lens's outer face, looks along the lens axis, and
+takes the housing's `+Z` as up. The housing and lens stay visual-only, and no
+camera is placed at its housing's centre or on the body's own axes. The head
+camera's housing stays above the bristle arc and behind the tips
+([ADR 10](#10-the-brush-owns-its-contact-stiffness)).
+
+**Why:** the four camera links arrived as a housing box with a lens barrel along
+the link's `+X`, but the cameras were added at the body origin with an identity
+rotation. The three drive cameras therefore looked along the body's `-Z`, down
+at the ground, while their lenses pointed forward. `cleaning_head_camera` sat
+`44 mm` behind its lens face, at the housing centre, and carried a quarter turn
+about `+Y` alone: that aims it along `+X` but leaves the frame rolled `90`
+degrees, so the pane's vertical edges lay across the image. A camera is the
+thing the decoration draws, and a sensor anywhere else makes the drawn camera a
+lie.
+
+**Rejected:** hiding the housing in review frames, which takes the mismatch out
+of the frame instead of fixing the pose; keeping the sensor at the housing
+centre and moving only the lens, which leaves the camera behind its own lens;
+rolling the frame at render time, which would leave the camera frame and the
+frame it produces disagreeing.
+
+**Consequence:** a frame rendered from a modelled camera never contains that
+camera's own housing, and every camera frame is upright. On the head, the sensor
+moves `44 mm` forward to the lens face, still `63 mm` behind the `0.127 m`
+bristle tips, and a camera that shows a pane and a camera whose housing a
+reviewer sees are now the same thing.
+
+Superseded in part 2026-11-03 by
+[hardware ADR 19](../../hardware/ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge):
+the cleaning-head camera moves to the mast, so the head placement in the
+Consequence no longer holds; the lens rule stands.
+
+2026-11-02
+
+### 12. The kinematics turn the pivot with the turret
 
 **Decided:** the measured mast kinematics rotate the elevation pivot about the
 yaw axis before they place the boom. The pivot is not a fixed point in the world

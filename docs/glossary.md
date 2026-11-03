@@ -119,6 +119,11 @@ a class name as much as it harms a sentence.
 - The qualified forms are the Domain and Internal terms of this file, so the
   file already contains the escape. The table only says which bare word is not
   one of them.
+- **A qualified name is added here first; that entry is the allowlist.** The
+  checker permits a phrase because a heading in this file or a Say cell spells
+  it. When a sentence needs a narrower name that no entry carries, add the term
+  under Domain or Internal; that is the sanctioned exception, not a reason to
+  widen a row or edit the checker.
 - **A ban matches every word segment.** An identifier is split at its camelCase,
   snake_case, kebab-case, and dot boundaries, and every segment is matched on
   its own: `RecordStore` carries the bare `record`, which no permitted phrase
@@ -495,8 +500,23 @@ supervises the job, handles exceptions, and can take manual control.
 #### Remote supervisor
 
 The person who monitors one or more robots from elsewhere, reviews alerts, and
-can intervene or approve. A remote supervisor can never authorize leaving the
-job site.
+can intervene, approve, or take the controls when something goes wrong. A remote
+supervisor can never authorize leaving the job site.
+
+---
+
+#### Human operator
+
+The person who holds the controls: the field technician at the local control
+panel, or the remote supervisor once they take over. A human operator controls
+the machine only by sending [actuator commands](#actuator-command), and never
+touches it.
+
+Distinct from: [autonomous operator](#autonomous-operator), which is the
+software policy; a [field technician](#field-technician) who switches a mast or
+assists the robot is not acting as a human operator.
+
+`In code:` `ActuatorCommandAuthority.LOCAL`, `ActuatorCommandAuthority.REMOTE`.
 
 ---
 
@@ -1056,6 +1076,19 @@ to work around.
 
 ### Policy
 
+#### Autonomous operator
+
+The software policy, and only the software policy. An autonomous operator
+controls the machine by sending [actuator commands](#actuator-command), and
+never touches it.
+
+Distinct from: [human operator](#human-operator), a person who holds the
+controls.
+
+`In code:` `ActuatorCommandAuthority.AUTONOMY`.
+
+---
+
 #### Pane target
 
 A pane selected for cleaning, with the geometry and the start and retraction
@@ -1415,12 +1448,83 @@ Distinct from: firmware telemetry, which is what the board measures and reports.
 
 #### Actuator command
 
-A bounded request to change one actuator's target, with an actor, a sequence, a
-timestamp, and an age limit. It is accepted, rejected with a reason code, or
-dropped for being stale; there is no fourth outcome.
+A bounded request to change one actuator's target, with a sending operator, a
+sequence, a timestamp, and an age limit. It is accepted, rejected with a reason
+code, or dropped for being stale; there is no fourth outcome.
 
 `In code:` `DriveVelocityActuatorCommand`, `MastPositionActuatorCommand`,
-`MastVelocityActuatorCommand`, `WaterSetCommand`, `CommandResult`.
+`MastVelocityActuatorCommand`, `WaterSetActuatorCommand`,
+`ActuatorCommandResult`.
+
+---
+
+#### Actuator command kind
+
+What an actuator command asks for, independent of the actor that sends it: a
+rate ([mast velocity command](#mast-velocity-command)), a place
+([mast pose command](#mast-pose-command)), or a switch. The `authority` label
+names the actor; the actuator command kind names the request the adapter
+answers. The two are independent, so one actuator command kind can carry any
+authority.
+
+---
+
+#### Mast velocity command
+
+The actuator command that names a mast rate for each axis and holds those rates
+until the next one arrives, including an explicit stop at zero. A person at the
+local control panel sends it from held keys; the policy never sends it.
+
+Distinct from: [mast pose command](#mast-pose-command), which names where the
+mast should be rather than how fast it moves.
+
+`In code:` `MastVelocityActuatorCommand`.
+
+---
+
+#### Mast pose command
+
+The actuator command that names the mast's yaw, elevation, and extension and
+leaves the rates to the adapter. The
+[cleaning executor](policy/features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion)
+sends it.
+
+Distinct from: [mast velocity command](#mast-velocity-command), which asks for
+rates rather than a place.
+
+`In code:` `MastPositionActuatorCommand`.
+
+---
+
+#### Mast command lead
+
+How far the mast pose the servos are being driven to runs ahead of the mast pose
+the joints report, measured per axis. It is a joint-space distance, so it needs
+no estimate of where the brush is: the same actuator command can lead by the
+same amount at any extension. A [mast velocity command](#mast-velocity-command)
+grows it; a [mast pose command](#mast-pose-command) may ask for a setpoint
+farther away, while the applied pose advances toward that setpoint at the axis
+rates and stops at the bound until the arm catches up
+([runtime ADR 04](runtime/ADR.md#04-an-actuator-command-is-answered-against-the-measured-machine)).
+
+Distinct from: [mast deflection](#mast-deflection), which is the gap between the
+joint pose and the brush tip.
+
+`In code:` `mast_setpoint()`.
+
+---
+
+#### Blocked mast axis
+
+A mast axis — one of yaw, elevation, and extension, not a direction in space —
+whose applied pose has reached its lead and stopped advancing, because the joint
+is not following it. A diagonal key press is solved into rates on more than one
+axis, and each is blocked and reported on its own. Blocking is reported, not
+raised as a fault: the active operator keeps control and can back off, and an
+autonomous move is refused rather than counted as reached.
+
+`In code:` no symbol yet; the runtime state snapshot names the axis once the
+bound is implemented.
 
 ---
 
@@ -1440,7 +1544,7 @@ Distinct from: [policy observation](#policy-observation).
 
 #### Command authorization
 
-The check that answers whether an actuator command may run: actor, workflow
+The check that answers whether an actuator command may run: operator, workflow
 state, physical mode, freshness, sequence, and safety input. It runs before the
 actuator command reaches an adapter, and its negative answer is a
 `CommandRejectionReason`.
@@ -1576,9 +1680,18 @@ the machine refuses the pose, and each end is a structural stop.
 
 #### Cleaning head
 
-The assembly at the top of the mast: the brush, its backing, the rinse jets, and
-the camera that watches the [brush contact](#brush-contact). It is positioned by
-the mast and does not move independently.
+The assembly at the top of the mast: the brush, its backing, and the rinse jets.
+It is positioned by the mast and does not move independently.
+
+---
+
+#### Cleaning-head camera
+
+The camera that watches the [brush contact](#brush-contact). It is fixed to the
+mast on two rods behind the cleaning head, at the head's bottom edge, and set
+back from the mast's forward edge. It sits outside the brush's contact envelope
+and does not move with a brush swivel or a head change. Its name is the view it
+provides, not a mount on the cleaning head.
 
 ---
 
@@ -2077,6 +2190,7 @@ for how a row is matched.
 | run record | job record |
 | record | name the kind: job record, experiment record, experiment result record, episode trace, policy observation record, training pair, evaluator record, runtime event |
 | command | actuator command |
+| jog / jogs / jogging / jogged | mast velocity command, held key, or joint motion — say which |
 | evidence | name what it is: job record, episode trace, policy qualification result, data-adequacy audit |
 | object | scene object, or name the thing: pane, door, obstacle |
 | agent | robot agent |
@@ -2111,7 +2225,9 @@ for how a row is matched.
 | provider | model provider, or prediction origin |
 | knob / knobs | option, or the field or variable that holds it |
 | kind | name the kind of what |
-| user / operator | name the role: cleaning company, field technician, remote supervisor, property owner |
+| user | name the role: cleaning company, field technician, remote supervisor, property owner |
+| control source | the active operator, or the authority label |
+| the operator, an operator | human operator, or autonomous operator |
 | customer | property owner, or the cleaning company — say which |
 | homeowner | property owner |
 | blueprint / skeleton | the actual thing |

@@ -73,7 +73,7 @@ merged tree.
 | [ADR 05](../../docs/policy/features/cleaning/ADR.md#05-the-region-partition-is-a-policy-decision-job-completion-is-the-whole-window): partition is policy, completion is the whole window | `DOC` | The plan still emits strokes for one rectangle set; no required/best-effort region model. |
 | [ADR 06](../../docs/policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression): contact bound is carrier clearance; result names its channels | `CODE` | `WindowCleaningExecutor._hold` closes on `brush_carrier_pose().closest_point_to_plane` and refuses a waypoint as `CARRIER_CLEARANCE_BOUND` below `minimum_carrier_clearance_m` (`executor.py`). The result carries `contact_input_source`, `pane_surface_source`, and `tool_pose_source`. The declared gap is not yet the achieved compression; see the plan's rung results. |
 | [ADR 07](../../docs/policy/features/cleaning/ADR.md#07-the-job-counts-windows-and-a-face-is-the-unit-of-a-working-position): a window has faces; a face is the unit of a working position | `DOC` | No cleaning `WindowAssembly` model and no face layer; the scene's `WindowAssemblyInput` is a different contract, and `WindowTargetSet` is still one face-shaped target (`cleaning.py:133`). |
-| Requirement 2: swath is the engaged width, `2√(2Rδ)` | `PARTIAL` | The credit uses `BrushParameters.engaged_width_m` at the held compression. The planner and `clean_window.py` still plan with `0.38 × 0.12 m`; that is step 14. |
+| Requirement 2: swath is the engaged width, `2√(2Rδ)` | `CODE+TEST` | The credit uses `BrushParameters.engaged_width_m` at the held compression, and the plan now draws its footprint from `design_swath_width_m` (`0.36 m`) and `design_swath_height_m` (`0.071 m` at the `0.005 m` design compression). The review scripts default to the same parameters; `plot_window_plan.py` emits `42` strokes at `0.876` planned glass coverage. |
 | Requirement 8 and the carrier acceptance case | `PARTIAL` | `test_window_stroke_record.py` asserts every accepted waypoint's carrier gap is at or above the bound on a real MuJoCo stroke. No run yet holds the `0.002`–`0.020 m` band as measured tuft compression. |
 | Acceptance: the pass completes from each face's working position | `DOC` | The named test is marked planned in `testing.md`; it does not exist. |
 | Manual verification: the whole-window plan is drawn in the 3D scene, with the next five uncredited strokes brighter | `DOC` | The case is in `manual-verification.md`; `view_window_plan.py` and the `clean_window.py` viewer mode do not exist, so no plan is drawn. |
@@ -99,11 +99,11 @@ merged tree.
 | [Hardware ADR 11](../../docs/hardware/ADR.md#11-the-mast-extends-sequentially): sequential mast, `4.5 kg`, section first moments | `CODE+TEST` | `MastMassApproximation` and the URDF/config section masses; tests below. |
 | [Hardware ADR 12](../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face): convex tuft bed, tufts on the curved face and both flat sides | `CODE+TEST` | `BrushParameters` geometry and `_add_tuft_brush`; geometry and tip-placement tests. |
 | [Hardware ADR 13](../../docs/hardware/ADR.md#13-the-stability-gate-is-a-tipping-margin-per-support-edge): per-edge `a = g·d/h` margin | `CODE+TEST` | `StabilityEvaluator` reports `available_acceleration_g`, `required_acceleration_g`, and `margin_g` for every hull edge, and refuses a pose below the `0.10 g` requirement (`runtime/features/stability/evaluator.py`). `test_hand_calculated_symmetric_fixture_matches_signed_edge_margin` and `test_the_front_edge_limits_a_pose_that_reaches_forward` cover the calculation and the limiting edge. |
-| [Hardware ADR 14](../../docs/hardware/ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load): deployed outrigger locks and carries support load | `DOC` | The stabilizer remains a position servo: the URDF declares `300 N` effort, but the compiled actuator ceiling is `120 N` (`robot.py:413-414`), so the leg compresses to `0.2127 m` under the working load. There is no leg lock constraint. The chassis weld is a different lock: it holds the chassis, and it makes the leg carry more, not less. |
-| [Hardware ADR 15](../../docs/hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band): elevation stop is structural at each end of the band | `DOC` | Merged from main. The simulated joint stops and spawn poses still disagree, as the commit says; there is no stowed `0°` pose and mobility is `75°`. |
+| [Hardware ADR 14](../../docs/hardware/ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load): deployed outrigger locks and carries support load | `CODE+TEST` | Each leg carries an inactive joint equality, engaged when the deployment settles and released before retraction (`MuJoCoBackend.set_outrigger_lock`), so the servo's `120 N` ceiling no longer bounds the support. `test_a_deployed_outrigger_locks_under_a_support_load` holds the deployed extension within `2 mm` under a working mast load and reads the measured pad loads. |
+| [Hardware ADR 15](../../docs/hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band): elevation stop is structural at each end of the band | `CODE+TEST` | The URDF stops are `0.18` to `1.047 rad`, both joint limits are stiffened, and a contact pair on the trunnion meets a sphere on the boom at each end. `test_the_lower_elevation_stop_holds_against_an_upright_moment` holds the bottom within `0.05 rad` of `0.18` under `-200 N·m`; the existing top-stop test covers `1.047`. The entry, spawn, and policy poses now start at `0.18`. |
 | [Simulation ADR 07](../../docs/simulation/hardware-definition/ADR.md#07-the-simulated-mast-spends-the-tip-section-first): the simulated mast spends the tip section first | `CODE+TEST` | `mast_extension_section_targets`, spawn/control paths, URDF order, and two tests. |
 | [Simulation ADR 08](../../docs/simulation/hardware-definition/ADR.md#08-the-simulated-brush-is-a-convex-tuft-bed): convex bed, engaged centroid, engaged width reported | `CODE` | Each waypoint result reports `engaged_width_m` and `tuft_compression_m`; the press is the carrier bound, not the first tip. |
-| [Simulation ADR 09](../../docs/simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed): simulated outrigger locks at `0.24 m` | `DOC` + `DRIFT` | No lock constraint. The named test `test_a_deployed_outrigger_locks_under_a_support_load` is marked planned. `halt_motion` holding the chassis weld is not the leg lock. The reported support load is floored at a declared `60 N` (`max(left, 60.0)`, `cleaning.py:244`), so a leg below the measured load still reads as carrying; ADR 09 says the foot contact is the measured load. |
+| [Simulation ADR 09](../../docs/simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed): simulated outrigger locks at `0.24 m` | `CODE+TEST` | The lock is a joint equality on each `stabilizer_left`/`stabilizer_right` axis, activated above the interlock and released for retraction; the named test exists. The cleaning executor feeds the runtime the measured pad loads directly, and the declared `60 N` floor is gone. `_settle_base` now waits for the commanded preload pose as well as a still base, so the loads describe the pose the machine reached. |
 | Brush data-model fields: `bed_arc_length_m`, `bed_chord_m`, `side_face_tufts`, `tuft_count`, `tuft_stiffness_n_m`, `tuft_damping_ratio` | `CODE` | Fields and derived properties on `BrushParameters`; `robot.py` builds the bed from them (commit `8970fb8a`). |
 | Brush contact requirement: engaged width reported beside compression | `CODE` | Every waypoint result carries both; the rung-0 artifact reports them. |
 
@@ -112,7 +112,7 @@ merged tree.
 | Decision or claim | State | Evidence or gap |
 | --- | --- | --- |
 | `PHY-010`: `4.5 kg` design mast, `1.5 kg` reference, first-moment mass centre | `CODE+TEST` | `MastMassApproximation.center_offset_m`; `test_the_mast_mass_centre_is_the_first_moment_of_its_sections`. Product text and `MastMassCase`/config agree. |
-| Stability ADR open questions: per-edge gate, brush reaction | `DOC` | Recorded as open questions, not decisions. |
+| Stability ADR open questions: per-edge gate, brush reaction | `PARTIAL` | The per-edge gate is decided and implemented (step 9); the brush-reaction question remains open. |
 | Runtime: a pause holds partial cleaning progress in memory | `PARTIAL` | `PaneCleaningWorkflow.completed_passes` survives the pause and resume re-enters at the next pass, but there is no `PausedPaneProgress`, no coverage-at-pause, no `next_pass_index`, and no job-summary field. |
 | Policy architecture and perception: faces, named regions, depth per region, depth map only a producer | `DOC` | No face or region-depth representation beyond `WindowGeometry.panels` and `proud_of_glass_m`. |
 | Evaluation: recompute coverage from the episode trace, not the policy's claim | `DEFERRED` | Owner decision, 2026-11-02: evaluation is per capability and custom to each policy evaluation, never a shared framework, and the cleaning evaluator is built with the cleaning capability when it is built. Nothing on this branch waits on the stacked `capability-evaluation` branch. The run's own record comes first (next-hours PR 3), so the data an evaluator would read exists before the evaluator does. |
@@ -150,7 +150,8 @@ either a doc fix or an implementation, and should be chosen deliberately.
    fields do not exist, and two values live as literals in `robot.py`.
    **Resolved**: they are parameters.
 6. **The outrigger lock is specified twice and built nowhere.** ADR 14 and
-   simulation ADR 09 agree; the backend and URDF still model a servo-held leg.
+   simulation ADR 09 agree. **Resolved** (step 12): each leg carries a joint
+   equality that holds the deployed extension.
 7. **Faces are specified and absent.** `WindowAssembly`, `WindowTargetSet` as a
    per-face target, and the face-scoped working position have no code.
 8. **The plan's solver note is now partly stale.** `MastKinematics.solve`
@@ -160,10 +161,10 @@ either a doc fix or an implementation, and should be chosen deliberately.
    `_joint_increment` addition, no yaw check in `MastStrokeEnvelope.permits`, and
    no per-waypoint record of the refusal.
 9. **The elevation lower stop is required and not simulated.** Hardware ADR 15
-   requires `0.18 rad`; the URDF and controller still allow `0`, the reach
-   envelope's joint-band check also starts at `0`, and the entry and spawn poses
-   use `0.08` to `0.1 rad`. The docs now separate "current" from "required"; the
-   implementation gap is in [the hardware todo](../../docs/hardware/todo.md).
+   requires `0.18 rad`; the URDF and controller still allowed `0`. **Resolved**
+   (step 13): the URDF and controller start at `0.18`, the reach envelope's
+   joint-band check reads the same constant, the entry and spawn poses start at
+   `0.18`, and a contact pair makes the lower end structural.
 10. **`ROB-006` still budgets particles.** The PRD says a compliant volume and a
     particle budget; ADR 12, the simulation requirements, and the simulated
     brush say a tuft bed and a tuft budget. Changing a P0 requirement is an
@@ -174,22 +175,22 @@ either a doc fix or an implementation, and should be chosen deliberately.
     step 0b: `view_window_plan.py` draws the plan in the viewer's window and
     `clean_window.py --viewer` draws the same plan while the run credits it.
 12. **The outrigger mount height pitches the machine.** ADR 16 sets the mount
-    `50.4 mm` higher; the URDF still carries the built height, so the support
-    pose lifts the chassis `17.2 mm` and pitches it `4.75°`. Both numbers, and
-    the `50.4 mm`, come from
+    `50.4 mm` higher. **Resolved** (step 11): the URDF carries the raise, the
+    support pose now holds `2.1 mm` rise and `0.54°` pitch, and the derivation
+    asserts the built mount. Both numbers, and the `50.4 mm`, come from
     [the stance derivation](../../scripts/numeric-derivation/hardware/stability/derive.py).
 13. **The machine cannot see its own tilt.** ADR 17 and `ROB-007` require a
-    measured tilt. There is no `SensorId` for it, no part in the URDF, and no
-    field in `SafetyInputs`; `SinglePaneStabilityInputSource` leaves
-    `slope_pitch_rad` and `slope_roll_rad` at `0.0`, so the gate evaluates a
-    level chassis. The planning path does compensate, but by reading the
-    simulator's body matrix in `measure_mast_kinematics`, which a physical
-    machine does not have.
+    measured tilt. **Resolved** (step 10): `SensorId` names the two IMU channels,
+    the chassis carries them, the snapshot and `SafetyInputs` carry the tilt and
+    its sample time with `0.1 s` freshness, the gate reads it, and the
+    kinematics calibration takes roll and pitch from the measurement. The
+    single-pane workflow case supplies a fresh level tilt as its fixed scenario
+    input and does not assess a stance.
 14. **The declared support load hides the measured one.**
-    `WindowCleaningExecutor.declared_support_load_n` floors the interlock at
-    `60 N` (`cleaning.py:244`). The measured pad load at the support pose is
-    `61.4 N` against the gate's `50 N` minimum, so the floor goes with the mount
-    and the lock.
+    `WindowCleaningExecutor.declared_support_load_n` floored the interlock at
+    `60 N`. **Resolved** (step 12): the floor is gone and the runtime reads the
+    measured pad loads, which the mount and the lock make sufficient at the
+    preload pose.
 
 ## Documentation consistency pass (2026-11-02)
 
@@ -304,21 +305,33 @@ order, and alongside step 6b.
       each bounding edge reports the acceleration it can absorb and its margin,
       `p0-feasibility-v1` carries `minimum_tipping_acceleration_g: 0.10`, and
       the reach curve's `0.15 m` clearance is unchanged.
-- [ ] **10. Measured chassis tilt** ([ADR 17](../../docs/hardware/ADR.md#17-the-machine-measures-its-own-tilt)).
+- [x] **10. Measured chassis tilt** ([ADR 17](../../docs/hardware/ADR.md#17-the-machine-measures-its-own-tilt)).
       The sensor in the mechanism, the tilt and its freshness in the safety
       seam, the gate's gravity vector from the measurement, and the kinematics
       calibration reading the measurement instead of the simulator body matrix.
-      It lands before the gate is trusted on a slope.
-- [ ] **11. Outrigger mount height** ([ADR 16](../../docs/hardware/ADR.md#16-the-outrigger-mount-height-keeps-the-deployed-stance-still)).
+      It lands before the gate is trusted on a slope. Done: the chassis carries
+      an accelerometer and gyroscope fused by a complementary filter, the
+      snapshot carries the tilt and its sample time, `SafetyInputs` refuses
+      `MISSING_TILT`, `STALE_TILT`, and `UNSAFE_TILT`, the stability gate reads
+      the measurement, and `measure_mast_kinematics` takes roll and pitch from
+      it.
+- [x] **11. Outrigger mount height** ([ADR 16](../../docs/hardware/ADR.md#16-the-outrigger-mount-height-keeps-the-deployed-stance-still)).
       `50.4 mm`, derived: the support pose lands the pad on the ground instead
-      of dragging it below the wheel plane.
-- [ ] **12. Outrigger lock.** A deployed leg locks and carries its own load; no
+      of dragging it below the wheel plane. Done: the URDF legs sit at
+      `0.0004 m`, the derivation asserts the built raise, and the built stance
+      holds `2.1 mm` rise and `0.54°` pitch at the support pose.
+- [x] **12. Outrigger lock.** A deployed leg locks and carries its own load; no
       measured-support oracle, and the `60 N` declared floor goes with it.
-- [ ] **13. Elevation lower stop.** The `0.18 rad` stop lands before the static
-      pass.
-- [ ] **14. Compression and brush design.** The `0.005 m` design compression,
+      Done: one joint equality per leg engaged above the interlock, released
+      for retraction, with the measured pad loads read directly.
+- [x] **13. Elevation lower stop.** The `0.18 rad` stop lands before the static
+      pass. Done: the URDF, the controller bound, the reach envelope, the entry
+      and spawn poses, and a lower contact stop all carry `0.18 rad`.
+- [x] **14. Compression and brush design.** The `0.005 m` design compression,
       the held-compression swath, the `90` degree tuft bed, and `ROB-006`'s
-      tuft budget.
+      tuft budget. Done: `design_compression_m`, the two design-swath
+      properties, the `90` degree carrier, and `maximum_tufts` (`40`) are
+      parameters; the planner and review scripts read the design swath.
 - [ ] **15. Faces and named regions.** ADR 05's partition and ADR 07's faces;
       the canted bay and the reposition between faces.
 

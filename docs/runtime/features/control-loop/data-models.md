@@ -29,6 +29,8 @@ The measured safety input the adapter supplies each step.
 | `front_stabilizers_deployed` | bool | — | both front outriggers are deployed |
 | `left_support_load_n` | float, `>= 0` | N | measured load on the left front outrigger |
 | `right_support_load_n` | float, `>= 0` | N | measured load on the right front outrigger |
+| `tilt_roll_rad`, `tilt_pitch_rad` | float, `-pi/2` to `pi/2` | rad | measured chassis attitude from the IMU ([hardware ADR 17](../../../hardware/ADR.md#17-the-machine-measures-its-own-tilt)) |
+| `tilt_observed_at_s` | float, `>= 0` or absent | s | simulation time of the tilt sample; absent means there is no measurement and mast operation is refused |
 
 ### `ObservationIdentity`
 

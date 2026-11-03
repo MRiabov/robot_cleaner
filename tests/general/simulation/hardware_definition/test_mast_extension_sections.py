@@ -4,6 +4,7 @@ import pytest
 
 from robot_cleaner.simulation.hardware_definition.kinematics import (
     mast_extension_section_targets,
+    sequence_mast_extension_sections,
 )
 
 SECTIONS = 4
@@ -43,3 +44,50 @@ def test_the_sections_always_add_up_to_the_semantic_extension(total_m: float) ->
 def test_an_extension_outside_the_telescope_is_refused(total_m: float) -> None:
     with pytest.raises(ValueError):
         targets(total_m)
+
+
+def test_a_blocked_tip_holds_every_lower_section() -> None:
+    """A tip stopped short must not spend the strokes below it."""
+    commanded = targets(4.0)
+    measured = (0.0, 0.0, 0.0, 1.08)
+    held = (0.0, 0.0, 0.0, 0.0)
+
+    sequenced = sequence_mast_extension_sections(commanded, measured, held)
+
+    assert sequenced == (0.0, 0.0, 0.0, STROKE_M)
+
+
+def test_each_section_waits_for_the_one_above_it() -> None:
+    """One short section holds every section below it, not just its neighbour."""
+    commanded = targets(4.0)
+    measured = (0.0, 0.0, 1.24, STROKE_M)
+    held = (0.0, 0.5, STROKE_M, STROKE_M)
+
+    sequenced = sequence_mast_extension_sections(commanded, measured, held)
+
+    assert sequenced == (0.0, 0.5, STROKE_M, STROKE_M)
+
+
+def test_an_arrived_sequence_follows_the_commanded_split() -> None:
+    commanded = targets(4.0)
+
+    sequenced = sequence_mast_extension_sections(
+        commanded, commanded, (0.0, 0.0, 0.0, 0.0)
+    )
+
+    assert sequenced == commanded
+
+
+def test_a_retraction_is_never_held() -> None:
+    """A setpoint below the measured travel counts as arrived, so it comes back."""
+    commanded = targets(0.5)
+    measured = (STROKE_M, STROKE_M, STROKE_M, STROKE_M)
+
+    sequenced = sequence_mast_extension_sections(commanded, measured, measured)
+
+    assert sequenced == commanded
+
+
+def test_the_gate_needs_one_measured_tuple_per_section() -> None:
+    with pytest.raises(ValueError):
+        sequence_mast_extension_sections((0.0, 0.0), (0.0,), (0.0, 0.0))

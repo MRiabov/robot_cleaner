@@ -20,7 +20,7 @@ job is doing.
 | --- | --- | --- |
 | `TRANSPORT` | no powered movement | mast detached or contracted and mechanically secured; disabled for vehicle transport |
 | `MOBILITY` | chassis drive only | mast fully contracted and held at its validated elevated travel pose, head parked, yaw and elevation inhibited, support legs fully retracted, water off |
-| `STABILIZING` | support-leg deployment and preload only | chassis stopped, drive hold engaged, mast still in its mobility configuration |
+| `STABILIZING` | support-leg deployment and the measured pad preload only | chassis stopped, drive hold engaged, mast still in its mobility configuration |
 | `MAST_OPERATION` | yaw, elevation, extension, and head motion | chassis drive inhibited, both front legs deployed, ground contact confirmed, required preload measured |
 | `CONTROLLED_RECOVERY` | only the bounded movements selected for the active fault | chassis drive stays inhibited unless a specific recovery procedure allows it |
 | `FAULT_LOCKOUT` | no powered movement except the separately validated emergency response | fault reason latched until the local reset and readiness checks pass |
@@ -82,7 +82,7 @@ For preliminary analysis the aerodynamic force on an area is
 coefficient, `A` is the projected area, and `v` is the relative wind speed.
 Force scales with the square of speed, so a gust matters far more than its mean.
 The calculation integrates distributed load and moment along the telescoping
-sections and adds concentrated drag from the brush, the head camera and
+sections and adds concentrated drag from the brush, the camera package and
 enclosure, the hose and cable, and any other projected area at the mast tip. It
 evaluates the wind vector against every edge of the support polygon, because
 lateral wind can make roll about a side edge the limiting case rather than
@@ -188,15 +188,19 @@ rear and side support, rather than a leg that cannot deploy.
 Four wheels hold the chassis height and attitude. The legs are extra contacts
 that must conform to that plane, so deploying them leaves the stance where it
 is: it reinforces the stance the wheels already hold. The leg axis is pitched
-`17.5°` below horizontal, and reaching the `0.285 m` support pose at the
-`0.497 m` front edge drags the pad `60.4 mm` below the wheel plane. That
-over-travel is absorbed by the pad spring and the mount height, never by lifting
-the chassis:
+`17.5°` below horizontal. Before the mount raise, reaching the `0.285 m` support
+pose at the `0.497 m` front edge dragged the pad `60.4 mm` below the wheel
+plane; the built mount now carries `50.4 mm` of that as mount height, so the
+support pose leaves only the pad spring's `10.0 mm` preload compression. The
+over-travel is absorbed by the mount and the pad spring, never by lifting the
+chassis:
 
 | Quantity | Value |
 | --- | --- |
-| First pad contact | `0.084 m` of extension |
-| Pad drop below the wheel plane at the support pose | `60.4 mm` |
+| First pad contact, corrected mount | `0.252 m` of extension |
+| First pad contact, before the mount raise | `0.084 m` of extension |
+| Pad drop below the wheel plane, before the mount raise | `60.4 mm` |
+| Pad drop at the support pose, corrected mount | `10.0 mm` |
 | Pad compression that carries the gate's `50 N` minimum | `10.0 mm` |
 | Mount height above the built geometry | `50.4 mm` |
 | Chassis rise, built mount, at the support pose | `17.2 mm` |
@@ -206,22 +210,23 @@ the chassis:
 
 The residue at the corrected mount is the unlocked deployment servo yielding
 under the pad load
-([ADR 14](ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load)); a
-deployed leg that holds its pose removes it, leaving the pad spring's own
+([ADR 14](ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load)); the
+deployed lock holds the pose and removes it, leaving the pad spring's own
 compression.
 
-That same measurement retires the declared support load the cleaning path used
-to feed the interlock. At the support pose the corrected mount carries `61.4 N`
-per pad against the gate's `50 N` front minimum, so the runtime reads the
-measured load rather than a stand-in, which is what
+That measurement retired the declared support load the cleaning path used to
+feed the interlock. At the support pose the corrected mount carries `61.6 N` per
+pad against the gate's `50 N` front minimum, and with the lock carrying the
+load the runtime reads the measured load rather than a stand-in, which is what
 [ADR 09](../simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed)
 requires.
 
 The numbers above come from
 [the stance derivation](../../scripts/numeric-derivation/hardware/stability/derive.py),
-which measures them on the machine's component list and refuses to run if the
-built mechanism does not add up to it. Rerun it when the leg geometry, the pad
-spring, the mount height, or a component mass changes.
+which measures them on the machine's component list, refuses to run if the
+built mechanism does not add up to it, and checks that the built legs carry
+ADR 16's mount raise. Rerun it when the leg geometry, the pad spring, the mount
+height, or a component mass changes.
 
 They are the **stub's** numbers. The leg in the mechanism is a `0.3 m` stroke
 at `17.5°` with a cylinder foot and an `80 × 80 × 60 mm` compliant pad, chosen

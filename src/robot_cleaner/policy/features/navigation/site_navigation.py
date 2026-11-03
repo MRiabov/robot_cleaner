@@ -80,7 +80,7 @@ def run_job_site_navigation_scenario(
     runtime.enable_manual()
     runtime.enter_mobility()
     runtime.transition_workflow(WorkflowState.ASSISTED)
-    runtime.select_control_source(ActuatorCommandAuthority.AUTONOMY)
+    runtime.select_operator(ActuatorCommandAuthority.AUTONOMY)
 
     policy = NavigationPolicyConfiguration()
     geometry = _scenario_geometry(clock.now_s)
