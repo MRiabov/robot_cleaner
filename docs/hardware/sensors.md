@@ -27,7 +27,7 @@ in [stability](stability.md).
 | Head inertial unit | one | the head's angular rate and acceleration | [brush pose](brush-pose.md), the wobble the preload is sized against, impact detection |
 | Pose markers | four on the mast, three or four on the head | their own positions in an image | [brush pose](brush-pose.md) |
 | Support load sensing | the legs and the wheels | the load each support carries | the stability gate |
-| Actuator position feedback | yaw, elevation, extension | where each joint is | mast kinematics |
+| Actuator position feedback | yaw, elevation, extension, and the camera's pan and tilt | where each joint is | mast kinematics, and the measuring camera's direction |
 | Actuator current sensing | mast and elevation | the effort an axis holds | limit and stall detection |
 | End-of-travel detection | each end of each axis | a structure the axis has reached | drive protection |
 | Water sensing | one | flow, and the reserve the tank holds | water conservation, the route |

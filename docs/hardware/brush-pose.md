@@ -76,10 +76,11 @@ view at short range, and the view has to cover the `30` to `80` degree working
 elevation band. That is why it is held at home and calibrated there rather than
 tracking: a direction that changes is a transform that changes with it.
 
-Held is not the same as fixed. Each axis needs a reference, a home it approaches
-from one direction so backlash cancels, and a lock that holds it while the
-measurement runs, because a commanded zero velocity in a gearbox is not a fixed
-axis.
+Held is not the same as trusted. The camera's direction is read from absolute
+feedback on each axis, at the output rather than the motor, so a return that
+lands off home is a measured angle instead of an unknown one. The mount is
+locked while an exposure runs, because a camera that moves during it blurs the
+marker and dates it wrongly.
 
 ### The marker chain on the mast
 

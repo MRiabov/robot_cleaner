@@ -817,10 +817,14 @@ camera, and it measures only while it is held at a home direction during
 home, and the [brush pose](brush-pose.md) channel is unknown until the return is
 verified ([26](#26-the-elevated-cameras-pointing-follows-the-physical-mode)).
 
-Held is not the same as fixed. Each axis needs a reference, a home it approaches
-from one direction so backlash cancels, and a lock that holds it while the
-measurement runs, because a commanded zero velocity in a gearbox is not a fixed
-axis.
+Held is not the same as trusted. The channel needs the camera's own direction to
+be *measured*, not assumed from a home position that the mechanism is expected
+to have returned to. Each axis therefore carries absolute position feedback on
+the output side, so the reading is the lens's direction rather than the motor's.
+That removes the repeatability requirement: a return that lands a degree off is
+a measured degree, not an unknown one. The lock stays, for a different reason,
+because a camera that moves during an exposure blurs the marker and dates it
+wrongly.
 
 The camera's own mast is not the worry. It is a fraction of the cleaning mast's
 length, and tip deflection falls with the cube of length, so its tube does not
