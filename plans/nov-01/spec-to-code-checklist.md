@@ -1,6 +1,6 @@
 # Specification-to-code checklist
 
-Status (2026-11-02): living document, branch
+Status (2026-11-02): frozen snapshot, branch
 `implement-proper-deterministic-cleaning` at `11867ef8`, plus the component mass
 model (hardware ADR 18), after the third merge
 of `origin/main` (`dc9c7475`, including the numeric-derivation layer
@@ -11,6 +11,13 @@ Earlier phases recorded here: the second merge (`e8111d19`, including
 additions, and the P0 mass decision (the packaging study's `21.8 kg` plus tank).
 Derived by reading each commit's diff and then checking the named symbol, file,
 or test in the tree. Commit messages were not trusted as evidence.
+
+This file stops at `58b074bf`. It is kept as the record of the 2026-11-02 pass.
+[Part 2](../nov-03/spec-to-code-checklist-2.md) continues it from that commit,
+carries every decision documented since, and is the live checklist at
+`8668d02c` (2026-11-03): the mast guardrail, the brush-pose and camera-pointing
+decisions, the mast-lead push, and the stale documents the code has outrun.
+Read part 2 for the current open state.
 
 This is not acceptance. A `CODE` row means the change landed; step 8 acceptance
 is still a recorded pass over each face of a multi-face window from that face's
@@ -72,7 +79,7 @@ merged tree.
 | [ADR 04](../../docs/policy/features/cleaning/ADR.md#04-the-water-path-orders-the-working-positions): water path orders regions across working positions | `DOC` | One window, one working position; no region precedence or position sequence exists. |
 | [ADR 05](../../docs/policy/features/cleaning/ADR.md#05-the-region-partition-is-a-policy-decision-job-completion-is-the-whole-window): partition is policy, completion is the whole window | `DOC` | The plan still emits strokes for one rectangle set; no required/best-effort region model. |
 | [ADR 06](../../docs/policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression): contact bound is carrier clearance; result names its channels | `CODE` | `WindowCleaningExecutor._hold` closes on `brush_carrier_pose().closest_point_to_plane` and refuses a waypoint as `CARRIER_CLEARANCE_BOUND` below `minimum_carrier_clearance_m` (`executor.py`). The result carries `contact_input_source`, `pane_surface_source`, and `tool_pose_source`. The declared gap is not yet the achieved compression; see the plan's rung results. |
-| [ADR 07](../../docs/policy/features/cleaning/ADR.md#07-the-job-counts-windows-and-a-face-is-the-unit-of-a-working-position): a window has faces; a face is the unit of a working position | `DOC` | No cleaning `WindowAssembly` model and no face layer; the scene's `WindowAssemblyInput` is a different contract, and `WindowTargetSet` is still one face-shaped target (`cleaning.py:133`). |
+| [ADR 07](../../docs/policy/features/cleaning/ADR.md#07-the-job-counts-windows-and-a-window-face-is-the-unit-of-a-working-position): a window has faces; a face is the unit of a working position | `DOC` | No cleaning `WindowAssembly` model and no face layer; the scene's `WindowAssemblyInput` is a different contract, and `WindowTargetSet` is still one face-shaped target (`cleaning.py:133`). |
 | Requirement 2: swath is the engaged width, `2√(2Rδ)` | `CODE+TEST` | The credit uses `BrushParameters.engaged_width_m` at the held compression, and the plan now draws its footprint from `design_swath_width_m` (`0.36 m`) and `design_swath_height_m` (`0.071 m` at the `0.005 m` design compression). The review scripts default to the same parameters; `plot_window_plan.py` emits `42` strokes at `0.876` planned glass coverage. |
 | Requirement 8 and the carrier acceptance case | `PARTIAL` | `test_window_stroke_record.py` asserts every accepted waypoint's carrier gap is at or above the bound on a real MuJoCo stroke. No run yet holds the `0.002`–`0.020 m` band as measured tuft compression. |
 | Acceptance: the pass completes from each face's working position | `DOC` | The named test is marked planned in `testing.md`; it does not exist. |

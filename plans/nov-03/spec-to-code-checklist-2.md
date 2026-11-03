@@ -1,33 +1,52 @@
 # Specification-to-code checklist, part 2
 
 Status (2026-11-03): branch `implement-proper-deterministic-cleaning` at
-`ae2f6a3c`. This continues
-[part 1](../nov-01/spec-to-code-checklist.md), which stops at `58b074bf`
-(2026-11-02). Part 1's marks, closed drift rows, owner answers, and evidence
-stay there; this file tracks only what is still open from it and every decision
-documented since. Each row was checked against the named symbol, file, or test
-in the tree, not against commit messages.
+`8668d02c` (clean tree), after the mast-guardrail specification, the
+brush-pose and camera-pointing merge (`9c66ae85`, `a8f38e4b`), the mast-lead
+push fix (`5eeed785`), and the batched working-position search (`efb6343d`).
+This continues [part 1](../nov-01/spec-to-code-checklist.md), which is frozen at
+`58b074bf` (2026-11-02). Part 1's marks, closed drift rows, owner answers, and
+evidence stay there; this file tracks only what is still open from it and every
+decision documented since. Each row was checked against the named symbol, file,
+or test in the tree, not against commit messages.
 
 The marks are part 1's: `CODE+TEST`, `CODE`, `PARTIAL`, `DOC`, `DEFERRED`,
 `DRIFT`. A `DOC` row waits for implementation after owner review; a `DRIFT` row
 is a defect in one direction or the other.
 
+This pass adds what landed after the previous part-2 snapshot: the mast guardrail
+(`56b9afa2`, amended by `e8c18581` and `8668d02c`), the brush-pose channel and
+the camera-pointing decisions (hardware ADR 20 to 28, cleaning ADR 14), the
+water instrument's P2 deferral, the mast-lead push, and the stale documents the
+code has outrun. None of the new specifications has implementing code except the
+mast lead and the batched search; the brush-pose numeric layer is derivation
+code, not the channel.
+
 ## Where the order of work stands
 
-Part 1's group 1 (the machine and the review instrument) is done except step
-15. Group 2 and group 3 have not started acceptance.
+Part 1's group 1 (the machine and the review instrument) is done except step 15.
+Group 2 and group 3 have not started acceptance.
 
 - [ ] **6. Rung 0**: one stroke, recorded. Run before groups 1 and 2 landed;
       that run is development evidence only and must be repeated.
-- [ ] **6b. Declared versus measured compression.** Part of the cause is now
-      known (cleaning ADR 10: the head rested on the lintel, so the tufts peaked
-      at `0.6 mm` while the carrier gap read `24.6 mm`). The wall-return fault
+- [ ] **6b. Declared versus measured compression.** Part of the cause is known
+      (cleaning ADR 10: the head rested on the lintel, so the tufts peaked at
+      `0.6 mm` while the carrier gap read `24.6 mm`). The wall-return fault now
       lands the fix for that cause; whether the press seats on clear glass is
       still unmeasured. Cleaning ADR 13 (preload sized on the measured wobble)
-      is the documented press below.
+      defines the press, and cleaning ADR 14 says which deflection term the
+      bound spends. The mast guardrail's `10 N` soft and `20 N` hard bound is
+      the bound that press must sit inside.
 - [ ] **15. Faces and named regions.** See [Faces](#faces-regions-and-the-job-unit).
 - [ ] **7. Rungs 1 to 3**, **8. Frame completion**, **16. Rung 4**: blocked on
       6 and 6b; every rung reruns on the finished machine.
+
+The mast guardrail is now the gating design for the press. Its specification
+landed at `56b9afa2` and awaits owner review; no guard code exists. The suggested
+order below puts the press guard before 6b and the keep-out guard before the
+static pass, because the measured top-frame drag is the case the guard exists to
+prevent. Whether rungs 0 to 3 wait for the keep-out is the owner's call, not a
+checklist decision.
 
 ## Decisions part 1 never tracked (2026-11-02)
 
@@ -45,22 +64,39 @@ matching each one against both checklists.
 | [Stability ADR 03](../../docs/runtime/features/stability/ADR.md#03-the-gate-reports-a-tipping-acceleration-per-support-edge): per-edge tipping acceleration, `0.10 g` | `CODE+TEST` | Same as hardware ADR 13, part 1 step 9. |
 | [Simulation ADR 10](../../docs/simulation/hardware-definition/ADR.md#10-the-brush-owns-its-contact-stiffness): only the brush declares a contact pair; hard tuft contact; visible lattice follows the measured slide | `CODE+TEST` | `TUFT_CONTACT_SOLREF` and `priority=1` (`mujoco/robot.py:77`, `:604`); `test_scene_contact.py::test_the_brush_cannot_be_commanded_through_a_pane`. |
 
-## Documented on another branch, not on this one
+## Mast guardrail (documented 2026-11-03)
 
-`spec-brush-pose-sensing` (2 commits, `3c86c38b`, `2df7e7a4`, 2026-11-03) is
-not merged into this branch or into `main`. Its four ADRs are `DOC` until it
-merges. Cleaning ADR 14 changes the contact bound that 6b and ADR 13 work on,
-so merge it, or decide it waits, before starting 6b.
+[Runtime ADR 05](../../docs/runtime/ADR.md#05-the-mast-guardrail-bounds-the-press-and-the-keep-out-below-every-operator)
+and the feature at
+[docs/runtime/features/mast-guardrail/](../../docs/runtime/features/mast-guardrail/README.md)
+are a specification change only. The design is written; the code is not.
 
-| Decision | State |
-| --- | --- |
-| Hardware ADR 20: the pose camera is on the base and looks up the mast | `DOC`, unmerged |
-| Hardware ADR 21: a near-infrared pose marker at each section exit, plus a constellation on the head | `DOC`, unmerged |
-| Hardware ADR 22: a marker is identified by its modulation frequency | `DOC`, unmerged |
-| Cleaning ADR 14: the contact bound spends the measured deflection when the brush-pose channel is available, else the assumed term; the run names which | `DOC`, unmerged |
+| Decision | State | Evidence or gap |
+| --- | --- | --- |
+| Runtime ADR 05 and feature ADR 01 to 11: one mechanism guard below every operator; keep-out plus press bound; per-class clearances and the `10 N`/`20 N` provisional press pair | `DOC` | `src/robot_cleaner/runtime/features/` has `command_authorization`, `control_loop`, and `stability`, but no `mast_guardrail`; there is no `MastGuard`, `MastGuardParameters`, `MastKeepOutSet`, `MastGuardObservation`, or `MastGuardReport` in `src/` or `tests/`. |
+| The feature's test contract | `DOC` | Every case in [testing.md](../../docs/runtime/features/mast-guardrail/testing.md) is marked "Planned at"; the module paths do not exist. The feature's `file-trees.md` lists the same paths under its owned tree; nothing exists yet. |
+| `MG-012`, `MG-015`, and feature ADR 09: a measured non-target contact is a `PROPERTY_CONTACT` warning, not a fault | `DOC` | No `PROPERTY_CONTACT` event in `src/` or `tests/`. `RuntimeFaultCode` correctly has no such value; the warning, the named scene object, and `critical_safety_failures` are still absent from the run record. |
+| `MG-018` and feature ADR 11: a measured pose inside a no-touch area is a retreat, not a pause | `DOC` | No guard report reaches the executor, and the executor has no escape step before re-observation or a "clearance restored" resume condition. Cleaning ADR 06's amendment and requirement 14 say the same and are also unbuilt. |
+| `MG-022`: every guard decision is published to the active operator, `FREE` included | `DOC` | No guard report in `SimulationRuntimeStateSnapshot`, the runtime state snapshot, or the policy observation. A missing report has no `UNKNOWN` value because the report does not exist. |
+| `MG-016` and hardware ADR 23: the head inertial unit's first-contact event may seed the pane depth | `DOC` | No mast-tip inertial link or sensor. `SensorId` names only the chassis accelerometer and gyroscope, and no head inertial unit is built. |
+| The runtime todo row "Guardrails on mast and drive actions" | `DOC` | The row still asks for the design that `56b9afa2` wrote. It should shrink to the off-simulator scene-object map and the chassis-drive half when the specification PR merges, as the plan says. The off-simulator map and the P2 press measurement stay owner actions in the feature todo. |
 
-`capability-evaluation` also carries an ADR ("one predicate, two adapters").
-Part 1 records it as `DEFERRED` by owner decision.
+## Brush pose, camera pointing, and the contact bound (merged 2026-11-03)
+
+`spec-brush-pose-sensing` is now merged (`9c66ae85`); the previous part-2 entry
+that called it unmerged is superseded. The channel is a specification and a
+numeric derivation. No marker, estimator, camera degree of freedom, or runtime
+consumer is built.
+
+| Decision | State | Evidence or gap |
+| --- | --- | --- |
+| [Hardware ADR 20](../../docs/hardware/ADR.md#20-the-pose-camera-watches-the-mast-from-the-base), [21](../../docs/hardware/ADR.md#21-a-pose-marker-sits-at-each-section-exit), [22](../../docs/hardware/ADR.md#22-a-pose-marker-is-identified-by-its-modulation), [27](../../docs/hardware/ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home), and [28](../../docs/hardware/ADR.md#28-any-caller-may-point-the-camera-and-the-pose-pays): one elevated camera held at home measures the marker chain; markers are identified by modulation; a pointing deviation is bounded to about `1 s` and `30` degrees and makes the channel unknown until the return verifies | `DOC` | The URDF has `elevated_camera` fixed to `elevated_camera_mast` via `elevated_camera_fixed`; it has one prismatic retraction (`elevated_camera_extension`), no pan or tilt. There are no pose markers, no marker demodulation, and no brush-pose estimator. |
+| [Hardware ADR 24](../../docs/hardware/ADR.md#24-the-elevated-camera-turns-to-look-around) and [26](../../docs/hardware/ADR.md#26-the-elevated-cameras-pointing-follows-the-physical-mode), amended by 28: the elevated camera turns inside its housing in `MOBILITY`; the mode gates what a turn costs the measurement, not the actuator | `DOC` | No pan or tilt joints or absolute output-side feedback in the URDF. `docs/hardware/todo.md` names the gap in "The elevated camera's mount". |
+| [Hardware ADR 25](../../docs/hardware/ADR.md#25-the-pose-channel-uses-a-camera-that-does-not-move): a dedicated fixed pose camera | Superseded by 27 | No second camera exists in the URDF, which is the final decision. |
+| [Hardware ADR 23](../../docs/hardware/ADR.md#23-the-mast-tip-carries-an-inertial-unit): a six-axis inertial unit rigid to the mast tip | `DOC` | No mast-tip inertial link or sensor. See the guardrail's `MG-016` row above. |
+| [Cleaning ADR 14](../../docs/policy/features/cleaning/ADR.md#14-the-contact-bound-spends-the-measured-deflection-when-the-channel-is-available): the `18 mm` window is spent on the pane estimate and the measured deflection when the channel is available, the assumed term otherwise; the run names the term | `DOC` | The executor still uses the fixed assumed term; there is no brush-pose channel and no field that names the term spent. `WindowCleaningResult` carries `contact_input_source` and `tool_pose_source`, but not a deflection source. |
+| The brush-pose numeric layer | `CODE` | `scripts/numeric-derivation/hardware/brush_pose/{models,derive,report}.py` and `results.json` compute the `0.1127 m` reference, `4061 N·m²`, the wind and latency rows, and the marker counts. No test covers them; they are arithmetic, not a mechanism. |
+| The water quantity instrument (`docs/hardware/sensors.md`) | `DEFERRED` | Owner decision, 2026-11-03: flow, pressure, a low-flow switch, and a computed reserve are deferred to P2. The reserve is computed from commanded flow and valve-open time; the simulator carries no water sensor. No P0 or P1 decision reads a water quantity. |
 
 ## Decisions documented since part 1
 
@@ -71,7 +107,7 @@ Part 1 records it as `DEFERRED` by owner decision.
 | [ADR 10](../../docs/policy/features/cleaning/ADR.md#10-a-wall-return-is-never-touched-and-an-edge-member-is-swept-by-the-side): a wall return is never touched; an edge member is swept by the brush's side | `CODE+TEST` (plan), `CODE` (executor) | `wall_returns.py`, `WindowGeometry.wall_returns`, `WindowWallReturn`; the executor stops the stroke on `WaypointRefusal.WALL_RETURN_CONTACT` (`executor.py:525`). Plan-side tests in `test_top_first_window_planner.py` and `test_window_frame_regions.py`. No test drives a head into a return and asserts the stroke fails. |
 | ADR 10 consequence: frame credit is the union of footprints clipped to the member | `CODE` | Commit `ed0755f8`. No test names a side wipe on a member next to a return. |
 | [ADR 11](../../docs/policy/features/cleaning/ADR.md#11-a-cleaning-pass-goes-down-or-across-up-is-a-return): a cleaning pass goes down or across; up is an uncredited return | `DRIFT` (recorded exception) | `planning.py:176` still sweeps each pane column upward. The ADR calls this out of spec until the extension can retract under load. That needs a mechanism change, and the order of work does not schedule one. |
-| [ADR 12](../../docs/policy/features/cleaning/ADR.md#12-a-pass-covers-an-area-a-waypoint-is-one-sample-of-it): a pass is judged on its area; `ON_PLAN` reports, it does not fail | `DRIFT` | `StrokeCreditRule` still appends `ON_PLAN` to the failed predicates when a waypoint's `in_plane_error_m` exceeds `credit_margin_m` (`records.py:147-152`). Requirement 8 now says "reported as the distance from the planned footprint rather than as a gate on a single point." |
+| [ADR 12](../../docs/policy/features/cleaning/ADR.md#12-a-pass-covers-an-area-a-waypoint-is-one-sample-of-it): a pass is judged on its area; `ON_PLAN` reports, it does not fail | `DRIFT` | `StrokeCreditRule` still appends `ON_PLAN` to the failed predicates when a waypoint's `in_plane_error_m` exceeds `credit_margin_m` (`window/records.py:147-152`). Requirement 8 now says "reported as the distance from the planned footprint rather than as a gate on a single point." |
 | [ADR 13](../../docs/policy/features/cleaning/ADR.md#13-the-brush-is-preloaded-and-the-press-rides-out-the-wobble): preload above the measured wobble, below the carrier bound; the run reports held gap, wobble, swing | `DOC` | No wobble measurement, no press floor, and no wobble or swing field on the result. The executor's opening pose (`5e43cc06`) is explicitly "not a support preload" and is not this. |
 | Requirement 14: no stroke touches a wall return | `CODE` | Same as ADR 10. |
 
@@ -96,12 +132,12 @@ in the tree is the scene's `WindowAssemblyInput`.
 | Decision | State | Evidence or gap |
 | --- | --- | --- |
 | [Runtime ADR 03](../../docs/runtime/ADR.md#03-human-and-autonomous-operators-drive-the-same-machine): human and autonomous operators drive the same machine; a mechanism limit lives below the authority | `CODE` | The lead limit sits in the MuJoCo adapter (`simulation/mujoco/models.py`), not in an operator path. No test sends the same command under two authorities and compares the answers. |
-| [Runtime ADR 04](../../docs/runtime/ADR.md#04-an-actuator-command-is-answered-against-the-measured-machine): commands answered against measured joints; bounded per-axis lead; blocked axis reported | `CODE+TEST` | `limit_mast_lead` and `MAST_LEAD_*` (`0.2 s` of travel at each axis rate, `kinematics.py:36-38`); `SimulationRuntimeStateSnapshot.mast_applied_pose` and `blocked_mast_axes`; `test_mast_lead.py` (6 tests), `test_mast_extension_sequence.py`, `test_brush_markers.py`. |
-| `docs/simulation/todo.md` row "The mast command lead" | `DRIFT` (stale todo) | The row still asks for what `8870d979` implemented. Close it, or reduce it to whatever part is still missing (check the application-log line for a blocked axis). |
-| [`ARM-014`](../../docs/prd.md) (P2): a held axis stops being driven; the pressing force stays inside a declared bound | `PARTIAL` | The blocked-axis detection exists (`MAST_BLOCKED_CONFIRM_TICKS`). The force bound is unchosen and unmeasured (`docs/simulation/todo.md`, "The mast pressing-force bound"). P2, so it does not gate the static pass. |
+| [Runtime ADR 04](../../docs/runtime/ADR.md#04-an-actuator-command-is-answered-against-the-measured-machine): commands answered against measured joints; bounded per-axis lead; blocked axis reported; the lead belongs to the push | `CODE+TEST` | `MastPose.push` and `velocity_driven`; `_rebase_changed_push` drops a lead on release or reversal when the axis had reached it, and keeps a shorter lead as tracking lag. `test_mast_pose.py` has 7 tests: release, short lead, reversal, pose retarget, mid-stroke retarget, held pose, and zero velocity. `limit_mast_lead` and `MAST_LEAD_*` remain. |
+| `docs/simulation/todo.md` row "The mast command lead" | `DRIFT` (stale todo) | The row still asks for the lead, the blocked-axis report, the yellow sphere, and the `5 mm` arrival check that `8870d979` and `5eeed785` implemented. Close it, or reduce it to whatever part is still missing. |
+| [`ARM-014`](../../docs/prd.md) (P2): a held axis stops being driven; the pressing force stays inside a declared bound | `PARTIAL` | The blocked-axis detection exists (`MAST_BLOCKED_CONFIRM_TICKS`). The force bound is now specified provisionally at `10 N` soft and `20 N` hard by runtime ADR 05, but no guard code enforces it. The P2 measurement replaces the `PROVISIONAL` values. |
+| Runtime todo: guardrails on mast and drive actions | `DOC` | The 2026-11-03 deferral was overtaken: the mast-guardrail specification landed at `56b9afa2` and awaits review; the code does not exist. The row still asks to define the design and should shrink to the off-simulator map and the chassis-drive half when the specification PR merges. |
 | Vocabulary: human/autonomous operator, mast velocity/pose command, command lead, blocked mast axis; `jog` banned | `DOC` | Glossary only. Check code and the review panel for leftover `jog`/"control source" wording before closing. |
 | Command-authorization todo: one sequence counter per `CommandAuthority` (`RT-2`) | `DOC` | Not started. |
-| Runtime todo: guardrails on mast and drive actions (property clearance, `AUT-010` prohibited contact) | `DEFERRED` | Owner deferred, 2026-11-03. `critical_safety_failures` is still never populated. |
 
 ### Hardware and simulation
 
@@ -112,7 +148,8 @@ in the tree is the scene's `WindowAssemblyInput`.
 | [Simulation ADR 11](../../docs/simulation/hardware-definition/ADR.md#11-a-camera-is-the-lens-its-housing-draws), amended: every housing and support is a contact shape | `CODE+TEST` | Same tests as ADR 19. |
 | [Simulation ADR 12](../../docs/simulation/hardware-definition/ADR.md#12-the-kinematics-turn-the-pivot-with-the-turret): the pivot turns with the turret (`0.139 m` off-axis) | `CODE+TEST` | `kinematics.py:147-155`; `test_mast_pivot.py` (3 tests). |
 | Simulation todo: the manual drive's caster yaw transient on a quick reverse-turn | `DOC` | Recorded in `docs/simulation/experiments/2026-11-03-caster-yaw-transient.md`; the decision is open. |
-| Policy todo: working-position search cost (about `50 s`; no specified grid or solver) | `DOC` | Open decision. |
+| Policy todo: working-position search cost | `DRIFT` | `efb6343d` batched the search (`MastKinematics.solve_many`, `MastStrokeEnvelope.permitted`, array frame transforms): `49.2 s` to `0.35 s` on seed `801`, identical `WorkingPosition`. `docs/development-context.md:184` and `docs/policy/todo.md:9` still say about `50 s`. The measured claim is stale; the open decision about the specified grid and solver remains. |
+| Simulation todo: the elevation actuator is a depiction | `DRIFT` (stale clause) | The URDF `mast_elevation` limit is `0.18` to `1.047 rad` (`p0_robot.urdf:222`), and a trunnion/sphere contact pair plus `test_the_lower_elevation_stop_holds_against_an_upright_moment` covers the bottom. The row still says the `0.18 rad` stop is not modeled. The decision whether to close the elevation loop as a prismatic actuator remains open. |
 
 ### Review instrument
 
@@ -127,27 +164,41 @@ in the cleaning policy, and `MastStrokeEnvelope.permits` takes and checks yaw)
 and drift 10 (`ROB-006` now says a compliant tuft bed).
 
 - **Requirement 8 carrier acceptance**: no run holds the `0.002`–`0.020 m`
-  band as measured tuft compression. This is step 6b.
+  band as measured tuft compression. The guardrail's soft bound is now the
+  press this acceptance also has to respect. This is step 6b.
 - **Acceptance test, the pass from each face's working position**: still
   planned in `testing.md`, does not exist. This is step 15 plus step 16.
 - **Stability ADR open question, brush reaction**: still open. ADR 13's preload
-  makes it concrete, because the preload is the reaction the stance carries.
+  makes it concrete, because the preload is the reaction the stance carries,
+  and the guardrail's press bound is the same reaction.
 
 ## Suggested order for the remaining work
 
 1. Fix the `DRIFT` rows that are pure code against an accepted decision:
-   ADR 12's `ON_PLAN` as a report, the stale mast-lead todo, and window-order
-   ADR 02's `JobPane.reachable`.
-2. Decide whether `spec-brush-pose-sensing` merges first, because its ADR 14
-   changes the contact bound. Then step 6b with ADR 13: measure the wobble, set
-   the press floor, report held gap, wobble, swing, and the deflection term
-   spent. Then rerun rung 0 (step 6).
-3. Step 15, faces and regions, before rung 4. It now carries policy ADR 04
+   ADR 12's `ON_PLAN` as a report, window-order ADR 02's `JobPane.reachable`,
+   and the three stale claims above (the mast-lead todo, the `50 s` search
+   claim, and the lower-stop clause). None of these needs a new design.
+2. Owner review of the mast guardrail specification. Merge the specification,
+   then the press guard, then the keep-out guard. The press guard should land
+   before 6b, because 6b sets the press the guard bounds; the keep-out guard
+   should land before the static pass, because the top-frame drag is its
+   measured case. If the owner chooses to run a rung before the keep-out, record
+   that as a development run, not acceptance.
+3. Decide whether the brush-pose channel is P0, P1, or P2. Cleaning ADR 14 lets
+   the pass run on the assumed term while the channel is absent, but the run
+   must name the term it spent. Do not make the channel a silent prerequisite
+   for 6b.
+4. Step 6b with ADR 13 and ADR 14: measure the wobble, set the press floor,
+   report held gap, wobble, swing, and the deflection term spent. Then rerun
+   rung 0 (step 6).
+5. Step 15, faces and regions, before rung 4. It now carries policy ADR 04
    (workability), navigation ADR 05 (stance feasibility) and 06, and
    window-order ADR 03 and 04. It changes the job unit and the working-position
    search, so a whole-pass rung run before it is development evidence only.
-4. Rungs 1 to 3, frame completion, rung 4.
+6. Rungs 1 to 3, frame completion, rung 4.
 
 ADR 11 (downward passes) stays a recorded exception until the extension can
 retract under load. Do not schedule it ahead of the rungs without an owner
-decision.
+decision. The `capability-evaluation` branch still carries its "one predicate,
+two adapters" ADR; part 1 records it as `DEFERRED` by owner decision, and
+nothing here waits on it.
