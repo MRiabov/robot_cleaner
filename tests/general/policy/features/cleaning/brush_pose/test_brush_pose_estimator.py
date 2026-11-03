@@ -1,10 +1,10 @@
 """The optical channel's estimator, on geometry with a known answer.
 
 The camera is ideal here on purpose: every centroid is the exact projection of a
-marker whose true position the test placed. What the test can then check is the
-part the idealisation does not answer - whether the ray-plane geometry, the
-planar pose, and the channel state recover that position, and whether each way
-the chain can fail is refused by name rather than absorbed.
+marker whose true position the test placed. The rotation is the head inertial
+unit's input, so what the test checks is whether the ray-plane geometry, the
+translation solve, and the channel state recover that position, and whether each
+way the chain can fail is refused by name rather than absorbed.
 """
 
 from __future__ import annotations
@@ -33,7 +33,6 @@ from robot_cleaner.runtime.features.control_loop.models.policy_observation impor
     ChannelState,
 )
 from robot_cleaner.simulation.infrastructure.bindings.brush_pose_binding import (
-    BRUSH_POSE_CONSTELLATION_CORNERS_M,
     home_view_angles,
     ideal_brush_pose_rig,
 )
@@ -80,12 +79,15 @@ def _frame(
     head_origin = PIVOT + axis * tip + np.asarray(deflection, dtype=float)
     head_rotation = np.column_stack((face, lateral, axis))
     offsets = station_offsets or tuple(tuple(ZERO) for _ in stations)
-    world = {
-        marker.marker_id: PIVOT
-        + axis * stations[index]
-        + np.asarray(offsets[index], dtype=float)
-        for index, marker in enumerate(rig.section_markers)
-    }
+    world = {}
+    for index, marker in enumerate(rig.section_markers):
+        mount = head_rotation @ np.asarray(marker.mount_offset_station_m, dtype=float)
+        world[marker.marker_id] = (
+            PIVOT
+            + axis * stations[index]
+            + mount
+            + np.asarray(offsets[index], dtype=float)
+        )
     for marker in rig.carrier_markers:
         world[marker.marker_id] = head_origin + head_rotation @ np.asarray(
             marker.head_position_m, dtype=float
@@ -114,12 +116,17 @@ def _frame(
     return BrushPoseFrame(
         reference=MastReference(
             pivot_robot_m=tuple(PIVOT),
-            axis_robot=tuple(axis),
+            station_frame_robot=(
+                tuple(head_rotation[:, 0]),
+                tuple(head_rotation[:, 1]),
+                tuple(head_rotation[:, 2]),
+            ),
             station_axial_m=tuple(stations),
             tip_axial_m=tip,
         ),
         camera_position_robot_m=tuple(CAMERA),
         camera_orientation_wxyz=rotation_to_quaternion(camera_rotation),
+        head_orientation_wxyz=rotation_to_quaternion(head_rotation),
         detections=tuple(detections),
         captured_at_s=captured_at_s,
     )
@@ -145,8 +152,7 @@ def test_the_ideal_chain_recovers_the_head_and_the_deflection() -> None:
     assert np.allclose(estimate.tip_deflection_robot_m, [0.0, 0.04, 0.0], atol=1.0e-6)
     assert estimate.position_error_bound_m is not None
     assert estimate.position_error_bound_m <= 0.005
-    assert estimate.orientation_error_bound_deg is not None
-    assert estimate.orientation_error_bound_deg <= 1.0
+    assert estimate.orientation_error_bound_deg == 0.5
 
 
 def test_the_station_markers_recover_the_shape_the_mast_actually_holds() -> None:
@@ -191,19 +197,20 @@ def test_a_deflection_beyond_the_mechanism_envelope_is_refused() -> None:
     assert estimate.reason is BrushPoseRefusalReason.OVER_BOUND
 
 
-def test_the_orientation_bound_follows_the_constellation_radius() -> None:
+def test_the_position_bound_carries_the_inertial_rotation_bias() -> None:
     estimate = _estimate(_frame())
+    rig, _ = _rig()
 
-    radius = float(
-        np.linalg.norm(
-            np.asarray(BRUSH_POSE_CONSTELLATION_CORNERS_M)
-            - np.mean(BRUSH_POSE_CONSTELLATION_CORNERS_M, axis=0),
-            axis=1,
-        ).max()
+    radius = max(
+        float(np.linalg.norm(np.asarray(marker.head_position_m, dtype=float)))
+        for marker in rig.carrier_markers
     )
-    assert estimate.orientation_error_bound_deg is not None
-    assert estimate.orientation_error_bound_deg <= 1.0
-    assert radius > 0.05
+    bias = radius * sin(radians(0.5))
+    assert estimate.orientation_error_bound_deg == 0.5
+    assert estimate.position_error_bound_m is not None
+    assert estimate.position_error_bound_m > bias
+    assert estimate.position_error_bound_m <= 0.005
+    assert radius > 0.2
 
 
 @pytest.mark.parametrize("elevation_deg", (30.0, 45.0, 70.0, 80.0))

@@ -52,32 +52,52 @@ from robot_cleaner.simulation.models import (
     SimulationRuntimeStateSnapshot,
 )
 
-BRUSH_POSE_RIG_REVISION = "brush-pose-ideal-v1"
-# A 1 MP sensor over the 60 degree lens the deflection derivation assumes, and a
-# centroid good to a tenth of a pixel
+BRUSH_POSE_RIG_REVISION = "brush-pose-ideal-v2"
+# A 1 MP sensor over the 60 degree lens the deflection derivation assumes. The
+# derivation carries `0.1`, `0.3`, and `1.0 px`; the design case is `1.0 px`,
+# because the 7 mm emitter covers one pixel at full reach
 # ([the derivation](../../../../../scripts/numeric-derivation/hardware/brush_pose/derive.py)).
 BRUSH_POSE_CAMERA_PIXELS = 1000
 BRUSH_POSE_CAMERA_HORIZONTAL_FOV_RAD = radians(60.0)
-BRUSH_POSE_CENTROID_PIXEL_FRACTION = 0.1
+BRUSH_POSE_CENTROID_PIXEL_FRACTION = 1.0
 # The working elevation band the home view is calibrated across. The
 # elevation is its middle, and the reach is the middle of the telescope's travel.
 BRUSH_POSE_NOMINAL_ELEVATION_RAD = radians(55.0)
 BRUSH_POSE_NOMINAL_REACH_M = 3.9
 BRUSH_POSE_SECTION_FREQUENCIES_HZ = (631.0, 719.0, 827.0, 919.0)
 BRUSH_POSE_CARRIER_FREQUENCIES_HZ = (233.0, 317.0, 449.0, 557.0)
-# The constellation sits on the head's rear face: four points of a rectangle
-# behind the brush, where the spray does not land.
-BRUSH_POSE_CONSTELLATION_PLANE_OFFSET_M = -0.05
+# The constellation sits on the head's bottom face: four coplanar emitters
+# spread across the brush, where the camera sees the plane nearly
+# fronto-parallel. These are the housings' centres, which are the markers'
+# datum; the lens companion is the emitting aperture.
 BRUSH_POSE_CONSTELLATION_CORNERS_M = (
-    (-0.05, 0.07, 0.05),
-    (-0.05, -0.07, 0.05),
-    (-0.05, 0.07, -0.05),
-    (-0.05, -0.04, -0.05),
+    (-0.12, 0.17, -0.045),
+    (-0.12, -0.17, -0.045),
+    (0.10, 0.17, -0.045),
+    (0.10, -0.17, -0.045),
+)
+# The section markers sit on the section exits, offset to the side of the tube
+# and just below the exit so they are not inside the overlap. The radii shrink
+# with the tubes. The built robot passes the positions the URDF pins.
+BRUSH_POSE_SECTION_MOUNTS_M = (
+    (0.0565, 0.0, -0.020),
+    (0.0465, 0.0, -0.020),
+    (0.0390, 0.0, -0.020),
+    (0.0315, 0.0, -0.020),
 )
 
 
 def ideal_brush_pose_rig(
-    *, section_count: int, home_yaw_rad: float, home_pitch_rad: float
+    *,
+    section_count: int,
+    home_yaw_rad: float,
+    home_pitch_rad: float,
+    section_mount_offsets_m: tuple[
+        tuple[float, float, float], ...
+    ] = BRUSH_POSE_SECTION_MOUNTS_M,
+    carrier_positions_m: tuple[
+        tuple[float, float, float], ...
+    ] = BRUSH_POSE_CONSTELLATION_CORNERS_M,
 ) -> BrushPoseRig:
     """Return the calibrated rig one machine carries, given its section count."""
     focal = (BRUSH_POSE_CAMERA_PIXELS / 2.0) / tan(
@@ -100,6 +120,7 @@ def ideal_brush_pose_rig(
                 marker_id=f"mast_section_{index + 1}",
                 modulation_hz=BRUSH_POSE_SECTION_FREQUENCIES_HZ[index],
                 station_index=index,
+                mount_offset_station_m=section_mount_offsets_m[index],
             )
             for index in range(section_count)
         ),
@@ -109,11 +130,10 @@ def ideal_brush_pose_rig(
                 modulation_hz=BRUSH_POSE_CARRIER_FREQUENCIES_HZ[index],
                 head_position_m=position,
             )
-            for index, position in enumerate(BRUSH_POSE_CONSTELLATION_CORNERS_M)
+            for index, position in enumerate(carrier_positions_m)
         ),
         home_yaw_rad=home_yaw_rad,
         home_pitch_rad=home_pitch_rad,
-        constellation_plane_offset_m=BRUSH_POSE_CONSTELLATION_PLANE_OFFSET_M,
     )
 
 
@@ -128,6 +148,7 @@ class MechanismData(Protocol):
     qpos: NDArray[np.float64]
     xpos: NDArray[np.float64]
     xmat: NDArray[np.float64]
+    geom_xpos: NDArray[np.float64]
 
 
 @dataclass(frozen=True)
@@ -137,7 +158,8 @@ class IdealBrushPoseSensor:
     rig: BrushPoseRig
     estimator: BrushPoseEstimator
     timing: BrushPoseTiming
-    section_body_ids: tuple[int, ...]
+    section_marker_geom_ids: tuple[int, ...]
+    head_marker_geom_ids: tuple[int, ...]
     slide_qpos_addresses: tuple[int, ...]
     first_station_axial_m: float
     head_body_id: int
@@ -165,13 +187,10 @@ class IdealBrushPoseSensor:
         pivot = in_robot(np.asarray(data.xpos[self.pivot_body_id], dtype=float))
         yaw = float(data.qpos[self.yaw_qpos_address])
         elevation = float(data.qpos[self.elevation_qpos_address])
-        axis_robot = np.array(
-            [
-                sin(elevation) * cos(yaw),
-                sin(elevation) * sin(yaw),
-                cos(elevation),
-            ]
-        )
+        # The rigid reference is the commanded mast frame, so the elastic joints
+        # are what the optical measurement is compared against, not part of the
+        # reference itself.
+        station_frame = _mast_rotation(yaw, elevation)
         # A prismatic joint at its retracted stop can read a fraction of a
         # millimetre short under solver compliance; travel is never negative.
         slides = [
@@ -183,31 +202,39 @@ class IdealBrushPoseSensor:
         tip_axial = station_axial[-1] + slides[-1]
         reference = MastReference(
             pivot_robot_m=_tuple(pivot),
-            axis_robot=_tuple(axis_robot),
+            station_frame_robot=(
+                _tuple(station_frame[:, 0]),
+                _tuple(station_frame[:, 1]),
+                _tuple(station_frame[:, 2]),
+            ),
             station_axial_m=tuple(station_axial),
             tip_axial_m=tip_axial,
         )
         camera_position = in_robot(
             np.asarray(data.xpos[self.camera_body_id], dtype=float)
         )
+        # The head unit is the inertial source the channel takes as an input.
+        head_rotation = scene_from_robot @ np.asarray(
+            data.xmat[self.head_body_id], dtype=float
+        ).reshape(3, 3)
+        # The simulated housing is pinned to the calibrated home view, so its
+        # measured direction is that view rather than the URDF body's unrotated
+        # axis.
         camera_orientation = optical_rotation(
             rotation_from_yaw_pitch(self.rig.home_yaw_rad, self.rig.home_pitch_rad)
         )
         markers = {
-            f"mast_section_{index + 1}": in_robot(
-                np.asarray(data.xpos[body_id], dtype=float)
+            marker.marker_id: in_robot(np.asarray(data.geom_xpos[geom_id], dtype=float))
+            for marker, geom_id in zip(
+                self.rig.section_markers, self.section_marker_geom_ids, strict=True
             )
-            for index, body_id in enumerate(self.section_body_ids)
         }
-        head_rotation_scene = np.asarray(
-            data.xmat[self.head_body_id], dtype=float
-        ).reshape(3, 3)
-        head_origin_scene = np.asarray(data.xpos[self.head_body_id], dtype=float)
-        for marker in self.rig.carrier_markers:
-            marker_scene = head_origin_scene + head_rotation_scene @ np.asarray(
-                marker.head_position_m, dtype=float
+        for marker, geom_id in zip(
+            self.rig.carrier_markers, self.head_marker_geom_ids, strict=True
+        ):
+            markers[marker.marker_id] = in_robot(
+                np.asarray(data.geom_xpos[geom_id], dtype=float)
             )
-            markers[marker.marker_id] = in_robot(marker_scene)
         detections: list[MarkerDetection] = []
         for marker in (*self.rig.section_markers, *self.rig.carrier_markers):
             point = markers.get(marker.marker_id)
@@ -223,6 +250,7 @@ class IdealBrushPoseSensor:
                 reference=reference,
                 camera_position_robot_m=_tuple(camera_position),
                 camera_orientation_wxyz=rotation_to_quaternion(camera_orientation),
+                head_orientation_wxyz=rotation_to_quaternion(head_rotation),
                 detections=tuple(detections),
                 captured_at_s=captured_at_s,
             ),
@@ -254,7 +282,8 @@ def build_ideal_brush_pose_sensor(
     rig: BrushPoseRig,
     contract: BrushPoseContract,
     timing: BrushPoseTiming,
-    section_body_ids: tuple[int, ...],
+    section_marker_geom_ids: tuple[int, ...],
+    head_marker_geom_ids: tuple[int, ...],
     slide_qpos_addresses: tuple[int, ...],
     first_station_axial_m: float,
     head_body_id: int,
@@ -269,7 +298,8 @@ def build_ideal_brush_pose_sensor(
         rig=rig,
         estimator=BrushPoseEstimator(rig, contract),
         timing=timing,
-        section_body_ids=section_body_ids,
+        section_marker_geom_ids=section_marker_geom_ids,
+        head_marker_geom_ids=head_marker_geom_ids,
         slide_qpos_addresses=slide_qpos_addresses,
         first_station_axial_m=first_station_axial_m,
         head_body_id=head_body_id,
@@ -310,6 +340,19 @@ def home_view_angles(
 
 def _tuple(vector: np.ndarray) -> tuple[float, float, float]:
     return (float(vector[0]), float(vector[1]), float(vector[2]))
+
+
+def _mast_rotation(yaw_rad: float, elevation_rad: float) -> np.ndarray:
+    """Return the commanded mast frame: `x` radial, `y` lateral, `z` the axis."""
+    cy, sy = cos(yaw_rad), sin(yaw_rad)
+    ce, se = cos(elevation_rad), sin(elevation_rad)
+    return np.array(
+        [
+            [cy * ce, -sy, cy * se],
+            [sy * ce, cy, sy * se],
+            [-se, 0.0, ce],
+        ]
+    )
 
 
 @dataclass
@@ -394,7 +437,10 @@ def build_brush_pose_reader(
     chassis_rotation_scene: np.ndarray,
     timing: BrushPoseTiming,
     contract: BrushPoseContract,
-    section_body_ids: tuple[int, ...],
+    section_marker_geom_ids: tuple[int, ...],
+    section_mount_offsets_m: tuple[tuple[float, float, float], ...],
+    head_marker_geom_ids: tuple[int, ...],
+    carrier_positions_m: tuple[tuple[float, float, float], ...],
     slide_qpos_addresses: tuple[int, ...],
     first_station_axial_m: float,
     head_body_id: int,
@@ -407,8 +453,9 @@ def build_brush_pose_reader(
     """Compose the reader from the camera and stations the built robot has."""
     if (
         camera_body_id < 0
-        or len(section_body_ids) < 3
-        or any(body_id < 0 for body_id in section_body_ids)
+        or len(section_marker_geom_ids) < 3
+        or any(geom_id < 0 for geom_id in section_marker_geom_ids)
+        or any(geom_id < 0 for geom_id in head_marker_geom_ids)
         or yaw_qpos_address < 0
         or elevation_qpos_address < 0
     ):
@@ -425,15 +472,18 @@ def build_brush_pose_reader(
         pivot_robot_m=_tuple(pivot_robot),
     )
     rig = ideal_brush_pose_rig(
-        section_count=len(section_body_ids),
+        section_count=len(section_marker_geom_ids),
         home_yaw_rad=home_yaw,
         home_pitch_rad=home_pitch,
+        section_mount_offsets_m=section_mount_offsets_m,
+        carrier_positions_m=carrier_positions_m,
     )
     sensor = build_ideal_brush_pose_sensor(
         rig=rig,
         contract=contract,
         timing=timing,
-        section_body_ids=section_body_ids,
+        section_marker_geom_ids=section_marker_geom_ids,
+        head_marker_geom_ids=head_marker_geom_ids,
         slide_qpos_addresses=slide_qpos_addresses,
         first_station_axial_m=first_station_axial_m,
         head_body_id=head_body_id,

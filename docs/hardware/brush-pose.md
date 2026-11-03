@@ -176,11 +176,11 @@ markers' plane may be coplanar without losing the depth to the planar degeneracy
 The rear face is the wrong group for this channel, though not because its
 translation is unusable. The camera looks up the mast, so the rear-face plane is
 edge-on (`85.8°` incidence) and its four centroids span `44.8 px`; the
-translation gap survives at `0.59` and `1.32 mm` at `3.0` and `6.5 m` under
-`0.1 px`, but it is three times worse conditioned than the bottom group, its
-along-pane error is three times larger, and the group sits behind the brush. The
-bottom face is seen at `5.0°` and spans `135.8 px`, and its translation gap is
-`0.21` and `0.48 mm`
+translation gap survives at `5.86` and `13.24 mm` at `3.0` and `6.5 m` under the
+conservative `1.0 px`, but it is three times worse conditioned than the bottom
+group, its along-pane error is three times larger, and the group sits behind the
+brush. The bottom face is seen at `5.0°` and spans `135.8 px`, and its
+translation gap is `2.09` and `4.82 mm`
 ([the derivation](../../scripts/numeric-derivation/hardware/brush_pose/derive.py)).
 
 ### Identity

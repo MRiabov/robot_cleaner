@@ -1,8 +1,9 @@
 """Typed contracts for the optical brush-pose channel.
 
 One camera and two marker groups produce one estimate: the mast's shape from the
-markers at the telescopic section exits, and the carrier's pose from the
-constellation on the head. Every field here is either a measured value, the
+markers at the telescopic section exits, and the carrier's position from the
+constellation on the head. The head orientation is an input from its inertial
+unit, not a camera measurement. Every field here is either a measured value, the
 calibration that turns a centroid into one, or the bound the estimate is refused
 against ([brush pose](../../../../../../docs/hardware/brush-pose.md)).
 """
@@ -19,6 +20,18 @@ from robot_cleaner.runtime.features.control_loop.models.policy_observation impor
 
 Vector3 = tuple[float, float, float]
 QuaternionWxyz = tuple[float, float, float, float]
+
+
+def _dot(first: Vector3, second: Vector3) -> float:
+    return sum(a * b for a, b in zip(first, second, strict=True))
+
+
+def _cross(first: Vector3, second: Vector3) -> Vector3:
+    return (
+        first[1] * second[2] - first[2] * second[1],
+        first[2] * second[0] - first[0] * second[2],
+        first[0] * second[1] - first[1] * second[0],
+    )
 
 
 class BrushPoseRefusalReason(StrEnum):
@@ -39,6 +52,7 @@ class BrushPoseSource(StrEnum):
     SECTION_MARKERS = "SECTION_MARKERS"
     CARRIER_CONSTELLATION = "CARRIER_CONSTELLATION"
     JOINT_FEEDBACK = "JOINT_FEEDBACK"
+    HEAD_INERTIAL = "HEAD_INERTIAL"
 
 
 class SectionMarkerSpec(BaseModel):
@@ -49,6 +63,10 @@ class SectionMarkerSpec(BaseModel):
     marker_id: str = Field(min_length=1, max_length=32)
     modulation_hz: Annotated[float, Field(gt=0.0, lt=1000.0)]
     station_index: Annotated[int, Field(ge=0, le=15)]
+    # The marker's nominal position relative to the station point, in the
+    # section frame. The estimator subtracts it, so the reported offset is the
+    # bend and not the mount.
+    mount_offset_station_m: Vector3 = (0.0, 0.0, 0.0)
 
 
 class CarrierMarkerSpec(BaseModel):
@@ -71,9 +89,12 @@ class BrushPoseCameraIntrinsics(BaseModel):
     focal_length_px: tuple[float, float]
     principal_point_px: tuple[float, float]
     # A centroid's precision in pixels. It is the distance one centroid can move
-    # a marker's reported position, and it is a property of the detector and the
-    # exposure, not of the lens's resolution.
-    centroid_pixel_fraction: Annotated[float, Field(gt=0.0, le=1.0)] = 0.1
+    # a marker's reported position, and it is a property of the detector, the
+    # exposure, and how many pixels the spot covers, not of the lens's
+    # resolution. `1.0 px` is the conservative design case; `0.1 px` is a
+    # stretch a higher-resolution or deliberately defocused spot has to earn
+    # ([brush pose](../../../../../../docs/hardware/brush-pose.md#what-the-chain-assumes)).
+    centroid_pixel_fraction: Annotated[float, Field(gt=0.0, le=1.0)] = 1.0
 
     @model_validator(mode="after")
     def require_a_usable_lens(self) -> "BrushPoseCameraIntrinsics":
@@ -94,17 +115,13 @@ class BrushPoseRig(BaseModel):
     section_markers: tuple[SectionMarkerSpec, ...] = Field(min_length=1)
     carrier_markers: tuple[CarrierMarkerSpec, ...] = Field(min_length=3)
     # The elevation the camera is held at while the mast operates, in the robot
-    # frame. It is fixed and calibrated, not tracked ([hardware ADR 28]).
+    # frame. It is the preferred view; the camera's measured direction replaces
+    # it once the pointing mount exists.
     home_yaw_rad: float = 0.0
     home_pitch_rad: float = 0.0
-    # The distance from the head origin to the constellation's plane along the
-    # head's forward axis. The markers are on the rear face, behind the brush.
-    constellation_plane_offset_m: Annotated[float, Field(le=0.0)] = -0.05
 
     @model_validator(mode="after")
-    def require_unique_markers_and_a_coplanar_constellation(
-        self,
-    ) -> "BrushPoseRig":
+    def require_unique_markers(self) -> "BrushPoseRig":
         markers = (*self.section_markers, *self.carrier_markers)
         if len({marker.marker_id for marker in markers}) != len(markers):
             raise ValueError("BRUSH_POSE_MARKER_ID_DUPLICATE")
@@ -112,12 +129,6 @@ class BrushPoseRig(BaseModel):
             raise ValueError("BRUSH_POSE_MODULATION_DUPLICATE")
         if len(self.carrier_markers) < 3:
             raise ValueError("BRUSH_POSE_CONSTELLATION_UNDER_CONSTRAINED")
-        positions = [marker.head_position_m for marker in self.carrier_markers]
-        if any(
-            abs(position[0] - self.constellation_plane_offset_m) > 1.0e-9
-            for position in positions
-        ):
-            raise ValueError("BRUSH_POSE_CONSTELLATION_NOT_COPLANAR")
         return self
 
 
@@ -141,16 +152,18 @@ class BrushPoseTiming(BaseModel):
 class BrushPoseContract(BaseModel):
     """The bounds the estimate is refused against.
 
-    The position and orientation bounds are the build's; the age is the
-    freshness bound. The stopping distance and fault-detection time are safety
-    numbers re-verified at P2 and are not read here
+    The position bound is the gap the contact bound spends; the orientation
+    bound is how accurately the inertial units must supply the camera-to-head
+    rotation for the translation solve, not a camera-derived attitude. The age
+    is the freshness bound. The stopping distance and fault-detection time are
+    safety numbers re-verified at P2 and are not read here
     ([brush pose](../../../../../../docs/hardware/brush-pose.md#what-the-channel-must-hold)).
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     position_error_bound_m: Annotated[float, Field(gt=0.0)] = 0.005
-    orientation_error_bound_deg: Annotated[float, Field(gt=0.0)] = 1.0
+    orientation_error_bound_deg: Annotated[float, Field(gt=0.0)] = 0.5
     measurement_age_s: Annotated[float, Field(gt=0.0)] = 0.1
     maximum_deflection_m: Annotated[float, Field(gt=0.0)] = 0.35
 
@@ -158,26 +171,47 @@ class BrushPoseContract(BaseModel):
 class MastReference(BaseModel):
     """Where the rigid kinematics says the mast is, from joint feedback.
 
-    The reference is the frame the optical measurement is compared against: the
-    station planes are normal to `axis_robot`, so a marker's ray intersects one
-    and the difference is its lateral offset.
+    The reference is the frame the optical measurement is compared against. The
+    station planes are normal to the mast's `axis_robot`, and a section marker's
+    mount offset is expressed in `station_frame_robot`; the estimator subtracts
+    both, so a marker's ray yields the bend at its station.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     pivot_robot_m: Vector3
-    axis_robot: Vector3
+    # The nominal mast frame in the robot frame: columns are the section's
+    # local `x`, `y`, and `z` (the axis).
+    station_frame_robot: tuple[Vector3, Vector3, Vector3]
     station_axial_m: tuple[float, ...] = Field(min_length=3)
     tip_axial_m: Annotated[float, Field(ge=0.0)]
+
+    @property
+    def axis_robot(self) -> Vector3:
+        return self.station_frame_robot[2]
 
     @model_validator(mode="after")
     def require_a_usable_reference(self) -> "MastReference":
         if any(
-            not isfinite(value) for value in (*self.pivot_robot_m, *self.axis_robot)
+            not isfinite(value)
+            for value in (
+                *self.pivot_robot_m,
+                *(v for c in self.station_frame_robot for v in c),
+            )
         ):
             raise ValueError("BRUSH_POSE_REFERENCE_NOT_FINITE")
-        if abs(sum(value * value for value in self.axis_robot) ** 0.5 - 1.0) > 1.0e-6:
-            raise ValueError("BRUSH_POSE_REFERENCE_AXIS_NOT_UNIT")
+        columns = self.station_frame_robot
+        for column in columns:
+            if abs(_dot(column, column) - 1.0) > 1.0e-6:
+                raise ValueError("BRUSH_POSE_REFERENCE_FRAME_NOT_UNIT")
+        if (
+            abs(_dot(columns[0], columns[1])) > 1.0e-6
+            or abs(_dot(columns[0], columns[2])) > 1.0e-6
+            or abs(_dot(columns[1], columns[2])) > 1.0e-6
+        ):
+            raise ValueError("BRUSH_POSE_REFERENCE_FRAME_NOT_ORTHOGONAL")
+        if _dot(_cross(columns[0], columns[1]), columns[2]) < 1.0 - 1.0e-6:
+            raise ValueError("BRUSH_POSE_REFERENCE_FRAME_NOT_RIGHT_HANDED")
         axial = self.station_axial_m
         if any(not isfinite(value) or value < 0.0 for value in axial):
             raise ValueError("BRUSH_POSE_REFERENCE_STATION_INVALID")
@@ -215,8 +249,11 @@ class BrushPoseFrame(BaseModel):
 
     reference: MastReference
     camera_position_robot_m: Vector3
-    # The optical frame: x right, y up, z forward, in the robot frame.
+    # The optical frame: x right, y down, z forward, in the robot frame.
     camera_orientation_wxyz: QuaternionWxyz
+    # The head frame in the robot frame, from the head inertial unit. It is an
+    # input, not a camera measurement.
+    head_orientation_wxyz: QuaternionWxyz
     detections: tuple[MarkerDetection, ...]
     captured_at_s: Annotated[float, Field(ge=0.0)]
 

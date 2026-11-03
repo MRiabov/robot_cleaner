@@ -72,6 +72,20 @@ def _body_id(mechanism: ModuleType, name: str) -> int:
     return -1 if body is None else int(body.id)
 
 
+def _geom_id(mechanism: ModuleType, name: str) -> int:
+    """Return a geom id, or -1 when the optional geom is absent."""
+    geom = mechanism.geom(name)
+    return -1 if geom is None else int(geom.id)
+
+
+def _geom_local_position(
+    mechanism: ModuleType, geom_id: int
+) -> tuple[float, float, float]:
+    """Return a geom's position in its body frame."""
+    position = mechanism.geom(geom_id).pos
+    return (float(position[0]), float(position[1]), float(position[2]))
+
+
 @dataclass(frozen=True)
 class JointAddress:
     """Every qpos address one semantic actuator reads."""
@@ -103,6 +117,15 @@ class MuJoCoBinding:
     mast_station_body_ids: tuple[int, ...]
     mast_station_slide_qpos_addresses: tuple[int, ...]
     mast_station_first_axial_m: float
+    # The optical station markers are geoms pinned to those bodies. Their local
+    # position is the mount offset the estimator subtracts, so the reported
+    # station offset is the bend and not the mount.
+    mast_station_marker_geom_ids: tuple[int, ...]
+    mast_station_mount_offsets_m: tuple[tuple[float, float, float], ...]
+    # The head constellation is four geoms pinned to the cleaning head. Their
+    # local positions are the marker offsets the translation solve uses.
+    head_marker_geom_ids: tuple[int, ...]
+    head_marker_positions_m: tuple[tuple[float, float, float], ...]
     elevated_camera_body_id: int
     beam_hinge_qpos_addresses: tuple[int, ...]
     beam_hinge_segment_lengths_m: tuple[float, ...]
@@ -193,6 +216,31 @@ class MuJoCoBinding:
             for index in range(mechanism.njnt)
             if (mechanism.joint(index).name or "").startswith("beam_")
         ]
+        mast_station_body_ids = tuple(
+            _body_id(mechanism, f"mast_elastic_y_{index}")
+            for index in range(1, len(MAST_EXTENSION_JOINTS) + 1)
+        )
+        mast_station_marker_geom_ids = tuple(
+            _geom_id(mechanism, f"pose_marker_mast_{index + 1}")
+            for index in range(len(mast_station_body_ids))
+        )
+        cleaning_head_body_id = int(mechanism.body("cleaning_head").id)
+        head_marker_geom_ids = tuple(
+            _geom_id(mechanism, f"pose_marker_head_{index + 1}") for index in range(4)
+        )
+        # A marker that has drifted onto another body would be read from the
+        # wrong frame, so ownership is checked once at compile time.
+        for body_id, geom_id in zip(
+            mast_station_body_ids, mast_station_marker_geom_ids, strict=True
+        ):
+            if geom_id >= 0 and int(mechanism.geom_bodyid[geom_id]) != body_id:
+                raise ValueError(f"MUJOCO_POSE_MARKER_BODY_MISMATCH:{geom_id}")
+        for geom_id in head_marker_geom_ids:
+            if (
+                geom_id >= 0
+                and int(mechanism.geom_bodyid[geom_id]) != cleaning_head_body_id
+            ):
+                raise ValueError(f"MUJOCO_POSE_MARKER_BODY_MISMATCH:{geom_id}")
         return cls(
             base_qpos_address=base_qpos,
             base_dof_address=base_dof,
@@ -211,12 +259,9 @@ class MuJoCoBinding:
                 float(joint.range[0]) for joint in tuft_joints if bool(joint.limited[0])
             ),
             chassis_body_id=int(mechanism.body("chassis").id),
-            cleaning_head_body_id=int(mechanism.body("cleaning_head").id),
+            cleaning_head_body_id=cleaning_head_body_id,
             mast_pivot_body_id=_body_id(mechanism, "mast_elastic_y_0"),
-            mast_station_body_ids=tuple(
-                _body_id(mechanism, f"mast_elastic_y_{index}")
-                for index in range(1, len(MAST_EXTENSION_JOINTS) + 1)
-            ),
+            mast_station_body_ids=mast_station_body_ids,
             mast_station_slide_qpos_addresses=tuple(
                 int(mechanism.joint(name).qposadr[0])
                 for name in MAST_EXTENSION_JOINTS
@@ -226,6 +271,20 @@ class MuJoCoBinding:
                 float(mechanism.body("mast_elastic_y_1").pos[2])
                 if _body_id(mechanism, "mast_elastic_y_1") != -1
                 else 0.0
+            ),
+            mast_station_marker_geom_ids=mast_station_marker_geom_ids,
+            mast_station_mount_offsets_m=tuple(
+                (0.0, 0.0, 0.0)
+                if geom_id < 0
+                else _geom_local_position(mechanism, geom_id)
+                for geom_id in mast_station_marker_geom_ids
+            ),
+            head_marker_geom_ids=head_marker_geom_ids,
+            head_marker_positions_m=tuple(
+                (0.0, 0.0, 0.0)
+                if geom_id < 0
+                else _geom_local_position(mechanism, geom_id)
+                for geom_id in head_marker_geom_ids
             ),
             elevated_camera_body_id=_body_id(mechanism, "elevated_camera"),
             beam_hinge_qpos_addresses=tuple(

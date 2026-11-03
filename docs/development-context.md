@@ -25,7 +25,7 @@ policy is not started.
 | Evaluation | Built as contracts: job record, episode trace, the three readers, policy qualification and challenge sets, counted job attempts |
 | The articulated robot | **Built, not accepted.** The simulator builds the versioned URDF with four collidable wheels; the rear pair is driven through axle velocity actuators and the front pair is on passive swivels with a rounded tread contact. The mast, outriggers, brush, and cameras are built. The wheel-motion test passes; the articulation, brush, and passive-bending cases are not accepted |
 | MuJoCo backend | **Built, not accepted.** The package builds the URDF and a generated scene, resets settled, steps, observes, drives from the keyboard, and executes a whole-window plan. The mechanism, cleaning, and navigation cases are not accepted |
-| Brush pose channel | **Built as the earlier ideal chain; the position-only revision is specified, not implemented.** The existing code solves the constellation's planar pose with exact centroids. The specification now measures position and shape with a translation solve under modelled `0.1 px` centroid noise, takes the orientation from the head inertial unit, and puts the head markers coplanar on the bottom face ([ADR 29](hardware/ADR.md#29-the-optical-channel-measures-position-and-the-inertial-units-measure-pose)). The estimator, the marker placement, and the three-unit inertial inventory are the pending change. The camera does not turn in the simulator, so the measured-direction path is not exercised. The marker bench is P2 |
+| Brush pose channel | **Built, not accepted.** The camera measures position and shape; the head orientation is the head inertial unit's input, so the constellation is a translation solve rather than a planar pose. The head group is four coplanar markers on the bottom face, the section markers are pinned at the section exits, and the estimator bounds the solve at a `1.0 px` centroid, with `0.1 px` as the stretch ([ADR 29](hardware/ADR.md#29-the-optical-channel-measures-position-and-the-inertial-units-measure-pose)). The simulator projects exact centroids and supplies the camera and head orientations from the mechanism's own frames, standing in for the inertial units. The camera does not turn in the simulator, so the measured-direction path is not exercised, and the estimator spends the direct head-group bound rather than the section-shape fusion. The marker bench is P2 |
 | Scene content | **Not accepted.** No batch of 3D scene objects has passed its review, and earlier schematic reviews are not scene measurements |
 | Policy-ready data handoff | **In progress, nothing accepted.** Scene validation, policy observation binding, reader separation, and raw episode recording exist as contracts behind the runtime contract |
 | Prediction-origin contracts | **Not started.** No prediction-origin contract has been accepted |
@@ -166,10 +166,12 @@ These claims are backed by a test or a measurement in this repository.
   OpenUSD stage, or sidecar is refused rather than repaired.
 - The policy qualification accounting keeps one outcome per counted job attempt,
   and a failed or missing attempt cannot be dropped.
-- The optical brush-pose channel reproduces the simulator's head position to
-  `0.001 mm` and its pivot-referenced deflection to `1.6 mm` on the `3.0 m`,
-  `0.8 rad` case, under the ideal detection chain. The cleaning run closes on
-  it and records `brush_pose_channel`; the test's bounds are `2 mm` and `20 mm`.
+- The optical brush-pose channel recovers the simulator's head position and its
+  pivot-referenced deflection on the `3.0 m`, `0.8 rad` case. The simulated
+  projection is exact, so the measured residual is at the micrometre scale
+  there, while the estimator reports the conservative `2.9 mm` gap bound the
+  `1.0 px` centroid precision implies. The cleaning run closes on it and records
+  `brush_pose_channel`; the test's bounds are `2 mm` and `20 mm`.
 
 ## What is measured, and what it was measured on
 
@@ -231,7 +233,7 @@ the output, and no such verdict exists.
 | House-to-road grade | near level to `30` degrees within `1.5 m` of elevation | A scene range derived from the typology research, not a survey |
 | Price and subscription | about `$4,000` and about `$2,500` per month | A business hypothesis |
 | Physical dynamics | simulator parameters | Not calibrated against hardware; transfer is P2 |
-| Brush pose detection chain | every marker found, an unbiased `0.1` pixel centroid, no false marker | The ideal chain the simulator and the estimator share; the marker bench and the real detection chain are P2 |
+| Brush pose detection chain | every marker found, no false marker, and a `1.0 px` centroid precision the estimate is bounded at | The ideal chain the simulator and the estimator share; the marker bench and the real detection chain are P2 |
 
 ## Gaps and risks
 

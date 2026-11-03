@@ -934,7 +934,9 @@ The head markers are four coplanar emitters on the head's bottom face, spread
 across the brush, where the base camera sees the plane nearly fronto-parallel.
 Because the rotation is known, the estimator solves the translation alone, as a
 linear least-squares over the marker bearings. Centroid noise is modelled at
-`0.1 px`; the exact-centroid chain is not the claim.
+`1.0 px` as the conservative case, with `0.1 px` as the stretch a
+higher-resolution or deliberately defocused spot has to earn; the exact-centroid
+chain is not the claim.
 
 Both groups feed the one estimate. The four section bearings constrain the
 shape, the rigid chain carries that shape to the head, and the four head
@@ -952,12 +954,12 @@ looks up the mast, so the pose solve is degenerate under any noise; a
 fronto-parallel plane leaves the plane normal's tilt nearly unobservable,
 because a few degrees of tilt changes a head-sized target's projected size by a
 fraction of a pixel. The gap lies in the image plane and is the well-conditioned
-direction: `0.31` to `0.68 mm` per centroid at `3.0` and `6.5 m`, and the
-four-marker translation solve gives `0.21` and `0.48 mm` at those ranges under
-`0.1 px`. The rear-face group is not useless once the rotation is known — its
-translation gap is `0.59` and `1.32 mm` — but it is three times worse
-conditioned, its along-pane error is three times larger, and it sits behind the
-brush where the camera sees it edge-on. The brush tolerates `±5°`
+direction: `3.1` to `6.8 mm` per pixel at `3.0` and `6.5 m`, and the four-marker
+translation solve gives `2.09` and `4.82 mm` at those ranges under the
+conservative `1.0 px`. The rear-face group is not useless once the rotation is
+known — its translation gap is `5.86` and `13.24 mm` — but it is three times
+worse conditioned, its along-pane error is three times larger, and it sits
+behind the brush where the camera sees it edge-on. The brush tolerates `±5°`
 (`maximum_tilt_rad`), and the inertial units are far better than that at a
 higher rate. Asking the camera for orientation asks it for its worst
 measurement, while its unique contribution is the absolute position and the

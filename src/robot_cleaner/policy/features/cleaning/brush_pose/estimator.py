@@ -1,17 +1,20 @@
-"""Turn one calibrated exposure into a carrier pose and a mast shape.
+"""Turn one calibrated exposure into a carrier position and a mast shape.
 
 The chain is deliberately small. Every marker's ray is intersected with the
 plane its station is on, which the joint feedback fixes; the difference from
 where the rigid mast would stand is the lateral offset the beam carries. The
-constellation is a rigid planar arrangement, so its pose is a homography about a
-known plane rather than a search. Everything is refused by name when it cannot
-meet the contract, and nothing is averaged into a bound the chain did not meet
+head orientation comes from the head inertial unit, so each carrier centroid is
+a bearing and each marker a known offset: the head origin is a translation
+least-squares solve, with no pose ambiguity to resolve
+([ADR 29](../../../../../../docs/hardware/ADR.md#29-the-optical-channel-measures-position-and-the-inertial-units-measure-pose)).
+Everything is refused by name when it cannot meet the contract, and nothing is
+averaged into a bound the chain did not meet
 ([the ideal chain](../../../../../../docs/hardware/brush-pose.md#what-the-chain-assumes)).
 """
 
 from __future__ import annotations
 
-from math import degrees, isfinite, sqrt
+from math import hypot, isfinite, radians, sin, sqrt
 
 import numpy as np
 
@@ -30,10 +33,15 @@ from robot_cleaner.runtime.features.control_loop.models.policy_observation impor
 )
 
 _VECTOR_EPSILON = 1.0e-9
-# Two independent physical checks on the constellation's solve. The head is
-# rigid to the last segment, so its up axis lies close to the commanded boom
-# axis; the constellation's own radius bounds how much one centroid can turn it.
-_MAXIMUM_HEAD_TILT_ERROR_RAD = 0.5235987755982988
+# The centroid is perturbed by a thousandth of a pixel to linearise the solve;
+# the answer is a slope in metres per pixel, so the step is a scale, not a
+# tuning option.
+_CENTROID_PROBE_PX = 1.0e-3
+# The bearing rows are near-collinear when the markers subtend a small angle and
+# the depth along the line of sight is then set by noise rather than geometry.
+# The bottom group conditions at about `30` even at full reach, so a thousand is
+# a degeneration threshold rather than a tuned value.
+_MAXIMUM_TRANSLATION_CONDITION = 1.0e3
 
 
 def rotation_from_yaw_pitch(yaw_rad: float, pitch_rad: float) -> np.ndarray:
@@ -145,11 +153,14 @@ def _unit(vector: np.ndarray) -> np.ndarray:
     return vector / length
 
 
-def _homogeneous(rotation: np.ndarray, translation: np.ndarray) -> np.ndarray:
-    transform = np.eye(4)
-    transform[:3, :3] = rotation
-    transform[:3, 3] = translation
-    return transform
+def _skew(vector: np.ndarray) -> np.ndarray:
+    return np.array(
+        [
+            [0.0, -vector[2], vector[1]],
+            [vector[2], 0.0, -vector[0]],
+            [-vector[1], vector[0], 0.0],
+        ]
+    )
 
 
 def _unproject(
@@ -180,41 +191,6 @@ def _plane_hit(
     return origin + distance * direction
 
 
-def _planar_pose(
-    plane_points: np.ndarray, image_points: np.ndarray
-) -> tuple[np.ndarray, np.ndarray]:
-    """Return the camera-from-plane rotation and translation of a planar arrangement.
-
-    `plane_points` are the arrangement's `(u, v)` in metres and `image_points`
-    the measured centroids in dimensionless camera coordinates. The homography's
-    first two columns are the plane's axes scaled by the depth, so the scale is
-    fixed by their mean length and the third axis is their cross product.
-    """
-    rows: list[list[float]] = []
-    right: list[float] = []
-    for (u, v), (x, y) in zip(plane_points, image_points, strict=True):
-        rows.append([u, v, 1.0, 0.0, 0.0, 0.0, -x * u, -x * v])
-        right.append(x)
-        rows.append([0.0, 0.0, 0.0, u, v, 1.0, -y * u, -y * v])
-        right.append(y)
-    solution = np.linalg.solve(
-        np.asarray(rows, dtype=float), np.asarray(right, dtype=float)
-    )
-    homography = np.append(solution, 1.0).reshape(3, 3)
-    first = homography[:, 0]
-    second = homography[:, 1]
-    scale = 2.0 / (float(np.linalg.norm(first)) + float(np.linalg.norm(second)))
-    first, second, translation = scale * first, scale * second, scale * homography[:, 2]
-    if translation[2] < 0.0:
-        first, second, translation = -first, -second, -translation
-    third = np.cross(first, second)
-    approximate = np.column_stack((first, second, third))
-    u_matrix, _, v_matrix = np.linalg.svd(approximate)
-    correction = np.eye(3)
-    correction[2, 2] = 1.0 if np.linalg.det(u_matrix @ v_matrix) >= 0.0 else -1.0
-    return u_matrix @ correction @ v_matrix, translation
-
-
 class BrushPoseEstimator:
     """The estimator behind the channel, separate from the camera that feeds it."""
 
@@ -233,17 +209,17 @@ class BrushPoseEstimator:
         if refusal is not None:
             return self._refused(refusal, age=age)
         camera_rotation = quaternion_to_rotation(frame.camera_orientation_wxyz)
+        head_rotation = quaternion_to_rotation(frame.head_orientation_wxyz)
         origin = np.asarray(frame.camera_position_robot_m, dtype=float)
         axis = np.asarray(frame.reference.axis_robot, dtype=float)
         pivot = np.asarray(frame.reference.pivot_robot_m, dtype=float)
-        centroid_angle = self.rig.intrinsics.centroid_pixel_fraction / min(
-            self.rig.intrinsics.focal_length_px
-        )
+        station_frame = np.asarray(frame.reference.station_frame_robot, dtype=float).T
         offsets: list[np.ndarray] = []
-        shape_bounds: list[float] = []
         for spec in self.rig.section_markers:
             station_axial = frame.reference.station_axial_m[spec.station_index]
-            plane_point = pivot + axis * station_axial
+            mount = station_frame @ np.asarray(spec.mount_offset_station_m, dtype=float)
+            axial = float(mount @ axis)
+            plane_point = pivot + axis * (station_axial + axial)
             ray = _unproject(
                 detections[spec.marker_id].pixel,
                 camera_rotation,
@@ -254,35 +230,27 @@ class BrushPoseEstimator:
                 return self._refused(
                     BrushPoseRefusalReason.DEGENERATE_GEOMETRY, age=age
                 )
-            offsets.append(hit - plane_point)
-            shape_bounds.append(
-                self._range(origin, plane_point)
-                * centroid_angle
-                / max(abs(float(ray @ axis)), 0.2)
-            )
-        head_origin, head_rotation, residual, head_bound = self._solve_head(
-            detections, camera_rotation, origin, axis, centroid_angle
+            offsets.append(hit - plane_point - (mount - axial * axis))
+        head_origin = self._solve_translation(
+            detections, camera_rotation, head_rotation, origin
         )
-        if head_origin is None or head_rotation is None:
+        if head_origin is None:
             return self._refused(BrushPoseRefusalReason.DEGENERATE_GEOMETRY, age=age)
-        if float(head_rotation[:, 2] @ axis) < np.cos(_MAXIMUM_HEAD_TILT_ERROR_RAD):
-            return self._refused(BrushPoseRefusalReason.DEGENERATE_GEOMETRY, age=age)
-        rigid_tip = pivot + axis * frame.reference.tip_axial_m
-        deflection = head_origin - rigid_tip
-        # The constellation's radius is how much one centroid's error can turn
-        # the pose, so the orientation bound follows the measured radius.
+        gap_sigma = self._translation_sigma(
+            detections, camera_rotation, head_rotation, origin
+        )
         positions = np.asarray(
             [marker.head_position_m for marker in self.rig.carrier_markers],
             dtype=float,
         )
-        radius = float(np.linalg.norm(positions - positions.mean(axis=0), axis=1).max())
-        position_bound = max(max(shape_bounds), head_bound, residual)
-        orientation_bound = degrees(
-            max(centroid_angle, position_bound / max(radius, 1.0e-3))
+        rotation_bias = float(np.linalg.norm(positions, axis=1).max()) * sin(
+            radians(self.contract.orientation_error_bound_deg)
         )
+        position_bound = hypot(gap_sigma, rotation_bias)
+        rigid_tip = pivot + axis * frame.reference.tip_axial_m
+        deflection = head_origin - rigid_tip
         if (
             position_bound > self.contract.position_error_bound_m
-            or orientation_bound > self.contract.orientation_error_bound_deg
             or float(np.linalg.norm(deflection)) > self.contract.maximum_deflection_m
         ):
             return self._refused(BrushPoseRefusalReason.OVER_BOUND, age=age)
@@ -292,18 +260,21 @@ class BrushPoseEstimator:
             captured_at_s=frame.captured_at_s,
             age_s=max(0.0, age),
             head_origin_robot_m=_tuple(head_origin),
-            head_orientation_wxyz=rotation_to_quaternion(head_rotation),
+            head_orientation_wxyz=frame.head_orientation_wxyz,
             face_direction_robot=_tuple(_unit(head_rotation[:, 0])),
             lateral_direction_robot=_tuple(_unit(head_rotation[:, 1])),
             station_offsets_robot_m=tuple(_tuple(offset) for offset in offsets),
             tip_deflection_robot_m=_tuple(deflection),
             position_error_bound_m=position_bound,
-            orientation_error_bound_deg=orientation_bound,
-            residual_m=residual,
+            orientation_error_bound_deg=self.contract.orientation_error_bound_deg,
+            residual_m=self._reprojection_residual(
+                detections, camera_rotation, head_rotation, origin, head_origin
+            ),
             source_set=(
                 BrushPoseSource.SECTION_MARKERS,
                 BrushPoseSource.CARRIER_CONSTELLATION,
                 BrushPoseSource.JOINT_FEEDBACK,
+                BrushPoseSource.HEAD_INERTIAL,
             ),
         )
 
@@ -328,71 +299,126 @@ class BrushPoseEstimator:
             return {}, BrushPoseRefusalReason.MISSING_MARKER
         return found, None
 
-    def _solve_head(
+    def _carrier_pixels(
+        self, detections: dict[str, MarkerDetection]
+    ) -> tuple[tuple[float, float], ...]:
+        return tuple(
+            detections[marker.marker_id].pixel for marker in self.rig.carrier_markers
+        )
+
+    def _solve_from_pixels(
+        self,
+        pixels: tuple[tuple[float, float], ...],
+        robot_from_optical: np.ndarray,
+        robot_from_head: np.ndarray,
+        origin: np.ndarray,
+    ) -> np.ndarray | None:
+        """Return the head origin the carrier bearings agree on, or `None`.
+
+        Cross-multiplying `origin + R p = range * ray` by the ray removes the
+        unknown range and leaves a linear system in the origin alone. Four
+        markers give twelve rows for three unknowns; the solve is refused when
+        those rows are near-collinear, because the depth is then noise.
+        """
+        rays = [
+            _unproject(pixel, robot_from_optical, self.rig.intrinsics)
+            for pixel in pixels
+        ]
+        rows = np.vstack([_skew(ray) for ray in rays])
+        right = np.concatenate(
+            [
+                _skew(ray)
+                @ (origin - robot_from_head @ np.asarray(marker.head_position_m))
+                for ray, marker in zip(rays, self.rig.carrier_markers, strict=True)
+            ]
+        )
+        if not np.isfinite(rows).all() or not np.isfinite(right).all():
+            return None
+        if float(np.linalg.cond(rows)) > _MAXIMUM_TRANSLATION_CONDITION:
+            return None
+        solution, *_ = np.linalg.lstsq(rows, right, rcond=None)
+        return solution
+
+    def _solve_translation(
         self,
         detections: dict[str, MarkerDetection],
         robot_from_optical: np.ndarray,
+        robot_from_head: np.ndarray,
         origin: np.ndarray,
-        axis: np.ndarray,
-        centroid_angle: float,
-    ) -> tuple[np.ndarray | None, np.ndarray | None, float, float]:
+    ) -> np.ndarray | None:
+        return self._solve_from_pixels(
+            self._carrier_pixels(detections),
+            robot_from_optical,
+            robot_from_head,
+            origin,
+        )
+
+    def _translation_sigma(
+        self,
+        detections: dict[str, MarkerDetection],
+        robot_from_optical: np.ndarray,
+        robot_from_head: np.ndarray,
+        origin: np.ndarray,
+    ) -> float:
+        """Return the gap direction's sigma for the solve, in metres.
+
+        The gap is the head's face axis, so the translation covariance is
+        projected onto it. The Jacobian is taken against centroid position, so
+        the pixel-to-metre scale is the measured geometry's rather than a range
+        assumed by the contract.
+        """
+        pixels = list(self._carrier_pixels(detections))
+        base = self._solve_from_pixels(
+            tuple(pixels), robot_from_optical, robot_from_head, origin
+        )
+        if base is None:
+            return float("inf")
+        jacobian = np.zeros((3, 2 * len(pixels)))
+        for index in range(len(pixels)):
+            for axis in (0, 1):
+                moved = [list(pixel) for pixel in pixels]
+                moved[index][axis] += _CENTROID_PROBE_PX
+                shifted = self._solve_from_pixels(
+                    tuple((pixel[0], pixel[1]) for pixel in moved),
+                    robot_from_optical,
+                    robot_from_head,
+                    origin,
+                )
+                if shifted is None:
+                    return float("inf")
+                jacobian[:, 2 * index + axis] = (shifted - base) / _CENTROID_PROBE_PX
+        covariance = (
+            jacobian @ jacobian.T * self.rig.intrinsics.centroid_pixel_fraction**2
+        )
+        face = robot_from_head[:, 0]
+        return float(np.sqrt(max(float(face @ covariance @ face), 0.0)))
+
+    def _reprojection_residual(
+        self,
+        detections: dict[str, MarkerDetection],
+        robot_from_optical: np.ndarray,
+        robot_from_head: np.ndarray,
+        origin: np.ndarray,
+        head_origin: np.ndarray,
+    ) -> float:
+        """Return the worst carrier reprojection error, in metres at the head."""
         fx, fy = self.rig.intrinsics.focal_length_px
         cx, cy = self.rig.intrinsics.principal_point_px
-        plane_points: list[tuple[float, float]] = []
-        image_points: list[tuple[float, float]] = []
-        pixels: list[tuple[float, float]] = []
+        worst_px = 0.0
         for marker in self.rig.carrier_markers:
-            pixel = detections[marker.marker_id].pixel
-            pixels.append(pixel)
-            plane_points.append((marker.head_position_m[1], marker.head_position_m[2]))
-            image_points.append(((pixel[0] - cx) / fx, (pixel[1] - cy) / fy))
-        try:
-            camera_from_plane_rotation, camera_from_plane_translation = _planar_pose(
-                np.asarray(plane_points, dtype=float),
-                np.asarray(image_points, dtype=float),
-            )
-        except ValueError:
-            return None, None, 0.0, 0.0
-        plane_origin_head = np.array([self.rig.constellation_plane_offset_m, 0.0, 0.0])
-        head_from_plane = _homogeneous(
-            np.array([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]),
-            plane_origin_head,
-        )
-        camera_from_plane = _homogeneous(
-            camera_from_plane_rotation, camera_from_plane_translation
-        )
-        robot_from_optical_transform = _homogeneous(robot_from_optical, origin)
-        # `head_from_plane` maps the plane's coordinates into the head frame, so
-        # its inverse is what takes the measured plane pose back to the head.
-        robot_from_head = (
-            robot_from_optical_transform
-            @ camera_from_plane
-            @ np.linalg.inv(head_from_plane)
-        )
-        head_origin = robot_from_head[:3, 3]
-        head_rotation = robot_from_head[:3, :3]
-        residual_pixels = 0.0
-        for marker, pixel in zip(self.rig.carrier_markers, pixels, strict=True):
-            point = robot_from_head @ np.append(
-                np.asarray(marker.head_position_m, dtype=float), 1.0
-            )
-            direction = _unit(robot_from_optical.T @ (point[:3] - origin))
+            point = head_origin + robot_from_head @ np.asarray(marker.head_position_m)
+            local = robot_from_optical.T @ (point - origin)
+            if local[2] <= _VECTOR_EPSILON:
+                return float("inf")
             projected = (
-                cx + fx * direction[0] / direction[2],
-                cy + fy * direction[1] / direction[2],
+                cx + fx * local[0] / local[2],
+                cy + fy * local[1] / local[2],
             )
-            residual_pixels = max(
-                residual_pixels,
-                sqrt((projected[0] - pixel[0]) ** 2 + (projected[1] - pixel[1]) ** 2),
+            pixel = detections[marker.marker_id].pixel
+            worst_px = max(
+                worst_px, hypot(projected[0] - pixel[0], projected[1] - pixel[1])
             )
-        distance = self._range(origin, head_origin)
-        residual = residual_pixels * distance / min(fx, fy)
-        head_bound = (
-            distance
-            * centroid_angle
-            / max(abs(float(_unit(origin - head_origin) @ axis)), 0.2)
-        )
-        return head_origin, head_rotation, residual, head_bound
+        return worst_px * self._range(origin, head_origin) / min(fx, fy)
 
     def _refused(
         self,
