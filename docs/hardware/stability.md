@@ -25,6 +25,18 @@ job is doing.
 | `CONTROLLED_RECOVERY` | only the bounded movements selected for the active fault | chassis drive stays inhibited unless a specific recovery procedure allows it |
 | `FAULT_LOCKOUT` | no powered movement except the separately validated emergency response | fault reason latched until the local reset and readiness checks pass |
 
+### The elevated camera's pointing
+
+The camera gimbal is an actuator, so the physical mode says when it may move
+([ADR 26](ADR.md#26-the-elevated-cameras-pointing-follows-the-physical-mode)).
+Its freedom runs opposite to the mast's. It points only in `MOBILITY`, inside
+the swept envelope the narrow-passage rule already validates, and every other
+mode holds it at a home direction. The one exception is a bounded deviation
+during `MAST_OPERATION`, which returns home before the next mast movement: with
+the mast extended the machine stands close to the property, and every extra
+degree of freedom is swept volume beside a pane. That return is only meaningful
+with a reference on each axis.
+
 Chassis driving and mast operation are mutually exclusive. The low-level
 controller rejects a drive actuator command whenever any of these is true:
 

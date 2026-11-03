@@ -775,6 +775,29 @@ unindexed rotating housing, whose pointing direction is unknown.
 
 2026-11-03
 
+### 26. The elevated camera's pointing follows the physical mode
+
+**Decided:** the camera gimbal is an actuator, so the physical mode says when it
+may move. It points only in `MOBILITY`, inside the swept envelope the
+narrow-passage rule validates. Every other mode holds it at a home direction.
+The one permitted exception is a bounded deviation during `MAST_OPERATION` that
+returns to home before the next mast movement, and that return needs a reference
+on each axis.
+
+**Why:** the two phases ask opposite things of it. Moving through a corridor the
+machine needs to see where it is going, and the housing is one part of a fixed
+envelope. Beside a wall with the mast up, every extra degree of freedom is swept
+volume next to the property, and this is the one phase where the camera must not
+add any.
+
+**Rejected:** free pointing in every mode, which makes the swept envelope a
+function of an action exactly where the machine stands closest to the property;
+a fixed view in every mode, which spends a deployable mount on one direction and
+loses the view the chassis needs; an unindexed housing, whose home direction is
+wherever it happened to stop.
+
+2026-11-03
+
 ## Open questions
 
 - The cleaning-head camera has no unobstructed position: a lower lens fouls,
