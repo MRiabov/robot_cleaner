@@ -1584,9 +1584,10 @@ It is positioned by the mast and does not move independently.
 #### Cleaning-head camera
 
 The camera that watches the [brush contact](#brush-contact). It is fixed to the
-mast, set back from the mast's forward edge, so it sits outside the brush's
-contact envelope and does not move with a brush swivel or a head change. Its
-name is the view it provides, not a mount on the cleaning head.
+mast on a bracket behind the cleaning head, at the head's top edge, and set
+back from the mast's forward edge. It sits outside the brush's contact envelope
+and does not move with a brush swivel or a head change. Its name is the view it
+provides, not a mount on the cleaning head.
 
 ---
 
