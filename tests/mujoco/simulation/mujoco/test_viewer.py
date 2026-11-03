@@ -6,7 +6,13 @@ here, and the window itself stays an owner-run review step.
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+from typing import Any
+
 import glfw
+import mujoco
+import numpy as np
 import pytest
 
 from robot_cleaner.runtime.features.control_loop.models.manual import (
@@ -15,11 +21,16 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     DriveTarget,
     ManualInputEvent,
 )
+from robot_cleaner.simulation.mujoco import viewer as viewer_module
+from robot_cleaner.simulation.mujoco.backend import build_mujoco_backend
 from robot_cleaner.simulation.mujoco.viewer import (
+    LEGEND_EXPANDED,
     MuJoCoViewer,
     Panel,
     PresentationCadence,
     ViewerKeyEdges,
+    draw_legend,
+    draw_readout,
     legend_lines,
     review_key_callback,
     viewer_key_name,
@@ -178,3 +189,73 @@ def test_a_review_window_without_a_report_ignores_the_copy_key() -> None:
     callback = review_key_callback(_FakeGlfw, lambda: fake)
     callback(_FakeGlfw.KEY_C)
     assert fake.closed == 0
+
+
+def test_every_mujoco_name_the_viewer_calls_exists() -> None:
+    """A renamed local word must not rename a MuJoCo entry point.
+
+    Rendering is not in the gate, so a mistyped `mjr_` call is only ever caught
+    in front of a person at the window. Every name the module reaches through
+    `mujoco.` is checked against the module itself instead.
+    """
+    source = Path(viewer_module.__file__).read_text(encoding="utf-8")
+    names = set(re.findall(r"(?<![\w.])mujoco\.([A-Za-z_]\w*)", source))
+    assert names
+    missing = sorted(name for name in names if not hasattr(mujoco, name))
+    assert missing == []
+
+
+def test_the_panels_reach_the_frame_without_a_drawing_error() -> None:
+    """The one part of the window that a person sees is drawn, not assumed."""
+    # The rendering entry points are reached through `Any` for the same reason
+    # the viewer does it: the type information for the drawing API is thin.
+    rendering: Any = mujoco
+    machine = build_mujoco_backend(seed=801)
+    renderer = None
+    try:
+        mechanism = machine.mechanism
+        width, height = 320, 180
+        renderer = rendering.Renderer(mechanism, height, width)
+        context = rendering.MjrContext(
+            mechanism, rendering.mjtFontScale.mjFONTSCALE_150.value
+        )
+        viewport = rendering.MjrRect(0, 0, width, height)
+        scene = rendering.MjvScene(mechanism, maxgeom=2000)
+        camera = rendering.MjvCamera()
+        rendering.mjv_defaultFreeCamera(mechanism, camera)
+        rendering.mjv_updateScene(
+            mechanism,
+            machine.data,
+            rendering.MjvOption(),
+            rendering.MjvPerturb(),
+            camera,
+            rendering.mjtCatBit.mjCAT_ALL.value,
+            scene,
+        )
+        rendering.mjr_render(viewport, scene, context)
+        before = np.zeros((height, width, 3), dtype=np.uint8)
+        rendering.mjr_readPixels(before, None, viewport, context)
+
+        draw_legend(
+            rendering,
+            context,
+            viewport,
+            expanded=True,
+            advance_px=10,
+            lines=LEGEND_EXPANDED,
+        )
+        draw_readout(
+            rendering,
+            context,
+            viewport,
+            ("REVIEW  measured tilt", "B restart   Q quit"),
+            advance_px=10,
+        )
+        after = np.zeros((height, width, 3), dtype=np.uint8)
+        rendering.mjr_readPixels(after, None, viewport, context)
+
+        assert int((after != before).any(axis=2).sum()) > 2000
+    finally:
+        if renderer is not None:
+            renderer.close()
+        machine.close()

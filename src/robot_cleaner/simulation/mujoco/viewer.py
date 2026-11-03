@@ -136,7 +136,7 @@ def draw_legend(
         if not line:
             continue
         top_margin = padding + row * line_height
-        mujoco.mjr_panel(
+        mujoco.mjr_overlay(
             font,
             mujoco.mjtGridPos.mjGRID_BOTTOMLEFT.value,
             mujoco.MjrRect(
@@ -169,7 +169,7 @@ def draw_readout(
     font = mujoco.mjtFont.mjFONT_SHADOW.value
     for row, line in enumerate(lines):
         top_margin = padding + row * line_height
-        mujoco.mjr_panel(
+        mujoco.mjr_overlay(
             font,
             mujoco.mjtGridPos.mjGRID_TOPLEFT.value,
             mujoco.MjrRect(
