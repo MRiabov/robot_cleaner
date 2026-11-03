@@ -67,6 +67,7 @@ document by document is how a review of this tree is meant to run.
 | The assembled scene, its content, and the review rule | [Scene](simulation/scene/README.md) |
 | The URDF, the mechanism description, and the mechanism checks | [Hardware definition](simulation/hardware-definition/README.md) |
 | The closed-loop policy, its proposals, feedback, and replanning | [Policy](policy/architecture.md) |
+| How the mast travels between two poses on the estimated map | [Mast path planning](policy/features/mast-path-planning/README.md) |
 | 2D perception, 3D detection, and the estimated map | [Perception](policy/perception.md) |
 | Training and evaluation data, splits, and adequacy | [Policy data](policy/data.md) |
 | Runtime state snapshot, actuator-command authority, and safety | [Runtime](runtime/architecture.md) |

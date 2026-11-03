@@ -2444,3 +2444,11 @@ moves to its section, with or without code.
   head's orientation and the wobble the preload is sized against. Internal.
 - **translation solve** — the optical solve that recovers the head origin from
   the marker bearings once the inertial units supply the rotation. Internal.
+- **mast path planning** — deciding how the mast travels from one pose to
+  another on the estimated map, so the boom, the head, and the tips stay
+  outside every volume's clearance. Internal; the feature is
+  `policy/features/mast-path-planning/`.
+- **mast path** — the ordered mast poses a planner returns, and the clearance
+  each one keeps. Internal.
+- **mast path planner** — the component that turns a mast path request into a
+  mast path or a refusal. Internal; it is specified and not implemented.

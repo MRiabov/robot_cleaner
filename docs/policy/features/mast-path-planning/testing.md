@@ -1,0 +1,76 @@
+# Mast path planning testing
+
+## E2E
+
+### The stowed mast reaches the first cleaning waypoint
+
+`tests/mujoco/policy/features/mast_path_planning/test_seed_801_approach.py::test_the_stowed_mast_reaches_the_first_waypoint`
+
+Seed `801`, profile `dublin-operable-windows`, window
+`house.window.front.centre-east`. Prepare the support, read the measured pose,
+plan the top-frame pass, and ask for a path from the measured pose to the first
+waypoint's pose.
+
+Then a path exists, every node is outside every wall return's clearance, the
+head touches no wall return while the path executes, and the plan view and the
+session log carry the path, its cost, and its minimum clearance.
+
+The test also asserts that the same target reached by one mast pose actuator
+command, without the path, does touch the lintel. That is what distinguishes a
+search from a lucky constant.
+
+### A blocked goal is refused by name
+
+`...::test_a_target_behind_the_house_wall_is_refused`
+
+Seed `801`, a target on the far side of the front elevation. Then the decision
+carries `NO_PATH`, `path` is absent, and `blocking_scene_object_ids` names the
+wall volume.
+
+### A violated clearance retreats before it advances
+
+`...::test_a_pose_inside_the_reveal_clearance_retreats_first`
+
+Place the measured pose inside the reveal's clearance. Ask for a retreat to a
+pane target. Then `retreat` is true, the second node's minimum clearance is
+strictly greater than the first's, and no node reduces it below the node before
+it.
+
+## Integration
+
+### A path bends around a volume
+
+`tests/general/policy/features/mast_path_planning/test_search.py::test_a_path_bends_around_a_volume`
+
+Two poses on either side of one box in the volume set. Then every node is
+outside the box's clearance and the path's joint cost is at least the direct
+cost.
+
+### The cheaper of two routes wins
+
+`.../test_search.py::test_the_lower_cost_route_is_returned`
+
+Two admissible routes around one volume, with different joint cost. Then the
+returned `joint_cost` is the smaller of the two.
+
+### A target outside the axis travel is refused
+
+`.../test_search.py::test_a_target_outside_axis_travel_is_refused`
+
+Then `refusal` is `OUTSIDE_AXIS_LIMITS` and no path is returned.
+
+### No volumes plans through nothing and says so
+
+`.../test_search.py::test_an_empty_volume_set_plans_and_reports_keep_out_unknown`
+
+An empty volume set. Then the direct path is returned and `keep_out_source` is
+still recorded, with the request's time, and the caller can report
+`KEEP_OUT_UNKNOWN`. The planner does not refuse a set it cannot read, because
+the mast guardrail's `MG-019` already makes the empty set a no-op.
+
+### The same request returns the same path
+
+`.../test_search.py::test_the_search_is_repeatable`
+
+The same request twice. Then the node tuples are equal, because the open set is
+ordered by cost and then by pose, not by insertion.
