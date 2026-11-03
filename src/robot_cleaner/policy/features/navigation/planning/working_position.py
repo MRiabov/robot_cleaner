@@ -124,12 +124,20 @@ def _shifted_kinematics(
     """Translate the measured mast to a candidate position, without rebuilding."""
     offset = -standoff_m * np.asarray(normal, dtype=float)
     pivot = np.asarray(kinematics.pivot_world_frame, dtype=float) + offset
+    anchor = np.asarray(kinematics.yaw_axis_point_world_frame, dtype=float) + offset
     return MastKinematics(
         pivot_world_frame=(float(pivot[0]), float(pivot[1]), float(pivot[2])),
         chassis_rotation=kinematics.chassis_rotation,
         along_offset_m=kinematics.along_offset_m,
         side_offset_m=kinematics.side_offset_m,
         reference_extension_m=kinematics.reference_extension_m,
+        yaw_axis_point_world_frame=(
+            float(anchor[0]),
+            float(anchor[1]),
+            float(anchor[2]),
+        ),
+        yaw_axis_direction_world_frame=kinematics.yaw_axis_direction_world_frame,
+        reference_yaw_rad=kinematics.reference_yaw_rad,
     )
 
 

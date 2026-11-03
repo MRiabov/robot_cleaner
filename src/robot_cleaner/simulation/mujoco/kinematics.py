@@ -23,6 +23,10 @@ def measure_mast_kinematics(backend: Any) -> MastKinematics:
     rotation = np.asarray(
         data.xmat[backend.binding.chassis_body_id], dtype=float
     ).reshape(3, 3)
+    yaw_joint = backend.mechanism.joint("mast_yaw")
+    yaw_joint_id = int(yaw_joint.id)
+    anchor = np.asarray(data.xanchor[yaw_joint_id], dtype=float)
+    axis = np.asarray(data.xaxis[yaw_joint_id], dtype=float)
     joints = backend.observe_joint_positions()
     yaw = joints.get(ActuatorId.MAST_YAW, 0.0)
     elevation = joints.get(ActuatorId.MAST_ELEVATION, 0.0)
@@ -39,6 +43,13 @@ def measure_mast_kinematics(backend: Any) -> MastKinematics:
         along_offset_m=float((head - pivot) @ axis),
         side_offset_m=float((brush - pivot) @ side),
         reference_extension_m=float(extension),
+        yaw_axis_point_world_frame=(
+            float(anchor[0]),
+            float(anchor[1]),
+            float(anchor[2]),
+        ),
+        yaw_axis_direction_world_frame=(float(axis[0]), float(axis[1]), float(axis[2])),
+        reference_yaw_rad=float(yaw),
     )
 
 

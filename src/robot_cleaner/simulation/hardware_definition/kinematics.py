@@ -10,7 +10,7 @@ copy of its dimensions.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import isfinite
+from math import cos, isfinite, sin
 
 import numpy as np
 
@@ -60,14 +60,29 @@ class MastKinematics:
     along_offset_m: float
     side_offset_m: float
     reference_extension_m: float
+    # The turret axis the elevation pivot turns about. The pivot stands off
+    # this axis on the built machine, so a yaw carries it around a circle
+    # (simulation hardware-definition ADR 11).
+    yaw_axis_point_world_frame: tuple[float, float, float]
+    yaw_axis_direction_world_frame: tuple[float, float, float]
+    reference_yaw_rad: float
+
+    def pivot_at(self, yaw: float) -> np.ndarray:
+        """Return the elevation pivot after the turret has yawed."""
+        pivot = np.asarray(self.pivot_world_frame, dtype=float)
+        angle = yaw - self.reference_yaw_rad
+        if abs(angle) < 1.0e-12:
+            return pivot
+        anchor = np.asarray(self.yaw_axis_point_world_frame, dtype=float)
+        axis = np.asarray(self.yaw_axis_direction_world_frame, dtype=float)
+        return anchor + _rotate_about(pivot - anchor, axis, angle)
 
     def brush_point(self, yaw: float, elevation: float, extension: float) -> np.ndarray:
         """Return the brush face centre in the world frame."""
         rotation = np.asarray(self.chassis_rotation, dtype=float)
-        pivot = np.asarray(self.pivot_world_frame, dtype=float)
         along = self.along_offset_m + extension - self.reference_extension_m
         return (
-            pivot
+            self.pivot_at(yaw)
             + along * _boom_axis(rotation, yaw, elevation)
             + self.side_offset_m * _boom_side(rotation, yaw, elevation)
         )
@@ -174,6 +189,16 @@ class MastKinematics:
             )
             seeds.append((yaw, elevation, extension))
         return tuple(seeds)
+
+
+def _rotate_about(vector: np.ndarray, axis: np.ndarray, angle_rad: float) -> np.ndarray:
+    """Rotate a vector about an axis through the origin (Rodrigues)."""
+    unit = axis / float(np.linalg.norm(axis))
+    return (
+        vector * cos(angle_rad)
+        + np.cross(unit, vector) * sin(angle_rad)
+        + unit * float(unit @ vector) * (1.0 - cos(angle_rad))
+    )
 
 
 def _boom_axis(rotation: np.ndarray, yaw: float, elevation: float) -> np.ndarray:

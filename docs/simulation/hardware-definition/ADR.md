@@ -326,3 +326,36 @@ head box showing through, which is the box a reviewer saw before the winding
 was fixed.
 
 2026-11-02
+
+### 11. The kinematics turn the pivot with the turret
+
+**Decided:** the measured mast kinematics rotate the elevation pivot about the
+yaw axis before they place the boom. The pivot is not a fixed point in the world
+frame:
+trunnion stands `0.1198 m` horizontally from the yaw axis, so a yaw of `theta`
+carries it `2 × 0.1198 × sin(theta/2)` from where the measurement found it.
+
+**Why:** measured on the P0 backend over elevation `0.35` to `1.10` rad,
+extension `0` to `2.0 m`, and yaw `-0.5` to `0.5` rad, a pivot held fixed is
+wrong by `1.8 mm` at zero yaw and `59.4 mm` at `0.5 rad` — the same `59.4 mm` at
+every elevation and extension, which is the signature of a yaw-only geometry
+error. Turning the pivot about the yaw axis first leaves `10.6 mm` at the full
+`2.0 m` extension, where the boom's own weight bends it, and less at the
+extensions a window pass uses. The error is not academic: the cleaning stiles
+sit at yaw `0.15` to `0.22` rad, where a fixed pivot is wrong by `18` to `26 mm`
+against a credit margin of `20 mm`.
+
+**Rejected:** correcting the error as an offset carried between waypoints, which
+is what the executor does and which cannot follow a displacement that depends on
+yaw; measuring a separate pivot per yaw, which is the same rotation with a table
+in front of it.
+
+**Consequence:** the brush point, and therefore the solve that aims at it, the
+press, the wall clearance, and the credit all move together, and what is left
+between the kinematics and the measurement is the boom's compliance. The turret
+axis
+and its anchor are part of the measured description, so a mechanism with a
+concentric turret still works, and a shifted working position translates the
+anchor with the pivot.
+
+2026-11-03
