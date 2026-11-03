@@ -197,6 +197,7 @@ def _run_freeform(
             seed=seed,
             spawn_mode=spawn_mode,
             log_path=default_log_path(arguments.artifacts_dir, seed),
+            application_log_path=arguments.logs_path,
         )
         if arguments.video:
             session.recorder = _recorder(machine, Path(arguments.video))

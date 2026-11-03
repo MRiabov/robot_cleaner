@@ -11,18 +11,24 @@ machine settles and the sensors report what they then measure.
 
 from __future__ import annotations
 
+import multiprocessing
 import shlex
+import threading
 import time
+import traceback
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
+from functools import partial
 from math import cos, degrees, pi, sin, sqrt
+from multiprocessing.connection import Connection
 from pathlib import Path
 from random import Random
 from types import TracebackType
 
 import numpy as np
+import structlog
 from pydantic import BaseModel, ConfigDict
 
 from review.diagnostics import (
@@ -67,6 +73,7 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     ManualInputEvent,
     MastVelocityTarget,
 )
+from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
 from robot_cleaner.shared.geometry.primitives.primitives import (
     Point2D,
     Polygon2D,
@@ -99,6 +106,12 @@ from robot_cleaner.simulation.scene.infrastructure.review.review_report import (
     read_worktree_identity,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
+
+logger = structlog.get_logger(__name__)
+
+# The window keeps pumping at the tick rate while slow review work runs, so its
+# presentation cadence still draws about 30 frames a second.
+_WORKING_PUMP_S = 0.01
 
 # The review shove is a torque about the chassis axis, so it is the same on a
 # flat scene whatever the heading. The default is bounded well below the torque
@@ -162,6 +175,61 @@ class ReviewSessionSummary(BaseModel):
     faults: tuple[str, ...]
 
 
+def report_failure(context: str, error: BaseException) -> None:
+    """Print and log a failure with its whole cause chain, not just its last line.
+
+    A review action's useful reason is usually the chained cause (for example
+    the planner's refusal under "no stand-off could prepare the support"), so
+    the traceback is printed in full and logged beside the session events.
+    """
+    print(f"\n[{context} failed]", flush=True)
+    traceback.print_exception(error)
+    logger.error(
+        "review_action_failed",
+        context=context,
+        error=f"{type(error).__name__}: {error}",
+        exc_info=error,
+    )
+
+
+class ReviewWorkFailed(RuntimeError):
+    """Review work failed in a worker; the message carries its traceback."""
+
+
+@dataclass
+class _ChildOutcome:
+    """What a review child process returned, or its formatted failure."""
+
+    value: object = None
+    failure: str | None = None
+
+
+def _run_child(
+    work: Callable[[], object], sender: Connection, log_path: Path | None
+) -> None:
+    """Child-process entry: run the work and send back its outcome.
+
+    A spawned child starts with structlog unconfigured, which would print the
+    probes' runtime events over the terminal; it appends to the parent's log.
+    """
+    if log_path is not None:
+        configure_logging(log_path)
+    try:
+        outcome = _ChildOutcome(value=work())
+    except BaseException:  # noqa: BLE001 - reported to the window process
+        outcome = _ChildOutcome(failure=traceback.format_exc())
+    sender.send(outcome)
+    sender.close()
+
+
+@dataclass
+class _WorkOutcome[T]:
+    """What the review worker thread returned or raised."""
+
+    value: T | None = None
+    error: BaseException | None = None
+
+
 @dataclass
 class Shove:
     """One bounded physical shove applied to the chassis."""
@@ -215,8 +283,10 @@ class ReviewInput:
             if event.pressed and action is not None:
                 try:
                     action()
+                except ReviewAborted:
+                    raise
                 except Exception as error:  # noqa: BLE001 - a review must keep running
-                    print(f"\n[review action failed] {error}")
+                    report_failure(f"review key {event.key!r}", error)
                 continue
             forwarded.append(event)
         return tuple(forwarded)
@@ -235,12 +305,15 @@ class ReviewSession:
     viewer: MuJoCoViewer | None = None
     recorder: MuJoCoRecorder | None = None
     log_path: Path | None = None
+    application_log_path: Path | None = None
     selected_window_id: str = ""
     baseline_z_m: float = 0.0
     start_spawn: MuJoCoSpawn | None = None
     episode_message: str | None = None
     review_boxes: tuple[ReviewBox, ...] = ()
     shove: Shove | None = None
+    working_label: str | None = None
+    working_since_s: float = 0.0
     loop: ManualDriveLoop = field(init=False)
     events: list[SessionEvent] = field(default_factory=list, init=False)
     finished: bool = field(default=False, init=False)
@@ -279,9 +352,100 @@ class ReviewSession:
     def readout_lines(self) -> tuple[str, ...]:
         """Return the lines the window draws on every presented frame."""
         lines = self.measurement().format_lines()
+        if self.working_label is not None:
+            elapsed_s = time.monotonic() - self.working_since_s
+            lines = (
+                f"WORKING  {self.working_label}  {elapsed_s:.0f}s  (machine paused)",
+                *lines,
+            )
         if self.episode_message is None:
             return lines
         return (self.episode_message, "R reset   Q quit", "", *lines)
+
+    def _await[T](self, label: str, work: Callable[[], T]) -> T:
+        """Run slow review work on a thread while the window stays live.
+
+        A rebuild compiles and settles a mechanism for seconds. Run on the
+        window's thread, that starves the GLFW event pump and the desktop
+        declares the window "Not Responding". The work touches only the machine
+        it builds, never the displayed one, so a daemon thread runs it while
+        this thread redraws the paused frame. Work that is pure CPU-bound
+        Python goes to `_await_process` instead (see there).
+        """
+        if self.viewer is None or self.viewer.closed:
+            return work()
+        outcome: _WorkOutcome[T] = _WorkOutcome()
+
+        def run() -> None:
+            try:
+                outcome.value = work()
+            except BaseException as error:  # noqa: BLE001 - re-raised on the window thread
+                outcome.error = error
+
+        worker = threading.Thread(target=run, name=f"review-{label}", daemon=True)
+        worker.start()
+        self._pump_until(label, lambda: not worker.is_alive(), lambda: None)
+        if outcome.error is not None:
+            raise outcome.error
+        return outcome.value  # type: ignore[return-value]
+
+    def _await_process[T](self, label: str, work: Callable[[], T]) -> T:
+        """Run CPU-bound planning in a child process while the window stays live.
+
+        The working-position search makes about half a million tiny
+        `numpy.linalg` calls, each of which drops and retakes the GIL. CPython
+        then never hands the GIL to a waiting thread, so a worker thread starves
+        the window for seconds at a time. A spawned child has its own
+        interpreter. `work` must pickle (a `functools.partial` of a module
+        function), and a failure comes back as its formatted traceback, because
+        a pickled exception loses its cause chain.
+        """
+        if self.viewer is None or self.viewer.closed:
+            return work()
+        context = multiprocessing.get_context("spawn")
+        receiver, sender = context.Pipe(duplex=False)
+        child = context.Process(
+            target=_run_child,
+            args=(work, sender, self.application_log_path),
+            name=f"review-{label}",
+            daemon=True,
+        )
+        child.start()
+        sender.close()
+        try:
+            self._pump_until(label, receiver.poll, child.terminate)
+            try:
+                outcome: _ChildOutcome = receiver.recv()
+            except EOFError as error:
+                raise ReviewWorkFailed(
+                    f"{label}: the worker exited with code {child.exitcode}"
+                ) from error
+        finally:
+            receiver.close()
+            child.join(timeout=5.0)
+        if outcome.failure is not None:
+            raise ReviewWorkFailed(f"{label} failed in the worker:\n{outcome.failure}")
+        return outcome.value  # type: ignore[return-value]
+
+    def _pump_until(
+        self, label: str, done: Callable[[], bool], abandon: Callable[[], None]
+    ) -> None:
+        """Redraw the paused frame and pump events until `done` holds."""
+        viewer = self.viewer
+        assert viewer is not None
+        measured = self.machine.observe()
+        self.working_label = label
+        self.working_since_s = time.monotonic()
+        print(f"\n{label}...", flush=True)
+        try:
+            while not done():
+                viewer.present(0, measured)
+                if viewer.closed:
+                    abandon()
+                    raise ReviewAborted(f"the review window closed while {label}")
+                time.sleep(_WORKING_PUMP_S)
+        finally:
+            self.working_label = None
 
     def diagnostics(self, camera: MuJoCoCamera) -> SessionDiagnostics:
         """Snapshot the draw, the machine, the camera, and the checkout."""
@@ -388,9 +552,13 @@ class ReviewSession:
         self._log(SessionAction.SELECT_WINDOW, self.selected_window_id)
         return self.selected_window_id
 
-    def _plan_supported(self, options: WindowPassOptions) -> PlannedWindowPass:
-        """Plan at a stand-off whose outriggers can actually be prepared."""
-        return plan_supported(self.scene, options, seed=self.seed)
+    def _plan_selected_window(self) -> PlannedWindowPass:
+        """Plan the selected window at a stand-off whose outriggers prepare."""
+        options = self.options.model_copy(update={"window_id": self.selected_window_id})
+        return self._await_process(
+            f"planning {self.selected_window_id}",
+            partial(plan_supported, self.scene, options, seed=self.seed),
+        )
 
     def plan_selected(self) -> tuple[ReviewBox, ...]:
         """Plan the selected window at its working position and draw it.
@@ -399,8 +567,7 @@ class ReviewSession:
         when the reviewed machine is somewhere else in the garden. Drawing it
         where it will run is the point of the preview.
         """
-        options = self.options.model_copy(update={"window_id": self.selected_window_id})
-        planned = self._plan_supported(options)
+        planned = self._plan_selected_window()
         self.review_boxes = plan_review_boxes(
             planned.plan.plan,
             planned.target.frame,
@@ -423,8 +590,7 @@ class ReviewSession:
 
     def place_at_selected(self) -> None:
         """Move the machine to the selected window's working position."""
-        options = self.options.model_copy(update={"window_id": self.selected_window_id})
-        planned = self._plan_supported(options)
+        planned = self._plan_selected_window()
         self.place_to(planned.spawn)
         print(
             f"\nPlaced at {self.selected_window_id}, stand-off "
@@ -444,15 +610,22 @@ class ReviewSession:
         one. A rebuild is the only way to move the machine and keep the anchor
         honest. The window and the recorder are rebound to the new mechanism.
         """
+        rebuilt = self._await(
+            "rebuilding the machine",
+            lambda: build_mujoco_backend(scene=self.scene, spawn=spawn, seed=self.seed),
+        )
+        self._adopt(rebuilt, mobility_runtime(rebuilt))
+
+    def _adopt(self, rebuilt: MuJoCoBackend, runtime: RuntimeController) -> None:
+        """Swap the displayed machine for a rebuilt one and rebind the window."""
         has_viewer = self.viewer is not None
         if self.viewer is not None:
             self.viewer.close()
-        rebuilt = build_mujoco_backend(scene=self.scene, spawn=spawn, seed=self.seed)
         self.machine.close()
         self.machine = rebuilt
-        self.runtime = mobility_runtime(rebuilt)
+        self.runtime = runtime
         self.loop.machine = rebuilt
-        self.loop.runtime = self.runtime
+        self.loop.runtime = runtime
         self.loop.reset()
         if self.recorder is not None:
             self.recorder.rebind(rebuilt)
@@ -494,23 +667,14 @@ class ReviewSession:
 
     def run_selected(self) -> WindowCleaningResult:
         """Place, prepare, plan, and run the selected window's whole pass."""
-        planned = self._plan_supported(
-            self.options.model_copy(update={"window_id": self.selected_window_id})
+        planned = self._plan_selected_window()
+        rebuilt, runtime, replanned = self._await(
+            f"preparing {self.selected_window_id}",
+            lambda: self._prepared_pass(planned),
         )
-        self.place_to(planned.spawn)
+        self._adopt(rebuilt, runtime)
         if self.viewer is not None:
             self.viewer.present(0, self.machine.observe())
-        prepare_window_cleaning(self.machine, self.runtime)
-        replanned = replace(
-            planned,
-            plan=plan_window_pass(
-                planned.target,
-                measure_mast_kinematics(self.machine),
-                planned.planner,
-                first_stroke=self.options.first_stroke,
-                maximum_strokes=self.options.maximum_strokes,
-            ),
-        )
         print(
             f"\nCleaning {self.selected_window_id} with "
             f"{len(replanned.plan.plan.strokes)} strokes."
@@ -533,6 +697,35 @@ class ReviewSession:
             f"{self.selected_window_id} pane_coverage={result.pane_coverage_ratio:.3f}",
         )
         return result
+
+    def _prepared_pass(
+        self, planned: PlannedWindowPass
+    ) -> tuple[MuJoCoBackend, RuntimeController, PlannedWindowPass]:
+        """Build, support, and re-plan a machine at the working position.
+
+        Runs on the review worker: the machine is not displayed until it is
+        adopted, so preparing it here cannot race the window.
+        """
+        rebuilt = build_mujoco_backend(
+            scene=self.scene, spawn=planned.spawn, seed=self.seed
+        )
+        try:
+            runtime = mobility_runtime(rebuilt)
+            prepare_window_cleaning(rebuilt, runtime)
+            replanned = replace(
+                planned,
+                plan=plan_window_pass(
+                    planned.target,
+                    measure_mast_kinematics(rebuilt),
+                    planned.planner,
+                    first_stroke=self.options.first_stroke,
+                    maximum_strokes=self.options.maximum_strokes,
+                ),
+            )
+        except BaseException:
+            rebuilt.close()
+            raise
+        return rebuilt, runtime, replanned
 
     def _on_executor_step(self, snapshot: SimulationRuntimeStateSnapshot) -> None:
         if self.recorder is not None:
@@ -641,7 +834,10 @@ class ReviewSession:
                 except Exception as error:  # noqa: BLE001 - an episode ends, it does not crash
                     if not self._end_episode(error):
                         return self.loop.sequence_id
-                    self.restart()
+                    try:
+                        self.restart()
+                    except ReviewAborted:
+                        return self.loop.sequence_id
         finally:
             self.finish()
 
@@ -657,6 +853,7 @@ class ReviewSession:
         reason = f"{type(error).__name__}: {error}"
         self.episode_message = f"EPISODE ENDED  {reason}"
         self._log(SessionAction.END_EPISODE, reason)
+        report_failure("episode", error)
         print(f"\nEpisode ended: {reason}")
         if self.viewer is None:
             return False
