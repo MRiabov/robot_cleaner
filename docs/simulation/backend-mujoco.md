@@ -75,6 +75,22 @@ stands outside the pane and looks back along its normal. MuJoCo's azimuth names
 the direction the camera looks, not the side it stands on, so passing the normal
 itself puts the view inside the house, where the glass hides the plan.
 
+**Mast operation marks the brush's expected point.** While the machine is in
+`MAST_OPERATION` the window draws two spheres at the head: a yellow one at the
+rigid kinematics' brush point for the measured joint pose, and a smaller red one
+at the mean of the tuft tips. The first is the point a mast actuator command is
+solved to; the second is the point the backend measures. With the boom unloaded
+they sit within a couple of millimetres, and the gap that opens is what the
+rigid kinematics does not know — the boom's deflection, the base settling, and
+the distance between the pose the kinematics were measured at and the pose they
+are asked about. That gap is what a hand-driven pass keeps running into, so it
+is drawn rather than inferred. `ReviewMarker` carries a centre, a radius, and a
+colour; `simulation/mujoco/markers.py` builds the pair and
+`simulation/mujoco/viewer.py` appends it to the frame that shows it. They are
+presentation only, like a plan box: no collision, no mass, no effect on a step.
+Manual driving shows them in mast mode and nowhere else, so the mobility view is
+not littered with a marker that means nothing there.
+
 Appearance in the window comes from the declared `MountingSurfaceMaterial`
 through the material table in `infrastructure/rendering/appearance.py`, and from
 nothing else. It is not read from the semantic id or the interaction role:

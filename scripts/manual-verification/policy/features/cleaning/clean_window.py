@@ -58,7 +58,7 @@ from robot_cleaner.simulation.mujoco.backend import (
 )
 from robot_cleaner.simulation.mujoco.kinematics import measure_mast_kinematics
 from robot_cleaner.simulation.mujoco.recording import MuJoCoRecorder
-from robot_cleaner.simulation.mujoco.viewer import MuJoCoViewer
+from robot_cleaner.simulation.mujoco.viewer import MuJoCoViewer, brush_markers
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
@@ -133,6 +133,7 @@ def main() -> int:
             review_boxes=lambda: plan_review_boxes(
                 plan, target.frame, region_depths, credited=recorded
             ),
+            markers=lambda: brush_markers(backend),
         ).open()
     recorder = None
     if arguments.video:

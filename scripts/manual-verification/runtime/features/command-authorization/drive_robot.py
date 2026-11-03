@@ -58,7 +58,11 @@ from robot_cleaner.simulation.mujoco.recording import (
     MuJoCoRecorder,
     follow_camera,
 )
-from robot_cleaner.simulation.mujoco.viewer import MuJoCoViewer, presenting
+from robot_cleaner.simulation.mujoco.viewer import (
+    MuJoCoViewer,
+    brush_markers,
+    presenting,
+)
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
@@ -123,7 +127,17 @@ def main() -> int:
     )
     scripted = _scripted_input(arguments) if arguments.scripted else None
     viewer = (
-        MuJoCoViewer(machine, shadows=arguments.shadows) if arguments.viewer else None
+        MuJoCoViewer(
+            machine,
+            shadows=arguments.shadows,
+            markers=lambda: (
+                brush_markers(machine)
+                if runtime.physical_mode is PhysicalMode.MAST_OPERATION
+                else ()
+            ),
+        )
+        if arguments.viewer
+        else None
     )
     printed_at = [-1]
 

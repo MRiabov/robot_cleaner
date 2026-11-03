@@ -23,9 +23,12 @@ import numpy as np
 
 from robot_cleaner.runtime.features.control_loop.models.manual import ManualInputEvent
 from robot_cleaner.simulation.models import (
+    ActuatorId,
     ReviewBox,
+    ReviewMarker,
     SimulationRuntimeStateSnapshot,
 )
+from robot_cleaner.simulation.mujoco.kinematics import measure_mast_kinematics
 from robot_cleaner.simulation.mujoco.recording import follow_camera
 
 CONTROL_HZ = 100
@@ -33,6 +36,14 @@ PRESENTATION_HZ = 30
 
 TickCallback = Callable[[int, SimulationRuntimeStateSnapshot], None]
 ReviewBoxSource = Callable[[], tuple[ReviewBox, ...]]
+MarkerSource = Callable[[], tuple[ReviewMarker, ...]]
+
+EXPECTED_MARKER_ID = "brush.expected"
+MEASURED_MARKER_ID = "brush.measured"
+EXPECTED_RADIUS_M = 0.02
+MEASURED_RADIUS_M = 0.012
+EXPECTED_RGBA = (1.0, 0.85, 0.10, 0.85)
+MEASURED_RGBA = (0.95, 0.15, 0.15, 0.85)
 
 # GLFW key codes are ASCII for the printable range and 256 upwards for the
 # named keys, so the vocabulary is mapped without importing GLFW for it.
@@ -223,10 +234,12 @@ class MuJoCoViewer:
         presentation_hz: int = PRESENTATION_HZ,
         shadows: bool = False,
         review_boxes: ReviewBoxSource | None = None,
+        markers: MarkerSource | None = None,
     ) -> None:
         self._machine = machine
         self._shadows = shadows
         self._review_boxes = review_boxes
+        self._markers = markers
         self._title = title
         self._width = width
         self._height = height
@@ -415,6 +428,8 @@ class MuJoCoViewer:
         )
         if self._review_boxes is not None:
             append_review_boxes(mujoco, scene, self._review_boxes())
+        if self._markers is not None:
+            append_markers(mujoco, scene, self._markers())
         width, height = glfw.get_framebuffer_size(window)
         scene.flags[int(mujoco.mjtRndFlag.mjRND_SHADOW)] = 1 if self._shadows else 0
         mujoco.mjr_render(mujoco.MjrRect(0, 0, width, height), scene, context)
@@ -571,6 +586,46 @@ def append_review_boxes(mujoco: Any, scene: Any, boxes: Sequence[ReviewBox]) -> 
     return skipped
 
 
+def brush_markers(machine: Any) -> tuple[ReviewMarker, ...]:
+    """Return the expected and the measured brush point as two spheres.
+
+    `machine` is a built MuJoCo backend. The expected sphere is the rigid
+    kinematics' brush point at the measured joint pose; the measured sphere is
+    the mean of the tuft tips the backend already reports.
+    """
+    joints = machine.observe_joint_positions()
+    kinematics = measure_mast_kinematics(machine)
+    expected = kinematics.brush_point(
+        joints.get(ActuatorId.MAST_YAW, 0.0),
+        joints.get(ActuatorId.MAST_ELEVATION, 0.0),
+        joints.get(ActuatorId.MAST_EXTENSION, 0.0),
+    )
+    return (
+        ReviewMarker(
+            marker_id=EXPECTED_MARKER_ID,
+            centre_m=(float(expected[0]), float(expected[1]), float(expected[2])),
+            radius_m=EXPECTED_RADIUS_M,
+            rgba=EXPECTED_RGBA,
+        ),
+        ReviewMarker(
+            marker_id=MEASURED_MARKER_ID,
+            centre_m=machine.brush_center_world_frame(),
+            radius_m=MEASURED_RADIUS_M,
+            rgba=MEASURED_RGBA,
+        ),
+    )
+
+
+def marker_gap_m(markers: tuple[ReviewMarker, ...]) -> float:
+    """Return the distance between the expected and the measured sphere."""
+    if len(markers) != 2:
+        return 0.0
+    gap = np.asarray(markers[0].centre_m, dtype=float) - np.asarray(
+        markers[1].centre_m, dtype=float
+    )
+    return float(np.linalg.norm(gap))
+
+
 def _rotation_matrix(
     mujoco: Any, quaternion_wxyz: tuple[float, float, float, float]
 ) -> np.ndarray:
@@ -578,3 +633,30 @@ def _rotation_matrix(
     matrix = np.zeros(9, dtype=np.float64)
     mujoco.mju_quat2Mat(matrix, np.asarray(quaternion_wxyz, dtype=np.float64))
     return matrix
+
+
+def append_markers(mujoco: Any, scene: Any, markers: Sequence[ReviewMarker]) -> int:
+    """Append review spheres to one view scene; return how many did not fit.
+
+    A sphere is appended after `mjv_updateScene` has filled the scene, so it
+    follows a point that moves every frame. It has no collision, no mass, and no
+    effect on a step; the compiled mechanism never carries one.
+    """
+    skipped = 0
+    identity = np.eye(3, dtype=np.float64).reshape(9)
+    for marker in markers:
+        if scene.ngeom >= scene.maxgeom:
+            skipped += 1
+            continue
+        geom = scene.geoms[scene.ngeom]
+        radius = float(marker.radius_m)
+        mujoco.mjv_initGeom(
+            geom,
+            mujoco.mjtGeom.mjGEOM_SPHERE,
+            np.asarray((radius, radius, radius), dtype=np.float64),
+            np.asarray(marker.centre_m, dtype=np.float64),
+            identity,
+            np.asarray(marker.rgba, dtype=np.float32),
+        )
+        scene.ngeom += 1
+    return skipped
