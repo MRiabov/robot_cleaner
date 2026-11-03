@@ -2,6 +2,11 @@
 
 ## Models
 
+Vectors, quaternions, and poses are fixed-shape `numpy` arrays of shape
+`(3,)` or `(4,)`, never tuples. The clamp runs on every applied step and the
+planner searches the same volumes a layer at a time, and rebuilding a tuple
+per step is the cost the batched planning work already removed once.
+
 ### `MastGuardrailKeepOutVolume`
 
 One conservative convex volume in the world frame that the mast may not enter.
@@ -9,7 +14,7 @@ One conservative convex volume in the world frame that the mast may not enter.
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
 | `scene_object_id` | string, non-empty | — | the scene object the volume stands for |
-| `surface` | `MastGuardrailSurface` | — | the class that decides the clearance and the report |
+| `volume_class` | `MastGuardrailVolumeClass` | — | the class that decides the clearance and the report |
 | `center_m` | `(float, float, float)` | m | the volume's centre in the world frame |
 | `orientation_wxyz` | `(float, float, float, float)` | — | the volume's rotation in the world frame |
 | `half_extents_m` | `(float, float, float)` | m | the half extents along the volume's own axes |
@@ -216,7 +221,7 @@ the first leaves the step free, the second holds it as `CHANNEL_UNAVAILABLE`.
 `PRESS_SOFT`, `PRESS_HARD`, `NO_LOAD_CHANNEL`, `KEEP_OUT_UNKNOWN`, `NO_TARGET`,
 `HEIGHT_CEILING`, `HEIGHT_UNKNOWN`.
 
-### `MastGuardrailSurface`
+### `MastGuardrailVolumeClass`
 
 `GENERAL_WALL`, `WINDOW_RETURN`, `SILL`, `LINTEL`, `SCENE_OBJECT`, `TARGET`.
 

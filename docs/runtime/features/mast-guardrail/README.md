@@ -63,7 +63,7 @@ the mast guardrail press limit bounds what the keep-out check cannot see.
 
 - `MastGuardrail`, `MastGuardrailObservation`, `MastGuardrailDecision`,
   `MastGuardrailReport`, `MastGuardrailState`, `MastGuardrailReason`,
-  `MastGuardrailAxis`, `MastGuardrailSurface`, `MastGuardrailKeepOutVolume`,
+  `MastGuardrailAxis`, `MastGuardrailVolumeClass`, `MastGuardrailKeepOutVolume`,
   `MastGuardrailKeepOutVolumeSet`, `MastGuardrailPressObservation`,
   `HeadBoxPose`, `TipEnvelopePose`, `MastBoomSegment`, and
   `MastGuardrailLatch`. `MastGuardrailParameters` is owned by the mechanism

@@ -33,7 +33,8 @@ today.
 ## Consumes
 
 - The measured mast pose, from the adapter.
-- The mast guardrail keep-out volume set, from the map adapter.
+- The mast guardrail keep-out volume set, from the map adapter:
+  [mast guardrail](../../../runtime/features/mast-guardrail/README.md).
 - The target pose, from the cleaning plan or from a retreat.
 - The per-class clearances, carried by the volume set itself.
 

@@ -5,7 +5,7 @@
 | Data model | Module | Consumer |
 | --- | --- | --- |
 | `MastGuardrail`, `MastGuardrailObservation`, `MastGuardrailDecision`, `MastGuardrailReport`, `MastGuardrailLatch` | `runtime/features/mast_guardrail/` | the simulator adapter and the real motion controller |
-| `MastGuardrailAxis`, `MastGuardrailState`, `MastGuardrailReason`, `MastGuardrailSurface` | `runtime/features/mast_guardrail/models.py` | the adapter, the manual readout, and the safety review |
+| `MastGuardrailAxis`, `MastGuardrailState`, `MastGuardrailReason`, `MastGuardrailVolumeClass` | `runtime/features/mast_guardrail/models.py` | the adapter, the manual readout, and the safety review |
 | `MastGuardrailKeepOutVolumeSet`, `MastGuardrailKeepOutVolume`, `MastGuardrailPressObservation`, `HeadBoxPose`, `TipEnvelopePose`, `MastBoomSegment` | `runtime/features/mast_guardrail/models.py` | the adapter and the work-area installer |
 
 ## Published functions

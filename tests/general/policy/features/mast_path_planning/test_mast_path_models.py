@@ -1,0 +1,81 @@
+"""A path decision carries one answer, and a path is clear or improving."""
+
+from __future__ import annotations
+
+import pytest
+from pydantic import ValidationError
+
+from robot_cleaner.policy.features.mast_path_planning.models import (
+    MastPath,
+    MastPathDecision,
+    MastPathNode,
+    MastPathRefusal,
+    MastPathRequest,
+)
+from robot_cleaner.runtime.features.mast_guardrail.models import (
+    MastGuardrailKeepOutSource,
+    MastGuardrailKeepOutVolumeSet,
+)
+
+_LIMITS = ((-3.0, 3.0), (0.18, 1.047), (0.0, 5.0))
+
+
+def _node(clearance: float) -> MastPathNode:
+    return MastPathNode(
+        pose=(0.0, 0.4, 1.0),
+        minimum_clearance_m=clearance,
+        nearest_scene_object_id=None,
+    )
+
+
+def _path(*clearances: float, retreat: bool = False) -> MastPath:
+    return MastPath(
+        nodes=tuple(_node(clearance) for clearance in clearances),
+        joint_cost=0.2,
+        minimum_clearance_m=min(clearances),
+        retreat=retreat,
+        keep_out_source=MastGuardrailKeepOutSource.SCENE,
+    )
+
+
+def test_a_decision_with_both_answers_is_refused() -> None:
+    with pytest.raises(ValidationError, match="NEEDS_ONE_ANSWER"):
+        MastPathDecision(
+            path=_path(0.10, 0.10),
+            refusal=MastPathRefusal.NO_PATH,
+            requested_at_s=0.0,
+        )
+
+
+def test_a_decision_with_neither_answer_is_refused() -> None:
+    with pytest.raises(ValidationError, match="NEEDS_ONE_ANSWER"):
+        MastPathDecision(requested_at_s=0.0)
+
+
+def test_a_retreat_that_reduces_clearance_is_refused() -> None:
+    with pytest.raises(ValidationError, match="RETREAT_REDUCES_CLEARANCE"):
+        _path(-0.01, 0.02, 0.01, retreat=True)
+
+
+def test_a_path_inside_a_clearance_without_a_retreat_is_refused() -> None:
+    with pytest.raises(ValidationError, match="WITHOUT_A_RETREAT"):
+        _path(-0.01, 0.05)
+
+
+def test_an_unordered_axis_limit_is_refused() -> None:
+    with pytest.raises(ValidationError, match="LIMITS_NOT_ORDERED"):
+        MastPathRequest(
+            measured_pose=(0.0, 0.4, 0.0),
+            target_pose=(0.0, 0.4, 1.0),
+            keep_out=MastGuardrailKeepOutVolumeSet(
+                source=MastGuardrailKeepOutSource.SCENE,
+                observed_at_s=0.0,
+            ),
+            axis_limits=((3.0, -3.0), (0.18, 1.047), (0.0, 5.0)),
+            now_s=0.0,
+        )
+
+
+def test_a_clear_path_and_a_retreat_both_build() -> None:
+    assert _path(0.10, 0.12).minimum_clearance_m == pytest.approx(0.10)
+    assert _path(-0.01, 0.02, 0.05, retreat=True).retreat is True

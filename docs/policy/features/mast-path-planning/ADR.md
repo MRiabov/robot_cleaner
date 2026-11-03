@@ -68,7 +68,8 @@ no completeness claim.
 
 **Consequence:** the resolution is a declared parameter, and a goal that fails
 at it is refused with `NO_PATH`. The grid is not materialised: the search keeps
-the open set only.
+the open set only. Poses are `numpy` arrays, so a layer of the search is one
+array operation rather than one tuple per cell.
 
 2026-11-03
 

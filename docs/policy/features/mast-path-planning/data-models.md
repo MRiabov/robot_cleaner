@@ -2,6 +2,10 @@
 
 ## Models
 
+A pose is a fixed-shape `numpy` array in `(yaw, elevation, extension)` order,
+never a tuple: the search compares and integrates a layer of poses per step,
+and an array is what that operation is written on.
+
 ### `MastPathRequest`
 
 One search.
