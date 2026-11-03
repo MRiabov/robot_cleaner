@@ -101,7 +101,7 @@ Each request returns `E_STOP_ACTIVE`, the adapter has halted at least once, the
 reset returns the workflow to `DISABLED`, and the stop reaches `E_STOP` from
 every starting workflow state.
 
-### Stale freshness and a lost control source leave the last motion stopped
+### Stale freshness and a lost operator leave the last motion stopped
 
 `tests/general/runtime/features/command_authorization/test_safety_authority.py::test_authority_and_stale_safety_inputs_fail_closed`
 
@@ -158,11 +158,11 @@ Submit a second actuator command that reuses the accepted sequence id.
 `SEQUENCE_OUT_OF_ORDER` comes back, the adapter holds exactly one actuator
 command, and the last accepted sequence is unchanged.
 
-### Local control takes the source and a handover stops motion
+### Local control takes over and a handover stops motion
 
-`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_local_override_and_remote_lockout_define_control_source_precedence`
+`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_local_override_and_remote_lockout_define_operator_precedence`
 
-`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_control_source_handoff_stops_existing_motion`
+`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_operator_handoff_stops_existing_motion`
 
 #### Setup
 
@@ -176,9 +176,9 @@ submit another remote request.
 
 #### Verify
 
-The local request stops the remote motion and leaves the local source active,
-the source handover stops motion before the new source can act, and the request
-after the lockout returns `UNAUTHORIZED_ACTOR`.
+The local request stops the remote motion and leaves the local operator active,
+the handover stops motion before the new operator can act, and the request after
+the lockout returns `UNAUTHORIZED_ACTOR`.
 
 ## Integration
 

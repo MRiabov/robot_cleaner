@@ -4,7 +4,7 @@ from enum import StrEnum
 
 
 class WorkflowState(StrEnum):
-    """The job-control workflow state visible to every control source and to policy."""
+    """The job-control workflow state visible to every operator and to policy."""
 
     BOOTING = "BOOTING"
     DISABLED = "DISABLED"

@@ -327,7 +327,7 @@ def test_authority_and_stale_safety_inputs_fail_closed() -> None:
         is CommandRejectionReason.UNAUTHORIZED_ACTOR
     )
     controller.enable_remote_control()
-    controller.select_control_source(ActuatorCommandAuthority.REMOTE)
+    controller.select_operator(ActuatorCommandAuthority.REMOTE)
     remote_result = controller.execute_drive(remote_drive)
     assert isinstance(remote_result, DriveActuatorCommandResult)
     assert remote_result.actuator_command_sequence_id == 1
@@ -367,11 +367,11 @@ def test_missing_future_and_stale_safety_inputs_fail_closed() -> None:
         controller.transition_physical_mode(PhysicalMode.MAST_OPERATION)
 
 
-def test_local_override_and_remote_lockout_define_control_source_precedence() -> None:
+def test_local_override_and_remote_lockout_define_operator_precedence() -> None:
     """Local commands preempt selected remote control without an auth subsystem."""
     controller, simulator_backend, clock = runtime()
     controller.enable_remote_control()
-    controller.select_control_source(ActuatorCommandAuthority.REMOTE)
+    controller.select_operator(ActuatorCommandAuthority.REMOTE)
     remote = DriveVelocityActuatorCommand(
         sequence_id=1,
         issued_at_s=clock.now_s,
@@ -391,7 +391,7 @@ def test_local_override_and_remote_lockout_define_control_source_precedence() ->
     assert controller.active_authority is ActuatorCommandAuthority.LOCAL
     assert simulator_backend.drive_active is False
 
-    controller.select_control_source(ActuatorCommandAuthority.REMOTE)
+    controller.select_operator(ActuatorCommandAuthority.REMOTE)
     controller.disable_remote_control()
     blocked_remote = remote.model_copy(
         update={"sequence_id": 3, "issued_at_s": clock.now_s}
@@ -402,8 +402,8 @@ def test_local_override_and_remote_lockout_define_control_source_precedence() ->
     )
 
 
-def test_control_source_handoff_stops_existing_motion() -> None:
-    """Changing the selected source cannot inherit another source's velocity."""
+def test_operator_handoff_stops_existing_motion() -> None:
+    """Changing the selected operator cannot inherit another operator's velocity."""
     controller, simulator_backend, clock = runtime()
     controller.execute_drive(
         DriveVelocityActuatorCommand(
@@ -415,7 +415,7 @@ def test_control_source_handoff_stops_existing_motion() -> None:
     )
     assert simulator_backend.drive_active
     controller.enable_remote_control()
-    controller.select_control_source(ActuatorCommandAuthority.REMOTE)
+    controller.select_operator(ActuatorCommandAuthority.REMOTE)
     assert not simulator_backend.drive_active
     assert controller.motion_active is False
 

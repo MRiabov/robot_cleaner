@@ -18,7 +18,7 @@ never copies a bound or a reason code into its own document.
 | --- | --- | --- |
 | `RuntimeController.execute_drive`, `execute_mast`, `execute_mast_velocity`, `execute_water` | `runtime/features/command_authorization/controller.py` | policy navigation and the job scenarios |
 | `RuntimeController.pause`, `resume`, `abort`, `activate_e_stop`, `reset_e_stop` | `runtime/features/command_authorization/controller.py` | the local control panel and the cleaning workflow |
-| `RuntimeController.select_control_source`, `enable_remote_control`, `disable_remote_control` | `runtime/features/command_authorization/controller.py` | the local control panel |
+| `RuntimeController.select_operator`, `enable_remote_control`, `disable_remote_control` | `runtime/features/command_authorization/controller.py` | the local control panel |
 
 Each execution function returns either the adapter's typed result or a
 `CommandRejectionReason`, and never both.

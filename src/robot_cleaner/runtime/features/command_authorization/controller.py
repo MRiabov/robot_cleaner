@@ -168,8 +168,8 @@ class RuntimeController:
             raise ValueError("simulation seed must be non-negative")
         self._emit(EventName.RUN_STARTED, {"seed": seed})
 
-    def select_control_source(self, authority: ActuatorCommandAuthority) -> None:
-        """Select the current P0 control source through the local control interface."""
+    def select_operator(self, authority: ActuatorCommandAuthority) -> None:
+        """Select the active operator through the local control interface."""
         if (
             authority is ActuatorCommandAuthority.REMOTE
             and not self.remote_control_enabled
@@ -179,15 +179,15 @@ class RuntimeController:
             self._halt_motion()
         self.active_authority = authority
         self._emit(
-            EventName.CONTROL_SOURCE_INTERVENTION,
-            {"action": "select_control_source", "authority": authority},
+            EventName.OPERATOR_ACTION,
+            {"action": "select_operator", "authority": authority},
         )
 
     def enable_remote_control(self) -> None:
-        """Allow REMOTE to be selected as a control source."""
+        """Allow the remote operator to be selected."""
         self.remote_control_enabled = True
         self._emit(
-            EventName.CONTROL_SOURCE_INTERVENTION,
+            EventName.OPERATOR_ACTION,
             {"action": "enable_remote", "authority": ActuatorCommandAuthority.LOCAL},
         )
 
@@ -198,7 +198,7 @@ class RuntimeController:
         self.remote_control_enabled = False
         self.active_authority = ActuatorCommandAuthority.LOCAL
         self._emit(
-            EventName.CONTROL_SOURCE_INTERVENTION,
+            EventName.OPERATOR_ACTION,
             {"action": "disable_remote", "authority": ActuatorCommandAuthority.LOCAL},
         )
 
@@ -217,7 +217,7 @@ class RuntimeController:
         self._halt_motion()
         self.transition_workflow(WorkflowState.PAUSED)
         self._emit(
-            EventName.CONTROL_SOURCE_INTERVENTION,
+            EventName.OPERATOR_ACTION,
             {"action": "pause", "authority": authority},
         )
 
@@ -232,7 +232,7 @@ class RuntimeController:
             raise ValueError("resume requires the PAUSED workflow state")
         self.transition_workflow(target)
         self._emit(
-            EventName.CONTROL_SOURCE_INTERVENTION,
+            EventName.OPERATOR_ACTION,
             {"action": "resume", "authority": authority},
         )
 
@@ -516,7 +516,7 @@ class RuntimeController:
             self._halt_motion()
             self.active_authority = ActuatorCommandAuthority.LOCAL
             self._emit(
-                EventName.CONTROL_SOURCE_INTERVENTION,
+                EventName.OPERATOR_ACTION,
                 {"action": "local_override", "authority": authority},
             )
 

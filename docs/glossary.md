@@ -495,8 +495,23 @@ supervises the job, handles exceptions, and can take manual control.
 #### Remote supervisor
 
 The person who monitors one or more robots from elsewhere, reviews alerts, and
-can intervene or approve. A remote supervisor can never authorize leaving the
-job site.
+can intervene, approve, or take the controls when something goes wrong. A remote
+supervisor can never authorize leaving the job site.
+
+---
+
+#### Human operator
+
+The person who holds the controls: the field technician at the local control
+panel, or the remote supervisor once they take over. A human operator controls
+the machine only by sending [actuator commands](#actuator-command), and never
+touches it.
+
+Distinct from: [autonomous operator](#autonomous-operator), which is the
+software policy; a [field technician](#field-technician) who switches a mast or
+assists the robot is not acting as a human operator.
+
+`In code:` `ActuatorCommandAuthority.LOCAL`, `ActuatorCommandAuthority.REMOTE`.
 
 ---
 
@@ -1056,6 +1071,19 @@ to work around.
 
 ### Policy
 
+#### Autonomous operator
+
+The software policy, and only the software policy. An autonomous operator
+controls the machine by sending [actuator commands](#actuator-command), and
+never touches it.
+
+Distinct from: [human operator](#human-operator), a person who holds the
+controls.
+
+`In code:` `ActuatorCommandAuthority.AUTONOMY`.
+
+---
+
 #### Pane target
 
 A pane selected for cleaning, with the geometry and the start and retraction
@@ -1415,9 +1443,9 @@ Distinct from: firmware telemetry, which is what the board measures and reports.
 
 #### Actuator command
 
-A bounded request to change one actuator's target, with an actor, a sequence, a
-timestamp, and an age limit. It is accepted, rejected with a reason code, or
-dropped for being stale; there is no fourth outcome.
+A bounded request to change one actuator's target, with a sending operator, a
+sequence, a timestamp, and an age limit. It is accepted, rejected with a reason
+code, or dropped for being stale; there is no fourth outcome.
 
 `In code:` `DriveVelocityActuatorCommand`, `MastPositionActuatorCommand`,
 `MastVelocityActuatorCommand`, `WaterSetCommand`, `CommandResult`.
@@ -1440,7 +1468,7 @@ Distinct from: [policy observation](#policy-observation).
 
 #### Command authorization
 
-The check that answers whether an actuator command may run: actor, workflow
+The check that answers whether an actuator command may run: operator, workflow
 state, physical mode, freshness, sequence, and safety input. It runs before the
 actuator command reaches an adapter, and its negative answer is a
 `CommandRejectionReason`.
@@ -2120,7 +2148,9 @@ for how a row is matched.
 | provider | model provider, or prediction origin |
 | knob / knobs | option, or the field or variable that holds it |
 | kind | name the kind of what |
-| user / operator | name the role: cleaning company, field technician, remote supervisor, property owner |
+| user | name the role: cleaning company, field technician, remote supervisor, property owner |
+| control source | the active operator, or the authority label |
+| the operator, an operator | human operator, or autonomous operator |
 | customer | property owner, or the cleaning company — say which |
 | homeowner | property owner |
 | blueprint / skeleton | the actual thing |

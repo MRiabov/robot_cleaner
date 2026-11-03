@@ -116,7 +116,7 @@ class PaneCleaningWorkflow:
         self.plan = self.planner.plan(self.target.geometry)
         if not self.plan.path_within_pane:
             raise ValueError("planner produced a path outside the target pane")
-        self.runtime.select_control_source(ActuatorCommandAuthority.AUTONOMY)
+        self.runtime.select_operator(ActuatorCommandAuthority.AUTONOMY)
         self._transition(PaneCleaningPhase.STABILIZING)
 
     def advance(self) -> PaneCleaningPhase:

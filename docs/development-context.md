@@ -18,7 +18,7 @@ policy is not started.
 
 | Part | Status |
 | --- | --- |
-| Runtime and actuator command path | Built: workflow state and physical mode are separate, an actuator command is checked for actor, workflow state, physical mode, freshness, and sequence, and a refusal carries a reason code |
+| Runtime and actuator command path | Built: workflow state and physical mode are separate, an actuator command is checked for operator, workflow state, physical mode, freshness, and sequence, and a refusal carries a reason code |
 | Safety and stability | Built: drive and mast exclusion, outrigger and support-load preconditions, freshness bounds, parameterised stability with support polygon and overturning moment |
 | Reference policy | Built as a fixed-rule planner: window order, cleaning path, and navigation against the job specification, in `policy/`. No motion-backed acceptance has passed for any of them |
 | Scene generation | Built: the residential scene specification, one terrain height map, OpenUSD export with a sidecar, imported-asset preparation, and a review harness |

@@ -81,7 +81,7 @@ def navigation(
     runtime.transition_workflow(WorkflowState.ASSISTED)
     if authority is ActuatorCommandAuthority.REMOTE:
         runtime.enable_remote_control()
-    runtime.select_control_source(authority)
+    runtime.select_operator(authority)
     return (
         JobSiteNavigationWorkflow(
             runtime=runtime,

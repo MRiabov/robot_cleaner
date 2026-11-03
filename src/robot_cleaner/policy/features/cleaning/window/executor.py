@@ -150,7 +150,7 @@ def prepare_window_cleaning(
         runtime.transition_physical_mode(PhysicalMode.STABILIZING)
     runtime.update_safety_inputs(_measured_safety(machine, runtime))
     runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
-    runtime.select_control_source(ActuatorCommandAuthority.AUTONOMY)
+    runtime.select_operator(ActuatorCommandAuthority.AUTONOMY)
     runtime.transition_workflow(WorkflowState.ASSISTED)
     runtime.transition_workflow(WorkflowState.READY_TO_CLEAN)
 

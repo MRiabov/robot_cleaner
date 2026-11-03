@@ -41,33 +41,40 @@ from it as the backends changed.
 
 2026-06-29
 
-### 03. A control source changes only who may act, never how the machine acts
+### 03. Human and autonomous operators drive the same machine
 
-**Decided:** the field technician at the local control panel, the remote
-supervisor, and the policy are three
-[control sources](../glossary.md#control-source). The label on an
-[actuator command](../glossary.md#actuator-command) is the only difference
-between them. For the same actuator command, at the same measured machine
-position, the machine does the same thing whichever source sent it. Every
-source therefore meets the same safety check in the same order, and the same
-mechanism limits. A mechanism limit that belongs to the machine, such as how far
-a commanded pose may run ahead of the measured one, is implemented once, below
-the authority: in the adapter or in the shared mechanism description, never
-inside a single control source.
+**Decided:** the field technician at the local control panel and the remote
+supervisor are the [human operators](../glossary.md#human-operator), and the
+policy is the [autonomous operator](../glossary.md#autonomous-operator). All
+three send an [actuator command](../glossary.md#actuator-command), and the
+`authority` label is the only difference between them. A human operator never
+touches the machine; they control it only by sending actuator commands. The
+autonomous operator reaches the machine the same way. At the same measured
+machine position, the machine answers the same actuator command the same way
+whichever label it carries. Every operator therefore passes the same safety
+check in the same order, and is held to the same mechanism limits. A mechanism
+limit that belongs to the machine, such as how far a commanded pose may run
+ahead of the measured one, is implemented once, below the authority: in the
+adapter or in the shared mechanism description, never inside one operator's
+path.
 
-**Why:** a limit that only one source meets protects nobody, because any other
-source can hold control. The stronger reason is learning from human
-demonstrations. If the machine answers a person differently from the way it
-answers the policy, then every manual action captured for training describes a
-machine the policy will never drive, and the policy learns the wrong pairing of
-a policy observation and the actuator command it should send. Manual runs are
-also the [human-expert baseline](../development-plan.md#the-build-order) and the
-way a person accepts the machine, and both only speak for the policy when a
-person and the policy drive the same machine.
+**Why:** a limit that one operator meets and another does not protects nobody,
+because any of them can hold the controls. The stronger reason is learning from
+human demonstrations. A demonstration is a human operator's run stored as
+[training pairs](../glossary.md#training-pair): each
+[policy observation](../glossary.md#policy-observation) with the actuator
+command the human operator sent in response. That pairing transfers only if the
+machine answers the autonomous operator's actuator command the way it answered
+the human operator's. If it does not, every demonstration describes a machine
+the autonomous operator never drives. A human operator's runs are also the
+[human-expert baseline](../development-plan.md#the-build-order) and the way a
+person accepts the machine. Neither speaks for the autonomous operator unless a
+human operator and the autonomous operator drive the same machine.
 
-**Rejected:** a mechanism limit, or any other mechanism behaviour, applied to
-one control source only. Examples are a mast wind-up that is prevented only in
-the manual loop, or tighter mechanism limits for the policy than for a person.
+**Rejected:** a mechanism limit, or any other mechanism behaviour, that applies
+to one operator only. The case that raised this decision is a mast that winds up
+under a human operator's jogs because the anti-windup limit exists only in the
+autonomous operator's path.
 
 2026-11-03
 
@@ -77,13 +84,15 @@ the manual loop, or tighter mechanism limits for the policy than for a person.
   adapter-side parked-assembly check beside the runtime's drive precondition.
   Two checks of one rule is the duplication this tree otherwise refuses: what
   does the adapter check add that the precondition cannot?
-- [03](#03-a-control-source-changes-only-who-may-act-never-how-the-machine-acts)
-  says the machine behaves the same for every control source, but the sources
-  still do not send the same actuator command types: manual mast work sends
+- [03](#03-human-and-autonomous-operators-drive-the-same-machine) says the
+  machine behaves the same for every operator, but they still do not send the
+  same actuator command types: a human operator's manual mast work sends
   `MastVelocityCommand` jogs, and the
   [cleaning executor](../policy/features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion)
-  sends `MastPositionCommand` poses. A manual run captured today therefore
-  carries actuator commands that the policy never sends. Two answers are open:
-  capture a manual run as a sequence of `MastPositionCommand` poses so it
+  sends `MastPositionCommand` poses. A demonstration captured today therefore
+  carries actuator commands the autonomous operator never sends. Two answers are
+  open:
+  capture a demonstration as a sequence of `MastPositionCommand` poses so it
   matches the executor, or keep the jog capture and convert it to poses during
-  training. The answer decides which data model a captured manual run carries.
+  training. The answer decides which data model a captured demonstration
+  carries.

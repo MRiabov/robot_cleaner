@@ -33,8 +33,8 @@ names which measurement to read:
 - An **actuator command refusal** is answered by the actuator command and the
   safety input the check read. The event carries the sequence number, and the
   actuator command and the safety input are on the step it belongs to: the issue
-  time, the actor, and the measured support load, drive-hold, mast-park, and
-  outrigger flags.
+  time, the sending operator, and the measured support load, drive-hold,
+  mast-park, and outrigger flags.
 - A **stability refusal** is answered by the `StabilityAssessment` returned at
   that step: `stability_margin_g`, `support_edge_accelerations`,
   `limiting_support_edge`, `parameter_revision`, and the ordered `reasons`. The
