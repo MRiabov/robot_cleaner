@@ -71,7 +71,16 @@ def test_static_scene_geoms_keep_the_solver_default_contact(
 def test_the_brush_cannot_be_commanded_through_a_pane(
     scene_801: ResidentialSceneSpec,
 ) -> None:
-    """A command past the glass leaves the tuft face on the pane, not inside it."""
+    """A command past the glass leaves the tuft face on the pane, not inside it.
+
+    The command names the rigid bed's point, so a command at the pane already
+    bottoms the tuft slides out: the press rides the stop, and the stop's
+    near-rigid pair shows about `1.3 mm` of penetration under the `400 N`
+    elevation servo at a `100 mm` over-command. The face itself must stay on the
+    pane — a hidden head box that met the frame first used to hold the whole bed
+    `22 mm` off the glass and still pass the old assertions, so the test also
+    requires the bed to reach it.
+    """
     target = build_window_target(scene_801, WINDOW_ID)
     backend = build_mujoco_backend(
         scene=scene_801,
@@ -133,7 +142,8 @@ def test_the_brush_cannot_be_commanded_through_a_pane(
             )
             assert head_front_m > 0.0, f"head crossed the pane at {depth_m} m"
             assert tuft_face_m >= -0.001, f"tuft crossed the pane at {depth_m} m"
-            assert slide_m <= travel + 0.001, f"slide left its travel at {depth_m} m"
+            assert tuft_face_m <= 0.002, f"bed never reached the pane at {depth_m} m"
+            assert slide_m <= travel + 0.002, f"slide left its travel at {depth_m} m"
     finally:
         backend.close()
 

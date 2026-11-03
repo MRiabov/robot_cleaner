@@ -76,12 +76,11 @@ ELEVATION_STOP_SPHERE_RADIUS = 0.020
 # tuft past its travel and the tip through the glass.
 TUFT_CONTACT_SOLREF = [PHYSICS_SUBSTEP_S, 1.0]
 TUFT_CONTACT_SOLIMP = [0.99, 0.999, 1.0e-4, 0.5, 2.0]
-# The tuft spheres and the elevation stop pair are collision shapes; the visible
-# bed and housings are their envelope.
+# The tuft spheres and the elevation stop pair are solver devices: their bodies
+# are not the part a reviewer sees, so every frame hides them.
 HIDDEN_GEOM_GROUP = 3
 # A part's visible geom arrives in group 1 and its collision geom in group 0; a
-# part that needs one geom for both keeps the collision geom and joins this
-# group.
+# part whose drawn shape is the shape that collides joins this group.
 VISIBLE_GEOM_GROUP = 1
 BRUSH_BED_RGBA = [0.10, 0.53, 0.49, 1.0]
 BRUSH_CARRIER_RGBA = [0.06, 0.07, 0.09, 1.0]
@@ -324,21 +323,14 @@ def _filter_robot_collisions(spec: ModuleType) -> None:
     URDF visual geoms arrive in group 1 and collision geoms in group 0. A visual
     part that is made collidable is a second, coincident contact shape, so it
     multiplies every contact and its sensor reading. Only the declared collision
-    geoms join the collision pass.
+    geoms join the collision pass. The brush carrier is built after this pass and
+    declares its own contact bits.
     """
     for geom in spec.geoms:
         collidable = geom.group == 0
         geom.contype = ROBOT_CONTYPE if collidable else 0
         geom.conaffinity = ROBOT_CONAFFINITY
         geom.friction = [1.0, 0.01, 0.001]
-    # The head's collision box is a conservative bound on the rigid carrier, not
-    # the head a reviewer should see: the visible head is the brush. Keep it
-    # collidable and take it out of the rendered groups.
-    head = spec.body("cleaning_head")
-    if head is not None:
-        for geom in head.geoms:
-            if geom.group == 0:
-                geom.group = HIDDEN_GEOM_GROUP
 
 
 def _merge_drawn_collision_geoms(spec: ModuleType) -> None:
@@ -625,10 +617,11 @@ def _add_brush_visual(spec: ModuleType, parameters: BrushParameters) -> None:
 
     The carrier is the solid `90` degree sector of radius `root_radius_m`
     ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)),
-    the shape of the real plastic body, not a box. The bristles are not one
-    contiguous shell: every spring-mounted tuft body carries its own visible
-    cluster in `_add_tuft`, so a compressed tuft retracts with its measured
-    slide instead of hiding behind a rigid face.
+    the shape of the real plastic body, not a box. It is a rigid part of the
+    head, so the mesh here is also the geometry it collides with. The bristles
+    are not one contiguous shell: every spring-mounted tuft body carries its own
+    visible cluster in `_add_tuft`, so a compressed tuft retracts with its
+    measured slide instead of hiding behind a rigid face.
     """
     _add_brush_sector(
         spec,
@@ -649,7 +642,11 @@ def _add_brush_sector(
     outer_radius_m: float,
     rgba: list[float],
 ) -> None:
-    """Add one extruded sector of the brush to the head as a visible mesh."""
+    """Add one extruded sector of the brush to the head as a drawn carrier.
+
+    The sector is the part, so it is both the shape a frame draws and the shape
+    the solver touches; no second contact primitive stands in for it.
+    """
     _add_brush_mesh(
         spec,
         name=name,
@@ -669,7 +666,14 @@ def _add_brush_mesh(
     vertices: tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]],
     rgba: list[float],
 ) -> None:
-    """Add one brush mesh and its visible geom to the cleaning head."""
+    """Add the carrier mesh as the cleaning head's one drawn, colliding geom.
+
+    The carrier is a rigid part, so the mesh a reviewer sees is the mesh the
+    solver touches. A hidden box standing in for it would be a second
+    description of the same part, and the retired flat head's box and backing
+    plate both reached past the carrier into the bristle bed, where they met a
+    window's proud frame before the tufts met the glass.
+    """
     mujoco = native_mujoco()
     points, faces = vertices
     spec.add_mesh(
@@ -682,9 +686,11 @@ def _add_brush_mesh(
         type=mujoco.mjtGeom.mjGEOM_MESH,
         meshname=name,
         rgba=rgba,
-        contype=0,
-        conaffinity=0,
-        group=1,
+        density=0.0,
+        contype=ROBOT_CONTYPE,
+        conaffinity=ROBOT_CONAFFINITY,
+        friction=[1.0, 0.01, 0.001],
+        group=VISIBLE_GEOM_GROUP,
     )
 
 

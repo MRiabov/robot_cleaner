@@ -305,11 +305,13 @@
 
   <link name="cleaning_head">
     <inertial><origin xyz="0 0 0"/><mass value="0.5"/><inertia ixx="0.001" ixy="0" ixz="0" iyy="0.006" iyz="0" izz="0.006"/></inertial>
-    <!-- The visible head is the brush the backend builds; a box here hides it. -->
-    <collision><geometry><box size="0.11 0.42 0.14"/></geometry></collision>
-    <!-- The brush carrier is the plate the bed's backing layer bolts to. It is
-         a rigid part in front of the head face, so it carries a contact shape. -->
-    <collision><origin xyz="0.075 0 0"/><geometry><box size="0.04 0.39 0.11"/></geometry></collision>
+    <!-- The visible head is the brush the backend builds; a box here hides it.
+         The rigid carrier is that quarter-cylinder mesh, and the backend makes
+         the one it draws the one that collides. A URDF box or plate here would
+         be a second description of the carrier: the retired flat head's box
+         reached 55 mm ahead of the head origin and a backing plate stood at
+         x = 0.075 inside the bristle bed, so either could reach a window's
+         proud frame before the tufts reached the glass. -->
   </link>
   <joint name="cleaning_head_fixed" type="fixed">
     <parent link="mast_extension_section_4"/><child link="cleaning_head"/>
@@ -317,9 +319,10 @@
 
   <!--
     The brush is not described here. It has no flat URDF primitive: the backend
-    builds the solid quarter cylinder from BrushParameters at MuJoCo build time,
-    so the visible carrier and bristles are the geometry the tuft spheres
-    collide on. A flat backing box here would cover the tip envelope.
+    builds the solid quarter cylinder from BrushParameters at MuJoCo build time
+    and makes the mesh it draws the head's collision geometry, so the carrier a
+    reviewer sees is the carrier the solver touches. A flat box or plate here
+    would be a second description that reaches past the carrier into the bed.
   -->
 
   <!-- Visual-only camera housings, retained as stable semantic frames. -->
