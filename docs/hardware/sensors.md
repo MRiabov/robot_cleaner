@@ -155,7 +155,7 @@ not carried, and each names what it would cost.
 | Candidate | What it would add | What it costs |
 | --- | --- | --- |
 | Stereo pose camera | depth observability, and no monocular ambiguity | a second camera, optics, baseline calibration, and synchronisation |
-| A 360 degree camera for the elevated view | one sealed unit covering every direction, with no mechanism to wear | unit price, off-axis distortion that is harder to calibrate, and dewarping compute. It is not a substitute for the pose camera: a sphere spends its exposure on the whole scene, and a marker read in that exposure is smeared by the wobble |
+| A 360 degree camera for the elevated view | one sealed unit covering every direction, with no mechanism to wear | unit price, off-axis distortion that is harder to calibrate, and dewarping at the frame rate the view needs. As a fixed pose camera it is not disqualified, only worse: the same sensor spread over a whole sphere is about `1.2` times coarser and puts the markers in the lens's least accurate region |
 | A global shutter | no rolling-shutter smear | justified only if a rolling shutter with short exposure cannot stay inside the error and diagnostic bounds |
 | Fibre strain sensing along the mast | a direct curvature measurement | temperature compensation, shape estimation, telescoping-section routing, and cost |
 | A magnetometer | a heading not tied to the base pose | near a house the field is bent by rebar, frames, gutters, and the robot's own current by more than the angle is worth |
