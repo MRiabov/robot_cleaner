@@ -1697,15 +1697,39 @@ and it turns inside its semisphere housing to look around
 ([hardware ADR 24](hardware/ADR.md#24-the-elevated-camera-turns-to-look-around)).
 
 It is the only camera that turns; the front, rear, and cleaning-head cameras are
-fixed to the part that carries them. It is also the measuring camera: held at a
-home direction while the mast operates it provides the
-[brush pose](#brush-pose), and it looks around only while the chassis moves
-([hardware ADR 27](hardware/ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
+fixed to the part that carries them. It is also the measuring camera: it is held
+at a [home direction](#home-direction) while the mast operates and provides the
+[brush pose](#brush-pose) from there, and a deviation from home is bounded by a
+[pointing window](#pointing-window) that costs the pose until the return is
+verified
+([hardware ADR 28](hardware/ADR.md#28-any-caller-may-point-the-camera-and-the-pose-pays)).
 
 `In code:` (not built to turn yet)
 
 Distinct from: [cleaning-head camera](#cleaning-head-camera), which is fixed,
 close to the brush, and never measures the mast.
+
+---
+
+#### Home direction
+
+The pointing angle the elevated camera is held at while it measures. Its two
+axes carry absolute feedback at the output, so the angle is read rather than
+assumed from the position the mechanism was sent to, and a return that lands off
+home is a measured angle rather than an unknown one
+([hardware ADR 27](hardware/ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
+
+---
+
+#### Pointing window
+
+The interval, about `1 s`, during which the elevated camera may be pointed away
+from its [home direction](#home-direction) while the mast operates. It opens
+only for a turn of at least half a horizontal field from home, about `30`
+degrees for the `60` degree lens, it closes on its own, and the
+[brush pose](#brush-pose) is unknown from the moment it opens until the return
+is verified
+([hardware ADR 28](hardware/ADR.md#28-any-caller-may-point-the-camera-and-the-pose-pays)).
 
 ---
 

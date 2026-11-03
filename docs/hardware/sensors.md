@@ -38,7 +38,7 @@ owning document states.
 
 ## Cameras
 
-Five cameras. What each one measures is here; where it is mounted and what that
+Four cameras. What each one measures is here; where it is mounted and what that
 costs is [architecture](architecture.md#cameras-and-sensing-hardware).
 
 **Front.** Low and wide on the chassis. It serves supervised driving and the
@@ -59,8 +59,10 @@ direction and the [brush pose](brush-pose.md) channel reads the markers from
 there, so one camera covers looking around and measuring
 ([ADR 27](ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
 The mast is the only phase where the pose matters, and that is the one phase the
-camera is parked; while the chassis moves there is no pose to measure and it is
-free
+camera is held at home, with a bounded deviation when someone asks for one
+([ADR 28](ADR.md#28-any-caller-may-point-the-camera-and-the-pose-pays));
+while the chassis moves there is no pose to measure and it points anywhere
+inside the swept envelope
 ([ADR 26](ADR.md#26-the-elevated-cameras-pointing-follows-the-physical-mode)).
 
 It is the only camera of the four that turns. The front, rear, and
@@ -148,6 +150,13 @@ access-constrained area it cannot leave with the water it holds, and the flow
 measurement is what lets a pass use a conservation profile where cleaning
 quality allows ([architecture](architecture.md#water-system)).
 
+Which instrument carries it is deferred to P2 by the owner on 2026-11-03. Until
+then the reserve is computed from the commanded flow and the time the valve was
+open, and the simulator carries no water sensor at all: P0 and P1 are simulator
+suites, and no decision in either reads a water quantity. The instrument belongs
+to the built machine, where the filter loads, the supply pressure varies, and a
+computed reserve drifts away from the tank it describes.
+
 ## Candidates and upgrades
 
 These are recorded so a later reader does not propose them as new. Each is held,
@@ -182,18 +191,11 @@ with a reason rather than a zero.
   A transparent shell is then a refractive element in the optical path and a
   mounting surface that scratches and fogs, so the cover's interval is decided
   with the mount. Deferred by the owner on 2026-11-03 as P2.
-- Who points the elevated camera: the active operator, or the policy through a
-  named action? The first is a remote view and needs only the mechanism and a
-  collision check that keeps the turning housing inside the swept envelope. The
-  second also needs an entry in the actuator command set, a reason to point it,
-  and a job outcome that changes when it does, because a policy capability that
-  only confirms what a fixed rule already chose owns nothing
-  ([policy perception](../policy/perception.md#the-rule-every-estimator-follows)).
-  It also makes what the policy sees a function of what the policy chose to look
-  at, which is a different learning problem from a fixed view.
 - Which water quantity is measured: flow, pressure, a low-flow switch, or the
   reserve estimate alone? The four answer different questions, and the reserve
-  warning depends on which one is carried.
+  warning depends on which one is carried. *Deferred by the owner on 2026-11-03
+  as P2:* no P0 or P1 decision reads a water quantity, and the computed reserve
+  stands until the built machine needs the instrument.
 
 ## Resolved questions
 
@@ -205,3 +207,8 @@ with a reason rather than a zero.
   (owner, 2026-11-03):* the elevated camera, held at home while the mast
   operates, so no second camera is carried
   ([27](ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
+- Who points the elevated camera? *Answered (owner, 2026-11-03):* any caller:
+  the human operator, the remote supervisor, or a policy action added later. The
+  physical mode decides what the pointing costs the measurement, not whether it
+  is allowed, and the current policy owns no pointing action
+  ([28](ADR.md#28-any-caller-may-point-the-camera-and-the-pose-pays)).

@@ -125,7 +125,7 @@ a whole job.
 
 ## Cameras and sensing hardware
 
-The machine carries five cameras, one inertial unit, pose markers, support and
+The machine carries four cameras, two inertial units, pose markers, support and
 actuator load sensing, and one water measurement. [Sensors](sensors.md) owns
 that inventory: what each device measures, and which part of the machine spends
 the value. This section keeps the two mounting decisions the packaging imposes.
