@@ -28,6 +28,13 @@ simulated rate is not a claim about physical operation.
    next and what closes each step.
 5. [The product requirements](docs/prd.md): what the product must do.
 
+## Naming
+
+Naming follows [the glossary rule](docs/glossary.md#the-rule). A newly coined
+name is not a term yet: put it under
+[Proposed additions](docs/glossary.md#proposed-additions) until the owner
+approves it, even when the code already spells it that way.
+
 ## Verify before committing
 
 - The gate runs from the `pre-commit` hook: `git commit` checks the staged files

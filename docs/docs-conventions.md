@@ -25,8 +25,12 @@ or a name that has not been coined yet.
 ## Words
 
 The [glossary](glossary.md) is the only place a product name is coined. A new
-name is added there before it appears in a product requirements document, a
-design, or code.
+name is proposed under its Proposed additions before it appears in a product
+requirements document, a design, or code, and is promoted to a main entry only
+when the owner approves the name and its definition. [The glossary
+rule](glossary.md#the-rule) is the naming test: composed from the ubiquitous
+language, composed so a reader can tie each segment to a need, and not shortened
+unless a segment carries no meaning.
 
 One concept, one word; one word, one concept. A synonym is a second name for the
 same thing, and the reader has to guess which is authoritative. A homonym is one
