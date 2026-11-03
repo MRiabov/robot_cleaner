@@ -26,6 +26,9 @@ RIGID_PARTS = (
     "mast_extension_section_3",
     "mast_extension_section_4",
     "cleaning_head",
+    "front_chassis_camera",
+    "rear_chassis_camera",
+    "elevated_camera",
     "cleaning_head_camera",
 )
 CORNER_SIGNS = np.array(
@@ -94,6 +97,21 @@ def test_a_rigid_part_draws_the_geom_it_collides_with() -> None:
             and mechanism.model.geom_contype[geom] != 0
         ]
         assert drawn_colliders, f"{name} draws no geometry that collides"
+
+
+def test_the_cleaning_head_camera_rods_draw_the_geom_that_collides() -> None:
+    """The rear boom is drawn where it collides, so a wall that stops it is real."""
+    mechanism = Mechanism()
+    mujoco = native_mujoco()
+    body = mechanism.model.body("mast_extension_section_4").id
+    rods = [
+        geom
+        for geom in mechanism.drawn()
+        if mechanism.model.geom_bodyid[geom] == body
+        and int(mechanism.model.geom_type[geom]) == mujoco.mjtGeom.mjGEOM_CYLINDER
+    ]
+    assert len(rods) == 2
+    assert all(int(mechanism.model.geom_contype[geom]) != 0 for geom in rods)
 
 
 def test_a_contact_only_geom_sits_inside_the_drawn_part() -> None:

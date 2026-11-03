@@ -3,8 +3,9 @@
 # helpers below take them as `Any`.
 """Every modelled camera sits on the lens its housing draws.
 
-The camera bodies carry a visual-only housing with a lens barrel pointing along
-the housing's `+X`. The MuJoCo camera is added to that body, and at the body
+The camera bodies carry a collidable housing with a visual-only lens barrel
+pointing along the housing's `+X`. The MuJoCo camera is added to that body, and
+at the body
 centre it stood `44 mm` behind its own lens, the three drive cameras looked down
 the body's `-Z` while their lenses pointed forward, and the head camera's frame
 was rolled `90` degrees. A camera is now the lens the decoration draws, so a

@@ -19,9 +19,9 @@ inertias.
 | passive bending | five station pairs of revolute `mast_elastic_y_n` and `mast_elastic_x_n`, limits `±0.20 rad` | ten passive coordinates with fixed topology |
 | cleaning head | `cleaning_head`, `brush_carrier`, `tuft_*` with `bristle_*` | rigid link; the visible brush is a solid `0.0508 m` plastic quarter cylinder plus one bristle cluster on each spring-mounted tuft, built at MuJoCo build time, the carrier mesh is the geometry the head collides with, and the brush face points along the front-elevation normal |
 | outriggers | `stabilizer_left`, `stabilizer_right` prismatic `0..0.30 m`, `stabilizer_*_leg`, `stabilizer_*_foot` | `0.305 rad` down, `45` degrees outward, `0.06 m` foot |
-| cameras | `front_chassis_camera`, `rear_chassis_camera`, `elevated_camera`, `cleaning_head_camera` | four named frames, rear one turned to face backwards, elevated one on a `0.25 m` prismatic extension, cleaning-head one on two rods behind the head at the head's bottom edge, set back from the mast's forward edge, with a `120°` vertical field of view |
+| cameras | `front_chassis_camera`, `rear_chassis_camera`, `elevated_camera`, `cleaning_head_camera` | four named frames, each housing carrying collision geometry and the lens standing proud as its only visual detail; rear one turned to face backwards, elevated one on a `0.25 m` prismatic extension, cleaning-head one on two collidable rods behind the head at the head's bottom edge, set back from the mast's forward edge, with a `120°` vertical field of view |
 | inertial sensor | `chassis_imu` frame on the chassis, `chassis_imu_accelerometer` and `chassis_imu_gyroscope` | three-axis accelerometer and gyroscope, rigid to the chassis, fused into the measured tilt ([hardware ADR 17](../../hardware/ADR.md#17-the-machine-measures-its-own-tilt)) |
-| visual only | elevation actuator body and rod, camera housings and lenses, the cleaning-head camera rods, bristle clusters | no collision, no inertial claim |
+| visual only | elevation actuator body and rod, camera lenses, bristle clusters | no collision, no inertial claim |
 
 Fields are metres, radians, kilograms, and seconds. `mast_elevation` is forward
 tilt from vertical, not an angle above the ground, and the two are related by
@@ -189,11 +189,14 @@ lateral component, and a `0.15 N/m` distributed hose drag.
 
 - Exactly one description file exists. Xacro may generate it later; a second
   hand-maintained copy in another format is refused.
-- Every link that propels, supports, contacts, or constrains the robot carries
-  non-empty collision geometry and a positive-definite inertia. Its mass is the
-  component list's, which places one mass body per chassis-rigid part and sets
-  the moving bodies from the same rows. Every visual-only link is named in the
-  visual-only list, and a visual-only link carries no mass.
+- Every link that propels, supports, or constrains the robot carries non-empty
+  collision geometry and a positive-definite inertia. Every link that can touch
+  the scene carries collision geometry, including a camera housing and its
+  support. A link's mass is the component list's, which places one mass body per
+  chassis-rigid part and sets the moving bodies from the same rows; a camera
+  link that declares no inertia takes its mass from the camera row. Every
+  visual-only link is named in the visual-only list, and a visual-only link
+  carries no mass.
 - The joint names, limits, and axes in the description equal the limits the
   controller set declares, so a controller can never ask for a pose the
   mechanism does not have.

@@ -635,7 +635,7 @@ returns it to the contact envelope.
 jets; the camera package moves to the mast, so the head-mass table in
 [the mechanism](mechanism.md#cleaning-head) and the stability derivation move
 the package to the mast tip. The rear boom enters the swept envelope. The two
-rods are visual-only details of the top mast section; the camera housing
+rods are collidable details of the top mast section; the camera housing
 remains the contact shape on the camera link. The bottom edge addresses the
 overhang case; the dirty-lens case is not solved: the lens sits in the water
 film and the debris the brush leaves, and the shield and wipe decide whether it
