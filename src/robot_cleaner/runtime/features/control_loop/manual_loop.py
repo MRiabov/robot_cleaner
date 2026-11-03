@@ -558,9 +558,9 @@ class ManualDriveLoop:
             # the gate authorizes no mast actuator command there. The mast is
             # wherever the machine left it, so the return is a setup action on the
             # mechanism, like the outrigger ramp that follows it.
-            park = getattr(self.machine, "park_mast", None)
-            if park is not None:
-                park(elevation_rad=MOBILITY_HOLD_ELEVATION_RAD)
+            place = getattr(self.machine, "set_mast_pose", None)
+            if place is not None:
+                place(extension_m=0.0, elevation_rad=MOBILITY_HOLD_ELEVATION_RAD)
         measured = self.machine.observe().joint_positions
         self._retraction = MastRetraction.planned(
             tick_s=self.machine.time_step_s,

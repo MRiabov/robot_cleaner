@@ -79,6 +79,11 @@ from robot_cleaner.simulation.models import (
 logger = structlog.get_logger(__name__)
 
 _MAST_AXES = (ActuatorId.MAST_YAW, ActuatorId.MAST_ELEVATION, ActuatorId.MAST_EXTENSION)
+# The pose a pass opens from: inside the working envelope, so the first stroke
+# starts from where the plan re-measures the mast. It is not a support preload;
+# the deployed stance carries the pad load.
+CLEANING_START_EXTENSION_M = 1.2
+CLEANING_START_ELEVATION_RAD = 0.35
 
 
 class MeasuredMastBackend(Protocol):
@@ -100,7 +105,7 @@ class MeasuredMastBackend(Protocol):
 
     def set_outrigger_anchor(self, engaged: bool) -> None: ...
 
-    def prime_support(self, *, extension_m: float, elevation_rad: float) -> None: ...
+    def set_mast_pose(self, *, extension_m: float, elevation_rad: float) -> None: ...
 
     def brush_center_world_frame(self) -> Vec3Tuple: ...
 
@@ -112,17 +117,24 @@ class MeasuredMastBackend(Protocol):
 def prepare_window_cleaning(
     machine: MeasuredMastBackend, runtime: RuntimeController
 ) -> None:
-    """Anchor the outriggers, preload them, and enter mast operation.
+    """Anchor the outriggers, open at the pass's starting pose, and enter mast operation.
 
     The base must be anchored and settled *before* the mast kinematics are
     measured: a free base creeps under the mast's moment, and a calibration
-    taken at the unloaded spawn does not describe the parked robot.
+    taken at the unloaded spawn does not describe the parked robot. The starting
+    pose puts the mast inside the working envelope so the first stroke begins
+    from a pose the plan re-measures. It is not a pad preload: the support load
+    comes from the deployed stance, not from a mast pose chosen to make the
+    number.
     """
     machine.set_outrigger_anchor(True)
     machine.set_parking_brake(True)
     machine.set_stabilizers(0.3)
     _settle_base(machine, ticks=120)
-    machine.prime_support(extension_m=1.2, elevation_rad=0.35)
+    machine.set_mast_pose(
+        extension_m=CLEANING_START_EXTENSION_M,
+        elevation_rad=CLEANING_START_ELEVATION_RAD,
+    )
     _settle_base(machine, ticks=400)
     if runtime.physical_mode is PhysicalMode.TRANSPORT:
         runtime.update_safety_inputs(
@@ -148,7 +160,7 @@ def _settle_base(machine: MeasuredMastBackend, *, ticks: int) -> None:
 
     Velocity alone is not enough while the base is anchored: the weld holds the
     chassis at zero velocity from the first tick, so an early return would leave
-    the mast part-way to its preload pose and the support loads would describe a
+    the mast part-way to its commanded pose and the kinematics would describe a
     pose the machine never reached.
     """
     still_ticks = 0

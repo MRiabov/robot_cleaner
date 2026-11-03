@@ -208,13 +208,13 @@ def test_a_mast_pose_command_is_reached_at_the_axis_rate() -> None:
     backend.close()
 
 
-def test_support_preload_walks_instead_of_jacking_the_mast_up() -> None:
+def test_the_mast_pose_setup_action_walks_instead_of_jacking_the_mast_up() -> None:
     """Entering mast operation moves at 0.6 m/s, not in one control tick."""
     backend = build_mujoco_backend(
         seed=801,
         spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
     )
-    backend.prime_support(extension_m=0.8, elevation_rad=0.30)
+    backend.set_mast_pose(extension_m=0.8, elevation_rad=0.30)
     # Installing the setup target moves nothing by itself.
     assert backend.observe().joint_positions[ActuatorId.MAST_EXTENSION] == (
         pytest.approx(0.0, abs=0.01)
@@ -247,7 +247,7 @@ def test_a_deployed_outrigger_locks_under_a_support_load() -> None:
 
     # Load the mast at a working pose. The deployed leg's servo ceiling cannot
     # carry this; the lock must, and the foot contact must still read the load.
-    backend.prime_support(extension_m=1.6, elevation_rad=0.5)
+    backend.set_mast_pose(extension_m=1.6, elevation_rad=0.5)
     observations = backend.step(600)
     loaded_m = observations.joint_positions[ActuatorId.STABILIZER_LEFT]
     left_load_n, right_load_n = backend.support_loads_n()
@@ -338,12 +338,12 @@ def test_the_lower_elevation_stop_holds_against_an_upright_moment() -> None:
 
 
 def test_a_zero_mast_velocity_holds_the_commanded_pose() -> None:
-    """A held jog keeps the preload pose instead of following the sag."""
+    """A held jog keeps the commanded pose instead of following the sag."""
     backend = build_mujoco_backend(
         seed=801,
         spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
     )
-    backend.prime_support(extension_m=0.8, elevation_rad=0.30)
+    backend.set_mast_pose(extension_m=0.8, elevation_rad=0.30)
     backend.step(200)
     held = backend.observe().joint_positions
     for sequence_id in range(1, 501):

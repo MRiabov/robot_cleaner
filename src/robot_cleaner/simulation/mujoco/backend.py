@@ -609,14 +609,15 @@ class MuJoCoBackend:
                 loads[1] += max(0.0, float(force[0]))
         return (loads[0], loads[1])
 
-    def prime_support(self, *, extension_m: float, elevation_rad: float) -> None:
-        """Setup action: preload the outriggers with a small mast pose.
+    def set_mast_pose(self, *, extension_m: float, elevation_rad: float) -> None:
+        """Setup action: walk the mast to a named pose; never advances time.
 
-        A spring foot carries load only while it is compressed. The mast's own
-        weight provides that compression, so the support interlock is measured
-        after a bounded preload pose, not against an unloaded mast. This never
-        advances time and never bypasses the runtime's authority for a
-        cleaning stroke.
+        The caller owns the reason and the acceptance. The cleaning pass opens at
+        the pose its first stroke starts from; the manual return uses the travel
+        pose after a refused entry, where the gate authorizes no mast actuator
+        command. The target is walked at the declared axis rates on the following
+        steps, exactly as a commanded pose is, and nothing here reads or
+        manufactures the support interlock.
         """
         self._mast_velocity_target = (0.0, 0.0, 0.0)
         self._mast_target = (0.0, elevation_rad, extension_m)
@@ -661,20 +662,6 @@ class MuJoCoBackend:
             _bounded(float(rates[1]), MAXIMUM_MAST_ELEVATION_RADPS),
             _bounded(float(rates[2]), MAXIMUM_MAST_EXTENSION_MPS),
         )
-
-    def park_mast(self, *, elevation_rad: float) -> None:
-        """Setup action: walk the mast to its travel pose; never advances time.
-
-        A refused mast entry leaves the machine in `STABILIZING`, where the gate
-        authorizes no mast actuator command, so the technician's return to
-        mobility is a setup action on the mechanism rather than a commanded
-        move. The target is walked at the declared axis rates on the following
-        steps, exactly as a commanded pose is.
-        """
-        self._mast_velocity_target = (0.0, 0.0, 0.0)
-        self._mast_target = (0.0, elevation_rad, 0.0)
-        self._apply_mast_target()
-        self._snapshot_cache = None
 
     def set_outrigger_anchor(self, engaged: bool) -> None:
         """Clamp or release the chassis for mast operation; never moves it."""
