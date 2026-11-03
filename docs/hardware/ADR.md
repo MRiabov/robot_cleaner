@@ -809,6 +809,12 @@ wherever it happened to stop.
 
 2026-11-03
 
+Amended 2026-11-03: the physical mode does not gate the actuator. The camera
+turns inside its shell, and the shell is what the swept envelope contains, so a
+turn inside it adds no volume; what the mode gates is what the pointing costs
+the measurement
+([28](#28-any-caller-may-point-the-camera-and-the-pose-pays)).
+
 ### 27. The elevated camera provides the brush pose while it is held at home
 
 **Decided:** there is no second camera. The elevated camera is the measuring
@@ -845,6 +851,67 @@ for a measurement the carried camera can make; pointing during mast operation,
 which makes the transform a function of the action and puts the unmodelled
 compliance back in the chain; an unindexed housing, whose home is wherever it
 stopped.
+
+2026-11-03
+
+Amended 2026-11-03: the rejection is of pointing as the camera's normal
+condition during mast operation, where every angle would have to be calibrated
+and the markers kept in view while it tracks the head. A bounded, deliberate
+deviation is admitted by
+[28](#28-any-caller-may-point-the-camera-and-the-pose-pays): the direction is
+read from the axis feedback, the channel is unknown while the camera is away,
+and the return is verified before the pose is trusted again.
+
+### 28. Any caller may point the camera, and the pose pays
+
+**Decided:** no physical mode gates the pan and tilt. While the chassis moves
+the camera points anywhere inside the swept envelope the narrow-passage rule
+already validates. While the mast operates it is held at a home direction, and a
+deviation is permitted under two bounds:
+
+- a pointing window of about `1 s`, after which the camera returns to home on
+  its own, whether or not the caller is still asking;
+- a threshold of half the horizontal field of view, about `30` degrees for the
+  `60` degree lens this document assumes, below which the pan and tilt do not
+  move at all.
+
+The one-second window is the owner's figure of 2026-11-03. The threshold is a
+share of the field and not a noise floor. A turn costs the same second of
+channel at any angle, so the smallest turn worth making is one that brings
+something new into view, and a turn below half a field mostly repeats what is
+already in frame. The stricter variant is a whole field, about `60` degrees,
+where no part of the new view may repeat the home view.
+
+The [brush pose](brush-pose.md) channel is unknown from the moment the window
+opens until the return is verified from the absolute feedback on each axis. The
+current policy owns no pointing action; the mechanism and both bounds exist so
+that giving it one later is a decision with a measured cost.
+
+**Why:** the two bounds do different jobs, and either alone leaves a hole. The
+window bounds how long the measurement is missing; the threshold decides whether
+the spend was worth making, because a turn costs the same second whether it is
+five degrees or fifty, and a turn that repeats the view buys nothing for it. The
+threshold also retires the case that would otherwise spend the channel
+continuously: a policy's jitter is far below half a field, so a continuous
+output does not open windows. Without the window an abandoned or wrong request
+could leave the camera away for the rest of the job, and the machine would
+report a pose it was not measuring.
+
+Together they make the cost about a second plus a return and a check, which the
+executor can weigh against the pane it is on. The camera turns inside its shell
+and the shell is what the swept envelope contains, so a bounded turn beside a
+pane spends measurement time and no geometry.
+
+**Rejected:** the mode gate of
+[26](#26-the-elevated-cameras-pointing-follows-the-physical-mode), which forbids
+a motion that adds no swept volume; free pointing during mast operation, whose
+worst case is a machine that reports a valid pose it is not measuring; a window
+that stays open while the caller keeps asking, which is free pointing with a
+deadline that never arrives.
+
+**Consequence:** a window does not cross a mast movement. A request that arrives
+while the mast moves is refused with a reason rather than queued, and the return
+completes before the next pose.
 
 2026-11-03
 

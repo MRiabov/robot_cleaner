@@ -202,6 +202,10 @@ the channel state unknown, not a small calibration error. The channel is
 measured from a camera that can be elsewhere, so the camera's own direction is
 part of the measurement and is refused with it
 ([ADR 27](ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
+A permitted deviation spends the channel for the length of its pointing window
+and the return after it, which is the cost
+[ADR 28](ADR.md#28-any-caller-may-point-the-camera-and-the-pose-pays) puts a
+bound on.
 
 Missing, stale, non-finite, geometrically impossible, under-constrained, or
 over-bound measurements cannot authorize continued hazardous motion. Losing the

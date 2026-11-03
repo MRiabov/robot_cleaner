@@ -27,16 +27,23 @@ job is doing.
 
 ### The elevated camera's pointing
 
-The elevated camera's pan and tilt are actuators, so the physical mode says
-when they may move
-([ADR 26](ADR.md#26-the-elevated-cameras-pointing-follows-the-physical-mode)).
-Its freedom runs opposite to the mast's. It points only in `MOBILITY`, inside
-the swept envelope the narrow-passage rule already validates, and every other
-mode holds it at a home direction. The one exception is a bounded deviation
-during `MAST_OPERATION`, which returns home before the next mast movement: with
-the mast extended the machine stands close to the property, and every extra
-degree of freedom is swept volume beside a pane. That return is only meaningful
-with a reference on each axis.
+The elevated camera's pan and tilt are actuators, and the physical mode decides
+what pointing costs rather than whether it is allowed
+([ADR 28](ADR.md#28-any-caller-may-point-the-camera-and-the-pose-pays)).
+The camera turns inside its semisphere shell, and the shell is what the swept
+envelope contains, so a turn inside it adds no volume. While the chassis moves
+the camera points anywhere inside the envelope the narrow-passage rule already
+validates.
+
+Beside a pane the camera is held at home, because the
+[brush pose](brush-pose.md) channel reads the markers from there. A deviation is
+permitted under two bounds: a pointing window of about `1 s` that closes on its
+own, and a threshold of half a horizontal field below which a turn would mostly
+repeat the view and the pan and tilt do not move at all. The channel state is
+unknown from the moment the window opens until the return is verified, and the
+return completes before the next mast movement. With the mast extended the
+machine stands close to the property, so the window bounds how long the
+measurement is missing rather than granting a sweep.
 
 Chassis driving and mast operation are mutually exclusive. The low-level
 controller rejects a drive actuator command whenever any of these is true:
