@@ -147,6 +147,19 @@ work, and no supplier quote supports it.
 
 ## Estimation and denoising
 
+### What the chain assumes
+
+The detection chain is assumed ideal in the simulator and in the estimator:
+every marker is found in every frame, its centroid is unbiased, and no
+reflection produces a false marker. That is the assumption the numbers in
+[what the channel must hold](#what-the-channel-must-hold) are stated under, and
+it is why the safety numbers are re-verified at P2 rather than argued here.
+
+A departure is handled by refusal, not by a fudge factor. A missed detection, a
+blurred marker, or a reflection that survives the modulation check makes the
+channel state unknown or degraded, and the consumer falls back to the assumed
+deflection term rather than spending a bound the chain did not meet.
+
 ### Detection
 
 Detection is a threshold on the demodulated signal, not on brightness. Each
@@ -253,8 +266,9 @@ wobble in `0.7 s` at its `0.70` damping ratio, while a carbon tube at
 
 ## What the channel must hold
 
-The numbers the channel is built to, and who spends each one. A bound with no
-spender is a wish rather than a requirement.
+The numbers the channel is built to, under the
+[ideal detection chain](#what-the-chain-assumes), and who spends each one. A
+bound with no spender is a wish rather than a requirement.
 
 | Bound | Value | Spent by | Where it comes from |
 | --- | --- | --- | --- |
