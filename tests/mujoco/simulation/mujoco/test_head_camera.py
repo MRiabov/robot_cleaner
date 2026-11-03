@@ -6,7 +6,7 @@
 The camera used to sit on the cleaning head above the brush, where the housing
 stood over the contact face and hid about half of it. It is now fixed to the
 mast on a bracket behind the head, at the head's top edge, with the housing's
-forward face at least `0.10 m` behind the mast's forward edge, so the brush and
+forward face at least `0.25 m` behind the mast's forward edge, so the brush and
 the head are the only parts that reach the pane.
 """
 
@@ -24,7 +24,7 @@ from robot_cleaner.simulation.mujoco.robot import build_robot_spec
 CORNER_SIGNS = np.array(
     [[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], dtype=float
 )
-CAMERA_SETBACK_M = 0.10
+CAMERA_SETBACK_M = 0.25
 
 
 def _built() -> tuple[Any, Any]:

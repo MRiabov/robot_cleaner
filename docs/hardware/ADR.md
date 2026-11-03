@@ -595,7 +595,7 @@ regenerated, so full stroke is available from about `55°` above the ground and
 
 **Decided:** the camera that provides the `cleaning_head` role is fixed to the
 mast behind the cleaning head, with the nearest point of its housing at least
-`0.10 m` behind the mast's forward edge. The lens sits at the cleaning head's
+`0.25 m` behind the mast's forward edge. The lens sits at the cleaning head's
 top edge, not on a raised stalk above the head. A bracket fixed to the top mast
 section carries the housing; the camera is mounted to neither the head nor the
 brush. It looks forward from behind the head at the brush contact, and no part
@@ -609,7 +609,9 @@ robot it stood over the brush's contact face and hid about half of it, so the
 brush met the pane over the rest. A camera raised above the head is a second
 obstruction and a stalk the mast has to carry; sitting behind the head at its
 top edge keeps the camera out of the contact envelope without adding that
-height. The head is the part that is meant to change; a swivel on it would make
+height. A `0.10 m` setback still read as part of the brush in a scene view, so
+the housing stands `0.25 m` behind the mast's forward edge on a distinct rear
+boom. The head is the part that is meant to change; a swivel on it would make
 "behind the brush" a reference that moves. The mast carries the head and does
 not move with it, so a setback from its forward edge is a pose the machine can
 keep.
@@ -627,9 +629,10 @@ envelope.
 **Consequence:** the cleaning head carries the brush, its backing, and the rinse
 jets; the camera package moves to the mast, so the head-mass table in
 [the mechanism](mechanism.md#cleaning-head) and the stability derivation move
-the package to the mast tip. The bracket is a visual-only detail of the top
-mast section; the camera housing remains the contact shape on the camera link.
-The role keeps its name because it names the view, not the mount. The simulated
+the package to the mast tip. The rear boom enters the swept envelope. The
+bracket is a visual-only detail of the top mast section; the camera housing
+remains the contact shape on the camera link. The role keeps its name because
+it names the view, not the mount. The simulated
 camera link's parent, the housing's collision body, and the tests that place it
 on the head move to the mast with the implementation. The policy's
 tool-pose channel still reads the cleaning-head camera; that camera now observes
