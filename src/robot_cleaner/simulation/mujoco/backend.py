@@ -62,11 +62,13 @@ from robot_cleaner.simulation.mujoco.kinematics import (
     limit_mast_hinges,
     measure_mast_kinematics,
     resolve_mast_stations,
+    sequenced_extension_section_targets,
 )
 from robot_cleaner.simulation.mujoco.models import (
     BASE_CLEARANCE_M,
     CONTROL_TICK_S,
     DRIVEN_WHEEL_JOINTS,
+    MAST_EXTENSION_JOINTS,
     MAST_EXTENSION_TOTAL_MAX_M,
     MUJOCO_BACKEND_REVISION,
     PHYSICS_SUBSTEP_S,
@@ -160,6 +162,12 @@ class MuJoCoBackend:
         # actuator command asks a joint for a displacement it cannot deliver in
         # one tick.
         self._mast_applied = self._mast_target
+        # The travel each extension joint was last commanded to. A section below
+        # one that has not arrived holds this instead of the commanded split, so
+        # a blocked tip spends no lower stroke.
+        self._mast_section_targets: tuple[float, ...] = (0.0,) * len(
+            MAST_EXTENSION_JOINTS
+        )
         self._stabilizer_target = spawn.stabilizer_m
         # Left and right ground speed targets, in metres per second. The setpoint
         # is what the runtime asked for; the target is what the ramp has reached.
@@ -742,6 +750,9 @@ class MuJoCoBackend:
         self._assign_joint("mast_yaw", self.spawn.mast_yaw_rad)
         self._assign_joint("mast_elevation", self.spawn.mast_elevation_rad)
         assign_extension(self._mechanism, self._data, self.spawn.mast_extension_m)
+        self._mast_section_targets = extension_section_targets(
+            self.spawn.mast_extension_m
+        )
         self._assign_joint("stabilizer_left", self.spawn.stabilizer_m)
         self._assign_joint("stabilizer_right", self.spawn.stabilizer_m)
 
@@ -846,7 +857,18 @@ class MuJoCoBackend:
         ctrl = self._data.ctrl
         ctrl[self._actuator_id("mast_yaw")] = yaw
         ctrl[self._actuator_id("mast_elevation")] = elevation
-        for name, target in extension_section_targets(extension).items():
+        measured = tuple(
+            float(self._data.qpos[int(self._mechanism.joint(name).qposadr[0])])
+            for name in MAST_EXTENSION_JOINTS
+        )
+        self._mast_section_targets = sequenced_extension_section_targets(
+            extension,
+            measured=measured,
+            held=self._mast_section_targets,
+        )
+        for name, target in zip(
+            MAST_EXTENSION_JOINTS, self._mast_section_targets, strict=True
+        ):
             actuator_id = self._actuator_id(name)
             if actuator_id >= 0:
                 ctrl[actuator_id] = target

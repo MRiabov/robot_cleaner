@@ -346,7 +346,10 @@ is what measures whichever drive is in place.
   and each step walks the applied pose toward it at the declared axis rates —
   `0.30 rad/s` yaw, `0.20 rad/s` elevation, `0.60 m/s` extension — so an
   actuator command cannot demand a displacement the servo has to deliver in one
-  tick. A zero-velocity jog holds that setpoint; it never adopts the measured
+  tick. The four extension joints are sequenced against their measured travel:
+  a section below one that has not arrived at its own setpoint holds its last
+  commanded travel, so a tip stopped by a blocker cannot spend the lower
+  strokes. A zero-velocity jog holds that setpoint; it never adopts the measured
   pose, because the actuator does not back-drive. Each end of the working
   elevation band is the linear actuator's stroke end: a block on the trunnion
   meets a sphere on the boom at `0.18` and at `1.047 rad`, and the joint limit

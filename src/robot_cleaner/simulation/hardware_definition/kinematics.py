@@ -23,6 +23,11 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     MAST_YAW_MIN_RAD,
 )
 
+# A loaded position servo holds a little short of its setpoint. The gate opens
+# on the section above once it is inside this distance, so ordinary gravity load
+# does not stall the sequence at a handover.
+MAST_SECTION_ARRIVAL_TOLERANCE_M = 0.005
+
 
 def mast_extension_section_targets(
     total_m: float,
@@ -48,6 +53,42 @@ def mast_extension_section_targets(
         sections_above = section_count - 1 - index
         travel = total_m - sections_above * section_stroke_m
         targets.append(min(max(travel, 0.0), section_stroke_m))
+    return tuple(targets)
+
+
+def sequence_mast_extension_sections(
+    commanded: tuple[float, ...],
+    measured: tuple[float, ...],
+    held: tuple[float, ...],
+    *,
+    arrival_tolerance_m: float = MAST_SECTION_ARRIVAL_TOLERANCE_M,
+) -> tuple[float, ...]:
+    """Hold each section until every section above it has arrived.
+
+    All three tuples are ordered base section first, as
+    `mast_extension_section_targets` returns them. A section keeps its commanded
+    travel while every section above it has reached its own setpoint. Once one
+    section above is short, every section below holds `held`, which is the last
+    travel those joints were commanded to, so a tip stopped by a blocker cannot
+    spend the lower strokes. A section whose setpoint falls below its measured
+    travel counts as arrived, so a retraction is never held.
+    """
+    count = len(commanded)
+    if count < 1 or len(measured) != count or len(held) != count:
+        raise ValueError("extension sections must be three equal-length tuples")
+    if any(not isfinite(value) or value < 0.0 for value in (*commanded, *held)) or any(
+        not isfinite(value) for value in measured
+    ):
+        raise ValueError("extension section targets must be finite and non-negative")
+    if not isfinite(arrival_tolerance_m) or arrival_tolerance_m <= 0.0:
+        raise ValueError("invalid mast section arrival tolerance")
+    targets = list(commanded)
+    arrived = True
+    for index in range(count - 1, -1, -1):
+        if not arrived:
+            targets[index] = held[index]
+        elif measured[index] < commanded[index] - arrival_tolerance_m:
+            arrived = False
     return tuple(targets)
 
 

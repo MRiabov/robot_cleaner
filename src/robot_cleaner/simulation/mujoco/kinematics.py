@@ -10,6 +10,7 @@ import numpy as np
 from robot_cleaner.simulation.hardware_definition.kinematics import (
     MastKinematics,
     mast_extension_section_targets,
+    sequence_mast_extension_sections,
 )
 from robot_cleaner.simulation.models import ActuatorId
 from robot_cleaner.simulation.mujoco.models import (
@@ -191,24 +192,34 @@ def limit_mast_hinges(
             mechanism.jnt_range[joint_id] = (-angle, angle)
 
 
-def extension_section_targets(total_m: float) -> dict[str, float]:
+def extension_section_targets(total_m: float) -> tuple[float, ...]:
     """Name each extension joint's share of one semantic extension."""
-    return dict(
-        zip(
-            MAST_EXTENSION_JOINTS,
-            mast_extension_section_targets(
-                total_m,
-                section_count=len(MAST_EXTENSION_JOINTS),
-                section_stroke_m=MAST_EXTENSION_PER_SECTION_MAX_M,
-            ),
-            strict=True,
-        )
+    return mast_extension_section_targets(
+        total_m,
+        section_count=len(MAST_EXTENSION_JOINTS),
+        section_stroke_m=MAST_EXTENSION_PER_SECTION_MAX_M,
+    )
+
+
+def sequenced_extension_section_targets(
+    total_m: float,
+    *,
+    measured: tuple[float, ...],
+    held: tuple[float, ...],
+) -> tuple[float, ...]:
+    """Split an extension and hold a section until the one above has arrived."""
+    return sequence_mast_extension_sections(
+        extension_section_targets(total_m),
+        measured,
+        held,
     )
 
 
 def assign_extension(mechanism: Any, data: Any, total_m: float) -> None:
     """Write the per-section share of one semantic extension to the joints."""
-    for name, target in extension_section_targets(total_m).items():
+    for name, target in zip(
+        MAST_EXTENSION_JOINTS, extension_section_targets(total_m), strict=True
+    ):
         joint = mechanism.joint(name)
         if joint is not None:
             data.qpos[int(joint.qposadr[0])] = target
