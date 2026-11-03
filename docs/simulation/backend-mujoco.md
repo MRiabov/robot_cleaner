@@ -381,38 +381,53 @@ is what measures whichever drive is in place.
   walks the applied pose toward it at the declared axis rates — `0.30 rad/s`
   yaw, `0.20 rad/s` elevation, `0.60 m/s` extension — so an actuator command
   cannot demand a displacement the servo has to deliver in one tick. Mast
-  velocity and mast pose commands are answered against the measured joints. A
-  mast velocity command is bounded against the measured pose, not against the
-  pose an earlier actuator command asked for, so a direction solved from the
-  brush's measured forward kinematics cannot accumulate into a lead the active
-  operator cannot see. The applied pose keeps at most a bounded lead over the
-  measured one — `0.2 s` of travel at each axis's maximum rate, `0.12 m`
-  extension, `0.04 rad` elevation, `0.06 rad` yaw — and an axis that reaches
-  that lead stops gaining it instead of running on to the joint travel. A mast
-  pose command's setpoint may lie farther away; the applied pose stops at the
-  bound until the arm catches up. A blocked mast axis is reported in the readout
-  and in the application log, and reporting it does not take control away, so
-  the active operator can back off. The same blocked axis is driven at a
-  declared effort bound, not at the actuator's own limit, so an obstruction
-  stops the mast instead of bending it. The bound carries the brush contact a
-  cleaning pass needs and stays below the force that damages the glass, seal, or
-  frame, and it is one number for every operator. The elastic-mast deflection
-  fault is not this bound: it is confirmed over `0.25` simulated seconds
-  ([timing](simulation-loop/timing.md)), which is longer than the bend a person
-  sees. The applied pose is never pulled back toward the measurement, so a held
-  mast still does not follow gravity sag
+  velocity and mast pose commands are answered against the measured joints. Both
+  kinds drive position servos, so both become a joint-space setpoint on every
+  tick: a mast pose command names that setpoint, and a mast velocity command is
+  integrated into it at the declared axis rates. The setpoint is what the servos
+  chase and what the yellow sphere draws, so a mast velocity command can leave a
+  lead just as a mast pose command can. A mast velocity command is bounded
+  against the measured pose, not against the pose an earlier actuator command
+  asked for, so a direction solved from the brush's measured forward kinematics
+  cannot accumulate into a lead the active operator cannot see. The applied pose
+  keeps at most a bounded lead over the measured one — `0.2 s` of travel at each
+  axis's maximum rate, `0.12 m` extension, `0.04 rad` elevation, `0.06 rad` yaw
+  — and an axis that reaches that lead stops gaining it instead of running on to
+  the joint travel. A mast pose command's setpoint may lie farther away; the
+  applied pose stops at the bound until the arm catches up. A blocked mast axis
+  is reported in the readout and in the application log, and reporting it does
+  not take control away, so the active operator can back off. The same blocked
+  axis is driven at a declared effort bound, not at the actuator's own limit, so
+  an obstruction stops the mast instead of bending it. The bound carries the
+  brush contact a cleaning pass needs and stays below the force that damages the
+  glass, seal, or frame, and it is one number for every operator. The
+  elastic-mast deflection fault is not this bound: it is confirmed over `0.25`
+  simulated seconds ([timing](simulation-loop/timing.md)), which is longer than
+  the bend a person sees. The lead belongs to the push. While an actuator
+  command keeps pushing an axis in the same direction, the applied pose is never
+  pulled back toward the measurement, so a held mast still does not follow
+  gravity sag. When a push that reached the lead ends or reverses, the applied
+  pose is re-based onto the measurement at that step: letting go stops the
+  press, and a reversal moves the joint from the next tick instead of spending
+  the lead first. A lead short of the bound is tracking lag, not a press, and
+  the ordinary ramp already returns it, so a path that turns around mid-stroke
+  keeps the contact its setpoint asks for. Re-basing moves the applied pose
+  toward the joints, so it never asks a joint for a displacement in one tick,
+  and the ramp out of the new direction is unchanged
   ([runtime ADR 04](../runtime/ADR.md#04-an-actuator-command-is-answered-against-the-measured-machine)).
-  A mast pose command counts as reached only when the measured joints are within
-  their axis's arrival tolerance of the setpoint — `5 mm` in extension,
-  `0.03 rad` in elevation, and `0.005 rad` in yaw, all measured from the loaded
-  servo — not when the setpoint itself has finished ramping. The four extension
-  joints are sequenced against their measured travel: a section below one that
-  has not arrived at its own setpoint holds its last commanded travel, so a tip
-  stopped by a blocker cannot spend the lower strokes. A mast velocity command
-  at zero holds that setpoint; it never adopts the measured pose, because the
-  actuator does not back-drive. Each end of the working elevation band is the
-  linear actuator's stroke end: a block on the trunnion meets a sphere on the
-  boom at `0.18` and at `1.047 rad`, and the joint limit is stiff as a backstop
+  A mast pose command that keeps pushing keeps its lead, because it is still
+  asking to go there. A mast pose command counts as reached only when the
+  measured joints are within their axis's arrival tolerance of the setpoint —
+  `5 mm` in extension, `0.03 rad` in elevation, and `0.005 rad` in yaw, all
+  measured from the loaded servo — not when the setpoint itself has finished
+  ramping. The four extension joints are sequenced against their measured
+  travel: a section below one that has not arrived at its own setpoint holds its
+  last commanded travel, so a tip stopped by a blocker cannot spend the lower
+  strokes. A stationary mast does not back-drive, so after that one re-base a
+  held axis keeps the setpoint it was given and does not adopt the measured pose
+  on every tick. Each end of the working elevation band is the linear actuator's
+  stroke end: a block on the trunnion meets a sphere on the boom at `0.18` and
+  at `1.047 rad`, and the joint limit is stiff as a backstop
   ([hardware ADR 15](../hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band)).
   Both ends use a `2 ×` substep reference, so a faulted or unpowered axis rests
   on a unilateral support instead of following gravity past it. Measured at the

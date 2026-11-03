@@ -95,7 +95,11 @@ between them is the lead of the actuator command plus the tracking error a
 person would otherwise have to infer, and drawing it changes nothing about the
 step. A gap that reaches the lead bound and stays there is a blocked mast axis:
 the readout names it, and the machine keeps taking the next key so the brush can
-be backed off.
+be backed off. When the gap is at the bound, releasing a key or reversing it
+re-bases the yellow sphere onto the red one, because a lead at its bound is a
+press and it exists only while a mast velocity command keeps pushing in the same
+direction. A reversal therefore moves the brush on the next tick instead of
+first spending the gap the reviewer can see.
 
 The view starts behind the machine at a distance that keeps both the machine and
 the window it faces in frame. Left-drag orbits it, right-drag pans what is being

@@ -91,8 +91,19 @@ pose stops at the bound until the arm catches up. The lead is measured per mast
 axis: how far that axis has been asked to travel beyond where it reports it is.
 It needs no estimate of where the brush is, so it holds at any extension.
 Reaching the lead is reported, and it does not take control away from the human
-operator. The applied pose is never pulled back toward the measurement, so a
-held mast still does not follow gravity sag.
+operator. The lead belongs to the push: it exists only while an actuator command
+keeps pushing that axis in the same direction. While the push continues, the
+applied pose is never pulled back toward the measurement, so a held mast still
+does not follow gravity sag. When a push that reached the lead ends or reverses,
+the applied pose is re-based onto the measurement at that step, so a human
+operator letting go stops the press and a reversal moves the joint from the next
+tick instead of paying back a lead the arm never took. A lead short of the bound
+is tracking lag, not a press: the ordinary ramp already returns it, so a path
+that turns around mid-stroke keeps the contact its setpoint asks for. Re-basing
+moves the applied pose toward the joints, so it demands no displacement in one
+tick. A lead that outlives its push is a wound-up spring nobody can see: at
+`4.5 m` the `0.04 rad` elevation lead is `0.24 m` of brush travel that a
+reversal would otherwise spend before moving the brush.
 
 **Why:** an expected pose is a prediction, and it drifts exactly when something
 unexpected happens, which is when it matters. Two defects found on 2026-11-03

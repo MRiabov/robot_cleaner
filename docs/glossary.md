@@ -1504,7 +1504,11 @@ no estimate of where the brush is: the same actuator command can lead by the
 same amount at any extension. A [mast velocity command](#mast-velocity-command)
 grows it; a [mast pose command](#mast-pose-command) may ask for a setpoint
 farther away, while the applied pose advances toward that setpoint at the axis
-rates and stops at the bound until the arm catches up
+rates and stops at the bound until the arm catches up. The lead belongs to the
+push: an axis that is released or reversed at its lead is re-based onto the
+measurement of that step, so a lead exists only while an actuator command keeps
+pushing in the same direction. A lead short of the bound is tracking lag, and
+the ramp already returns it
 ([runtime ADR 04](runtime/ADR.md#04-an-actuator-command-is-answered-against-the-measured-machine)).
 
 Distinct from: [mast deflection](#mast-deflection), which is the gap between the
@@ -1521,10 +1525,10 @@ whose applied pose has reached its lead and stopped advancing, because the joint
 is not following it. A diagonal key press is solved into rates on more than one
 axis, and each is blocked and reported on its own. Blocking is reported, not
 raised as a fault: the active operator keeps control and can back off, and an
-autonomous move is refused rather than counted as reached.
+autonomous move is refused rather than counted as reached. The report clears
+when the push ends, and a released or reversed axis holds where it measures.
 
-`In code:` no symbol yet; the runtime state snapshot names the axis once the
-bound is implemented.
+`In code:` `SimulationRuntimeStateSnapshot.blocked_mast_axes`.
 
 ---
 
