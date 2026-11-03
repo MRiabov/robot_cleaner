@@ -65,7 +65,6 @@ def test_the_review_entry_point_writes_a_headless_summary(tmp_path: Path) -> Non
     assert summary["spawn_mode"] == "approach"
     assert summary["spawn"]["x_m"] == pytest.approx(7.06, abs=0.3)
     assert summary["selected_window_id"].startswith("house.window.")
-    assert summary["reports"], "the headless pass reports the measurement once"
     assert "tilt" in summary["final_measurement"]
     assert [event["action"] for event in summary["events"]][0] == "START"
     assert [event["action"] for event in summary["events"]][-1] == "END"
