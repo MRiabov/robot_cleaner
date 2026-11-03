@@ -1576,9 +1576,18 @@ the machine refuses the pose, and each end is a structural stop.
 
 #### Cleaning head
 
-The assembly at the top of the mast: the brush, its backing, the rinse jets, and
-the camera that watches the [brush contact](#brush-contact). It is positioned by
-the mast and does not move independently.
+The assembly at the top of the mast: the brush, its backing, and the rinse jets.
+It is positioned by the mast and does not move independently.
+
+---
+
+#### Cleaning-head camera
+
+The camera that watches the [brush contact](#brush-contact). It is fixed to the
+mast on two rods behind the cleaning head, at the head's bottom edge, and set
+back from the mast's forward edge. It sits outside the brush's contact envelope
+and does not move with a brush swivel or a head change. Its name is the view it
+provides, not a mount on the cleaning head.
 
 ---
 

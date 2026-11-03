@@ -190,7 +190,7 @@ The channels are then named rather than implied:
 
 | Channel | Source |
 | --- | --- |
-| Tool pose | the head camera on the mount ([hardware mechanism](../../../hardware/mechanism.md#brush-pose)), or the kinematics when it is unavailable |
+| Tool pose | the cleaning-head camera on the mast ([hardware mechanism](../../../hardware/mechanism.md#brush-pose)), or the kinematics when it is unavailable |
 | Pane surface normal and reference depth | the declared window at P0, the depth and normal channels at P1 |
 | Region offset | the plan's `contact_region`, not perception |
 | Contact | the effort residual against a free-space baseline |

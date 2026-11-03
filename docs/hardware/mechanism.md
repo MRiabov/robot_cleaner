@@ -186,8 +186,8 @@ radius and fatigue, and separate fixed from moving-stage mass in every supplier
 quote.
 
 Extension length feedback, anti-rotation behaviour, hose routing that cannot
-kink or snag, cable routing for the head camera, a mechanical lock or brake
-against collapse under load, and a transport lock or quick detach are all
+kink or snag, cable routing for the cleaning-head camera, a mechanical lock or
+brake against collapse under load, and a transport lock or quick detach are all
 required.
 
 Extension speed is part of the stability envelope. Acceleration, deceleration,
@@ -269,19 +269,23 @@ Head mass is assembled from parts, not assumed as one number:
 | Part | Provisional value |
 | --- | --- |
 | Brush | `350 g` expected, `500 g` conservative first-pass design |
-| Head camera package | separate: module, watertight enclosure, lens protection, mount, connector, cable, strain relief |
 | Compliance hardware, fittings, sensors, local hose and cable | separate |
 | Retained water | separate |
 
 The `350` to `500 g` range applies to the brush alone. Stability calculations
-sum every item into the measured complete moving head.
+sum every item into the measured complete moving head. The cleaning-head camera
+is not head mass: it is fixed to the mast on two rods behind the head, at the
+head's bottom edge and set back from its forward edge
+([hardware ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)),
+and its module, watertight enclosure, lens protection, mount, connector, cable,
+and strain relief enter the mast-tip mass instead.
 
 Brush force is unknown. The prototype measures actual force during manual
 water-fed cleaning and during controlled robot passes before actuator sizing and
 safety limits are fixed. Candidate sensing is a contact switch, a load cell, a
 spring-deflection sensor, motor-current inference from mast and elevation load,
-and a small camera near the brush. No single one of them observes the head's
-true pose.
+and a camera on the mast watching the brush contact. No single one of them
+observes the head's true pose.
 
 Bristle deflection is not a channel of its own. A sensor at the head reports
 mast bending, joint play, head compliance, and bristle deflection as one sum,

@@ -373,4 +373,9 @@ moves `44 mm` forward to the lens face, still `63 mm` behind the `0.127 m`
 bristle tips, and a camera that shows a pane and a camera whose housing a
 reviewer sees are now the same thing.
 
+Superseded in part 2026-11-03 by
+[hardware ADR 19](../../hardware/ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge):
+the cleaning-head camera moves to the mast, so the head placement in the
+Consequence no longer holds; the lens rule stands.
+
 2026-11-02

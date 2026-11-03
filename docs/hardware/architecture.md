@@ -18,7 +18,7 @@ This document owns the machine's arrangements and its physical constraints.
 | Yaw base | powered turntable carrying the mast assembly | [mechanism](mechanism.md) |
 | Elevation | two swivels, a nut-and-bolt actuator, and a structural stop at each end | [mechanism](mechanism.md) |
 | Extension | telescopic carbon mast, `6.5 m` reach target | [mechanism](mechanism.md) |
-| Cleaning head | brush, rinse jets, compliance, head camera | [mechanism](mechanism.md) |
+| Cleaning head | brush, rinse jets, compliance | [mechanism](mechanism.md) |
 | Support legs | two front outriggers with load-sensed feet | [stability](stability.md) |
 | Water | vehicle hose inlet, `10 L` reserve tank, pump, valves, filter | this document |
 | Sensing hardware | four cameras, an inertial unit, support and actuator load sensing | this document, [stability](stability.md) |
@@ -79,9 +79,9 @@ thresholds, and protrusions decide whether the route exists.
 
 The attached-mast case adds four rules. The mast travels contracted and held at
 its validated elevated pose. Yaw, elevation, and extension are inhibited while
-the chassis moves. The brush, head camera, mast overhang, cables, and hose are
-part of the swept envelope. And entry and exit are straight and slow, because a
-narrow corridor does not allow a turn in place with the mast attached.
+the chassis moves. The brush, the camera package, the mast overhang, cables, and
+hose are part of the swept envelope. And entry and exit are straight and slow,
+because a narrow corridor does not allow a turn in place with the mast attached.
 
 Where the attached sweep cannot pass, the mast detaches, the base drives through
 in its smaller envelope, and the mast is carried and refitted by hand. That
@@ -132,15 +132,29 @@ Four cameras cover navigation and cleaning.
 | Front | low and wide on the chassis | supervised driving, approach, obstacle awareness |
 | Rear | rear or rear-side on the chassis | reversing, hose and cable awareness |
 | Elevated | retractable mast or slide above the chassis | front elevation context, window detection, pane selection, remote view |
-| Head | watertight, on the cleaning head | fine alignment, brush contact, pane edges, cleaning-path input |
+| Head | watertight, on two rods fixed to the mast behind the cleaning head, set back from its forward edge ([ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)) | fine alignment, brush contact, pane edges, cleaning-path input |
 
 The elevated camera deploys upward and retracts for transport and narrow
 passages. A simple telescopic mast, manual at first, is the prototype path;
 powered retraction waits until the view proves it earns its mass and failure
-modes. The head camera is the hardest mounting: spray on the lens, vibration,
-impact, cable routing through telescoping sections, and its own mass at the
-mast tip. The mitigations are a lens hood, a hydrophobic or replaceable
-transparent shield, cable strain relief, and a low-cost replaceable module.
+modes. The cleaning-head camera is the hardest mounting: it watches the brush
+contact from behind the mast's forward edge, on two rods at the head's bottom
+edge, so its lens must be wide enough to cover the contact face, and its mass
+sits at the mast tip. Spray and the water film from the brush still reach the
+lens. The mitigations are a lens hood, a hydrophobic or replaceable transparent
+shield, cable strain relief, and a low-cost replaceable module.
+
+The head camera has no unobstructed position. A lower lens sits in the water
+film and the debris the brush leaves, so it fouls quickly. A higher lens is the
+first part to meet a soffit, a deep reveal, or a low overhang above the pane, so
+the brush cannot reach the top of the window. A lens in front meets the pane or
+the frame before the brush does. A lens behind the head sees the back of the
+brush, and moving it farther back trades the obstruction for a wide,
+low-resolution view of the head. No position satisfies all four, so the
+baseline is the compromise: behind the head at its bottom edge on two rods,
+with a fisheye lens and a shield. The bottom edge clears the soffit; the dirty
+lens and the mast in the centre of the view remain the gaps
+([ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
 
 Beyond cameras the machine needs an inertial unit for tilt and fall detection,
 support-load sensing at the legs and wheels, actuator position and current
@@ -257,8 +271,8 @@ on it.
    hose and cable routing and head stability, and measure stability at empty,
    half, and full tank.
 6. **Cameras.** Add the chassis cameras, the retractable elevated camera, and
-   the head camera, then validate field of view, water exposure, vibration, and
-   cable routing.
+   the cleaning-head camera, then validate field of view, water exposure,
+   vibration, and cable routing.
 7. **Support and recovery.** Measure the restrained wheels-only envelope,
    validate mast operation on the two front legs with direct load sensing, add
    wider or four-leg support only if the two-leg envelope is insufficient, test

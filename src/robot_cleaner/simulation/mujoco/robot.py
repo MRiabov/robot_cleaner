@@ -936,6 +936,16 @@ CAMERA_LENS_FACE_POS: dict[str, tuple[float, float, float]] = {
     "elevated_camera": (0.044, 0.0, 0.0),
     "cleaning_head_camera": (0.044, 0.0, 0.0),
 }
+# The cleaning-head camera needs the far side of the brush and the pane in one
+# frame from the end of a `0.25 m` boom, so its vertical field is wider than the
+# navigation cameras'. The `120°` pinhole is the simulator's approximation of
+# the fisheye lens in hardware ADR 19.
+CAMERA_FOVY_DEG: dict[str, float] = {
+    "front_camera": 60.0,
+    "rear_camera": 60.0,
+    "elevated_camera": 60.0,
+    "cleaning_head_camera": 120.0,
+}
 
 
 def _add_cameras(spec: ModuleType) -> None:
@@ -947,7 +957,7 @@ def _add_cameras(spec: ModuleType) -> None:
             name=camera_name,
             pos=list(CAMERA_LENS_FACE_POS[camera_name]),
             quat=CAMERA_LENS_QUAT,
-            fovy=60.0,
+            fovy=CAMERA_FOVY_DEG[camera_name],
         )
 
 

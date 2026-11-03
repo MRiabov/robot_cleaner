@@ -128,7 +128,7 @@ the output, and no such verdict exists.
 | --- | --- | --- |
 | Side access clear width | `0.8 m` | A hypothesis until representative Irish and UK gates and paths are measured |
 | Mast mass | `4.5 kg` design, `1.5 kg` unpowered reference | The specification is `4.5 kg` or less; the section breakdown and the mass at each extension step are unknown |
-| Cleaning head mass | `350` to `500 g` brush plus camera, mount, hose, and retained water | Not assembled or weighed |
+| Cleaning head mass | `350` to `500 g` brush plus mount, hose, and retained water; the camera package is mast mass | Not assembled or weighed |
 | Chassis mass, target | under `10 kg` dry, about `20 kg` wet, mast excluded | A P2/P3 mass-reduction target, not the P0/P1 machine |
 | Chassis mass, P0/P1 | `22.773 kg` dry plus a `9.98 kg` tank, one component list | The study's `21.8 kg` plus the parts it does not describe; the masses are study arithmetic, not a scale measurement |
 | Water use | `1.0` to `1.5 L/min` | Planning figure |
