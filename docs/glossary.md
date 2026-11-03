@@ -1496,6 +1496,38 @@ rates rather than a place.
 
 ---
 
+#### Mast command lead
+
+How far the mast pose the servos are being driven to runs ahead of the mast pose
+the joints report, measured per axis. It is a joint-space distance, so it needs
+no estimate of where the brush is: the same actuator command can lead by the
+same amount at any extension. A [mast velocity command](#mast-velocity-command)
+grows it; a [mast pose command](#mast-pose-command) may ask for a setpoint
+farther away, while the applied pose advances toward that setpoint at the axis
+rates and stops at the bound until the arm catches up
+([runtime ADR 04](runtime/ADR.md#04-an-actuator-command-is-answered-against-the-measured-machine)).
+
+Distinct from: [mast deflection](#mast-deflection), which is the gap between the
+joint pose and the brush tip.
+
+`In code:` `mast_setpoint()`.
+
+---
+
+#### Blocked mast axis
+
+A mast axis — one of yaw, elevation, and extension, not a direction in space —
+whose applied pose has reached its lead and stopped advancing, because the joint
+is not following it. A diagonal key press is solved into rates on more than one
+axis, and each is blocked and reported on its own. Blocking is reported, not
+raised as a fault: the active operator keeps control and can back off, and an
+autonomous move is refused rather than counted as reached.
+
+`In code:` no symbol yet; the runtime state snapshot names the axis once the
+bound is implemented.
+
+---
+
 #### Runtime state snapshot
 
 What the runtime knows about itself at one step, as the safety gate reads it:

@@ -58,7 +58,8 @@ spawn. A person drives with the manual vocabulary, and the window carries a
 measurement readout of what the machine currently reports: the measured chassis
 tilt and whether the safety gate accepts it, both support loads, both outrigger
 extensions and whether the deployed lock is engaged, the chassis rise since the
-spawn, the mast pose, the brush's position in the scene, and the brush
+spawn, the mast pose, the lead of the applied pose over the measured one and
+whether an axis is blocked, the brush's position in the scene, and the brush
 compression. Every session writes a summary, which carries the final
 measurement, and a JSONL event log beside the entry point.
 
@@ -88,10 +89,13 @@ expanded, then collapsed again. Hiding it hides the measured readout too, so a
 frame can be looked at without numbers over it.
 
 While the mast owns the machine the window draws two spheres at the brush: the
-yellow one is where the rigid kinematics put the brush for the joints it has
-measured, and the red one is where the tuft tips actually are. The gap between
-them is the tracking error a person would otherwise have to infer, and it is
-drawn rather than commanded, so it changes nothing about the step.
+yellow one is where the rigid kinematics put the brush for the pose the servos
+are chasing, and the red one is where the tuft tips actually are. The gap
+between them is the lead of the actuator command plus the tracking error a
+person would otherwise have to infer, and drawing it changes nothing about the
+step. A gap that reaches the lead bound and stays there is a blocked mast axis:
+the readout names it, and the machine keeps taking the next key so the brush can
+be backed off.
 
 The view starts behind the machine at a distance that keeps both the machine and
 the window it faces in frame. Left-drag orbits it, right-drag pans what is being

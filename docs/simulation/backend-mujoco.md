@@ -144,21 +144,24 @@ stands outside the pane and looks back along its normal. MuJoCo's azimuth names
 the direction the camera looks, not the side it stands on, so passing the normal
 itself puts the view inside the house, where the glass hides the plan.
 
-**Mast operation marks the brush's expected point.** While the machine is in
-`MAST_OPERATION` the window draws two spheres at the head: a yellow one at the
-rigid kinematics' brush point for the measured joint pose, and a smaller red one
-at the mean of the tuft tips. The first is the point a mast actuator command is
-solved to; the second is the point the backend measures. With the boom unloaded
-they sit within a couple of millimetres, and the gap that opens is what the
-rigid kinematics does not know — the boom's deflection, the base settling, and
-the distance between the pose the kinematics were measured at and the pose they
-are asked about. That gap is what a hand-driven pass keeps running into, so it
-is drawn rather than inferred. `ReviewMarker` carries a centre, a radius, and a
-colour; `simulation/mujoco/markers.py` builds the pair and
-`simulation/mujoco/viewer.py` appends it to the frame that shows it. They are
-presentation only, like a plan box: no collision, no mass, no effect on a step.
-Manual driving shows them in mast mode and nowhere else, so the mobility view is
-not littered with a marker that means nothing there.
+**Mast operation draws the applied point against the measured one.** While the
+machine is in `MAST_OPERATION` the window draws two spheres at the head: a
+yellow one at the rigid kinematics' brush point for the *applied* pose, the one
+the servos are chasing, and a smaller red one at the mean of the tuft tips,
+which is measured. The gap between them is the lead of the applied pose plus
+what the rigid kinematics does not know: the boom's deflection, the base
+settling, and the distance between the pose the kinematics were measured at and
+the pose they are asked about. In free space the gap stays inside the lead bound
+([runtime ADR 04](../runtime/ADR.md#04-an-actuator-command-is-answered-against-the-measured-machine)).
+A gap that reaches the bound and stays there is a blocked mast axis, and the
+readout names it. Drawing the applied pose against the measured one is what
+makes a wound-up mast velocity command visible instead of inferred.
+`ReviewMarker` carries a centre, a radius, and a colour;
+`simulation/mujoco/markers.py` builds the pair and `simulation/mujoco/viewer.py`
+appends it to the frame that shows it. They are presentation only, like a plan
+box: no collision, no mass, no effect on a step. Manual driving shows them in
+mast mode and nowhere else, so the mobility view is not littered with a marker
+that means nothing there.
 
 Appearance in the window comes from the declared `MountingSurfaceMaterial`
 through the material table in `infrastructure/rendering/appearance.py`, and from
@@ -370,18 +373,40 @@ is what measures whichever drive is in place.
   the recorded bounds.
 - **Stepping.** Simulation time advances only when the caller asks for steps.
   One actuator command does not step the scene by itself, and no wall-clock
-  delay advances a job. A mast position actuator command installs a setpoint,
-  and each step walks the applied pose toward it at the declared axis rates —
-  `0.30 rad/s` yaw, `0.20 rad/s` elevation, `0.60 m/s` extension — so an
-  actuator command cannot demand a displacement the servo has to deliver in one
-  tick. The four extension joints are sequenced against their measured travel:
-  a section below one that has not arrived at its own setpoint holds its last
-  commanded travel, so a tip stopped by a blocker cannot spend the lower
-  strokes. A mast velocity command at zero holds that setpoint; it never adopts
-  the measured pose, because the actuator does not back-drive. Each end of the
-  working elevation band is the linear actuator's stroke end: a block on the
-  trunnion meets a sphere on the boom at `0.18` and at `1.047 rad`, and the
-  joint limit is stiff as a backstop
+  delay advances a job. A mast pose command installs a setpoint, and each step
+  walks the applied pose toward it at the declared axis rates — `0.30 rad/s`
+  yaw, `0.20 rad/s` elevation, `0.60 m/s` extension — so an actuator command
+  cannot demand a displacement the servo has to deliver in one tick. Mast
+  velocity and mast pose commands are answered against the measured joints. A
+  mast velocity command is integrated from the measured pose, not from the pose
+  an earlier actuator command asked for, so a direction solved from the brush's
+  measured forward kinematics is added at the pose it was solved at. The applied
+  pose keeps at most a bounded lead over the measured one — `0.2 s` of travel at
+  each axis's maximum rate, `0.12 m` extension, `0.04 rad` elevation, `0.06 rad`
+  yaw — and an axis that reaches that lead stops gaining it instead of running
+  on to the joint travel. A mast pose command's setpoint may lie farther away;
+  the applied pose stops at the bound until the arm catches up. A blocked mast
+  axis is reported in the readout and in the session log, and reporting it does
+  not take control away, so the active operator can back off. The same blocked
+  axis is driven at a declared effort bound, not at the actuator's own limit, so
+  an obstruction stops the mast instead of bending it. The bound carries the
+  brush contact a cleaning pass needs and stays below the force that damages the
+  glass, seal, or frame, and it is one number for every operator. The
+  elastic-mast deflection fault is not this bound: it is confirmed over `0.25`
+  simulated seconds ([timing](simulation-loop/timing.md)), which is longer than
+  the bend a person sees. The applied pose is never pulled back toward the
+  measurement, so a held mast still does not follow gravity sag
+  ([runtime ADR 04](../runtime/ADR.md#04-an-actuator-command-is-answered-against-the-measured-machine)).
+  A mast pose command counts as reached only when the measured joint is within
+  the arrival tolerance (`5 mm`) of the setpoint, not when the setpoint itself
+  has finished ramping. The four extension joints are sequenced against their
+  measured travel: a section below one that has not arrived at its own setpoint
+  holds its last commanded travel, so a tip stopped by a blocker cannot spend
+  the lower strokes. A mast velocity command at zero holds that setpoint; it
+  never adopts the measured pose, because the actuator does not back-drive. Each
+  end of the working elevation band is the linear actuator's stroke end: a block
+  on the trunnion meets a sphere on the boom at `0.18` and at `1.047 rad`, and
+  the joint limit is stiff as a backstop
   ([hardware ADR 15](../hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band)).
   Both ends use a `2 ×` substep reference, so a faulted or unpowered axis rests
   on a unilateral support instead of following gravity past it. Measured at the
@@ -396,7 +421,9 @@ is what measures whichever drive is in place.
 - **Measurement.** Contact on each wheel and each outrigger foot, chassis pose
   and velocity, the measured chassis tilt, joint positions, limits, and efforts,
   brush compression, and mast deflection are read from the solver and returned
-  as measured values. A three-axis accelerometer and gyroscope rigid to the
+  as measured values. The snapshot carries the applied mast pose beside the
+  measured joints, so the lead and a blocked mast axis are readable from any
+  step. A three-axis accelerometer and gyroscope rigid to the
   chassis feed a complementary filter; the snapshot carries the resulting roll,
   pitch, and the simulation time of the sample, not the simulator's body matrix
   ([hardware ADR 17](../hardware/ADR.md#17-the-machine-measures-its-own-tilt)).

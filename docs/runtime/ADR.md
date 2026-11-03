@@ -78,6 +78,52 @@ the autonomous operator's path.
 
 2026-11-03
 
+### 04. An actuator command is answered against the measured machine
+
+**Decided:** every value the adapter combines with an accepted actuator command
+is measured at the step that applies it, never a pose the machine expected to be
+in. A mast velocity command is integrated from the measured joints, not from the
+pose an earlier actuator command asked for. Whether a section of a mechanism has
+arrived is decided from measured travel. The applied pose keeps at most a
+bounded lead over the measured one, and an axis that reaches that lead stops
+gaining it. A mast pose command's setpoint may lie farther away; the applied
+pose stops at the bound until the arm catches up. The lead is measured per
+joint: how far a joint has been asked to travel beyond where that joint reports
+it is. It needs no estimate of where the brush is, so it holds at any extension.
+Reaching the lead is reported, and it does not take control away from the human
+operator. The applied pose is never pulled back toward the measurement, so a
+held mast still does not follow gravity sag.
+
+**Why:** an expected pose is a prediction, and it drifts exactly when something
+unexpected happens, which is when it matters. Two defects found on 2026-11-03
+had this shape. A held key against a window left the commanded extension `1.19
+m` past the measured one, and the brush took `6.95 s` to move after the human
+operator reversed. A telescope whose tip was stopped by a soffit kept commanding
+the two lower sections, so they spent their stroke against a blocked tip. Both
+were silent: the adapter returned `SUCCEEDED` for every actuator command that
+produced no motion, so the machine looked idle rather than faulted. A human
+operator cannot diagnose a machine that is answering a pose they cannot see.
+
+**Rejected:** integrating a rate into the commanded pose and leaving the human
+operator to notice the gap; and leaving the lead unbounded, which is what made a
+reversal cost seconds. An anti-windup that lives only in the manual loop is
+already rejected by
+[03](#03-human-and-autonomous-operators-drive-the-same-machine).
+
+Also rejected: a per-operator window on the actuator command, after which the
+machine would hold because the actuator command has outlived the span its
+operator
+predicted. An actuator command is replaced on every mechanism step and the last
+one wins, so it never outlives a step: the manual loop sends a mast velocity
+command on every tick, and a position setpoint is a target the adapter
+ramps toward, not a prediction. How long a policy proposal may run is the
+[fast responsibility](../policy/architecture.md#fast-responsibility)'s window,
+and a policy proposal that outlives its inputs is already refused there rather
+than
+shortened.
+
+2026-11-03
+
 ## Open questions
 
 - [02](#02-one-simulator-neutral-port-sits-under-the-authority) keeps an
