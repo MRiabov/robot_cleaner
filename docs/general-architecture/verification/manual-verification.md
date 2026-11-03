@@ -90,15 +90,15 @@ would.
 
 Mobility and mast operation are mutually exclusive, so the drive keys carry the
 brush while the mast owns the machine, and they carry it through the space the
-person is looking at: `W`/`S` raise and lower it, `A`/`D` move it left and
-right, and `Space` and a control key press it in and pull it back out. The
-adapter solves the joint rates from the brush's measured forward kinematics, so
-a key names a direction of travel rather than an actuator to turn, and the
-readout reports where the brush actually is. The letter keys still jog the
-joints directly when a joint has to be looked at on its own. `Space` stops the
-machine everywhere else, and `X` stops in mast operation too. `0` walks the mast
-to its home pose and holds it there; `V` returns to mobility. `C` straightens
-the heading in mobility.
+person is looking at: `W`/`S` send it forward and back, `A`/`D` move it left and
+right, and `Space` and a control key raise and lower it. The adapter solves the
+joint rates from the brush's measured forward kinematics, so a key names a
+direction of travel rather than an actuator to turn, and the readout reports
+where the brush actually is. The letter keys (`J`/`L`, `I`/`K`, `U`/`O`) still
+jog the joints directly when a joint has to be looked at on its own. `Space`
+stops the machine everywhere else, and `X` stops in mast operation too. `0`
+walks the mast to its home pose and holds it there; `V` returns to mobility. `C`
+straightens the heading in mobility.
 
 An episode ends cleanly rather than with a traceback. If an actuator command is
 refused where it cannot succeed, the loop stops, the failure is named in the

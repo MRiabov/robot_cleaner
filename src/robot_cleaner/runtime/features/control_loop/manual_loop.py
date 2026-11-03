@@ -422,18 +422,20 @@ class ManualDriveLoop:
         """Return the mast rates that carry the brush through space, if it can.
 
         Mobility and mast operation are exclusive, so the drive keys carry the
-        brush while the mast owns the machine: `W`/`S` up and down, `A`/`D` left
-        and right, `Space`/control forward and back. The adapter owns the
+        brush while the mast owns the machine: `W`/`S` forward and back, `A`/`D`
+        left and right, `Space` up and control down. The adapter owns the
         forward kinematics, so the loop names a direction; an adapter without
-        that ability falls back to the joint axes, which is also what the letter
-        keys still do.
+        that ability falls back to the joint keys, which are the letters.
         """
         jog = getattr(self.machine, "brush_jog_velocity", None)
         if jog is None:
             return None
-        up = ("w" in self._pressed) - ("s" in self._pressed)
+        forward = ("w" in self._pressed) - ("s" in self._pressed)
         left = ("a" in self._pressed) - ("d" in self._pressed)
-        forward = (" " in self._pressed) - ("control" in self._pressed)
+        # `Space` is up and a control key is down, as on a controller where the
+        # same pair jumps and crouches; the telescope is what the arm does to
+        # get there, not what the key means.
+        up = (" " in self._pressed) - ("control" in self._pressed)
         if not (up or left or forward):
             return None
         step = self.machine.time_step_s

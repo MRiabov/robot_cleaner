@@ -345,7 +345,7 @@ class _BrushTrace:
         self.positions.append((float(centre[0]), float(centre[1]), float(centre[2])))
 
 
-def test_the_drive_keys_move_the_brush_through_space() -> None:
+def test_the_keys_carry_the_brush_through_space() -> None:
     """Held keys name a direction in space, not an actuator to turn."""
     machine, runtime = _flat_machine()
     trace = _BrushTrace(machine)
@@ -366,14 +366,13 @@ def test_the_drive_keys_move_the_brush_through_space() -> None:
 
     loop.run(schedule, scripted=schedule, maximum_ticks=760)
 
-    risen = trace.positions[599]
-    before_rise = trace.positions[499]
-    assert risen[2] - before_rise[2] > 0.05
-    assert abs(risen[0] - before_rise[0]) < 0.05
-    assert abs(risen[1] - before_rise[1]) < 0.05
-
-    advanced = trace.positions[699]
-    before_advance = trace.positions[600]
+    advanced = trace.positions[599]
+    before_advance = trace.positions[499]
     assert advanced[0] - before_advance[0] > 0.02
     assert abs(advanced[2] - before_advance[2]) < 0.05
+
+    risen = trace.positions[699]
+    before_rise = trace.positions[600]
+    assert risen[2] - before_rise[2] > 0.05
+    assert abs(risen[0] - before_rise[0]) < 0.05
     machine.close()

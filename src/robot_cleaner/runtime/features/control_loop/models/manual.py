@@ -198,13 +198,13 @@ class MastTarget:
 class MastVelocityTarget:
     """Dead-man mast velocity target derived from held viewer keys.
 
-    Mobility and mast operation are mutually exclusive, so the held drive keys
-    mean the mast axes while the mast owns the machine: `W`/`S` elevation and
-    `A`/`D` yaw, with `Space` extending and a control key retracting. The
-    telescope pairs its two keys the way it does on most controllers — one up,
-    one down — instead of a second two-key vocabulary. `Space` stops everywhere
-    except mast operation, and `X` stops there too; the letter keys stay as
-    aliases for a terminal that prints its keys.
+    This is the joint vocabulary, kept for looking at one actuator on its own
+    and for an adapter that has no forward kinematics: `J`/`L` yaw, `I`/`K`
+    elevation, `U`/`O` telescope. The drive keys and `Space`/control are not
+    here, because while the mast owns the machine they move the brush through
+    space instead: `W`/`S` forward and back, `A`/`D` left and right, `Space` up,
+    control down. One key must not mean a joint on one machine and a direction
+    on another.
     """
 
     yaw_radps: float = 0.0
@@ -213,19 +213,16 @@ class MastVelocityTarget:
 
     @classmethod
     def from_pressed(cls, pressed_keys: set[str]) -> MastVelocityTarget:
-        """Return full bounded velocities for every unopposed held axis."""
+        """Return full bounded velocities for every unopposed held joint key."""
         return cls(
             yaw_radps=_opposed_velocity(
-                pressed_keys, ("a", "j"), ("d", "l"), MAXIMUM_MAST_YAW_RADPS
+                pressed_keys, ("j",), ("l",), MAXIMUM_MAST_YAW_RADPS
             ),
             elevation_radps=_opposed_velocity(
-                pressed_keys, ("w", "i"), ("s", "k"), MAXIMUM_MAST_ELEVATION_RADPS
+                pressed_keys, ("i",), ("k",), MAXIMUM_MAST_ELEVATION_RADPS
             ),
             extension_mps=_opposed_velocity(
-                pressed_keys,
-                (" ", "u"),
-                ("control", "o"),
-                MAXIMUM_MAST_EXTENSION_MPS,
+                pressed_keys, ("u",), ("o",), MAXIMUM_MAST_EXTENSION_MPS
             ),
         )
 
