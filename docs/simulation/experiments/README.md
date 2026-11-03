@@ -11,3 +11,4 @@ A decision links to an experiment record; it never copies its numbers.
 
 - [2026-10-29 MuJoCo CPU benchmark](2026-10-29-mujoco-cpu-benchmark.md)
 - [2026-11-01 MuJoCo production scene](2026-11-01-mujoco-production-scene.md)
+- [2026-11-03 passive-caster yaw transients](2026-11-03-caster-yaw-transient.md)

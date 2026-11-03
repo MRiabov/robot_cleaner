@@ -285,8 +285,30 @@ flat plane, `0.15 m/s` with `+0.30 rad/s` reaches `1.479 rad` in `5.0 s`, and
 `0.20 m/s` for `2.0 s` travels `0.402 m`. The wheel target is walked toward its
 actuator command at `10 rad/s^2`, so the first tick does not pitch the rigid
 chassis enough to lift a caster. The backend uses neither the tyre force nor a
-yaw-rate loop. What the prototype did verify is worth keeping for the day the
-product drive has to be represented:
+yaw-rate loop. The two swivel joints are not in the snapshot and no actuator
+command carries their angle, so the angular velocity the backend realizes is
+only the rear-wheel differential. Once the caster trails, the chassis reaches
+the target: at seed `41` on the flat plane, `0.20 m/s` with
+`0.30 rad/s` turns `0.611 rad` in `2.0 s`, `0.306 rad/s`. A change of steering
+is not steady. The caster is still swinging, and its lateral force turns the
+chassis as well as the differential, so the first `0.3 s` of a turn peaks at
+`0.655 rad/s` and a yaw reversal at speed peaks at `0.73 rad/s`.
+
+The wheel-target ramp is the other half. Each rear wheel walks toward its own
+setpoint at `10 rad/s^2`, so a request that reverses both the linear and the
+angular target keeps the old differential for about `0.4 s`. After `2.0 s` of
+`W`+`D`, a `0.2 s` `S`+`A` turns the chassis `0.057 rad` further right, exactly
+as `S`+`D` does, and a `0.4 s` one still turns right; only a held key turns
+left. A held key steers close to its target, a tap or a quick reverse-turn does
+not, and neither is a function of the current keys alone. The caster angle is a
+hidden condition the field technician cannot see, and a policy that reverses and
+turns meets the same `0.4 s` of the old yaw sign. The wheel-motion acceptance
+measures a `2.0 s` displacement and a `5.0 s` heading, so it does not see
+either transient. The sequences and their measurements are in
+[the caster experiment](experiments/2026-11-03-caster-yaw-transient.md).
+
+What the prototype did verify is worth keeping for the day the product drive has
+to be represented:
 
 - **A frictionless wheel contact that still carries load.** Setting
   `geom_priority = 1` and `friction = [0, 0, 0]` on the tyre cylinders makes the

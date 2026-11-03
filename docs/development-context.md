@@ -9,7 +9,11 @@ and it is rewritten every batch. The build order is
 ## Where the work stands
 
 The runtime, the safety layer, the reference planner, and the scene generator
-exist. The robot's simulated motion is the open blocker, and the model-backed
+exist. The robot's simulated motion is the open blocker: the drive is a
+rear-wheel differential on passive front casters with no yaw-rate loop, so a
+held key reaches its target rate and a quick reverse-turn keeps the old yaw
+before the caster unwinds
+([backend](simulation/backend-mujoco.md#wheel-traction)). The model-backed
 policy is not started.
 
 | Part | Status |
