@@ -56,7 +56,14 @@ class TiltReadout(BaseModel):
 
 
 class LegReadout(BaseModel):
-    """One front outrigger: its measured extension, load, and lock engagement."""
+    """One front outrigger: its measured extension, load, and lock engagement.
+
+    Both values are clamped at zero where they are read: the retracted stop is
+    the joint's zero and the solver can resolve a fraction of a millimetre past
+    it, and a contact normal force carries the same noise. A readout that
+    refuses to format because the mechanism is a hair past its stop is a
+    measurement bug, not a machine fault.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -164,13 +171,17 @@ def measure(
             gate=gate,
         ),
         left=LegReadout(
-            extension_m=snapshot.joint_positions.get(ActuatorId.STABILIZER_LEFT, 0.0),
-            load_n=left_load_n,
+            extension_m=max(
+                0.0, snapshot.joint_positions.get(ActuatorId.STABILIZER_LEFT, 0.0)
+            ),
+            load_n=max(0.0, left_load_n),
             locked=machine.outrigger_lock.engaged,
         ),
         right=LegReadout(
-            extension_m=snapshot.joint_positions.get(ActuatorId.STABILIZER_RIGHT, 0.0),
-            load_n=right_load_n,
+            extension_m=max(
+                0.0, snapshot.joint_positions.get(ActuatorId.STABILIZER_RIGHT, 0.0)
+            ),
+            load_n=max(0.0, right_load_n),
             locked=machine.outrigger_lock.engaged,
         ),
         stabilizer_target_m=machine.stabilizer_target_m,

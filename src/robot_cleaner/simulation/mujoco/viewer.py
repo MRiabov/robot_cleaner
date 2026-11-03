@@ -51,6 +51,17 @@ _ESCAPE = "\x1b"
 # Both control keys are one name: they do the same thing, and a keyboard does
 # not say which side the technician meant.
 _CONTROL = "control"
+
+# How the window frames the machine. `follow_camera` reads the azimuth offset as
+# the direction from the camera to its lookat, so a zero offset puts the camera
+# behind the heading; a half turn puts it in front, and at an approach pose that
+# is inside the house, looking at the interior instead of at the machine. The
+# distance keeps the whole machine legible while the window it faces stays in
+# frame, and the wheel zooms from there.
+FOLLOW_DISTANCE_M = 6.0
+FOLLOW_ELEVATION_DEG = -25.0
+FOLLOW_HEIGHT_M = 0.6
+FOLLOW_AZIMUTH_OFFSET_DEG = 0.0
 _MINIMUM_DISTANCE_M = 1.0
 _MAXIMUM_DISTANCE_M = 40.0
 _LEGEND_MARGIN_PX = 12
@@ -301,8 +312,8 @@ class MuJoCoViewer:
         self._cadence = PresentationCadence(control_hz, presentation_hz)
         self._keys = ViewerKeyEdges()
         self._orbit_deg = 0.0
-        self._elevation_deg = -20.0
-        self._distance_m = 8.0
+        self._elevation_deg = FOLLOW_ELEVATION_DEG
+        self._distance_m = FOLLOW_DISTANCE_M
         self._dragging = False
         self._cursor: tuple[float, float] | None = None
         self._advance_px = 10
@@ -473,9 +484,9 @@ class MuJoCoViewer:
             self._machine,
             measured,
             distance_m=self._distance_m,
-            azimuth_offset_deg=180.0 + self._orbit_deg,
+            azimuth_offset_deg=FOLLOW_AZIMUTH_OFFSET_DEG + self._orbit_deg,
             elevation_deg=self._elevation_deg,
-            height_offset_m=1.0,
+            height_offset_m=FOLLOW_HEIGHT_M,
         )
         camera.lookat[:] = follow.lookat
         camera.distance = follow.distance_m

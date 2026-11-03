@@ -545,6 +545,7 @@ def _recorder(machine: MuJoCoBackend, output: Path) -> MuJoCoRecorder:
 def _write_summary(path: Path, session: ReviewSession, ticks: int) -> None:
     """Write the session's summary beside its event log."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    session.finish()
     summary = session.summary().model_dump(mode="json")
     summary["ticks"] = ticks
     path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")

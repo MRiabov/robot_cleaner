@@ -220,6 +220,7 @@ class ReviewSession:
     loop: ManualDriveLoop = field(init=False)
     events: list[SessionEvent] = field(default_factory=list, init=False)
     reports: list[str] = field(default_factory=list, init=False)
+    finished: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
         self.baseline_z_m = float(self.machine.observe().chassis_position_m[2])
@@ -546,7 +547,14 @@ class ReviewSession:
                         return self.loop.sequence_id
                     self.restart()
         finally:
-            self._log(SessionAction.END, f"ticks={self.loop.sequence_id}")
+            self.finish()
+
+    def finish(self) -> None:
+        """Mark the session's end once, whichever path drove it."""
+        if self.finished:
+            return
+        self.finished = True
+        self._log(SessionAction.END, f"ticks={self.loop.sequence_id}")
 
     def _end_episode(self, error: Exception) -> bool:
         """Name the failure, then offer a restart; return whether to restart."""

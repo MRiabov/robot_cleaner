@@ -8,12 +8,12 @@ from pathlib import Path
 import pytest
 
 _MANUAL_VERIFICATION_ROOT = (
-    Path(__file__).resolve().parents[4] / "scripts" / "manual-verification"
+    Path(__file__).resolve().parents[5] / "scripts" / "manual-verification"
 )
 if str(_MANUAL_VERIFICATION_ROOT) not in sys.path:
     sys.path.insert(0, str(_MANUAL_VERIFICATION_ROOT))
 
-from review.measure import mobility_runtime  # noqa: E402
+from review.measure import measure, mobility_runtime  # noqa: E402
 from review.session import ReviewSession  # noqa: E402
 from review.window_pass import (  # noqa: E402
     WindowPassOptions,
@@ -26,6 +26,7 @@ from robot_cleaner.policy.features.cleaning.window.cleaning import (  # noqa: E4
 from robot_cleaner.policy.features.cleaning.window.executor import (  # noqa: E402
     prepare_window_cleaning,
 )
+from robot_cleaner.simulation.models import ActuatorId  # noqa: E402
 from robot_cleaner.simulation.mujoco.backend import (  # noqa: E402
     MuJoCoSpawn,
     build_mujoco_backend,
@@ -111,3 +112,24 @@ def test_an_episode_ends_cleanly_and_restarts_at_the_opening_pose(
         )
     finally:
         session.machine.close()
+
+
+def test_a_leg_a_hair_past_its_stop_still_reports(
+    scene_801: ResidentialSceneSpec,
+) -> None:
+    """The retracted stop is the joint's zero, and the solver resolves past it."""
+    spawn = MuJoCoSpawn.for_scene(scene_801)
+    machine = build_mujoco_backend(scene=scene_801, spawn=spawn, seed=801)
+    try:
+        machine.set_stabilizers(0.0)
+        address = machine.binding.joints[ActuatorId.STABILIZER_LEFT].qpos_addresses[0]
+        machine.data.qpos[address] = -2.5e-05
+
+        measurement = measure(
+            machine, mobility_runtime(machine), baseline_z_m=spawn.z_m
+        )
+
+        assert measurement.left.extension_m == 0.0
+        assert "legs" in "\n".join(measurement.format_lines())
+    finally:
+        machine.close()

@@ -22,8 +22,16 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     ManualInputEvent,
 )
 from robot_cleaner.simulation.mujoco import viewer as viewer_module
-from robot_cleaner.simulation.mujoco.backend import build_mujoco_backend
+from robot_cleaner.simulation.mujoco.backend import (
+    MuJoCoSpawn,
+    build_mujoco_backend,
+)
+from robot_cleaner.simulation.mujoco.recording import follow_camera
 from robot_cleaner.simulation.mujoco.viewer import (
+    FOLLOW_AZIMUTH_OFFSET_DEG,
+    FOLLOW_DISTANCE_M,
+    FOLLOW_ELEVATION_DEG,
+    FOLLOW_HEIGHT_M,
     LEGEND_EXPANDED,
     MuJoCoViewer,
     Panel,
@@ -258,4 +266,54 @@ def test_the_panels_reach_the_frame_without_a_drawing_error() -> None:
     finally:
         if renderer is not None:
             renderer.close()
+        machine.close()
+
+
+def test_the_window_frames_the_machine_from_behind() -> None:
+    """A half-turned camera looks at the machine's face, and through its house.
+
+    `follow_camera` reads the azimuth offset as the direction from the camera to
+    its lookat, so the offset that puts the camera behind the heading is zero.
+    This asks MuJoCo where the camera actually ended up instead of trusting the
+    sign of an angle.
+    """
+    rendering: Any = mujoco
+    machine = build_mujoco_backend(
+        seed=801, spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, yaw_rad=np.pi / 2.0)
+    )
+    try:
+        snapshot = machine.observe()
+        camera = follow_camera(
+            machine,
+            snapshot,
+            distance_m=FOLLOW_DISTANCE_M,
+            azimuth_offset_deg=FOLLOW_AZIMUTH_OFFSET_DEG,
+            elevation_deg=FOLLOW_ELEVATION_DEG,
+            height_offset_m=FOLLOW_HEIGHT_M,
+        )
+        free = rendering.MjvCamera()
+        free.lookat[:] = camera.lookat
+        free.distance = camera.distance_m
+        free.azimuth = camera.azimuth_deg
+        free.elevation = camera.elevation_deg
+        scene = rendering.MjvScene(machine.mechanism, maxgeom=2000)
+        rendering.mjv_updateScene(
+            machine.mechanism,
+            machine.data,
+            rendering.MjvOption(),
+            rendering.MjvPerturb(),
+            free,
+            rendering.mjtCatBit.mjCAT_ALL.value,
+            scene,
+        )
+
+        position = np.array(scene.camera[0].pos, dtype=float)
+        chassis = np.array(snapshot.chassis_position_m, dtype=float)
+        w, x, y, z = snapshot.chassis_quaternion_wxyz
+        yaw = np.arctan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+        heading = np.array([np.cos(yaw), np.sin(yaw)])
+
+        assert float((position[:2] - chassis[:2]) @ heading) < -1.0
+        assert position[2] > chassis[2]
+    finally:
         machine.close()
