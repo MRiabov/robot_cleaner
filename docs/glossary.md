@@ -1189,6 +1189,37 @@ closer to the wall.
 
 ---
 
+#### Mast path planning
+
+Deciding how the mast travels from the pose its joints report to the pose the
+plan wants, on the estimated map, so the boom, the rigid head, and the tips stay
+outside every scene object's clearance. It is the plan-side half of the
+[mast guardrail](#mast-guardrail): the guardrail clamps each applied step, and
+this is the route that clamp is applied to.
+
+Distinct from: the mast guardrail in the plan, which is the lane and the working
+position the cleaning plan holds; mast path planning is the move between two
+poses, including the ones the plan does not name.
+
+---
+
+#### Mast path
+
+The ordered mast poses a [mast path planner](#mast-path-planner) returns, with
+the clearance each one keeps. It is a sequence of poses, never a velocity and
+never an [actuator command](#actuator-command).
+
+---
+
+#### Mast path planner
+
+The component that answers one mast path request with a [mast path](#mast-path)
+or with a refusal naming the scene objects in the way. It reads the
+[mast guardrail](#mast-guardrail) keep-out volume set and defines no clearance
+of its own.
+
+---
+
 #### Window order
 
 The order the windows in a job are cleaned in, and the reordering that follows a
@@ -2444,14 +2475,6 @@ moves to its section, with or without code.
   head's orientation and the wobble the preload is sized against. Internal.
 - **translation solve** — the optical solve that recovers the head origin from
   the marker bearings once the inertial units supply the rotation. Internal.
-- **mast path planning** — deciding how the mast travels from one pose to
-  another on the estimated map, so the boom, the head, and the tips stay
-  outside every volume's clearance. Internal; the feature is
-  `policy/features/mast-path-planning/`.
-- **mast path** — the ordered mast poses a planner returns, and the clearance
-  each one keeps. Internal.
-- **mast path planner** — the component that turns a mast path request into a
-  mast path or a refusal. Internal; it is specified and not implemented.
 - **mast guardrail height ceiling** — the plane above the highest window top in
   the job, plus the margin, that no part of the boom, the head, or the tips may
   cross. Internal; it is specified and not implemented.
