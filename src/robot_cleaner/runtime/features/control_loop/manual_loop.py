@@ -62,7 +62,9 @@ from robot_cleaner.simulation.models import (
 logger = structlog.get_logger(__name__)
 
 # Every key that jogs a mast axis, so one press cancels a walk to the home pose.
-MAST_KEY_NAMES = frozenset({"w", "s", "a", "d", "j", "l", "i", "k", "u", "o"})
+MAST_KEY_NAMES = frozenset(
+    {"w", "s", "a", "d", "j", "l", "i", "k", "u", "o", " ", "control"}
+)
 
 
 class ManualInputSource(Protocol):
@@ -295,7 +297,16 @@ class ManualDriveLoop:
                     continue
             if key_name in {"q", "\x1b"}:
                 return True
-            if key == " " or key_name == "x":
+            # `Space` is the stop key everywhere except mast operation, where it
+            # extends the telescope; `X` stops there too.
+            stops = key_name == "x" or (
+                key == " "
+                and (
+                    not continuous
+                    or self.runtime.physical_mode is not PhysicalMode.MAST_OPERATION
+                )
+            )
+            if stops:
                 self._pressed.clear()
                 self._drive_target = DriveTarget()
                 self._mast_velocity_target = MastVelocityTarget()

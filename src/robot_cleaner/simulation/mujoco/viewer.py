@@ -44,8 +44,13 @@ _GLFW_KEY_A = 65
 _GLFW_KEY_H = 72
 _GLFW_KEY_Z = 90
 _GLFW_KEY_ESCAPE = 256
+_GLFW_KEY_LEFT_CONTROL = 341
+_GLFW_KEY_RIGHT_CONTROL = 345
 
 _ESCAPE = "\x1b"
+# Both control keys are one name: they do the same thing, and a keyboard does
+# not say which side the technician meant.
+_CONTROL = "control"
 _MINIMUM_DISTANCE_M = 1.0
 _MAXIMUM_DISTANCE_M = 40.0
 _LEGEND_MARGIN_PX = 12
@@ -58,8 +63,9 @@ LEGEND_EXPANDED: tuple[str, ...] = (
     "",
     "MOBILITY   W/S drive   A/D steer   C straighten",
     "           Space/X stop   M mast mode",
-    "MAST       W/S elevation   A/D yaw   U/O extension",
-    "           0 home   V back to mobility",
+    "MAST       W/S elevation   A/D yaw",
+    "           Space extend   Ctrl retract",
+    "           0 home   V back to mobility   X stop",
     "VIEW       left-drag orbit   wheel zoom",
     "GLOBAL     Q / Esc / close window   stop and quit",
 )
@@ -181,6 +187,8 @@ def viewer_key_name(key: int) -> str | None:
         return _ESCAPE
     if key == _GLFW_KEY_SPACE:
         return " "
+    if key in {_GLFW_KEY_LEFT_CONTROL, _GLFW_KEY_RIGHT_CONTROL}:
+        return _CONTROL
     if _GLFW_KEY_A <= key <= _GLFW_KEY_Z:
         return chr(key).lower()
     if _GLFW_KEY_0 <= key <= _GLFW_KEY_9:

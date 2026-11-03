@@ -16,8 +16,17 @@ def test_the_drive_keys_jog_the_mast_axes() -> None:
     assert MastVelocityTarget.from_pressed({"s"}).elevation_radps < 0.0
     assert MastVelocityTarget.from_pressed({"a"}).yaw_radps > 0.0
     assert MastVelocityTarget.from_pressed({"d"}).yaw_radps < 0.0
-    assert MastVelocityTarget.from_pressed({"u"}).extension_mps > 0.0
-    assert MastVelocityTarget.from_pressed({"o"}).extension_mps < 0.0
+    assert MastVelocityTarget.from_pressed({" "}).extension_mps > 0.0
+    assert MastVelocityTarget.from_pressed({"control"}).extension_mps < 0.0
+
+
+def test_the_telescope_is_space_up_and_control_down() -> None:
+    assert MastVelocityTarget.from_pressed({" "}) == MastVelocityTarget(
+        extension_mps=MAXIMUM_MAST_EXTENSION_MPS
+    )
+    assert MastVelocityTarget.from_pressed({"control"}) == MastVelocityTarget(
+        extension_mps=-MAXIMUM_MAST_EXTENSION_MPS
+    )
 
 
 def test_the_letter_keys_stay_aliases_for_the_mast_axes() -> None:
@@ -35,7 +44,7 @@ def test_the_letter_keys_stay_aliases_for_the_mast_axes() -> None:
 def test_opposed_keys_hold_the_mast_still() -> None:
     assert MastVelocityTarget.from_pressed({"w", "s"}) == MastVelocityTarget()
     assert MastVelocityTarget.from_pressed({"a", "d"}) == MastVelocityTarget()
-    assert MastVelocityTarget.from_pressed({"u", "o"}) == MastVelocityTarget()
+    assert MastVelocityTarget.from_pressed({" ", "control"}) == MastVelocityTarget()
     # A drive key and its letter alias are the same axis, not two: holding both
     # is still one positive jog rather than a cancel.
     assert MastVelocityTarget.from_pressed({"w", "i"}) == MastVelocityTarget(

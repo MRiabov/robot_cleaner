@@ -81,11 +81,13 @@ expanded, then collapsed again. Hiding it hides the measured readout too, so a
 frame can be looked at without numbers over it.
 
 Mobility and mast operation are mutually exclusive, so the drive keys mean the
-mast axes while the mast owns the machine: `W`/`S` elevation, `A`/`D` yaw, and
-`U`/`O` on the telescope. `0` walks the mast to its home pose and holds it
-there; `V` returns to mobility. A technician drives with one hand and one
-vocabulary instead of learning a second one mid-session, and `C` straightens the
-heading in mobility while `Space` stops everything.
+mast axes while the mast owns the machine: `W`/`S` elevation and `A`/`D` yaw,
+with `Space` extending the telescope and a control key retracting it — one key
+up, one key down, as on most controllers. `Space` stops the machine everywhere
+else, and `X` stops in mast operation too. `0` walks the mast to its home pose
+and holds it there; `V` returns to mobility. A technician drives with one hand
+and one vocabulary instead of learning a second one mid-session, and `C`
+straightens the heading in mobility.
 
 An episode ends cleanly rather than with a traceback. If an actuator command is
 refused where it cannot succeed, the loop stops, the failure is named in the

@@ -46,6 +46,8 @@ def test_key_codes_map_onto_the_manual_vocabulary() -> None:
     assert viewer_key_name(glfw.KEY_V) == "v"
     assert viewer_key_name(glfw.KEY_0) == "0"
     assert viewer_key_name(glfw.KEY_SPACE) == " "
+    assert viewer_key_name(glfw.KEY_LEFT_CONTROL) == "control"
+    assert viewer_key_name(glfw.KEY_RIGHT_CONTROL) == "control"
     assert viewer_key_name(glfw.KEY_ESCAPE) == "\x1b"
     assert viewer_key_name(glfw.KEY_LEFT_SHIFT) is None
 
@@ -92,7 +94,7 @@ def test_legend_lists_every_key_group() -> None:
     text = "\n".join(legend_lines(expanded=True))
     for group in ("MOBILITY", "MAST", "VIEW", "GLOBAL"):
         assert group in text
-    for key in ("W/S", "A/D", "U/O", "V", "Q", "H"):
+    for key in ("W/S", "A/D", "Space", "Ctrl", "V", "Q", "H"):
         assert key in text
 
 

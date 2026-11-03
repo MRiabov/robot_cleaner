@@ -200,9 +200,11 @@ class MastVelocityTarget:
 
     Mobility and mast operation are mutually exclusive, so the held drive keys
     mean the mast axes while the mast owns the machine: `W`/`S` elevation and
-    `A`/`D` yaw, with `U`/`O` on the telescope. A technician therefore drives
-    with the same hand and does not learn a second vocabulary; the letter keys
-    stay as aliases for a terminal that prints its keys.
+    `A`/`D` yaw, with `Space` extending and a control key retracting. The
+    telescope pairs its two keys the way it does on most controllers — one up,
+    one down — instead of a second two-key vocabulary. `Space` stops everywhere
+    except mast operation, and `X` stops there too; the letter keys stay as
+    aliases for a terminal that prints its keys.
     """
 
     yaw_radps: float = 0.0
@@ -220,7 +222,10 @@ class MastVelocityTarget:
                 pressed_keys, ("w", "i"), ("s", "k"), MAXIMUM_MAST_ELEVATION_RADPS
             ),
             extension_mps=_opposed_velocity(
-                pressed_keys, ("u",), ("o",), MAXIMUM_MAST_EXTENSION_MPS
+                pressed_keys,
+                (" ", "u"),
+                ("control", "o"),
+                MAXIMUM_MAST_EXTENSION_MPS,
             ),
         )
 

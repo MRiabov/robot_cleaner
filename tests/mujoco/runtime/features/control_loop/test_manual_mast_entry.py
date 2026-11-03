@@ -42,6 +42,7 @@ class _EntryTrace:
         self.modes: list[str] = []
         self.extension_m: list[float] = []
         self.stabilizer_m: list[float] = []
+        self.moving: list[bool] = []
 
     def __call__(self, tick: int, snapshot: SimulationRuntimeStateSnapshot) -> None:
         del tick
@@ -52,6 +53,7 @@ class _EntryTrace:
         self.stabilizer_m.append(
             snapshot.joint_positions.get(ActuatorId.STABILIZER_LEFT, 0.0)
         )
+        self.moving.append(self._runtime.motion_active)
 
 
 def test_mast_entry_and_return_are_paced_over_many_presented_ticks() -> None:
@@ -232,3 +234,66 @@ def _unsafe_tilt_inputs(machine: MuJoCoBackend) -> SafetyInputs:
         tilt_pitch_rad=0.0,
         tilt_observed_at_s=machine.clock.now_s,
     )
+
+
+def _flat_machine() -> tuple[MuJoCoBackend, RuntimeController]:
+    machine = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16),
+    )
+    runtime = RuntimeController(
+        simulator_backend=machine,
+        clock=machine.clock,
+        safety_inputs=mobility_safety_inputs(machine.clock.now_s),
+    )
+    runtime.persist_run_seed(machine.seed)
+    runtime.boot_complete()
+    runtime.enable_manual()
+    runtime.enter_mobility()
+    return machine, runtime
+
+
+def test_space_stops_the_machine_in_mobility() -> None:
+    """The stop key is the stop key until the mast owns the machine."""
+    machine, runtime = _flat_machine()
+    trace = _EntryTrace(runtime)
+    loop = ManualDriveLoop(
+        runtime=runtime, machine=machine, real_time_pacing=False, on_tick=trace
+    )
+    schedule = ScriptedInput(((0, ("w",)), (100, ("w", " ")), (140, ()), (400, ())))
+
+    loop.run(schedule, scripted=schedule, maximum_ticks=400)
+
+    assert trace.moving[90] is True
+    assert trace.moving[120] is False
+    assert runtime.physical_mode is PhysicalMode.MOBILITY
+    machine.close()
+
+
+def test_space_extends_the_telescope_in_mast_operation() -> None:
+    """The same key is the telescope's up key once the supports carry the mast."""
+    machine, runtime = _flat_machine()
+    trace = _EntryTrace(runtime)
+    loop = ManualDriveLoop(
+        runtime=runtime, machine=machine, real_time_pacing=False, on_tick=trace
+    )
+    schedule = ScriptedInput(
+        (
+            (0, ("m",)),
+            (1, ()),
+            (500, (" ",)),
+            (700, ()),
+            (701, ("v",)),
+            (702, ()),
+            (4000, ()),
+        )
+    )
+
+    loop.run(schedule, scripted=schedule, maximum_ticks=1500)
+
+    deployed = trace.modes.index("MAST_OPERATION")
+    assert deployed < 500
+    # Two seconds of a held `Space` at the declared extension rate.
+    assert trace.extension_m[deployed + 150] > trace.extension_m[deployed] + 0.05
+    assert runtime.physical_mode is PhysicalMode.MOBILITY
+    machine.close()
