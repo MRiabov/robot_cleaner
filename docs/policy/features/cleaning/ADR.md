@@ -399,6 +399,9 @@ not a machine fault.
 It also reads the mast guardrail report each tick: a guard hold on an axis the
 step needed stops the stroke and re-observes, and the clamp is recorded, because
 a correct guard prevents the measured contact that used to be the only witness.
+A report that the measured pose is already inside a clearance is a retreat, not
+a pause: the executor commands the escape before it re-observes, and the stroke
+does not resume until the clearance is restored.
 Frame-member credit is the brush footprint that passed over the member, clipped
 to the member's rectangle, so a side wipe counts without a gap at its centre.
 Any part of the brush that lands on the target counts: a brush cleans wherever

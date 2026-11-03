@@ -363,9 +363,12 @@ same report.
 Backing away is always allowed: a step that increases the distance from the
 held box or reduces the measured press is applied even in `PRESS_HARD` before
 the fault locks the machine. Recovery after a fault is the existing fault reset
-and `DISABLED` path; recovery after `KEEP_OUT` or `PRESS_SOFT` is the active
-operator moving away, and the cleaning executor re-approaching at a safe
-interruption point. The plan does not invent a second recovery path.
+and `DISABLED` path. A prevention clamp (`KEEP_OUT` or `PRESS_SOFT`) stops the
+stroke and the executor re-observes at the next safe interruption point. A
+measured pose already inside a no-touch area is a retreat, not a pause: the
+executor commands the escape before it re-observes, and the stroke does not
+resume until the clearance is restored. The plan does not invent a second
+recovery path.
 
 ## D6. One report, every case
 

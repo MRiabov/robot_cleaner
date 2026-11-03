@@ -256,13 +256,16 @@ bound remains the fault, through `BRUSH_CONTACT_FORCE_LIMIT`.
 ### 10. A step is an axis subset, and the guard tests the subset it applies
 
 **Decided:** each axis of the applied step is full or held; there is no
-fractional step. The guard evaluates the eight subsets and applies the safe one
-with the most moving axes; ties go to the greatest minimum clearance, then to
-the order `YAW`, `ELEVATION`, `EXTENSION`. The full step is the only three-axis
-subset, so a clear full step is always applied. The adapter supplies the bodies
-at the measured pose and after each axis alone, so the guard needs no
-kinematics. The simultaneous step is covered to within the second-order term of
-a `10 ms` move.
+fractional step. When the measured pose is clear, the guard evaluates the eight
+subsets and applies the safe one with the most moving axes; ties go to the
+greatest minimum clearance, then to the order `YAW`, `ELEVATION`, `EXTENSION`.
+The full step is the only three-axis subset, so a clear full step is always
+applied. When the measured pose is inside a clearance, the objective is escape:
+the guard applies the admissible subset with the greatest minimum clearance,
+where admissible means no volume's clearance is reduced and the minimum strictly
+increases. The adapter supplies the bodies at the measured pose and after each
+axis alone, so the guard needs no kinematics. The simultaneous step is covered
+to within the second-order term of a `10 ms` move.
 
 **Why:** testing each axis alone lets two axes together enter a volume that
 neither enters alone, and the measured defect is one key held on one axis while
@@ -278,6 +281,34 @@ remaining step.
 **Consequence:** the guard input carries `axis_head_pose`,
 `axis_tip_envelope`, and `axis_boom_sweep`; the decision carries
 `minimum_clearance_m`.
+
+2026-11-03
+
+### 11. A violated no-touch area is a retreat, not a pause
+
+**Decided:** a step that would enter a no-touch area is clamped; the stroke
+stops and the executing layer re-observes. A measured pose that is already
+inside a no-touch area is different: the executing layer commands the escape
+step on the next tick, before any re-observation or stroke continuation. The
+guard only allows the escape; it does not generate it. If no escape is
+admissible, the guard holds and reports the blocking scene objects, and the
+planner or human operator resolves it by retracting the mast or moving the
+chassis.
+
+**Why:** stopping inside a no-touch area leaves the machine in the condition the
+rule exists to prevent. A pause is only safe when the pose is already clear. The
+measured defect was a hold that kept pressing; the retreat is the same principle
+applied to a pose that is already wrong.
+
+**Rejected:** stopping and re-observing while inside; generating an escape
+through another no-touch area; letting the guard choose which no-touch area to
+tolerate.
+
+**Consequence:** the guard's objective is progress when clear and escape when
+inside. The chassis half of the action guard follows the same rule when it is
+designed. A tree in front of a window can make the only escape blocked or the
+window unworkable; that is the workability decision's story, not an exception
+the guard grants. The guard never chooses to tolerate a contact.
 
 2026-11-03
 

@@ -236,8 +236,9 @@ Evaluate a step deeper and a step toward the face.
 
 #### Verify
 
-The deeper step is held, the escaping step is applied, and the report names the
-volume.
+Only an admissible escape is applied, no volume's clearance is reduced, and the
+executing layer commands the escape before it re-observes. With no admissible
+subset, every axis holds and the blocking scene objects are reported.
 
 #### Mocked
 

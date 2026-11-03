@@ -115,7 +115,9 @@ The executor must hold:
     wall-return contact; a waypoint that would enter one is not driven. It also
     reads the mast guardrail report: a guard hold on an axis the step needed
     stops the stroke and re-observes, and the clamp is recorded, so a prevented
-    contact is not read as a settled waypoint.
+    contact is not read as a settled waypoint. When the report says the measured
+    pose is already inside a clearance, the executor commands the escape before
+    it re-observes.
 15. A cleaning pass runs downward or side to side; an upward move is a
     non-cleaning return and is not credited. A down pass may be followed by an
     up return on the same line. The current upward pane coverage bands are a

@@ -31,8 +31,10 @@ forbids it".
 
 The clamp goes back up. When the guard holds an axis the executing layer asked
 for, that layer stops the stroke and re-observes; it does not treat the stopped
-joints as a settled waypoint. Without that, a stale map becomes silent
-non-progress, and a guard failure has no witness.
+joints as a settled waypoint. The one exception is a measured pose already
+inside a clearance: that is a retreat, not a pause, so the executing layer
+commands the escape before it re-observes. Without that, a stale map becomes
+silent non-progress, and a guard failure has no witness.
 
 The guard does not plan. The cleaning executor and the policy own where the mast
 should go; the guard owns how much of that step the machine may actually make
@@ -59,7 +61,10 @@ has no waypoint at all.
    three-axis subset, so a clear full step is always applied. A step that moves
    one axis at a time is exact; the simultaneous step is covered to within the
    second-order term of a `10 ms` move. When the measured pose is already inside
-   a clearance, only a step that increases the minimum clearance is applied.
+   a clearance, the objective is escape, not progress: the guard applies the
+   admissible subset with the greatest minimum clearance, and the executing
+   layer commands it on the next tick before re-observing or resuming the
+   stroke. If no admissible subset exists, every axis holds.
    Before the press, when the approach is clear and the ground is known,
    the head inertial unit may capture the first contact event. The joint pose at
    that event seeds the pane-surface depth for the press plan. The event is a
@@ -93,7 +98,7 @@ has no waypoint at all.
 | Situation | What the guard does | What the runtime does |
 | --- | --- | --- |
 | A step would enter a volume | applies the safe axis subset and reports `KEEP_OUT` | names the scene object and the clearance; no fault; the executing layer re-observes |
-| The measured pose is already inside a clearance | applies only a step that increases the minimum clearance; reports `KEEP_OUT` | names the scene object; no fault |
+| The measured pose is already inside a clearance | applies the admissible escape subset; holds if none exists; reports `KEEP_OUT` | names the blocking scene objects; the executing layer retreats before re-observing; no fault |
 | The force reaches the soft bound | holds the axes along `contact_normal`, reports `PRESS_SOFT` | reports the load and the bound; the active operator keeps control; the executing layer re-observes |
 | The force reaches the hard bound | holds every axis that increases the load, reports `PRESS_HARD` | `BRUSH_CONTACT_FORCE_LIMIT`, halt, fault lockout |
 | The load channel is missing, stale, or invalid | holds the axes into the target pane's face, allows the away step; holds every axis with no target, reports `CHANNEL_UNAVAILABLE` | refuses the next mast actuator command with the missing or stale safety-input reason |

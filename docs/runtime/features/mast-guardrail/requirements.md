@@ -28,8 +28,8 @@ actuator command.
 | `MG-014` | The keep-out set is precomputed when the work area is installed and rebuilt when the target window changes. The per-tick guard does not walk the scene graph, rebuild geometry, or query the estimated map, and its loop is bounded by the broad phase and the eight axis subsets. Its per-tick cost is reported with the step-cost measurement. |
 | `MG-015` | A measured non-target contact is recorded with the named scene object, the guard status, the measured press, and the simulation time. |
 | `MG-016` | When the approach is clear and the ground is known, a head-inertial-unit contact event may seed the pane-surface depth for the press plan. It is a depth assist, not a safety argument: it does not identify the face, a contact with a non-target face is a `PROPERTY_CONTACT` warning, and the press bound stays on the force channel. |
-| `MG-017` | For the keep-out, the guard evaluates the eight axis subsets and applies the safe one with the most moving axes; ties go to the greatest minimum clearance, then to the order `YAW`, `ELEVATION`, `EXTENSION`. Each axis is full or held; there is no fractional step. The full step is the only three-axis subset, so a clear full step is always applied. The press holds the axes along `contact_normal` and does not search a subset. |
-| `MG-018` | When the measured pose is already inside a clearance, only a step that increases the minimum clearance is applied. A step away from every volume is always applied. |
+| `MG-017` | For the keep-out, the guard evaluates the eight axis subsets. When the measured pose is clear of every volume, it applies the safe subset with the most moving axes; ties go to the greatest minimum clearance, then to the order `YAW`, `ELEVATION`, `EXTENSION`, and a clear full step is always applied. When the measured pose is inside a clearance, the objective is escape, not progress: it applies the admissible subset with the greatest minimum clearance, where admissible means no volume's clearance is reduced and the minimum strictly increases. Each axis is full or held; there is no fractional step. The press holds the axes along `contact_normal` and does not search a subset. |
+| `MG-018` | A measured pose inside a clearance is an immediate retreat, not a pause: the executing layer commands the escape step on the next tick and does not re-observe or resume the stroke first. The guard only allows the escape; it does not generate it. If no subset is admissible, the guard holds and reports the blocking scene objects, and the planner or human operator resolves it by retracting the mast or moving the chassis. A step away from every volume is always applied. |
 | `MG-019` | An empty keep-out set is `CHANNEL_UNAVAILABLE` with `KEEP_OUT_UNKNOWN`, and it holds every axis. It is never reported as clear. |
 | `MG-020` | A clamp that held an axis the executing layer needed is reported to that layer, which stops the stroke and re-observes. The clamp is not absorbed as a settled waypoint. |
 | `MG-021` | The guard's only memory is `MastGuardLatch`. `reset()` clears it at work-area install and after a fault. The keep-out has no hysteresis; the soft press releases below the bound that engaged it. |
@@ -139,6 +139,16 @@ actuator command.
   measured press, and the bound.
 - And an unclamped step carries `FREE`, a missing report reads `UNKNOWN`, and
   clearing or ignoring the report does not release the clamp.
+
+### An accidental entry retreats before it re-observes
+
+- Given a measured pose inside a scene object's clearance.
+- When the guard evaluates the next step.
+- Then only the admissible escape subset is applied, no volume's clearance is
+  reduced, and the executing layer commands the escape before it re-observes or
+  resumes the stroke.
+- And when no admissible subset exists, every axis holds and the blocking scene
+  objects are reported.
 
 ### The same guard answers both operators
 
