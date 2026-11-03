@@ -69,6 +69,13 @@ forms are the terms: `pane surface` and `mounting surface`, not `surface`;
 frame on a job site is a `job site frame`, never a `site frame`. Shortening a
 qualified term re-introduces exactly the ambiguity the qualifier removed.
 
+**Names compose; they do not shorten.** Every segment answers a question the
+reader has before the definition: what it belongs to, what it must do, and what
+it is. `mast guardrail keep-out volume set` answers all three;
+`mast keep-out set` answers none. A qualifier does not rescue a head noun that
+only makes sense after its definition, so a qualified form is a term only when
+the head noun is the thing and the qualifier names the need.
+
 **Definitions, not prescriptions.** An entry says what the word means and what
 it must not be confused with. It does not say what the system must do, what
 order steps run in, or which invariants hold; those belong to the document that
@@ -86,10 +93,12 @@ the parent is itself a term, defines it; the entries under it specialize it.
 Nesting never follows the package tree, and a package, epic, or delivery batch
 is never a heading.
 
-**A word under decision goes to Proposed additions.** Once its name is settled
-it gets its entry here, whether or not code carries it yet: the `In code:` note
-says what the code calls it today, and is absent when there is nothing there to
-call it.
+**A word under decision goes to Proposed additions.** A name an assistant has
+just coined is under decision. Add it under Proposed additions, not to a section
+and not as a main entry, even when the code already spells it that way; the
+owner's approval is what settles it. Once its name is settled it gets its entry
+here, whether or not code carries it yet: the `In code:` note says what the code
+calls it today, and is absent when there is nothing there to call it.
 
 **Delivery codes are not names.** A milestone, delivery batch, or content batch
 code is a bookmark in delivery. It is never a noun, a package name, a field, or
