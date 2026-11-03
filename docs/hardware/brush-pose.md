@@ -178,7 +178,7 @@ margin puts the crossover at `2.5 Hz` for a `50 ms` delay, so a wobble at `1 Hz`
 is inside the bound and a wobble at `3 Hz` is not. At the deflection's amplitude
 the head moves `35 mm` in one sample, which is nearly twice the operating
 window, so the camera cannot be the signal that stops the press. It corrects the
-slow drift; the inertial unit and the geometry carry the fast response.
+slow drift; the head inertial unit and the geometry carry the fast response.
 
 ### The channel state
 

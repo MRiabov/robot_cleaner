@@ -25,6 +25,7 @@ in [stability](stability.md).
 | Cleaning-head camera | one | the brush's contact face | tool pose, brush contact, pane edges |
 | Pose camera | one | the pose markers | [brush pose](brush-pose.md) |
 | Chassis inertial unit | one | the gravity direction and the angular rate | tilt, mast calibration, the stability gate, the safety seam |
+| Head inertial unit | one | the head's angular rate and acceleration | [brush pose](brush-pose.md), the wobble the preload is sized against, impact detection |
 | Pose markers | four on the mast, three or four on the head | their own positions in an image | [brush pose](brush-pose.md) |
 | Support load sensing | the legs and the wheels | the load each support carries | the stability gate |
 | Actuator position feedback | yaw, elevation, extension | where each joint is | mast kinematics |
@@ -81,13 +82,24 @@ supplies only pitch and roll.
 
 ### A head inertial unit
 
-Not carried. A second inertial unit at the cleaning head is the cheapest way to
-measure the wobble's angular rate where it happens, and the estimator in
-[brush pose](brush-pose.md) would gain a fast channel that does not wait for a
-camera frame. It is held as a candidate because it adds mass at the mast tip,
-which is the one place mass is most expensive, and because the gyroscope's drift
-still needs the optical channel to bound it. Whether it earns the tip mass is an
-open question.
+Carried, rigid to the mast tip beside the cleaning-head camera package, so its
+mass enters the mast-tip mass the stability calculation already tracks and its
+cable shares the camera harness.
+
+It exists because nothing else sees the wobble at the rate the wobble happens.
+An encoder sits upstream of the gearbox, the mast, and the head compliance, so
+it reports the pose the machine asked for. The pose camera is `30` to `70` ms
+behind, and a `50 ms` delay keeps `45` degrees of phase margin only below
+`2.5 Hz`, so a ring at `1 Hz` is inside its bound and a ring at `3 Hz` is
+outside it. The inertial unit is the only channel whose bandwidth covers the
+oscillation, and the optical channel bounds its drift in return
+([ADR 23](ADR.md#23-the-mast-tip-carries-an-inertial-unit)).
+
+It is not there to explain a compliant camera mount. A mount that springs under
+load is a mounting defect, and sensing it costs a second unit and a fusion step
+where a stiff mount costs a bracket. The mount is fixed to the mast for that
+reason
+([ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
 
 ## Pose markers
 
@@ -134,7 +146,6 @@ not carried, and each names what it would cost.
 
 | Candidate | What it would add | What it costs |
 | --- | --- | --- |
-| A head inertial unit | the wobble's angular rate at the tip, without a camera frame | mass at the mast tip, and drift that still needs the optical channel |
 | Stereo pose camera | depth observability, and no monocular ambiguity | a second camera, optics, baseline calibration, and synchronisation |
 | A global shutter | no rolling-shutter smear | justified only if a rolling shutter with short exposure cannot stay inside the error and diagnostic bounds |
 | Fibre strain sensing along the mast | a direct curvature measurement | temperature compensation, shape estimation, telescoping-section routing, and cost |
@@ -152,9 +163,6 @@ with a reason rather than a zero.
 
 ## Open questions
 
-- Does a head inertial unit earn its place at the mast tip? The answer changes
-  the inventory above, the tip mass in
-  [stability](stability.md), and the estimator in [brush pose](brush-pose.md).
 - Is the elevated camera the pose camera, or does the pose channel get a
   dedicated module? The first reuses a mount that already retracts for
   transport, the second buys a fixed baseline and a filter, and the answer
@@ -162,3 +170,10 @@ with a reason rather than a zero.
 - Which water quantity is measured: flow, pressure, a low-flow switch, or the
   reserve estimate alone? The four answer different questions, and the reserve
   warning depends on which one is carried.
+
+## Resolved questions
+
+- Does a head inertial unit earn its place at the mast tip? *Answered (owner,
+  2026-11-03):* yes, rigid to the mast tip, because the wobble's rate is outside
+  every other channel's bandwidth and the mass is negligible against the harness
+  it shares ([23](ADR.md#23-the-mast-tip-carries-an-inertial-unit)).

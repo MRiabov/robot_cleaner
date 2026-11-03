@@ -710,6 +710,27 @@ reflective pane and a sunlit wall outshine.
 
 2026-11-03
 
+### 23. The mast tip carries an inertial unit
+
+**Decided:** a six-axis inertial sensor is rigid to the mast tip beside the
+cleaning-head camera package. Its mass enters the mast-tip mass the stability
+calculation carries, and its cable shares the camera harness.
+
+**Why:** the wobble the preload is sized against happens faster than the pose
+camera can close a loop on. A `50 ms` camera keeps `45` degrees of phase margin
+only below `2.5 Hz`, and the head moves `35 mm` in one sample at the reference
+deflection, so the optical channel cannot be the fast witness. The encoder is
+upstream of the gearbox, the mast, and the head compliance, so it reports what
+was asked for. The inertial unit is the only channel whose bandwidth covers the
+oscillation, and the optical channel bounds its drift in return.
+
+**Rejected:** relying on the pose camera alone, which leaves the ring unobserved
+between frames; a second inertial unit on the camera mount to separate the
+mount's own motion, which senses a mounting defect instead of fixing it;
+deriving the rate from the encoder, which is upstream of every flexible element.
+
+2026-11-03
+
 ## Open questions
 
 - The cleaning-head camera has no unobstructed position: a lower lens fouls,
