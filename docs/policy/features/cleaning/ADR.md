@@ -267,8 +267,10 @@ risks the brush and the pane.
 
 **Decided:** `build_window_target` derives one `FrameRegion` for every
 window-owned scene box whose `scene_object_type` is `WINDOW_FRAME` — the plastic
-members that hold the glass. The rectangle is the box projected onto the window
-face, and the region carries the member's `proud_of_glass_m`:
+members that hold the glass. A `KINEMATIC_VISUAL` member, such as a
+between-glass [Georgian bar](../../../glossary.md#georgian-bar), is not on
+the exterior face and is not a region. The rectangle is the box projected onto
+the window face, and the region carries the member's `proud_of_glass_m`:
 
 | Scene member | `CleaningStrokeRegion` |
 | --- | --- |

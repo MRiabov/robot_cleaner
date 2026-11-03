@@ -27,6 +27,7 @@ from robot_cleaner.simulation.scene.features.openings.models import (
     ResidentialPaneSurface,
 )
 from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
     ResidentialSceneSpec,
     SceneObject,
     SceneObjectType,
@@ -291,6 +292,9 @@ def _frame_regions(
         if not item.semantic_id.startswith(f"{window_id}."):
             continue
         if item.scene_object_type is not SceneObjectType.WINDOW_FRAME:
+            continue
+        if item.interaction_role is InteractionRole.KINEMATIC_VISUAL:
+            # Between-glass Georgian bars are visual only: nothing to sweep.
             continue
         extent = by_id.get(item.semantic_id)
         if extent is None:
