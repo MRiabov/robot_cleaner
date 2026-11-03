@@ -59,22 +59,20 @@ measurement readout of what the machine currently reports: the measured chassis
 tilt and whether the safety gate accepts it, both support loads, both outrigger
 extensions and whether the deployed lock is engaged, the chassis rise since the
 spawn, the mast pose, the brush's position in the scene, and the brush
-compression. `R` writes that readout to the
-session log, and every session writes a summary and a JSONL event log beside the
-entry point.
+compression. Every session writes a summary, which carries the final
+measurement, and a JSONL event log beside the entry point.
 
 The review keys extend the driving vocabulary; `C` is the one driving key the
 review takes over, for the copied diagnostics:
 
 | Key | Effect |
 | --- | --- |
-| `R` | Report every measured value; append it to the session log |
+| `R` | Reset the scene: rebuild the machine at the session's opening pose and resume, at any time and after an episode ends; the selected window is kept |
 | `T`, `F` | Shove the chassis about the roll or pitch axis, so the IMU sees a real attitude change |
 | `N` | Select the next window by distance from the chassis |
 | `P` | Plan the selected window at its working position and draw the plan in the scene |
 | `Y` | Place the chassis at the selected window's working position, without cleaning |
 | `G` | Place the chassis there, deploy the supports, and run the window's whole pass |
-| `B` | After an episode ends, rebuild the machine at the episode's opening pose and resume |
 | `C` | Copy the review's diagnostics to the clipboard, and print the same block |
 
 The copied block names the seed, the profile, how the machine spawned, the

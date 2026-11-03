@@ -256,7 +256,7 @@ def test_the_panels_reach_the_frame_without_a_drawing_error() -> None:
             rendering,
             context,
             viewport,
-            ("REVIEW  measured tilt", "B restart   Q quit"),
+            ("REVIEW  measured tilt", "R reset   Q quit"),
             advance_px=10,
         )
         after = np.zeros((height, width, 3), dtype=np.uint8)

@@ -144,6 +144,7 @@ def test_an_episode_ends_cleanly_and_restarts_at_the_opening_pose(
         assert restarted is False
         assert session.episode_message is not None
         assert session.readout_lines()[0].startswith("EPISODE ENDED")
+        assert session.key_actions()["r"] == session.restart
 
         session.restart()
 

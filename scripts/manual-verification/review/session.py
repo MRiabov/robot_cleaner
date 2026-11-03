@@ -2,9 +2,7 @@
 
 A session is what the review entry point drives. It owns the machine, the
 runtime, the manual loop, and the viewer, and it exposes the actions a reviewer
-performs with a key or a preset: report the measurement, select and plan a
-window, place the machine at a working position, run that window's pass, and
-shove the chassis so the IMU sees a real attitude change.
+performs with a key or a preset: reset the scene, select and plan a window, place the machine at a working position, run that window's pass, and shove the chassis so the IMU sees a real attitude change.
 
 A placement is a review instrument, not a policy behaviour: it moves the
 base to a qualified pose and says so in the log. No measurement is written; the
@@ -128,7 +126,6 @@ class SessionAction(StrEnum):
     """The actions a session records beside its measurements."""
 
     START = "START"
-    REPORT = "REPORT"
     PLAN = "PLAN"
     SELECT_WINDOW = "SELECT_WINDOW"
     PLACE = "PLACE"
@@ -160,7 +157,6 @@ class ReviewSessionSummary(BaseModel):
     spawn: MuJoCoSpawn
     spawn_mode: str
     selected_window_id: str
-    reports: tuple[str, ...]
     events: tuple[SessionEvent, ...]
     final_measurement: str | None
     faults: tuple[str, ...]
@@ -247,7 +243,6 @@ class ReviewSession:
     shove: Shove | None = None
     loop: ManualDriveLoop = field(init=False)
     events: list[SessionEvent] = field(default_factory=list, init=False)
-    reports: list[str] = field(default_factory=list, init=False)
     finished: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
@@ -286,15 +281,7 @@ class ReviewSession:
         lines = self.measurement().format_lines()
         if self.episode_message is None:
             return lines
-        return (self.episode_message, "B restart   Q quit", "", *lines)
-
-    def report(self) -> None:
-        """Print and log one complete measurement."""
-        measurement = self.measurement()
-        lines = measurement.format_lines()
-        print("\n" + "\n".join(lines))
-        self.reports.append(measurement.model_dump_json())
-        self._log(SessionAction.REPORT, measurement.model_dump_json())
+        return (self.episode_message, "R reset   Q quit", "", *lines)
 
     def diagnostics(self, camera: MuJoCoCamera) -> SessionDiagnostics:
         """Snapshot the draw, the machine, the camera, and the checkout."""
@@ -375,7 +362,7 @@ class ReviewSession:
         print(
             f"\r{snapshot.simulation_time_s:6.2f}s  "
             f"window={self.selected_window_id}  "
-            f"R report  T/F shove  P plan  G clean  Y place  N next  C copy",
+            f"R reset  T/F shove  P plan  G clean  Y place  N next  C copy",
             end="",
             flush=True,
         )
@@ -615,7 +602,7 @@ class ReviewSession:
     def key_actions(self) -> Mapping[str, Callable[[], object]]:
         """Return the review keys and the action each performs."""
         return {
-            "r": self.report,
+            "r": self.restart,
             "t": lambda: self.shove_about("roll"),
             "f": lambda: self.shove_about("pitch"),
             "n": self.select_next_window,
@@ -628,9 +615,8 @@ class ReviewSession:
     def legend(self) -> tuple[str, ...]:
         """Return the review key lines the window legend adds."""
         return (
-            "REVIEW   R report   T/F shove roll/pitch   N next window",
-            "         P plan   Y place   G clean   B restart after a failure",
-            "         C copy diagnostics",
+            "REVIEW   R reset scene   T/F shove roll/pitch   N next window",
+            "         P plan   Y place   G clean   C copy diagnostics",
         )
 
     def run(self, maximum_ticks: int | None = None) -> int:
@@ -638,7 +624,7 @@ class ReviewSession:
 
         A rejected actuator command or any other failure inside the loop ends
         the episode: the window keeps drawing, the failure is named in the
-        readout, and `B` rebuilds the machine at the episode's opening pose. A
+        readout, and `R` rebuilds the machine at the episode's opening pose. A
         reviewer who just watched the machine fall over should not have to
         restart the process to see the next case.
         """
@@ -674,7 +660,7 @@ class ReviewSession:
         print(f"\nEpisode ended: {reason}")
         if self.viewer is None:
             return False
-        print("The window stays open. B restarts at the opening pose; Q quits.")
+        print("The window stays open. R resets to the opening pose; Q quits.")
         return self._wait_for_restart()
 
     def _wait_for_restart(self) -> bool:
@@ -686,7 +672,7 @@ class ReviewSession:
                 if not event.pressed:
                     continue
                 key = event.key.lower()
-                if key == "b":
+                if key == "r":
                     return True
                 if key == "c":
                     self.copy_diagnostics()
@@ -698,7 +684,11 @@ class ReviewSession:
         return False
 
     def restart(self) -> None:
-        """Rebuild the machine at the episode's opening pose and resume."""
+        """Reset the scene: rebuild the machine at the opening pose and resume.
+
+        `R` calls this at any time, and after a failure ends the episode. The
+        selected window is kept, so the same window can be tried again.
+        """
         spawn = self.start_spawn
         assert spawn is not None
         print(f"\nRestarting at x={spawn.x_m:+.2f} y={spawn.y_m:+.2f}.")
@@ -735,7 +725,6 @@ class ReviewSession:
             spawn=self.machine.spawn,
             spawn_mode=self.spawn_mode,
             selected_window_id=self.selected_window_id,
-            reports=tuple(self.reports),
             events=tuple(self.events),
             final_measurement=self.measurement().model_dump_json(),
             faults=tuple(fault.code.value for fault in self.machine.faults),
