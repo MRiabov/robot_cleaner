@@ -185,4 +185,9 @@ with a reason rather than a zero.
 - How does the elevated camera look around: the semisphere housing of the CAD
   draft, a pan and tilt assembly, or a 360 degree module? The answer changes
   [24](ADR.md#24-the-elevated-camera-turns-to-look-around), the simulated
-  camera's degrees of freedom, and the unit cost of the camera set.
+  camera's degrees of freedom, and the unit cost of the camera set. The shell is
+  intended to be load- and scratch-bearing, so the lens is protected from the
+  pane, the spray, and the debris, and the cover is the replaceable part.
+  A transparent shell is then a refractive element in the optical path and a
+  mounting surface that scratches and fogs, so the cover's interval is
+  decided with the mount. Deferred by the owner on 2026-11-03 as P2.
