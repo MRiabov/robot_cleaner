@@ -23,6 +23,7 @@ from pathlib import Path
 NUMERIC_DERIVATION_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(NUMERIC_DERIVATION_ROOT))
 
+from hardware.brush_pose.marker_geometry import marker_geometry  # noqa: E402
 from hardware.brush_pose.models import (  # noqa: E402
     CAMERA_CENTROID_PIXEL_FRACTION,
     CAMERA_HORIZONTAL_FOV_RAD,
@@ -203,6 +204,7 @@ def main(argv: list[str] | None = None) -> int:
         observability=observability(),
         resolution=resolution(),
         settling=settling(),
+        marker_geometry=marker_geometry(),
     )
     Path(__file__).with_name("results.json").write_text(
         results.model_dump_json(indent=2) + "\n", encoding="utf-8"

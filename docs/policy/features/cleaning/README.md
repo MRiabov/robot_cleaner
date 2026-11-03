@@ -141,7 +141,7 @@ resume reauthorizes it before the next pass.
   its models, its top-first planner, and the mounted cleaning executor.
 - `src/robot_cleaner/policy/features/cleaning/brush_pose/` — the optical
   channel's models and estimator: the marker arrangement, the ray-plane shape,
-  the constellation's planar pose, and the named refusals. The camera adapter
+  the translation solve, and the named refusals. The camera adapter
   and the MuJoCo reader are shared with the simulation epic.
 - The tests in `tests/general/policy/features/cleaning/`, and the
   generated-scene and MuJoCo checks of the whole-window path.

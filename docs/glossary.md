@@ -1745,12 +1745,14 @@ provides, not a mount on the cleaning head.
 
 #### Brush pose
 
-The measured position and orientation of the cleaning head together with the
-measured shape of the mast that carries it, reported as one estimate in the
-robot frame. It is the estimate that stands against
-[mast deflection](#mast-deflection): the deflection is the error, and the brush
-pose is the measurement of where the head actually is.
+The measured position of the cleaning head and the measured shape of the mast
+that carries it, reported together with the head orientation the inertial units
+supply, as one estimate in the robot frame. It is the estimate that stands
+against [mast deflection](#mast-deflection): the deflection is the error, and
+the brush pose is the measurement of where the head actually is.
 
+The orientation in the estimate is an input, not a camera measurement: the
+camera solves a translation, and the head inertial unit supplies the rotation.
 It never reports the bristles' compression. One optical measurement sees mast
 bending, joint play, head compliance, and bristle deflection as one sum, and
 nothing in that sum identifies the bristles.
@@ -1767,13 +1769,14 @@ is built on), [mast deflection](#mast-deflection) (the quantity it estimates).
 #### Pose marker
 
 A light source fixed to the machine at a known point, whose position the
-[elevated camera](#elevated-camera) localises in an image while it is held at
-home. Its identity comes from the
+[elevated camera](#elevated-camera) localises in an image from the camera's
+measured direction. Its identity comes from the
 modulation it emits, never from its size or its colour, because size is
 sub-pixel at range and a monochrome sensor discards colour.
 
-A marker at a mast section exit reports the shape; three or four non-collinear
-markers on the cleaning head report the pose.
+A marker at a mast section exit reports the shape; three or four coplanar
+markers on the cleaning head report the head position. The markers do not
+report the orientation; the head inertial unit does.
 
 `In code:` `SectionMarkerSpec`, `CarrierMarkerSpec`,
 `policy/features/cleaning/brush_pose/models.py`.
@@ -2343,3 +2346,11 @@ moves to its section, with or without code.
 - **job site topology** — the lot polygon, the terrain footprint, the stay
   region, the no-go regions, and the job site frame. Internal; today it is
   `ResidentialSiteTopology` and `site.local`.
+- **chassis inertial unit** — the six-axis unit rigid to the chassis that
+  measures the vehicle's orientation. Internal.
+- **camera inertial unit** — the six-axis unit rigid to the elevated camera's
+  housing that measures the camera's own orientation. Internal.
+- **head inertial unit** — the six-axis unit at the mast tip that measures the
+  head's orientation and the wobble the preload is sized against. Internal.
+- **translation solve** — the optical solve that recovers the head origin from
+  the marker bearings once the inertial units supply the rotation. Internal.

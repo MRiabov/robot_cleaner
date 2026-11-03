@@ -23,8 +23,9 @@ in [stability](stability.md).
 | Rear camera | one | the ground behind, the towed hose | reversing, hose and cable awareness |
 | Elevated camera | one | the front elevation, and whatever it is pointed at | window detection, pane selection, remote view |
 | Cleaning-head camera | one | the brush's contact face | tool pose, brush contact, pane edges |
-| Chassis inertial unit | one | the gravity direction and the angular rate | tilt, mast calibration, the stability gate, the safety seam |
-| Head inertial unit | one | the head's angular rate and acceleration | [brush pose](brush-pose.md), the wobble the preload is sized against, impact detection |
+| Chassis inertial unit | one | the vehicle's gravity direction and angular rate | tilt, mast calibration, the stability gate, the safety seam |
+| Camera inertial unit | one | the measuring camera's gravity direction and angular rate | the camera's own direction, and the camera end of the relative pose |
+| Head inertial unit | one | the head's gravity direction, angular rate, and acceleration | [brush pose](brush-pose.md) orientation, the wobble the preload is sized against, impact detection |
 | Pose markers | four on the mast, three or four on the head | their own positions in an image | [brush pose](brush-pose.md) |
 | Support load sensing | the legs and the wheels | the load each support carries | the stability gate |
 | Actuator position feedback | yaw, elevation, extension, and the camera's pan and tilt | where each joint is | mast kinematics, and the measuring camera's direction |
@@ -58,10 +59,12 @@ It is also the measuring camera. While the mast operates it is held at a home
 direction and the [brush pose](brush-pose.md) channel reads the markers from
 there, so one camera covers looking around and measuring
 ([ADR 27](ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
-The mast is the only phase where the pose matters, and that is the one phase the
-camera is held at home, with a bounded deviation when someone asks for one
-([ADR 28](ADR.md#28-any-caller-may-point-the-camera-and-the-pose-pays));
-while the chassis moves there is no pose to measure and it points anywhere
+The home direction is the preferred one, not an assumption: the camera inertial
+unit and the pan and tilt feedback measure where the camera actually points on
+every exposure, so a bounded deviation is a visibility cost rather than a lost
+measurement
+([ADR 29](ADR.md#29-the-optical-channel-measures-position-and-the-inertial-units-measure-pose)).
+While the chassis moves there is no pose to measure and it points anywhere
 inside the swept envelope
 ([ADR 26](ADR.md#26-the-elevated-cameras-pointing-follows-the-physical-mode)).
 
@@ -74,6 +77,13 @@ It serves fine alignment, the brush contact, the pane edges, and the
 cleaning-path input. Its name is the view it provides, not a mount on the head.
 
 ## Inertial
+
+Three units, each answering a different instability: the vehicle's orientation,
+the camera's orientation relative to the scene, and the mast's orientation
+separately from the camera. They are not a redundant copy of one another. The
+chassis unit is the vehicle reference, the camera unit makes the measuring
+camera's direction a measured quantity, and the head unit makes the head's
+orientation a measured quantity that is independent of the camera.
 
 ### The chassis inertial unit
 
@@ -91,20 +101,44 @@ about the vertical axis, because that rotation leaves the gravity direction
 unchanged, so the heading comes from the base pose and the chassis rotation
 supplies only pitch and roll.
 
+### The camera inertial unit
+
+Rigid to the measuring camera's housing, on the camera's short mast above the
+chassis. It measures the camera's own orientation, so the projection into the
+image is done from the direction the camera actually has rather than from the
+direction it was calibrated at
+([ADR 29](ADR.md#29-the-optical-channel-measures-position-and-the-inertial-units-measure-pose)).
+
+It exists because the camera rides a mast and turns. The camera mast extends and
+complies, and the pan and tilt move the housing; without a unit on the housing
+the channel has to assume a fixed home direction, which is the assumption that
+made a pointed camera a lost measurement. With the unit the camera's gravity-
+referenced orientation is measured on every exposure, and the pan and tilt
+feedback supplies the rest. The home view becomes the calibrated preferred
+direction rather than a condition the channel depends on.
+
+It is not a substitute for the chassis unit. The vehicle's tilt is the chassis
+unit's output; the camera unit measures the camera, which is a different body
+when the camera mast or its pointing moves.
+
 ### A head inertial unit
 
 Carried, rigid to the mast tip beside the cleaning-head camera package, so its
 mass enters the mast-tip mass the stability calculation already tracks and its
 cable shares the camera harness.
 
-It exists because nothing else sees the wobble at the rate the wobble happens.
+It exists because nothing else sees the wobble at the rate the wobble happens,
+and because the mast's orientation has to be known separately from the camera's.
 An encoder sits upstream of the gearbox, the mast, and the head compliance, so
 it reports the pose the machine asked for. The measuring camera is `30` to `70`
 ms behind, and a `50 ms` delay keeps `45` degrees of phase margin only below
 `2.5 Hz`, so a ring at `1 Hz` is inside its bound and a ring at `3 Hz` is
 outside it. The inertial unit is the only channel whose bandwidth covers the
 oscillation, and the optical channel bounds its drift in return
-([ADR 23](ADR.md#23-the-mast-tip-carries-an-inertial-unit)).
+([ADR 23](ADR.md#23-the-mast-tip-carries-an-inertial-unit)). Together with the
+camera unit it also gives the relative camera-to-head rotation the optical
+translation solve consumes
+([ADR 29](ADR.md#29-the-optical-channel-measures-position-and-the-inertial-units-measure-pose)).
 
 It is not there to explain a compliant camera mount. A mount that springs under
 load is a mounting defect, and sensing it costs a second unit and a fusion step
@@ -114,13 +148,21 @@ reason
 
 ## Pose markers
 
-Four on the mast, one at each section exit, and three or four non-collinear on
-the cleaning head. Each is a near-infrared emitter around `850 nm` with its own
+Four on the mast, one at each section exit, and three or four on the cleaning
+head's bottom face. Each is a near-infrared emitter around `850 nm` with its own
 modulation frequency, and its identity comes from that frequency rather than
 from its size or its colour
 ([ADR 21](ADR.md#21-a-pose-marker-sits-at-each-section-exit),
-[22](ADR.md#22-a-pose-marker-is-identified-by-its-modulation)). The arrangement
-and what each group measures are in [brush pose](brush-pose.md).
+[22](ADR.md#22-a-pose-marker-is-identified-by-its-modulation)). The head group
+is coplanar because the orientation comes from the inertial units, not from the
+markers' plane
+([ADR 29](ADR.md#29-the-optical-channel-measures-position-and-the-inertial-units-measure-pose)).
+
+There is no emitter on the camera. A lens cannot image its own housing, and the
+mast markers already give the camera its reference; the camera end of the
+relative pose is the camera inertial unit's
+([ADR 29](ADR.md#29-the-optical-channel-measures-position-and-the-inertial-units-measure-pose)).
+The arrangement and what each group measures are in [brush pose](brush-pose.md).
 
 ## Load and contact
 

@@ -237,11 +237,12 @@ One commanded mast pose: `yaw_rad`, `elevation_rad`, and `extension_m`.
 
 ### The brush pose channel
 
-One exposure of the elevated camera through the calibrated home view. It is the
-pose source the loop closes on while it is available; the simulator's carrier
-pose is the recorded fallback. The measurement arrangement is
-[hardware's](../../../hardware/brush-pose.md), and the estimator is this
-feature's.
+One exposure of the elevated camera through the direction it actually has. It
+is the position and shape source the loop closes on while it is available; the
+simulator's carrier pose is the recorded fallback. The orientation in the
+estimate is the head inertial unit's input, not a camera measurement. The
+measurement arrangement is [hardware's](../../../hardware/brush-pose.md), and
+the estimator is this feature's.
 
 | Field | Type and unit | Meaning |
 | --- | --- | --- |
@@ -250,13 +251,14 @@ feature's.
 | `reason` | `BrushPoseRefusalReason`, or none | Why an unavailable estimate is not usable |
 | `captured_at_s`, `age_s` | seconds, `>= 0` | Mid-exposure time and its age when the estimate was made |
 | `head_origin_robot_m` | metres in the robot frame | The head's measured position |
-| `head_orientation_wxyz` | unit w-first quaternion | The head frame in the robot frame |
-| `face_direction_robot`, `lateral_direction_robot` | unit vectors | The head's `+x` and `+y` |
+| `head_orientation_wxyz` | unit w-first quaternion | The head frame in the robot frame, from the head inertial unit and kinematics |
+| `face_direction_robot`, `lateral_direction_robot` | unit vectors | The head's `+x` and `+y`, from the same orientation input |
 | `station_offsets_robot_m` | one 3-vector per section marker | The measured shape at each section exit |
 | `tip_deflection_robot_m` | metres in the robot frame | The head origin minus the rigid tip |
-| `position_error_bound_m`, `orientation_error_bound_deg` | metres, degrees, `>= 0` | The bound the chain claims |
-| `residual_m` | metres, `>= 0` | The constellation's reprojection error |
-| `source_set` | `BrushPoseSource` list | What contributed to the estimate |
+| `position_error_bound_m` | metres, `>= 0` | The gap bound the optical solve claims |
+| `orientation_error_bound_deg` | degrees, `>= 0` | The inertial unit's orientation bound, carried with the input |
+| `residual_m` | metres, `>= 0` | The translation solve's reprojection error |
+| `source_set` | `BrushPoseSource` list | What contributed; the orientation input is named separately from the optical sources |
 
 An `AVAILABLE` estimate is complete and carries no reason. An unavailable one
 carries a reason and no measurement at all, so a consumer cannot spend a

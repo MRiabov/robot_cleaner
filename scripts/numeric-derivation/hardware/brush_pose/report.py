@@ -70,3 +70,74 @@ def show(results: BrushPoseResults) -> None:
     print(f"{'damping':>8} {'settling':>10}")
     for row in results.settling:
         print(f"{row.damping_ratio:>8.2f} {row.settling_time_s:>9.1f}s")
+    print()
+    geometry = results.marker_geometry
+    print("marker geometry")
+    print(
+        f"  camera {_vector(geometry.camera_position_robot_m)}"
+        f"  pivot {_vector(geometry.pivot_robot_m)}"
+    )
+    print(
+        f"  reach {geometry.reach_m:4.1f} m  elevation"
+        f" {geometry.elevation_rad:5.3f} rad  home yaw/pitch"
+        f" {geometry.home_yaw_rad * 180 / 3.141592653589793:6.2f}"
+        f" / {geometry.home_pitch_rad * 180 / 3.141592653589793:6.2f} deg"
+    )
+    spot = geometry.spot
+    print(
+        f"  spot: {spot.emitter_diameter_m * 1000:.1f} mm emitter,"
+        f" {spot.focal_length_px:.0f} px focal,"
+        f" {spot.pixel_angle_rad * 1000:.2f} mrad/px"
+    )
+    print(f"{'reach':>10} {'range':>8} {'spot':>8}")
+    for row in spot.rows:
+        print(
+            f"{row.reach_m:>10.1f} {row.camera_range_m:>8.2f}"
+            f" {row.spot_diameter_px:>7.2f}px"
+        )
+    for group in (geometry.rear_face, geometry.bottom_face):
+        print(
+            f"  {group.face.value:>6} incidence {group.incidence_deg:5.1f} deg"
+            f"  image spread {group.image_spread_px:5.1f} px"
+        )
+        for marker in group.markers:
+            print(
+                f"         {marker.marker_id:7} {_vector(marker.head_position_m)}"
+                f" -> ({marker.pixel[0]:6.1f}, {marker.pixel[1]:6.1f}) px"
+            )
+    translation = geometry.translation
+    print(
+        f"  translation solve, rotation error {translation.rotation_error_deg:3.1f} deg"
+    )
+    for group in translation.groups:
+        print(
+            f"    {group.face.value:>6}: span {group.group_span_x_m:4.2f} x"
+            f" {group.group_span_y_m:4.2f} m, rotation bias"
+            f" {group.rotation_bias_mm:4.2f} mm"
+        )
+        print(
+            f"{'reach':>10} {'px':>5} {'gap':>8} {'lateral':>8}"
+            f" {'along':>8} {'cond':>8}"
+        )
+        for row in group.rows:
+            print(
+                f"{row.range_m:>10.1f} {row.centroid_px:>5.1f}"
+                f" {row.gap_sigma_mm:>7.2f}mm {row.lateral_sigma_mm:>7.2f}mm"
+                f" {row.along_pane_sigma_mm:>7.2f}mm {row.condition_number:>8.1f}"
+            )
+    beam = geometry.beam_fit
+    print(
+        f"  beam fit: {beam.station_count} stations,"
+        f" {beam.parameter_count} load parameters"
+    )
+    print(f"{'reach':>10} {'px':>5} {'shape':>8} {'head':>8} {'fused':>8}")
+    for row in beam.rows:
+        print(
+            f"{row.range_m:>10.1f} {row.centroid_px:>5.1f}"
+            f" {row.shape_gap_sigma_mm:>7.2f}mm {row.head_gap_sigma_mm:>7.2f}mm"
+            f" {row.fused_gap_sigma_mm:>7.2f}mm"
+        )
+
+
+def _vector(values: tuple[float, float, float]) -> str:
+    return f"({values[0]:6.3f}, {values[1]:6.3f}, {values[2]:6.3f})"

@@ -9,6 +9,7 @@ constants; ``derive.py`` does the arithmetic.
 from __future__ import annotations
 
 from datetime import date
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -135,6 +136,130 @@ class SettlingTime(BaseModel):
     settling_time_s: Annotated[float, Field(gt=0.0)]
 
 
+class ConstellationFace(StrEnum):
+    """Which head face a marker group sits on."""
+
+    REAR = "rear"
+    BOTTOM = "bottom"
+
+
+class MarkerProjection(BaseModel):
+    """One marker's known head position and its pixel in the home view."""
+
+    model_config = ConfigDict(frozen=True)
+
+    marker_id: str
+    head_position_m: tuple[float, float, float]
+    pixel: tuple[float, float]
+
+
+class ConstellationGeometry(BaseModel):
+    """One candidate head group, projected through the home view."""
+
+    model_config = ConfigDict(frozen=True)
+
+    face: ConstellationFace
+    plane_normal_head: tuple[float, float, float]
+    incidence_deg: Annotated[float, Field(ge=0.0, le=90.0)]
+    image_spread_px: Annotated[float, Field(ge=0.0)]
+    markers: tuple[MarkerProjection, ...]
+
+
+class TranslationSolveRow(BaseModel):
+    """The translation covariance one centroid noise and range produce."""
+
+    model_config = ConfigDict(frozen=True)
+
+    range_m: Annotated[float, Field(gt=0.0)]
+    centroid_px: Annotated[float, Field(gt=0.0)]
+    gap_sigma_mm: Annotated[float, Field(ge=0.0)]
+    lateral_sigma_mm: Annotated[float, Field(ge=0.0)]
+    along_pane_sigma_mm: Annotated[float, Field(ge=0.0)]
+    condition_number: Annotated[float, Field(gt=0.0)]
+
+
+class TranslationSolveGroup(BaseModel):
+    """One marker group's translation error, split by head axis."""
+
+    model_config = ConfigDict(frozen=True)
+
+    face: ConstellationFace
+    group_span_x_m: Annotated[float, Field(ge=0.0)]
+    group_span_y_m: Annotated[float, Field(ge=0.0)]
+    rotation_bias_mm: Annotated[float, Field(ge=0.0)]
+    rows: tuple[TranslationSolveRow, ...]
+
+
+class TranslationSolveSensitivity(BaseModel):
+    """The two candidate groups under the same rotation input."""
+
+    model_config = ConfigDict(frozen=True)
+
+    rotation_error_deg: Annotated[float, Field(gt=0.0)]
+    groups: tuple[TranslationSolveGroup, ...]
+
+
+class BeamFitRow(BaseModel):
+    """The tip-gap sigma from the shape fit, the head group, and their fusion."""
+
+    model_config = ConfigDict(frozen=True)
+
+    range_m: Annotated[float, Field(gt=0.0)]
+    centroid_px: Annotated[float, Field(gt=0.0)]
+    shape_gap_sigma_mm: Annotated[float, Field(ge=0.0)]
+    head_gap_sigma_mm: Annotated[float, Field(ge=0.0)]
+    fused_gap_sigma_mm: Annotated[float, Field(ge=0.0)]
+
+
+class BeamFitSensitivity(BaseModel):
+    """The two-parameter cantilever fit of the section markers at the tip."""
+
+    model_config = ConfigDict(frozen=True)
+
+    station_count: Annotated[int, Field(ge=2)]
+    parameter_count: Annotated[int, Field(ge=1)]
+    rows: tuple[BeamFitRow, ...]
+
+
+class SpotRow(BaseModel):
+    """The emitter's image diameter at one reach."""
+
+    model_config = ConfigDict(frozen=True)
+
+    reach_m: Annotated[float, Field(gt=0.0)]
+    camera_range_m: Annotated[float, Field(gt=0.0)]
+    spot_diameter_px: Annotated[float, Field(gt=0.0)]
+
+
+class SpotGeometry(BaseModel):
+    """How many pixels one emitter covers, which bounds the centroid precision."""
+
+    model_config = ConfigDict(frozen=True)
+
+    emitter_diameter_m: Annotated[float, Field(gt=0.0)]
+    focal_length_px: Annotated[float, Field(gt=0.0)]
+    pixel_angle_rad: Annotated[float, Field(gt=0.0)]
+    rows: tuple[SpotRow, ...]
+
+
+class MarkerGeometry(BaseModel):
+    """The camera, head, and candidate marker groups at one working pose."""
+
+    model_config = ConfigDict(frozen=True)
+
+    camera_position_robot_m: tuple[float, float, float]
+    pivot_robot_m: tuple[float, float, float]
+    reach_m: Annotated[float, Field(gt=0.0)]
+    elevation_rad: Annotated[float, Field(ge=0.0)]
+    home_yaw_rad: float
+    home_pitch_rad: float
+    rear_face: ConstellationGeometry
+    bottom_face: ConstellationGeometry
+    spot: SpotGeometry
+    translation: TranslationSolveSensitivity
+    beam_fit: BeamFitSensitivity
+
+
 class BrushPoseResults(BaseModel):
     """The values the brush-pose document cites."""
 
@@ -148,3 +273,4 @@ class BrushPoseResults(BaseModel):
     observability: tuple[MarkerObservability, ...]
     resolution: tuple[MarkerResolution, ...]
     settling: tuple[SettlingTime, ...]
+    marker_geometry: MarkerGeometry
