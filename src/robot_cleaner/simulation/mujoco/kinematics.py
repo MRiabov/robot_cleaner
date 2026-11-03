@@ -57,25 +57,13 @@ def measure_mast_kinematics(backend: Any) -> MastKinematics:
     axis = _boom_axis(rotation, yaw, elevation)
     side = _boom_side(rotation, yaw, elevation)
     return MastKinematics(
-        pivot_world_frame=(float(pivot[0]), float(pivot[1]), float(pivot[2])),
-        chassis_rotation=(
-            (float(rotation[0][0]), float(rotation[0][1]), float(rotation[0][2])),
-            (float(rotation[1][0]), float(rotation[1][1]), float(rotation[1][2])),
-            (float(rotation[2][0]), float(rotation[2][1]), float(rotation[2][2])),
-        ),
+        pivot_world_frame=pivot,
+        chassis_rotation=rotation,
         along_offset_m=float((head - pivot) @ axis),
         side_offset_m=float((brush - pivot) @ side),
         reference_extension_m=float(extension),
-        yaw_axis_point_world_frame=(
-            float(yaw_axis_point[0]),
-            float(yaw_axis_point[1]),
-            float(yaw_axis_point[2]),
-        ),
-        yaw_axis_direction_world_frame=(
-            float(yaw_axis_direction[0]),
-            float(yaw_axis_direction[1]),
-            float(yaw_axis_direction[2]),
-        ),
+        yaw_axis_point_world_frame=yaw_axis_point.copy(),
+        yaw_axis_direction_world_frame=yaw_axis_direction.copy(),
         reference_yaw_rad=float(yaw),
     )
 

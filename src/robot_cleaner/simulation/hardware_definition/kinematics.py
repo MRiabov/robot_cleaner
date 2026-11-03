@@ -10,9 +10,10 @@ copy of its dimensions.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import cos, isfinite, sin
+from math import isfinite
 
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
 
 from robot_cleaner.runtime.features.control_loop.models.manual import (
     MAST_ELEVATION_MAX_RAD,
@@ -29,6 +30,8 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
 # A loaded position servo holds a little short of its setpoint. The gate opens
 # on the section above once it is inside this distance, so ordinary gravity load
 # does not stall the sequence at a handover.
+FloatArray = NDArray[np.float64]
+
 MAST_SECTION_ARRIVAL_TOLERANCE_M = 0.005
 
 # [runtime ADR 04] The applied mast pose may run at most this far ahead of the
@@ -137,101 +140,155 @@ def sequence_mast_extension_sections(
 
 @dataclass(frozen=True)
 class MastKinematics:
-    """A measured description of where the brush face is for one base pose."""
+    """A measured description of where the brush face is for one base pose.
 
-    pivot_world_frame: tuple[float, float, float]
-    chassis_rotation: tuple[tuple[float, float, float], ...]
+    Every vector is a numpy array, and every pose method broadcasts: a scalar
+    pose returns one `(3,)` point, `(N,)` arrays return `(N, 3)` points. The
+    planner asks thousands of poses at once, so the batch is the primary form
+    and a single pose is a batch of one.
+    """
+
+    pivot_world_frame: FloatArray
+    chassis_rotation: FloatArray
     along_offset_m: float
     side_offset_m: float
     reference_extension_m: float
     # The turret axis the elevation pivot turns about. The pivot stands off
     # this axis on the built machine, so a yaw carries it around a circle
     # (simulation hardware-definition ADR 11).
-    yaw_axis_point_world_frame: tuple[float, float, float]
-    yaw_axis_direction_world_frame: tuple[float, float, float]
+    yaw_axis_point_world_frame: FloatArray
+    yaw_axis_direction_world_frame: FloatArray
     reference_yaw_rad: float
 
-    def pivot_at(self, yaw: float) -> np.ndarray:
-        """Return the elevation pivot after the turret has yawed."""
-        pivot = np.asarray(self.pivot_world_frame, dtype=float)
-        angle = yaw - self.reference_yaw_rad
-        if abs(angle) < 1.0e-12:
-            return pivot
-        anchor = np.asarray(self.yaw_axis_point_world_frame, dtype=float)
-        axis = np.asarray(self.yaw_axis_direction_world_frame, dtype=float)
-        return anchor + _rotate_about(pivot - anchor, axis, angle)
+    def pivot_at(self, yaw: ArrayLike) -> FloatArray:
+        """Return the elevation pivot after the turret has yawed (Rodrigues)."""
+        angle = np.asarray(yaw, dtype=float) - self.reference_yaw_rad
+        unit = self.yaw_axis_direction_world_frame / float(
+            np.linalg.norm(self.yaw_axis_direction_world_frame)
+        )
+        offset = self.pivot_world_frame - self.yaw_axis_point_world_frame
+        cosine = np.cos(angle)[..., None]
+        sine = np.sin(angle)[..., None]
+        turned = self.yaw_axis_point_world_frame + (
+            offset * cosine
+            + np.cross(unit, offset) * sine
+            + unit * float(unit @ offset) * (1.0 - cosine)
+        )
+        return np.where(
+            (np.abs(angle) < 1.0e-12)[..., None], self.pivot_world_frame, turned
+        )
 
-    def brush_point(self, yaw: float, elevation: float, extension: float) -> np.ndarray:
+    def brush_point(
+        self, yaw: ArrayLike, elevation: ArrayLike, extension: ArrayLike
+    ) -> FloatArray:
         """Return the brush face centre in the world frame."""
-        rotation = np.asarray(self.chassis_rotation, dtype=float)
-        along = self.along_offset_m + extension - self.reference_extension_m
+        along = self.along_offset_m + np.asarray(extension, dtype=float)
+        along = (along - self.reference_extension_m)[..., None]
         return (
             self.pivot_at(yaw)
-            + along * _boom_axis(rotation, yaw, elevation)
-            + self.side_offset_m * _boom_side(rotation, yaw, elevation)
+            + along * _boom_axis(self.chassis_rotation, yaw, elevation)
+            + self.side_offset_m * _boom_side(self.chassis_rotation, yaw, elevation)
         )
 
     def solve(
         self,
-        target_world_frame: tuple[float, float, float],
+        target_world_frame: ArrayLike,
         *,
         initial: tuple[float, float, float] | None = None,
         tolerance_m: float = 1.0e-4,
         maximum_iterations: int = 40,
     ) -> tuple[float, float, float]:
-        """Solve yaw, elevation, and extension for one brush target.
+        """Solve yaw, elevation, and extension for one brush target."""
+        pose = self.solve_many(
+            np.asarray(target_world_frame, dtype=float).reshape(1, 3),
+            initial=None if initial is None else np.asarray([initial], dtype=float),
+            tolerance_m=tolerance_m,
+            maximum_iterations=maximum_iterations,
+        )[0]
+        return (float(pose[0]), float(pose[1]), float(pose[2]))
+
+    def solve_many(
+        self,
+        targets_world_frame: FloatArray,
+        *,
+        initial: FloatArray | None = None,
+        tolerance_m: float = 1.0e-4,
+        maximum_iterations: int = 40,
+    ) -> FloatArray:
+        """Solve `(N, 3)` brush targets into `(N, 3)` yaw, elevation, extension.
 
         A damped Newton step with a finite-difference Jacobian is repeatable
         and needs no third-party optimiser. The result is clamped to the
         mechanism envelope, so an unreachable target returns the closest pose
-        rather than a value the runtime would reject.
+        rather than a value the runtime would reject. Without `initial` every
+        target is solved from each of `_seed_poses` and keeps the pose that lands
+        closest, the first seed winning a tie.
         """
-        target = np.asarray(target_world_frame, dtype=float)
+        targets = np.asarray(targets_world_frame, dtype=float)
         if initial is not None:
-            return self._solve_from(target, initial, tolerance_m, maximum_iterations)
-        candidates = [
-            self._solve_from(target, seed, tolerance_m, maximum_iterations)
-            for seed in self._seed_poses(target)
-        ]
-        return min(
-            candidates,
-            key=lambda pose: float(np.linalg.norm(self.brush_point(*pose) - target)),
+            return self._newton(targets, initial, tolerance_m, maximum_iterations)
+        seeds = self._seed_poses(targets)
+        count, seed_count = seeds.shape[0], seeds.shape[1]
+        poses = self._newton(
+            np.repeat(targets, seed_count, axis=0),
+            seeds.reshape(-1, 3),
+            tolerance_m,
+            maximum_iterations,
+        ).reshape(count, seed_count, 3)
+        misses = np.linalg.norm(
+            self.brush_point(poses[..., 0], poses[..., 1], poses[..., 2])
+            - targets[:, None, :],
+            axis=-1,
         )
+        return poses[np.arange(count), np.argmin(misses, axis=1)]
 
-    def _solve_from(
+    def _newton(
         self,
-        target: np.ndarray,
-        initial: tuple[float, float, float],
+        targets: FloatArray,
+        initial: FloatArray,
         tolerance_m: float,
         maximum_iterations: int,
-    ) -> tuple[float, float, float]:
-        yaw, elevation, extension = initial
-        for _ in range(maximum_iterations):
-            residual = self.brush_point(yaw, elevation, extension) - target
-            if float(np.linalg.norm(residual)) <= tolerance_m:
-                break
-            jacobian = np.zeros((3, 3), dtype=float)
-            step = 1.0e-4
-            for column, delta in enumerate((step, step, step)):
-                probe = [yaw, elevation, extension]
-                probe[column] += delta
-                jacobian[:, column] = (
-                    self.brush_point(probe[0], probe[1], probe[2])
-                    - self.brush_point(yaw, elevation, extension)
-                ) / delta
-            try:
-                update = np.linalg.solve(jacobian, -residual)
-            except np.linalg.LinAlgError:
-                update = np.linalg.lstsq(jacobian, -residual, rcond=None)[0]
-            yaw, elevation, extension = clamp_mast_pose(
-                yaw + float(update[0]),
-                elevation + float(update[1]),
-                extension + float(update[2]),
-            )
-        return (yaw, elevation, extension)
+    ) -> FloatArray:
+        """Run the clamped Newton iteration on every row until it settles.
 
-    def _seed_poses(self, target: np.ndarray) -> tuple[tuple[float, float, float], ...]:
-        """Return fixed Newton seeds across the elevation range.
+        A row stops when it is inside the tolerance, or when the clamp returns
+        the pose it started the step from: that pose is a fixed point, so
+        further iterations would only repeat it.
+        """
+        poses = np.array(initial, dtype=float)
+        active = np.arange(poses.shape[0])
+        step = 1.0e-4
+        for _ in range(maximum_iterations):
+            current = poses[active]
+            here = self.brush_point(current[:, 0], current[:, 1], current[:, 2])
+            residual = here - targets[active]
+            moving = np.linalg.norm(residual, axis=1) > tolerance_m
+            active, current, here, residual = (
+                active[moving],
+                current[moving],
+                here[moving],
+                residual[moving],
+            )
+            if active.size == 0:
+                break
+            jacobian = np.empty((active.size, 3, 3), dtype=float)
+            for column in range(3):
+                probe = current.copy()
+                probe[:, column] += step
+                jacobian[:, :, column] = (
+                    self.brush_point(probe[:, 0], probe[:, 1], probe[:, 2]) - here
+                ) / step
+            try:
+                update = np.linalg.solve(jacobian, -residual[..., None])[..., 0]
+            except np.linalg.LinAlgError:
+                update = (np.linalg.pinv(jacobian) @ -residual[..., None])[..., 0]
+            stepped = clamp_mast_poses(current + update)
+            poses[active] = stepped
+            active = active[np.any(stepped != current, axis=1)]
+        return poses
+
+    def _seed_poses(self, targets: FloatArray) -> FloatArray:
+        """Return `(N, 5, 3)` fixed Newton seeds across the elevation range.
 
         Starting only at the bearing angle puts the seed on the clamped elevation
         limit for a target low in a tall window, and the clamp then keeps it
@@ -243,75 +300,80 @@ class MastKinematics:
         its stop and the damped step converges onto a pose hundreds of
         millimetres off the target, which the executor would otherwise drive.
         """
-        pivot = np.asarray(self.pivot_world_frame, dtype=float)
-        rotation = np.asarray(self.chassis_rotation, dtype=float)
-        local = rotation.T @ (target - pivot)
-        yaw = float(np.arctan2(local[1], local[0]))
-        yaw = max(MAST_YAW_MIN_RAD, min(MAST_YAW_MAX_RAD, yaw))
-        horizontal = float(np.hypot(local[0], local[1]))
-        vertical = float(local[2])
-        reach_m = float(np.linalg.norm(local))
-        aim = (
-            yaw,
-            max(
-                MAST_ELEVATION_MIN_RAD,
-                min(MAST_ELEVATION_MAX_RAD, float(np.arctan2(horizontal, vertical))),
-            ),
-            max(
-                MAST_EXTENSION_MIN_M,
-                min(
-                    MAST_EXTENSION_MAX_M,
-                    reach_m - self.along_offset_m + self.reference_extension_m,
-                ),
-            ),
+        local = (targets - self.pivot_world_frame) @ self.chassis_rotation
+        yaw = np.clip(
+            np.arctan2(local[:, 1], local[:, 0]), MAST_YAW_MIN_RAD, MAST_YAW_MAX_RAD
         )
-        seeds: list[tuple[float, float, float]] = [aim]
+        horizontal = np.hypot(local[:, 0], local[:, 1])
+        aim = np.stack(
+            [
+                yaw,
+                np.clip(
+                    np.arctan2(horizontal, local[:, 2]),
+                    MAST_ELEVATION_MIN_RAD,
+                    MAST_ELEVATION_MAX_RAD,
+                ),
+                np.clip(
+                    np.linalg.norm(local, axis=1)
+                    - self.along_offset_m
+                    + self.reference_extension_m,
+                    MAST_EXTENSION_MIN_M,
+                    MAST_EXTENSION_MAX_M,
+                ),
+            ],
+            axis=-1,
+        )
+        seeds = [aim]
         for elevation in (0.10, 0.25, 0.40, 0.55):
-            extension = min(
+            extension = np.clip(
+                horizontal / max(np.sin(elevation), 0.2),
+                MAST_EXTENSION_MIN_M,
                 MAST_EXTENSION_MAX_M,
-                max(MAST_EXTENSION_MIN_M, horizontal / max(np.sin(elevation), 0.2)),
             )
-            seeds.append((yaw, elevation, extension))
-        return tuple(seeds)
+            seeds.append(
+                np.stack([yaw, np.full_like(yaw, elevation), extension], axis=-1)
+            )
+        return np.stack(seeds, axis=1)
 
 
-def _rotate_about(vector: np.ndarray, axis: np.ndarray, angle_rad: float) -> np.ndarray:
-    """Rotate a vector about an axis through the origin (Rodrigues)."""
-    unit = axis / float(np.linalg.norm(axis))
-    return (
-        vector * cos(angle_rad)
-        + np.cross(unit, vector) * sin(angle_rad)
-        + unit * float(unit @ vector) * (1.0 - cos(angle_rad))
+def _boom_axis(
+    rotation: FloatArray, yaw: ArrayLike, elevation: ArrayLike
+) -> FloatArray:
+    yaw, elevation = np.broadcast_arrays(
+        np.asarray(yaw, dtype=float), np.asarray(elevation, dtype=float)
     )
-
-
-def _boom_axis(rotation: np.ndarray, yaw: float, elevation: float) -> np.ndarray:
-    local = np.array(
+    local = np.stack(
         [
             np.sin(elevation) * np.cos(yaw),
             np.sin(elevation) * np.sin(yaw),
             np.cos(elevation),
-        ]
+        ],
+        axis=-1,
     )
-    return rotation @ local
+    return local @ rotation.T
 
 
-def _boom_side(rotation: np.ndarray, yaw: float, elevation: float) -> np.ndarray:
-    local = np.array(
+def _boom_side(
+    rotation: FloatArray, yaw: ArrayLike, elevation: ArrayLike
+) -> FloatArray:
+    yaw, elevation = np.broadcast_arrays(
+        np.asarray(yaw, dtype=float), np.asarray(elevation, dtype=float)
+    )
+    local = np.stack(
         [
             np.cos(elevation) * np.cos(yaw),
             np.cos(elevation) * np.sin(yaw),
             -np.sin(elevation),
-        ]
+        ],
+        axis=-1,
     )
-    return rotation @ local
+    return local @ rotation.T
 
 
-def clamp_mast_pose(
-    yaw: float, elevation: float, extension: float
-) -> tuple[float, float, float]:
-    return (
-        max(MAST_YAW_MIN_RAD, min(MAST_YAW_MAX_RAD, yaw)),
-        max(MAST_ELEVATION_MIN_RAD, min(MAST_ELEVATION_MAX_RAD, elevation)),
-        max(MAST_EXTENSION_MIN_M, min(MAST_EXTENSION_MAX_M, extension)),
-    )
+_POSE_LOWER = np.array([MAST_YAW_MIN_RAD, MAST_ELEVATION_MIN_RAD, MAST_EXTENSION_MIN_M])
+_POSE_UPPER = np.array([MAST_YAW_MAX_RAD, MAST_ELEVATION_MAX_RAD, MAST_EXTENSION_MAX_M])
+
+
+def clamp_mast_poses(poses: FloatArray) -> FloatArray:
+    """Clamp `(..., 3)` yaw, elevation, extension rows to the joint travel."""
+    return np.clip(poses, _POSE_LOWER, _POSE_UPPER)

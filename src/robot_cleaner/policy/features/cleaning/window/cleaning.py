@@ -22,6 +22,7 @@ from robot_cleaner.policy.features.cleaning.window.models import (
     WindowWallReturn,
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Vec3
+from robot_cleaner.simulation.hardware_definition.kinematics import FloatArray
 from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.features.openings.models import (
@@ -58,20 +59,23 @@ class WindowFrame(BaseModel):
     glass_depth_m: Annotated[float, Field(ge=0.0)] = 0.0
 
     def to_world_frame(self, u_m: float, v_m: float, depth_m: float) -> Vec3Tuple:
-        origin = np.asarray(self.origin, dtype=float)
-        u_axis = np.asarray(self.u_axis, dtype=float)
-        v_axis = np.asarray(self.v_axis, dtype=float)
-        normal = np.asarray(self.normal, dtype=float)
-        point = origin + u_m * u_axis + v_m * v_axis + depth_m * normal
+        point = self.points_to_world_frame(np.asarray([[u_m, v_m, depth_m]]))[0]
         return (float(point[0]), float(point[1]), float(point[2]))
 
     def project(self, point: Vec3Tuple) -> tuple[float, float, float]:
-        relative = np.asarray(point, dtype=float) - np.asarray(self.origin, dtype=float)
-        return (
-            float(relative @ np.asarray(self.u_axis, dtype=float)),
-            float(relative @ np.asarray(self.v_axis, dtype=float)),
-            float(relative @ np.asarray(self.normal, dtype=float)),
-        )
+        projected = self.project_points(np.asarray(point, dtype=float))
+        return (float(projected[0]), float(projected[1]), float(projected[2]))
+
+    def points_to_world_frame(self, window_points: FloatArray) -> FloatArray:
+        """Map `(..., 3)` u, v, depth rows to world-frame points."""
+        return np.asarray(self.origin) + window_points @ self._axes()
+
+    def project_points(self, points_world_frame: FloatArray) -> FloatArray:
+        """Map `(..., 3)` world-frame points to u, v, depth rows."""
+        return (points_world_frame - np.asarray(self.origin)) @ self._axes().T
+
+    def _axes(self) -> FloatArray:
+        return np.asarray((self.u_axis, self.v_axis, self.normal), dtype=float)
 
 
 class WindowApproachObstacle(BaseModel):

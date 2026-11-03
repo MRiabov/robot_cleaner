@@ -13,10 +13,10 @@ above the ground, so the conversion happens once here.
 
 from __future__ import annotations
 
-from itertools import pairwise
-from math import degrees
 from typing import Annotated
 
+import numpy as np
+from numpy.typing import NDArray
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.runtime.features.control_loop.models.manual import (
@@ -26,6 +26,7 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     MAST_YAW_MAX_RAD,
     MAST_YAW_MIN_RAD,
 )
+from robot_cleaner.simulation.hardware_definition.kinematics import FloatArray
 
 
 class MastStrokePoint(BaseModel):
@@ -47,28 +48,40 @@ class MastStrokeEnvelope(BaseModel):
 
     def allowed_stroke_m(self, elevation_rad: float) -> float:
         """Return the stroke permitted at a forward tilt from vertical."""
-        tilt_deg = 90.0 - degrees(elevation_rad)
-        first, last = self.points[0], self.points[-1]
-        if tilt_deg < first.tilt_deg:
-            return 0.0
-        if tilt_deg >= last.tilt_deg:
-            return last.stroke_m
-        for lower, upper in pairwise(self.points):
-            if tilt_deg <= upper.tilt_deg:
-                span = upper.tilt_deg - lower.tilt_deg
-                fraction = (tilt_deg - lower.tilt_deg) / span
-                return lower.stroke_m + fraction * (upper.stroke_m - lower.stroke_m)
-        return last.stroke_m
+        return float(self.allowed_strokes_m(np.asarray(elevation_rad, dtype=float)))
+
+    def allowed_strokes_m(self, elevation_rad: FloatArray) -> FloatArray:
+        """Return the stroke permitted at each forward tilt from vertical.
+
+        Linear between the curve's points, the last stroke beyond its last
+        point, and no stroke below its first.
+        """
+        return np.interp(
+            90.0 - np.degrees(elevation_rad),
+            [point.tilt_deg for point in self.points],
+            [point.stroke_m for point in self.points],
+            left=0.0,
+        )
 
     def permits(self, yaw_rad: float, elevation_rad: float, extension_m: float) -> bool:
         """Return whether a pose is inside the joint travel and the stroke limit."""
-        if (
-            not MAST_YAW_MIN_RAD <= yaw_rad <= MAST_YAW_MAX_RAD
-            or not MAST_ELEVATION_MIN_RAD <= elevation_rad <= MAST_ELEVATION_MAX_RAD
-            or extension_m < MAST_EXTENSION_MIN_M - 1.0e-9
-        ):
-            return False
-        return extension_m <= self.allowed_stroke_m(elevation_rad) + 1.0e-9
+        return bool(
+            self.permitted(
+                np.asarray([[yaw_rad, elevation_rad, extension_m]], dtype=float)
+            )[0]
+        )
+
+    def permitted(self, poses: FloatArray) -> NDArray[np.bool_]:
+        """Return, per `(N, 3)` yaw, elevation, extension row, whether it is allowed."""
+        yaw, elevation, extension = poses[:, 0], poses[:, 1], poses[:, 2]
+        return (
+            (MAST_YAW_MIN_RAD <= yaw)
+            & (yaw <= MAST_YAW_MAX_RAD)
+            & (MAST_ELEVATION_MIN_RAD <= elevation)
+            & (elevation <= MAST_ELEVATION_MAX_RAD)
+            & (extension >= MAST_EXTENSION_MIN_M - 1.0e-9)
+            & (extension <= self.allowed_strokes_m(elevation) + 1.0e-9)
+        )
 
 
 # The `0.15 m` clearance curve on the shipped feasibility set, with the `4.5 kg`

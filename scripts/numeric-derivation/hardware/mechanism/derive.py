@@ -77,10 +77,8 @@ def measured_tip(backend: MuJoCoBackend) -> np.ndarray:
 
 def pivot_offset_m(kinematics: MastKinematics) -> float:
     """Return how far the pivot stands from the turret axis, across it."""
-    pivot = np.asarray(kinematics.pivot_world_frame, dtype=float)
-    anchor = np.asarray(kinematics.yaw_axis_point_world_frame, dtype=float)
-    axis = np.asarray(kinematics.yaw_axis_direction_world_frame, dtype=float)
-    offset = pivot - anchor
+    axis = kinematics.yaw_axis_direction_world_frame
+    offset = kinematics.pivot_world_frame - kinematics.yaw_axis_point_world_frame
     perpendicular = offset - float(offset @ axis) * axis
     return float(np.linalg.norm(perpendicular))
 
@@ -148,9 +146,9 @@ def main(argv: list[str] | None = None) -> int:
         backend.close()
     results = MastKinematicsResults(
         derived_at=date.today(),
-        pivot_world_frame=kinematics.pivot_world_frame,
-        yaw_axis_point_world_frame=kinematics.yaw_axis_point_world_frame,
-        yaw_axis_direction_world_frame=kinematics.yaw_axis_direction_world_frame,
+        pivot_world_frame=kinematics.pivot_world_frame.tolist(),
+        yaw_axis_point_world_frame=kinematics.yaw_axis_point_world_frame.tolist(),
+        yaw_axis_direction_world_frame=kinematics.yaw_axis_direction_world_frame.tolist(),
         pivot_offset_m=pivot_offset_m(kinematics),
         reference_yaw_rad=kinematics.reference_yaw_rad,
         rows=sweep(kinematics),
