@@ -66,6 +66,12 @@ compliance, because one optical measurement sees their sum
 ([cleaning ADR 06](../policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
 The bristle tips are not a marker, and no arrangement of markers makes them one.
 
+The shape is still invertible. A section offset is the displacement of one of
+the reduced beam's bending stations, so a consumer may solve the offsets for the
+transverse load that produced them. That is a consumer of this channel carrying
+this channel's error bound; it is not this channel reporting a contact, and the
+measurement stays a position and a shape.
+
 ## What the build carries
 
 The channel is built as the ideal chain below: the simulator places the markers,
@@ -161,7 +167,10 @@ carries five stations on two orthogonal axes, so one axis has five elastic
 degrees of freedom; four markers give four lateral constraints and leave one
 degree unconstrained. A second marker on each section gives eight constraints
 against five and three of redundancy. One marker per section is enough for the
-gross shape and for the stall, not for a station-by-station comparison.
+gross shape and for the stall, not for a station-by-station comparison. It is
+also not enough for a load read from the shape: an unconstrained station hides a
+load component the inverse cannot see, so that use makes the second marker a
+requirement rather than a redundancy.
 
 ### The constellation on the cleaning head
 
@@ -445,9 +454,10 @@ built mast; the damping row is a material-typical figure the bench replaces.
   and the two safety numbers in it are re-verified at P2 rather than settled
   here ([hardware todo](todo.md)).
 - One marker per section or two? One closes the shape and the stall; two close
-  the station-by-station comparison against the reduced beam. The answer changes
-  [ADR 21](ADR.md#21-a-pose-marker-sits-at-each-section-exit) and what the
-  measurement may claim about the reduced beam.
+  the station-by-station comparison against the reduced beam. A load read from
+  the shape needs all five stations, so that use makes two the requirement. The
+  answer changes [ADR 21](ADR.md#21-a-pose-marker-sits-at-each-section-exit) and
+  what the measurement may claim about the reduced beam.
 - What is the along-pane bound, and how wide must the head group be to meet it?
   The gap is the press; the along-pane term is the swath, and its bound follows
   from the marker spread and the range rather than from the contact window. The

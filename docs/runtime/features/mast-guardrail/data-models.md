@@ -37,11 +37,15 @@ The precomputed set the mast guardrail reads each tick.
 | `observed_at_s` | float, `>= 0` | s | simulation time the mast guardrail keep-out volume set was taken at |
 
 The mast guardrail keep-out volume set is rebuilt when the target window
-changes, not on every tick. A `volumes` tuple with no entries means the mast
-guardrail has no scene object to avoid; it is `UNKNOWN`, never reported as safe,
-and the mast guardrail holds every axis with `CHANNEL_UNAVAILABLE` and
-`KEEP_OUT_UNKNOWN`. No target pane declared means the tips may touch nothing;
-that is `NO_TARGET` and does not stop motion.
+changes, not on every tick. A `volumes` tuple with no entries is a violated
+invariant rather than an operating condition: `MAST_OPERATION` is not entered
+without an installed work area, so an empty set inside the mode means the check
+lost its input. The mast guardrail keep-out check then has nothing to test and
+is a no-op, the step applies as requested, and the status is
+`CHANNEL_UNAVAILABLE` with `KEEP_OUT_UNKNOWN` — never `FREE`, never safe. The
+press limit still runs, because it needs only the measured load. No target pane
+declared means the tips may touch nothing; that is `NO_TARGET` and does not stop
+motion.
 
 ### `MastGuardrailPressObservation`
 
@@ -50,7 +54,7 @@ The measured contact load.
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
 | `force_n` | float, `>= 0` | N | the total contact force |
-| `deepest_compression_m` | float or absent, `>= 0` | m | the deepest engaged tuft, when the channel measures it |
+| `deepest_compression_m` | float or absent, `>= 0` | m | the deepest engaged tuft, when the channel measures it; the simulator measures it and the real machine does not, so this backstop is a mechanism bound with no hardware source until the P2 measurement |
 | `contact_normal` | `(float, float, float)` | — | the unit vector from the brush into the contacted face; a step with a positive component along it increases the load |
 | `channel` | `MastGuardrailPressChannel` | — | which measurement produced it |
 | `no_pressure_effort_n` | float or absent, `>= 0` | N | the effort the mast would need at this pose with no cleaning pressure; absent for the force and gap channels, used only by `EFFORT_RESIDUAL` |

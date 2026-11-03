@@ -330,19 +330,72 @@ tolerate a contact.
 
 2026-11-03
 
+### 12. An empty volume set is a no-op, and the mode gate carries the claim
+
+**Decided:** a mast guardrail keep-out volume set with no volumes is not an
+operating condition. Mast operation is not entered without an installed work
+area that carries at least one mast guardrail keep-out volume, so the empty set
+is unreachable while the mast moves. If the set is lost inside the mode, the
+keep-out check has nothing to test and is a no-op: the step applies as
+requested, the status is `CHANNEL_UNAVAILABLE` with `KEEP_OUT_UNKNOWN`, and the
+report never says `FREE`. The press limit still runs, because it needs only the
+measured load and its contact normal. The runtime refuses the next mast actuator
+command with the missing or stale safety-input reason and allows the away step.
+
+**Why:** a guardrail cannot manufacture a keep-out from an empty set, and a
+clamp that holds every axis when it knows nothing is a guess dressed as a bound.
+The safety claim belongs to the precondition, which is where the machine decides
+whether it may move at all. Keeping the press limit running in the same tick is
+what stops the no-op from being a hole: the machine cannot overpress what it
+touches, it can only lose the ability to avoid touching it.
+
+**Rejected:** holding every axis when the set is empty, which leaves a raised
+mast immovable; allowing unobstructed motion from a normal mode, which is the
+case the volume set exists to prevent; making the mode gate a policy option.
+
+**Consequence:** the mode gate lands with the keep-out check, because the work
+area has no runtime representation before it. `MG-019` is the no-op; the
+precondition is requirement 11 of
+[command authorization](../command-authorization/requirements.md).
+
+2026-11-03
+
+### 13. The press channel is measured before it is chosen
+
+**Decided:** the station offsets the brush-pose channel publishes are the
+reduced beam's bending stations, so an equivalent transverse tip load is an
+inverse of an existing estimate rather than a new sensor and rather than a hold
+at each key press. That inverse becomes a press channel only after its error
+against the simulator's tuft force is recorded on the acceptance cases.
+
+**Why:** the force is the quantity the press limit bounds, and the station
+offsets are the only measured quantity on the machine that the load acts
+through. Inverting them keeps the signal upstream of the gearbox, the reducer
+friction, and the hose, which the effort residual carries as error. It also
+removes the measured hold that would otherwise make every manual key press
+hesitate. The reason it is not simply adopted is that the inverse inherits the
+reduced-beam mechanism description: it under-reads where a station sits at its
+tube-clearance limit, and the measured top-frame case sat there.
+
+**Rejected:** choosing the channel from its description instead of its measured
+error; adding a measured hold to the manual path before the inverse is ruled
+out; treating the inverse as independent of the brush-pose error bound.
+
+**Consequence:** until the error is recorded, `EFFORT_RESIDUAL` stays a declared
+channel, the manual path takes no hold, and the simulator's tuft force is the
+press channel PR 2 ships. A load read from the shape also makes the second
+marker per section a requirement rather than a redundancy, because one
+unconstrained station hides a load component the inverse cannot see.
+
+2026-11-03
+
 ## Open questions
 
-- **The mast no-pressure effort estimate on the real machine.** The estimate is
-  the joint effort the mast would need at the same pose with no cleaning
-  pressure. A measured hold at the start of each push, as the cleaning executor
-  already takes, with a mechanism-derived gravity and hose term as the fallback,
-  is the proposed answer. A purely mechanism-derived estimate is the
-  alternative. The choice changes whether the mast guardrail can run on hardware
-  before the brush-pose channel is available.
-- **The tips' allowed contacts when no target pane is declared.** The safe
-  default is no allowed contacts: the tips may touch nothing, unobstructed
-  motion is allowed, and the mast guardrail reports `NO_TARGET`. Whether hand
-  cleaning must name the pane before the mast moves is the open part.
+- **The tips' allowed contacts when no target pane is declared.** With an
+  installed work area and no target pane declared, the tips may touch nothing,
+  unobstructed motion is allowed, and the mast guardrail reports `NO_TARGET`.
+  Whether hand cleaning must name the pane, rather than only the work area that
+  carries the volumes, is still the open part.
 - **The off-simulator scene object map.** The source, freshness, and `UNKNOWN`
   behaviour of the non-target scene objects off the simulator. The simulator's
   scene is the complete set; this is the named gap, and it is not a P0 blocker.

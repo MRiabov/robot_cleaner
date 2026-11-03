@@ -246,14 +246,15 @@ subset, every axis holds and the blocking scene objects are reported.
 
 The mast guardrail input is a typed data model.
 
-### MG-019: an empty mast guardrail keep-out volume set holds every axis
+### MG-019: an empty mast guardrail keep-out volume set is a no-op and never safe
 
 Planned at
-`tests/general/runtime/features/mast_guardrail/test_mast_guard.py::test_an_empty_keep_out_set_holds_every_axis`.
+`tests/general/runtime/features/mast_guardrail/test_mast_guard.py::test_an_empty_keep_out_set_is_a_no_op_and_never_safe`.
 
 #### Setup
 
-An empty `MastGuardrailKeepOutVolumeSet` and a step on each axis.
+An empty `MastGuardrailKeepOutVolumeSet`, a valid load channel, and a step on
+each axis.
 
 #### Exercise
 
@@ -261,8 +262,9 @@ Evaluate the mast guardrail.
 
 #### Verify
 
-No axis moves, `CHANNEL_UNAVAILABLE` and `KEEP_OUT_UNKNOWN` are reported, and
-the mast guardrail keep-out volume set is never reported as safe.
+Each step applies, `CHANNEL_UNAVAILABLE` and `KEEP_OUT_UNKNOWN` are reported, an
+overpress is still clamped by the press limit, and the mast guardrail keep-out
+volume set is never reported as `FREE` or safe.
 
 #### Mocked
 

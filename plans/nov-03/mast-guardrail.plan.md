@@ -480,8 +480,11 @@ In scope:
   `MastGuardrailAxis` at the call point.
 - The adapter evaluates the mast guardrail after `MastPose.advance` and before
   the servo targets are written, so a held key is clamped on the same tick.
-- The tuft-force channel in the simulator; the effort-residual channel with a
-  mast no-pressure effort estimate in the runtime-facing contract.
+- The load channel in the simulator is the tuft force. Before the station-load
+  estimate becomes a channel, its error against that tuft force is measured: the
+  brush-pose estimate already publishes the station offsets, so the inverse is a
+  function over an existing structure rather than a new sensor. `EFFORT_RESIDUAL`
+  stays a declared channel for the axial case and the manual path takes no hold.
 - The report in `SimulationRuntimeStateSnapshot`, the policy observation, and
   the manual readout.
 - The hard-limit fault mapping, the soft-limit latch, and the `reset()`.
@@ -590,19 +593,19 @@ The next implementing change must not:
 - **Every mast guardrail decision is a notification:** it is published on every
   applied step with the requested and allowed pose; it does not authorize the
   step and clearing it does not release the clamp. Confirmed 2026-11-03.
+- **An empty mast guardrail keep-out volume set is a no-op, and mast operation
+  is not entered without an installed work area:** the keep-out check has
+  nothing to test, so it applies the step and reports `KEEP_OUT_UNKNOWN`,
+  never `FREE`; the press limit still runs. The mode gate lands with the
+  keep-out check, because the work area has no runtime representation before
+  it. Confirmed 2026-11-03.
+- **The press channel is measured before it is chosen:** the station offsets
+  are inverted for an equivalent tip load and checked against the simulator's
+  tuft force; no measured hold is added to the manual path. Confirmed
+  2026-11-03.
 
 ## Open decisions for the owner
 
-- **The mast no-pressure effort estimate on the real machine.** Recommended: a
-  measured hold at the start of each push, as the cleaning executor already
-  takes, with a mechanism-derived gravity and hose term as the fallback. The
-  alternative is a purely mechanism-derived estimate. The choice changes
-  whether the mast guardrail can run on hardware before the brush-pose channel
-  is available.
-- **The mast guardrail keep-out volume set with no volumes.** The safe default
-  is to hold every axis and report `CHANNEL_UNAVAILABLE` with
-  `KEEP_OUT_UNKNOWN`, which means the mast cannot move before a work area is
-  installed. The alternative is to allow unobstructed motion with `UNKNOWN`.
 - **Whether hand cleaning must name the pane.** With no target pane declared,
   the tips' allowed contacts are empty, the tips may touch nothing, and
   unobstructed motion is still allowed. The open part is whether a human

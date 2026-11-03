@@ -176,13 +176,23 @@ actuator request past its structural stop stalls the motor, and the current is
 what protects the drive even though the stop bounds the pose
 ([mechanism](mechanism.md#elevation)).
 
-**Brush contact.** No carried device measures it. The candidates are a contact
-switch, a load cell, a spring-deflection sensor, motor-current inference from
-the mast and elevation load, and a camera watching the brush contact. None of
-them observes the head's true pose on its own, and none separates the bristles
-from the chain that carries them, which is why contact is bounded on the
-carrier's clearance instead of on a force
+**Brush contact.** No carried device measures it today. The candidates are a
+contact switch, a load cell, a spring-deflection sensor, motor-current inference
+from the mast and elevation load, and a camera watching the brush contact. None
+of them observes the head's true pose on its own, and none separates the
+bristles from the chain that carries them
 ([mechanism](mechanism.md#cleaning-head)).
+
+Two bounds are in force, and they belong to different layers. The plan bounds
+the press on the carrier's clearance
+([cleaning ADR 06](../policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)),
+because a clearance is what a plan can hold. The mechanism bounds the load on
+force
+([runtime ADR 05](../runtime/ADR.md#05-the-mast-guardrail-bounds-the-press-and-keep-out-below-every-operator)):
+`10 N` soft and `20 N` hard, provisional until the P2 measurement. Its intended
+hardware channel is a contact sensor at the brush mount, which this machine does
+not carry yet; until it does, the carrier gap and the measured effort are the
+interim channels, and the report names which one it spent.
 
 ## Water
 

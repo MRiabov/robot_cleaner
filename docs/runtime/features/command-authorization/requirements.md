@@ -21,6 +21,7 @@ targets at the same time.
 | 8 | Water may be enabled only while the workflow state is `CLEANING`. | CLN-005 |
 | 9 | The physical mode exposes mobility, stabilizing, mast operation, controlled recovery, and fault lockout, and a transition that skips its interlock is refused. | MOB-010 |
 | 10 | A refusal leaves the machine's current motion unchanged and never reaches the adapter. | AUT-010 |
+| 11 | Mast operation is not entered without an installed work area that carries at least one mast guardrail keep-out volume; the transition is refused with `MAST_PRECONDITIONS_NOT_MET`. | — |
 
 The two precondition sets are the exclusion. Drive requires the mast parked and
 the outriggers retracted; mast operation requires the outriggers deployed and
