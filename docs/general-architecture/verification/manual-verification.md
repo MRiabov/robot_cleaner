@@ -58,7 +58,8 @@ spawn. A person drives with the manual vocabulary, and the window carries a
 measurement readout of what the machine currently reports: the measured chassis
 tilt and whether the safety gate accepts it, both support loads, both outrigger
 extensions and whether the deployed lock is engaged, the chassis rise since the
-spawn, the mast pose, and the brush compression. `R` writes that readout to the
+spawn, the mast pose, the brush's position in the scene, and the brush
+compression. `R` writes that readout to the
 session log, and every session writes a summary and a JSONL event log beside the
 entry point.
 
@@ -80,14 +81,17 @@ it. `H` walks the panel a press further: collapsed, then hidden entirely, then
 expanded, then collapsed again. Hiding it hides the measured readout too, so a
 frame can be looked at without numbers over it.
 
-Mobility and mast operation are mutually exclusive, so the drive keys mean the
-mast axes while the mast owns the machine: `W`/`S` elevation and `A`/`D` yaw,
-with `Space` extending the telescope and a control key retracting it — one key
-up, one key down, as on most controllers. `Space` stops the machine everywhere
-else, and `X` stops in mast operation too. `0` walks the mast to its home pose
-and holds it there; `V` returns to mobility. A technician drives with one hand
-and one vocabulary instead of learning a second one mid-session, and `C`
-straightens the heading in mobility.
+Mobility and mast operation are mutually exclusive, so the drive keys carry the
+brush while the mast owns the machine, and they carry it through the space the
+person is looking at: `W`/`S` raise and lower it, `A`/`D` move it left and
+right, and `Space` and a control key press it in and pull it back out. The
+adapter solves the joint rates from the brush's measured forward kinematics, so
+a key names a direction of travel rather than an actuator to turn, and the
+readout reports where the brush actually is. The letter keys still jog the
+joints directly when a joint has to be looked at on its own. `Space` stops the
+machine everywhere else, and `X` stops in mast operation too. `0` walks the mast
+to its home pose and holds it there; `V` returns to mobility. `C` straightens
+the heading in mobility.
 
 An episode ends cleanly rather than with a traceback. If an actuator command is
 refused where it cannot succeed, the loop stops, the failure is named in the

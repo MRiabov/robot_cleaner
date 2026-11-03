@@ -60,6 +60,7 @@ from robot_cleaner.simulation.mujoco.kinematics import (
     assign_extension,
     extension_section_targets,
     limit_mast_hinges,
+    measure_mast_kinematics,
     resolve_mast_stations,
 )
 from robot_cleaner.simulation.mujoco.models import (
@@ -622,6 +623,45 @@ class MuJoCoBackend:
         self._apply_mast_target()
         self._snapshot_cache = None
 
+    def brush_jog_velocity(
+        self, delta_m: tuple[float, float, float]
+    ) -> tuple[float, float, float]:
+        """Return mast axis rates that carry the brush by `delta_m` in one tick.
+
+        The delta is in the chassis frame: `+x` forward, `+y` left, `+z` up. A
+        technician moves the brush through space, not the joints, so the held
+        keys name a direction and the measured forward kinematics turns it into
+        yaw, elevation, and telescope rates. A direction the arm cannot produce
+        is answered with the closest one it can, bounded by the declared axis
+        rates, so the actuator command is always one the runtime will forward.
+        """
+        kinematics = measure_mast_kinematics(self)
+        joints = self.observe_joint_positions()
+        pose = (
+            joints.get(ActuatorId.MAST_YAW, 0.0),
+            joints.get(ActuatorId.MAST_ELEVATION, 0.0),
+            joints.get(ActuatorId.MAST_EXTENSION, 0.0),
+        )
+        rotation = np.asarray(kinematics.chassis_rotation, dtype=float)
+        velocity = rotation @ np.asarray(delta_m, dtype=float) / self.time_step_s
+
+        jacobian = np.zeros((3, 3), dtype=float)
+        step = 1.0e-4
+        at_pose = kinematics.brush_point(*pose)
+        for column in range(3):
+            probe = list(pose)
+            probe[column] += step
+            jacobian[:, column] = (kinematics.brush_point(*probe) - at_pose) / step
+        damping = 1.0e-6
+        rates = jacobian.T @ np.linalg.solve(
+            jacobian @ jacobian.T + damping * np.identity(3), velocity
+        )
+        return (
+            _bounded(float(rates[0]), MAXIMUM_MAST_YAW_RADPS),
+            _bounded(float(rates[1]), MAXIMUM_MAST_ELEVATION_RADPS),
+            _bounded(float(rates[2]), MAXIMUM_MAST_EXTENSION_MPS),
+        )
+
     def park_mast(self, *, elevation_rad: float) -> None:
         """Setup action: walk the mast to its travel pose; never advances time.
 
@@ -1121,3 +1161,8 @@ def _approach(current: float, target: float, step: float) -> float:
     if abs(target - current) <= step:
         return target
     return current + step if target > current else current - step
+
+
+def _bounded(value: float, magnitude: float) -> float:
+    """Clamp one rate to the declared axis limit, keeping its sign."""
+    return max(-magnitude, min(magnitude, value))

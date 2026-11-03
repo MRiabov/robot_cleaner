@@ -90,6 +90,7 @@ class ReviewMeasurement(BaseModel):
     mast_elevation_rad: float
     mast_extension_m: Annotated[float, Field(ge=0.0)]
     mast_ready: bool
+    brush_position_m: tuple[float, float, float]
     brush_compression_m: float | None
     maximum_brush_compression_m: float | None
     engaged_tips: int
@@ -121,7 +122,10 @@ class ReviewMeasurement(BaseModel):
             f"mast  yaw={self.mast_yaw_rad:+.2f} elev={self.mast_elevation_rad:.3f} "
             f"ext={self.mast_extension_m:.3f}  "
             f"ready={'yes' if self.mast_ready else 'no'}",
-            f"brush comp={compression} max={maximum} tips={self.engaged_tips}",
+            f"brush x={self.brush_position_m[0]:+.2f} "
+            f"y={self.brush_position_m[1]:+.2f} "
+            f"z={self.brush_position_m[2]:+.2f}  comp={compression} max={maximum} "
+            f"tips={self.engaged_tips}",
             "faults " + (", ".join(self.faults) if self.faults else "none"),
         )
 
@@ -193,11 +197,18 @@ def measure(
         mast_ready=runtime.safety_gate.mast_preconditions_met(
             safety, simulation_time_s=now_s
         ),
+        brush_position_m=_brush_position(machine),
         brush_compression_m=snapshot.brush_compression_m,
         maximum_brush_compression_m=snapshot.maximum_brush_compression_m,
         engaged_tips=machine.engaged_tip_count(),
         faults=tuple(fault.code.value for fault in machine.faults),
     )
+
+
+def _brush_position(machine: MuJoCoBackend) -> tuple[float, float, float]:
+    """Return where the brush face centre is, in the world frame."""
+    centre = machine.brush_center_world_frame()
+    return (float(centre[0]), float(centre[1]), float(centre[2]))
 
 
 def mobility_runtime(machine: MuJoCoBackend) -> RuntimeController:

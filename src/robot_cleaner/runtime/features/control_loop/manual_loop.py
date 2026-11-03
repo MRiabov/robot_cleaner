@@ -66,6 +66,29 @@ MAST_KEY_NAMES = frozenset(
     {"w", "s", "a", "d", "j", "l", "i", "k", "u", "o", " ", "control"}
 )
 
+# A refusal that means "the machine is safe but this is not allowed right now",
+# as opposed to an actuator command that was never addressed to this runtime.
+# The first is a hold; the second is a programming error and must not be
+# swallowed.
+# The brush is moved through space, not through the joints: a held key asks the
+# brush face to travel at this speed. Depth is slower because it is the
+# direction that presses the bristles into a pane.
+BRUSH_JOG_SPEED_MPS = 0.20
+BRUSH_PRESS_SPEED_MPS = 0.10
+
+SAFETY_REFUSALS = frozenset(
+    {
+        CommandRejectionReason.MISSING_SAFETY_INPUTS,
+        CommandRejectionReason.STALE_SAFETY_INPUTS,
+        CommandRejectionReason.FRESHNESS_BOUND_EXPIRED,
+        CommandRejectionReason.MISSING_TILT,
+        CommandRejectionReason.STALE_TILT,
+        CommandRejectionReason.UNSAFE_TILT,
+        CommandRejectionReason.DRIVE_PRECONDITION_FAILED,
+        CommandRejectionReason.MAST_PRECONDITION_FAILED,
+    }
+)
+
 
 class ManualInputSource(Protocol):
     """A non-blocking source of key edges."""
@@ -229,6 +252,7 @@ class ManualDriveLoop:
     _retraction_ticks: int = field(default=0, init=False)
     _straighten: bool = field(default=False, init=False)
     _mast_home: MastTarget | None = field(default=None, init=False)
+    _last_refusal: CommandRejectionReason | None = field(default=None, init=False)
 
     def run(
         self,
@@ -379,10 +403,52 @@ class ManualDriveLoop:
             return
         if continuous:
             self._refresh_mast_target()
+        brush = self._brush_jog() if continuous else None
+        if brush is not None:
+            self._require_mast_velocity(
+                MastVelocityTarget(
+                    yaw_radps=brush[0],
+                    elevation_radps=brush[1],
+                    extension_mps=brush[2],
+                )
+            )
+            return
         if self._mast_home is not None:
             self._require_mast(self._mast_home)
             return
         self._require_mast_velocity(self._mast_velocity_target)
+
+    def _brush_jog(self) -> tuple[float, float, float] | None:
+        """Return the mast rates that carry the brush through space, if it can.
+
+        Mobility and mast operation are exclusive, so the drive keys carry the
+        brush while the mast owns the machine: `W`/`S` up and down, `A`/`D` left
+        and right, `Space`/control forward and back. The adapter owns the
+        forward kinematics, so the loop names a direction; an adapter without
+        that ability falls back to the joint axes, which is also what the letter
+        keys still do.
+        """
+        jog = getattr(self.machine, "brush_jog_velocity", None)
+        if jog is None:
+            return None
+        up = ("w" in self._pressed) - ("s" in self._pressed)
+        left = ("a" in self._pressed) - ("d" in self._pressed)
+        forward = (" " in self._pressed) - ("control" in self._pressed)
+        if not (up or left or forward):
+            return None
+        step = self.machine.time_step_s
+        try:
+            return jog(
+                (
+                    forward * BRUSH_PRESS_SPEED_MPS * step,
+                    left * BRUSH_JOG_SPEED_MPS * step,
+                    up * BRUSH_JOG_SPEED_MPS * step,
+                )
+            )
+        except ValueError:
+            # The forward kinematics need a measured attitude; without one the
+            # adapter says so, and the joint keys still move the mast.
+            return None
 
     def _refresh_drive_target(self) -> None:
         """Rebuild the drive target from the held keys, honouring `C`."""
@@ -408,6 +474,7 @@ class ManualDriveLoop:
         self._mast_velocity_target = MastVelocityTarget()
         self._mast_home = None
         self._straighten = False
+        self._last_refusal = None
         self._deployment = None
         self._deployment_ticks = 0
         self._retraction = None
@@ -420,11 +487,28 @@ class ManualDriveLoop:
         self.runtime.transition_physical_mode(PhysicalMode.STABILIZING)
         self._start_mast_entry()
 
+    def _hold_base(self, held: bool) -> None:
+        """Anchor the chassis and brake the wheels, or release both.
+
+        A free base creeps under the mast's moment, and the measured support
+        load then falls under the interlock while the mast moves: the machine
+        appears to move because it *did* move. The policy path anchors the base
+        in `prepare_window_cleaning`; the manual path has to do the same or it
+        is moving a mast on an unanchored machine.
+        """
+        anchor = getattr(self.machine, "set_outrigger_anchor", None)
+        if anchor is not None:
+            anchor(held)
+        brake = getattr(self.machine, "set_parking_brake", None)
+        if brake is not None:
+            brake(held)
+
     def _start_mast_entry(self) -> None:
         """Begin the paced support deployment that precedes mast operation."""
         if getattr(self.machine, "set_stabilizers", None) is None:
             self._complete_mast_entry()
             return
+        self._hold_base(True)
         measured = self.machine.observe().joint_positions
         self._deployment = SupportDeployment.planned(
             tick_s=self.machine.time_step_s,
@@ -537,6 +621,7 @@ class ManualDriveLoop:
     def _complete_mobility_entry(self) -> None:
         self._retraction = None
         self._retraction_ticks = 0
+        self._hold_base(False)
         self.runtime.update_safety_inputs(self._mobility_inputs())
         self.runtime.transition_physical_mode(PhysicalMode.MOBILITY)
 
@@ -589,6 +674,32 @@ class ManualDriveLoop:
             tilt_observed_at_s=None if tilt is None else tilt.observed_at_s,
         )
 
+    def _refuse(self, reason: CommandRejectionReason) -> None:
+        """Hold on a safety refusal instead of raising through the loop.
+
+        The mast shifts the centre of gravity and a pad can unload for a moment
+        while it moves; the gate then refuses the next actuator command with a
+        precondition reason. That is the machine saying "not now", so the loop
+        stops jogging, names the reason once, and returns the deployed supports
+        to the mode that expects no mast motion. `M` retries the entry and `V`
+        retracts.
+        """
+        first = reason is not self._last_refusal
+        self._last_refusal = reason
+        self._pressed.clear()
+        self._drive_target = DriveTarget()
+        self._mast_velocity_target = MastVelocityTarget()
+        self._mast_home = None
+        if self.runtime.physical_mode is PhysicalMode.MAST_OPERATION:
+            self.runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+        if first:
+            logger.warning(
+                "manual.actuator_command_refused",
+                reason=reason.value,
+                simulation_time_s=self.runtime.clock.now_s,
+            )
+            print(f"\nActuator command refused: {reason.value}. Holding.")
+
     def _require_drive(self, target: DriveTarget) -> None:
         self._sequence_id += 1
         self.runtime.update_safety_inputs(self._safety_inputs())
@@ -601,6 +712,9 @@ class ManualDriveLoop:
             )
         )
         if isinstance(result, CommandRejectionReason):
+            if result in SAFETY_REFUSALS:
+                self._refuse(result)
+                return
             raise RuntimeError(
                 f"runtime rejected drive actuator command: {result.value}"
             )
@@ -608,6 +722,7 @@ class ManualDriveLoop:
             raise RuntimeError(
                 f"backend rejected drive actuator command: {result.failure_reason}"
             )
+        self._last_refusal = None
 
     def _require_mast(self, target: MastTarget) -> None:
         self._sequence_id += 1
@@ -622,6 +737,9 @@ class ManualDriveLoop:
             )
         )
         if isinstance(result, CommandRejectionReason):
+            if result in SAFETY_REFUSALS:
+                self._refuse(result)
+                return
             raise RuntimeError(
                 f"runtime rejected mast actuator command: {result.value}"
             )
@@ -631,6 +749,7 @@ class ManualDriveLoop:
             raise RuntimeError(
                 f"backend rejected mast actuator command: {result.failure_reason}"
             )
+        self._last_refusal = None
 
     def _require_mast_velocity(self, target: MastVelocityTarget) -> None:
         self._sequence_id += 1
@@ -645,6 +764,9 @@ class ManualDriveLoop:
             )
         )
         if isinstance(result, CommandRejectionReason):
+            if result in SAFETY_REFUSALS:
+                self._refuse(result)
+                return
             raise RuntimeError(f"runtime rejected mast velocity: {result.value}")
         if not isinstance(result, ActuatorCommandResult):
             raise RuntimeError("mast velocity returned no actuator result")
@@ -652,6 +774,7 @@ class ManualDriveLoop:
             raise RuntimeError(
                 f"backend rejected mast velocity: {result.failure_reason}"
             )
+        self._last_refusal = None
 
     def _stop(self) -> None:
         try:

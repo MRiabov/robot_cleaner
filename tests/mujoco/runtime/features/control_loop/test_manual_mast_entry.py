@@ -236,6 +236,11 @@ def _unsafe_tilt_inputs(machine: MuJoCoBackend) -> SafetyInputs:
     )
 
 
+def _mode(runtime: RuntimeController) -> PhysicalMode:
+    """Read the mode afresh, so a narrowed assertion cannot pin the type."""
+    return runtime.physical_mode
+
+
 def _flat_machine() -> tuple[MuJoCoBackend, RuntimeController]:
     machine = build_mujoco_backend(
         seed=801,
@@ -270,10 +275,80 @@ def test_space_stops_the_machine_in_mobility() -> None:
     machine.close()
 
 
-def test_space_extends_the_telescope_in_mast_operation() -> None:
-    """The same key is the telescope's up key once the supports carry the mast."""
+def test_the_manual_entry_anchors_the_base_and_brakes_the_wheels() -> None:
+    """A mast on an unanchored base moves the machine it is standing on."""
+    machine, runtime = _flat_machine()
+    loop = ManualDriveLoop(runtime=runtime, machine=machine, real_time_pacing=False)
+    anchor = int(machine.mechanism.equality("outrigger_anchor").id)
+    wheels = tuple(machine.binding.wheel_dof_addresses.values())
+    assert machine.data.eq_active[anchor] == 0
+
+    entry = ScriptedInput(((0, ("m",)), (1, ()), (700, ())))
+    loop.run(entry, scripted=entry, maximum_ticks=600)
+
+    assert runtime.physical_mode is PhysicalMode.MAST_OPERATION
+    assert machine.data.eq_active[anchor] == 1
+    assert all(machine.mechanism.dof_damping[address] > 100.0 for address in wheels)
+
+    back = ScriptedInput(((0, ("v",)), (1, ()), (3000, ())))
+    loop.run(back, scripted=back, maximum_ticks=1600)
+
+    assert _mode(runtime) is PhysicalMode.MOBILITY
+    assert machine.data.eq_active[anchor] == 0
+    assert all(machine.mechanism.dof_damping[address] == 0.0 for address in wheels)
+    machine.close()
+
+
+def test_a_mast_command_refused_for_the_supports_holds_in_stabilizing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An unloaded pad mid-move stops the jog; it does not end the episode."""
     machine, runtime = _flat_machine()
     trace = _EntryTrace(runtime)
+    loop = ManualDriveLoop(
+        runtime=runtime, machine=machine, real_time_pacing=False, on_tick=trace
+    )
+    measured = loop._safety_inputs  # noqa: SLF001 - wraps the real measurement
+
+    def unloaded_after_entry() -> SafetyInputs:
+        inputs = measured()
+        if (
+            runtime.physical_mode is PhysicalMode.MAST_OPERATION
+            and machine.clock.now_s > 6.0
+        ):
+            return inputs.model_copy(
+                update={"left_support_load_n": 10.0, "right_support_load_n": 10.0}
+            )
+        return inputs
+
+    monkeypatch.setattr(loop, "_safety_inputs", unloaded_after_entry)
+    schedule = ScriptedInput(((0, ("m",)), (1, ("w",)), (2000, ())))
+
+    loop.run(schedule, scripted=schedule, maximum_ticks=900)
+
+    entered = trace.modes.index("MAST_OPERATION")
+    assert trace.modes[entered - 1] == "STABILIZING"
+    assert runtime.physical_mode is PhysicalMode.STABILIZING
+    machine.close()
+
+
+class _BrushTrace:
+    """Record the brush face position at every presented control tick."""
+
+    def __init__(self, machine: MuJoCoBackend) -> None:
+        self._machine = machine
+        self.positions: list[tuple[float, float, float]] = []
+
+    def __call__(self, tick: int, snapshot: SimulationRuntimeStateSnapshot) -> None:
+        del tick, snapshot
+        centre = self._machine.brush_center_world_frame()
+        self.positions.append((float(centre[0]), float(centre[1]), float(centre[2])))
+
+
+def test_the_drive_keys_move_the_brush_through_space() -> None:
+    """Held keys name a direction in space, not an actuator to turn."""
+    machine, runtime = _flat_machine()
+    trace = _BrushTrace(machine)
     loop = ManualDriveLoop(
         runtime=runtime, machine=machine, real_time_pacing=False, on_tick=trace
     )
@@ -281,19 +356,24 @@ def test_space_extends_the_telescope_in_mast_operation() -> None:
         (
             (0, ("m",)),
             (1, ()),
-            (500, (" ",)),
+            (500, ("w",)),
+            (600, ()),
+            (601, (" ",)),
             (700, ()),
-            (701, ("v",)),
-            (702, ()),
-            (4000, ()),
+            (701, ()),
         )
     )
 
-    loop.run(schedule, scripted=schedule, maximum_ticks=1500)
+    loop.run(schedule, scripted=schedule, maximum_ticks=760)
 
-    deployed = trace.modes.index("MAST_OPERATION")
-    assert deployed < 500
-    # Two seconds of a held `Space` at the declared extension rate.
-    assert trace.extension_m[deployed + 150] > trace.extension_m[deployed] + 0.05
-    assert runtime.physical_mode is PhysicalMode.MOBILITY
+    risen = trace.positions[599]
+    before_rise = trace.positions[499]
+    assert risen[2] - before_rise[2] > 0.05
+    assert abs(risen[0] - before_rise[0]) < 0.05
+    assert abs(risen[1] - before_rise[1]) < 0.05
+
+    advanced = trace.positions[699]
+    before_advance = trace.positions[600]
+    assert advanced[0] - before_advance[0] > 0.02
+    assert abs(advanced[2] - before_advance[2]) < 0.05
     machine.close()
