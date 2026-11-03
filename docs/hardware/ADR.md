@@ -596,8 +596,8 @@ regenerated, so full stroke is available from about `55°` above the ground and
 **Decided:** the camera that provides the `cleaning_head` role is fixed to the
 mast behind the cleaning head, with the nearest point of its housing at least
 `0.25 m` behind the mast's forward edge. The lens sits at the cleaning head's
-top edge, not on a raised stalk above the head. A bracket fixed to the top mast
-section carries the housing; the camera is mounted to neither the head nor the
+top edge, not on a raised stalk above the head. Two rods fixed to the top mast
+section carry the housing; the camera is mounted to neither the head nor the
 brush. It looks forward from behind the head at the brush contact, and no part
 of it stands in the brush's contact envelope. The mount is mast-relative, so a
 brush swivel, a head change, or a brush replacement does not move the camera. A
@@ -611,10 +611,12 @@ obstruction and a stalk the mast has to carry; sitting behind the head at its
 top edge keeps the camera out of the contact envelope without adding that
 height. A `0.10 m` setback still read as part of the brush in a scene view, so
 the housing stands `0.25 m` behind the mast's forward edge on a distinct rear
-boom. The head is the part that is meant to change; a swivel on it would make
-"behind the brush" a reference that moves. The mast carries the head and does
-not move with it, so a setback from its forward edge is a pose the machine can
-keep.
+boom. The position is the best of four bad ones, not a clean one: [the
+constraints](architecture.md#cameras-and-sensing-hardware) name why a lower,
+higher, front, or farther-back lens also fails. The head is the part that is
+meant to change; a swivel on it would make "behind the brush" a reference that
+moves. The mast carries the head and does not move with it, so a setback from
+its forward edge is a pose the machine can keep.
 
 **Rejected:** keeping the housing on the head and moving it only behind the
 bristle tips, which
@@ -629,10 +631,13 @@ envelope.
 **Consequence:** the cleaning head carries the brush, its backing, and the rinse
 jets; the camera package moves to the mast, so the head-mass table in
 [the mechanism](mechanism.md#cleaning-head) and the stability derivation move
-the package to the mast tip. The rear boom enters the swept envelope. The
-bracket is a visual-only detail of the top mast section; the camera housing
-remains the contact shape on the camera link. The role keeps its name because
-it names the view, not the mount. The simulated
+the package to the mast tip. The rear boom enters the swept envelope. The two
+rods are visual-only details of the top mast section; the camera housing
+remains the contact shape on the camera link. The overhang case is not solved:
+under a soffit or a deep reveal the camera is the highest forward part and the
+brush cannot reach the top of the pane. The alternatives are in
+[the open question](#open-questions). The role keeps its name because it names
+the view, not the mount. The simulated
 camera link's parent, the housing's collision body, and the tests that place it
 on the head move to the mast with the implementation. The policy's
 tool-pose channel still reads the cleaning-head camera; that camera now observes
@@ -643,6 +648,16 @@ the head from the mast, which is the arrangement
 
 ## Open questions
 
+- The cleaning-head camera has no unobstructed position: a lower lens fouls,
+  a higher lens meets a soffit or a deep reveal, a front lens meets the pane,
+  and a rear lens looks past the brush
+  ([the constraints](architecture.md#cameras-and-sensing-hardware)). Which
+  arrangement resolves the overhang case: a low side camera outside the brush
+  width with a shield and air wipe, a periscope or fibre from the brush edge,
+  the existing elevated camera as the contact channel, or a mount that
+  retracts when the head reaches the top of the pane? The answer changes
+  [19](#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)
+  and the head camera's mount.
 - What are the section masses and strokes of the `4.5 kg` mast? P0 and P1 assume
   four `1.25 m` sections at `0.72`, `1.08`, `1.26`, and `1.44 kg` from the top
   down, which is the URDF tube proportion scaled to `4.5 kg`; a supplier

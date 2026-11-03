@@ -288,9 +288,10 @@
     <inertial><origin xyz="0 0 -0.725"/><mass value="0.36"/><inertia ixx="0.063" ixy="0" ixz="0" iyy="0.063" iyz="0" izz="0.00045"/></inertial>
     <visual><origin xyz="0 0 -0.725"/><geometry><box size="0.04 0.04 1.45"/></geometry><material name="mast_black"/></visual>
     <visual><origin xyz="0 0 -0.25"/><geometry><box size="0.05 0.05 0.06"/></geometry><material name="hub_gray"/></visual>
-    <!-- The cleaning-head camera bracket: a visual-only strut from the top of
+    <!-- The cleaning-head camera mount: two visual-only rods from the top of
          this section to the housing behind the head. -->
-    <visual><origin xyz="-0.1425 0.0225 0.02375" rpy="0 0.1915 0"/><geometry><box size="0.2496 0.02 0.02"/></geometry><material name="support_gray"/></visual>
+    <visual><origin xyz="-0.1425 0.0225 0.02375" rpy="0 -1.379 0"/><geometry><cylinder radius="0.004" length="0.2496"/></geometry><material name="actuator_silver"/></visual>
+    <visual><origin xyz="-0.1425 -0.0225 0.02375" rpy="0 -1.379 0"/><geometry><cylinder radius="0.004" length="0.2496"/></geometry><material name="actuator_silver"/></visual>
     <collision><origin xyz="0 0 -0.725"/><geometry><box size="0.04 0.04 1.45"/></geometry></collision>
   </link>
   <joint name="mast_extension_section_4" type="prismatic">

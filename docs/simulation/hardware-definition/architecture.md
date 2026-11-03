@@ -120,11 +120,11 @@ The tufts are one coarse compliant bed whose backing layer is attached to the
 head; each tuft has its own slide and its cluster moves with it, so the exposed
 bed compresses and recovers visibly. The carrier is a rigid part, so it carries
 the geometry it collides with. The cleaning-head camera is fixed to the mast on
-a bracket behind the head, set back from its forward edge, and looks forward at
+two rods behind the head, set back from its forward edge, and looks forward at
 the brush face
 ([hardware ADR 19](../../hardware/ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge));
 its housing is the geometry it collides with, the head no longer carries it,
-and the bracket is a visual-only detail of the top mast section. The tufts
+and the two rods are visual-only details of the top mast section. The tufts
 carry the compliant contact: their contact spheres are solver devices
 and no rendered frame draws them, and the bed envelope they lie on is the
 geometry a reviewer watches. Two capability modes are recorded with a run:
@@ -153,7 +153,7 @@ frame rendered from a modelled camera never contains that camera's own housing
 ([ADR 11](ADR.md#11-a-camera-is-the-lens-its-housing-draws)). The rear camera is
 rotated to face backwards; the elevated camera rides a `0.25 m` prismatic
 extension so it can see over the head. The `cleaning_head` camera's link is
-fixed to the mast on a bracket behind the head, set back from its forward edge,
+fixed to the mast on two rods behind the head, set back from its forward edge,
 and looks forward at the brush face
 ([hardware ADR 19](../../hardware/ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
 

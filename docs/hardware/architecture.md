@@ -132,18 +132,28 @@ Four cameras cover navigation and cleaning.
 | Front | low and wide on the chassis | supervised driving, approach, obstacle awareness |
 | Rear | rear or rear-side on the chassis | reversing, hose and cable awareness |
 | Elevated | retractable mast or slide above the chassis | front elevation context, window detection, pane selection, remote view |
-| Head | watertight, on a bracket fixed to the mast behind the cleaning head, set back from its forward edge ([ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)) | fine alignment, brush contact, pane edges, cleaning-path input |
+| Head | watertight, on two rods fixed to the mast behind the cleaning head, set back from its forward edge ([ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)) | fine alignment, brush contact, pane edges, cleaning-path input |
 
 The elevated camera deploys upward and retracts for transport and narrow
 passages. A simple telescopic mast, manual at first, is the prototype path;
 powered retraction waits until the view proves it earns its mass and failure
 modes. The cleaning-head camera is the hardest mounting: it watches the brush
-contact from behind the mast's forward edge, on a bracket at the head's top
+contact from behind the mast's forward edge, on two rods at the head's top
 edge, so its lens must be wide enough to cover the contact face, and its mass
 sits at the mast tip. Spray and the water film from the brush still reach the
-lens. The mitigations are a lens hood, a
-hydrophobic or replaceable transparent shield, cable strain relief, and a
-low-cost replaceable module.
+lens. The mitigations are a lens hood, a hydrophobic or replaceable transparent
+shield, cable strain relief, and a low-cost replaceable module.
+
+The head camera has no unobstructed position. A lower lens sits in the water
+film and the debris the brush leaves, so it fouls quickly. A higher lens is the
+first part to meet a soffit, a deep reveal, or a low overhang above the pane, so
+the brush cannot reach the top of the window. A lens in front meets the pane or
+the frame before the brush does. A lens behind the head sees the back of the
+brush, and moving it farther back trades the obstruction for a wide,
+low-resolution view of the head. No position satisfies all four, so the
+baseline is the compromise: behind the head at its top edge on two rods, with a
+fisheye lens and a shield. The overhang case remains the gap
+([ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
 
 Beyond cameras the machine needs an inertial unit for tilt and fall detection,
 support-load sensing at the legs and wheels, actuator position and current

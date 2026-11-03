@@ -274,7 +274,7 @@ Head mass is assembled from parts, not assumed as one number:
 
 The `350` to `500 g` range applies to the brush alone. Stability calculations
 sum every item into the measured complete moving head. The cleaning-head camera
-is not head mass: it is fixed to the mast on a bracket behind the head, at the
+is not head mass: it is fixed to the mast on two rods behind the head, at the
 head's top edge and set back from its forward edge
 ([hardware ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)),
 and its module, watertight enclosure, lens protection, mount, connector, cable,
