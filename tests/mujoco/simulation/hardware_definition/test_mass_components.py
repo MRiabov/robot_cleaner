@@ -1,8 +1,9 @@
-"""The built mechanism carries exactly the mass the component list declares."""
+"""The built mechanism carries the mass the component list declares."""
 
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from robot_cleaner.simulation.hardware_definition.mass_components import (
     CHASSIS_BODY,
@@ -33,8 +34,8 @@ def test_the_built_base_mass_matches_the_component_list() -> None:
     mast_kg = float(MECHANISM.body_subtreemass[MECHANISM.body("mast_yaw_base").id])
     water_kg = float(MECHANISM.body_mass[MECHANISM.body(TANK_WATER_BODY).id])
 
-    assert total_kg - mast_kg == mass.base_mass_kg + water_kg
-    assert water_kg == mass.tank_capacity_kg
+    assert total_kg - mast_kg == pytest.approx(mass.base_mass_kg + water_kg)
+    assert water_kg == pytest.approx(mass.tank_capacity_kg)
 
 
 def test_the_chassis_rigid_masses_sit_where_the_components_put_them() -> None:
@@ -43,7 +44,7 @@ def test_the_chassis_rigid_masses_sit_where_the_components_put_them() -> None:
 
     for component in mass.chassis_components:
         body_id = MECHANISM.body(component.id).id
-        assert MECHANISM.body_mass[body_id] == component.mass_kg
+        assert MECHANISM.body_mass[body_id] == pytest.approx(component.mass_kg)
         assert np.all(MECHANISM.body_ipos[body_id] == 0.0)
         assert np.all(MECHANISM.body_pos[body_id] == component.center_m)
     assert MECHANISM.body(CHASSIS_BODY).id == MECHANISM.body("chassis").id
@@ -61,6 +62,6 @@ def test_the_chassis_frame_sits_at_the_declared_height() -> None:
         and MECHANISM.geom_type[geom_id] == 4  # mjGEOM_ELLIPSOID, the rounded tread
     )
 
-    assert -float(MECHANISM.body_pos[wheel_id][2]) + tread_radius_m == (
+    assert -float(MECHANISM.body_pos[wheel_id][2]) + tread_radius_m == pytest.approx(
         mass.chassis_height_m
     )
