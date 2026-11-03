@@ -310,12 +310,6 @@ def _replace_mast_with_reduced_beam(spec: ModuleType, segments: int) -> None:
     head = parent.add_body(name="cleaning_head", pos=[0.0, 0.0, segment_length])
     head.mass = 0.5
     head.inertia = [0.001, 0.006, 0.006]
-    head.add_geom(
-        type=mujoco.mjtGeom.mjGEOM_BOX,
-        size=[0.055, 0.21, 0.07],
-        contype=ROBOT_CONTYPE,
-        conaffinity=ROBOT_CONAFFINITY,
-    )
 
 
 def _filter_robot_collisions(spec: ModuleType) -> None:
@@ -331,14 +325,6 @@ def _filter_robot_collisions(spec: ModuleType) -> None:
         geom.contype = ROBOT_CONTYPE if collidable else 0
         geom.conaffinity = ROBOT_CONAFFINITY
         geom.friction = [1.0, 0.01, 0.001]
-    # The head's collision box is a conservative bound on the rigid carrier, not
-    # the head a reviewer should see: the visible head is the brush. Keep it
-    # collidable and take it out of the rendered groups.
-    head = spec.body("cleaning_head")
-    if head is not None:
-        for geom in head.geoms:
-            if geom.group == 0:
-                geom.group = HIDDEN_GEOM_GROUP
 
 
 def _merge_drawn_collision_geoms(spec: ModuleType) -> None:
@@ -570,6 +556,10 @@ def _add_tuft(
     body = head.add_body(name=name, pos=tip)
     body.mass = mass
     body.inertia = [1.0e-7, 1.0e-7, 1.0e-7]
+    # Without the flag the compiler takes the mass from the contact sphere,
+    # `0.9 g` instead of `5 g`. The lighter tuft rings at `50 Hz` against the
+    # one-substep contact pair and bounces up to `5 mm` into the glass.
+    body.explicitinertial = True
     joint = body.add_joint(name=name, type=mujoco.mjtJoint.mjJNT_SLIDE, axis=axis)
     joint.range = [-parameters.tuft_slide_travel_m, 0.0]
     joint.limited = 1
@@ -621,7 +611,10 @@ def _add_tuft(
 
 
 def _add_brush_visual(spec: ModuleType, parameters: BrushParameters) -> None:
-    """Draw the plastic carrier; each tuft draws its own bristle cluster.
+    """Build the plastic carrier; each tuft draws its own bristle cluster.
+
+    The carrier is the head's only rigid contact: the mesh that draws is the
+    mesh that collides, so nothing stands proud of it into the bristle bed.
 
     The carrier is the solid `90` degree sector of radius `root_radius_m`
     ([hardware ADR 12](../../../../docs/hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)),
@@ -669,7 +662,12 @@ def _add_brush_mesh(
     vertices: tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]],
     rgba: list[float],
 ) -> None:
-    """Add one brush mesh and its visible geom to the cleaning head."""
+    """Add the carrier mesh to the cleaning head as a drawn, colliding geom.
+
+    MuJoCo collides a mesh as its convex hull; the solid sector is convex, so
+    the hull is the carrier. The head's mass is declared on its body, so the
+    mesh adds none.
+    """
     mujoco = native_mujoco()
     points, faces = vertices
     spec.add_mesh(
@@ -682,9 +680,11 @@ def _add_brush_mesh(
         type=mujoco.mjtGeom.mjGEOM_MESH,
         meshname=name,
         rgba=rgba,
-        contype=0,
-        conaffinity=0,
-        group=1,
+        density=0.0,
+        contype=ROBOT_CONTYPE,
+        conaffinity=ROBOT_CONAFFINITY,
+        friction=[1.0, 0.01, 0.001],
+        group=VISIBLE_GEOM_GROUP,
     )
 
 
@@ -701,7 +701,7 @@ def _brush_sector_mesh(
     axis. A zero inner radius is the solid carrier: the section closes at the
     axis instead of leaving a hole. The section is built counter-clockwise in
     `x`/`z` and every face is wound outward, because MuJoCo hides a mesh wound
-    the other way and the brush then reads as the head box behind it.
+    the other way and the brush then shows the mast end behind it.
     """
     centre_x_m = parameters.brush_face_standoff_m - parameters.tip_radius_m
     half_angle_rad = radians(parameters.carrier_arc_deg) / 2.0

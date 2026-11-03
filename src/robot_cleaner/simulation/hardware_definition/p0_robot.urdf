@@ -305,11 +305,9 @@
 
   <link name="cleaning_head">
     <inertial><origin xyz="0 0 0"/><mass value="0.5"/><inertia ixx="0.001" ixy="0" ixz="0" iyy="0.006" iyz="0" izz="0.006"/></inertial>
-    <!-- The visible head is the brush the backend builds; a box here hides it. -->
-    <collision><geometry><box size="0.11 0.42 0.14"/></geometry></collision>
-    <!-- The brush carrier is the plate the bed's backing layer bolts to. It is
-         a rigid part in front of the head face, so it carries a contact shape. -->
-    <collision><origin xyz="0.075 0 0"/><geometry><box size="0.04 0.39 0.11"/></geometry></collision>
+    <!-- No head primitive: the backend builds the carrier, and the mesh it draws
+         is the one that collides. A box or plate here reaches past the carrier
+         into the bristle bed and meets a proud frame before the tufts meet glass. -->
   </link>
   <joint name="cleaning_head_fixed" type="fixed">
     <parent link="mast_extension_section_4"/><child link="cleaning_head"/>

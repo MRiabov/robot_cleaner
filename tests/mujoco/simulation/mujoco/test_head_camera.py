@@ -55,7 +55,7 @@ def test_the_head_camera_looks_where_the_cleaning_face_points() -> None:
 
 
 def test_no_head_part_reaches_past_the_bristle_tips() -> None:
-    """The brush meets the pane first, not the head box or a tuft."""
+    """The brush tips meet the pane first, not the carrier or a tuft body."""
     model, data = _built()
     head = model.body("cleaning_head").id
     rotation = data.xmat[head].reshape(3, 3)
@@ -74,6 +74,23 @@ def test_no_head_part_reaches_past_the_bristle_tips() -> None:
         assert forward <= tips_m + 1.0e-6, (
             f"{name} reaches {forward:.3f} m forward, past the tips at {tips_m:.3f} m"
         )
+
+
+def test_the_carrier_is_the_heads_only_rigid_contact() -> None:
+    """Nothing rigid on the head stands proud of the carrier into the bristles.
+
+    The retired flat head's box and backing plate did, and at a window's head
+    they met the proud frame before the tufts met the glass, so the mast could
+    not drive the brush to the top of the pane.
+    """
+    model, _ = _built()
+    head = model.body("cleaning_head").id
+    colliders = sorted(
+        model.geom(geom).name
+        for geom in range(model.ngeom)
+        if model.geom_bodyid[geom] == head and model.geom_contype[geom] != 0
+    )
+    assert colliders == ["brush_carrier"]
 
 
 def _camera_housing_forward_m(model: Any, data: Any) -> float:
@@ -113,19 +130,25 @@ def _mast_forward_face_m(model: Any) -> float:
     raise AssertionError("the top mast section draws no contact box")
 
 
-def _head_half_height_m(model: Any) -> float:
-    """The head's half height, from the contact boxes it draws."""
-    mujoco = native_mujoco()
+def _head_half_height_m(model: Any, data: Any) -> float:
+    """The head's half height, from the rigid contact it draws: the carrier.
+
+    The carrier is a mesh, and MuJoCo stores a mesh in its principal frame, so
+    the height is read from the world vertices rather than the geom's box.
+    """
     head = int(model.body("cleaning_head").id)
-    halves = [
-        float(model.geom_aabb[geom][5])
-        for geom in range(model.ngeom)
-        if int(model.geom_bodyid[geom]) == head
-        and int(model.geom_type[geom]) == mujoco.mjtGeom.mjGEOM_BOX
-        and int(model.geom_contype[geom]) != 0
-    ]
-    assert halves, "the cleaning head draws no contact box"
-    return max(halves)
+    up = data.xmat[head].reshape(3, 3)[:, 2]
+    heights: list[float] = []
+    for geom in range(model.ngeom):
+        if int(model.geom_bodyid[geom]) != head or int(model.geom_contype[geom]) == 0:
+            continue
+        mesh = int(model.geom_dataid[geom])
+        start = int(model.mesh_vertadr[mesh])
+        local = model.mesh_vert[start : start + int(model.mesh_vertnum[mesh])]
+        world = (data.geom_xmat[geom].reshape(3, 3) @ local.T).T + data.geom_xpos[geom]
+        heights.append(float(np.max(np.abs((world - data.xpos[head]) @ up))))
+    assert heights, "the cleaning head draws no rigid contact"
+    return max(heights)
 
 
 def test_the_cleaning_head_camera_is_fixed_to_the_mast() -> None:
@@ -144,7 +167,7 @@ def test_the_cleaning_head_camera_is_at_the_head_bottom() -> None:
     height = float(
         (data.xpos[camera] - data.xpos[head]) @ data.xmat[head].reshape(3, 3)[:, 2]
     )
-    assert height <= -_head_half_height_m(model) + 1.0e-6, (
+    assert height <= -_head_half_height_m(model, data) + 1.0e-6, (
         f"camera sits {height:.3f} m above the head centre"
     )
 

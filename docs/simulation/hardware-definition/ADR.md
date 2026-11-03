@@ -297,17 +297,22 @@ one-substep reference time, `solref = (0.002, 1.0)` and
 `solimp = (0.99, 0.999, 1e-4, 0.5, 2)`, so the tip is a hard contact against the
 pane. The compliance stays where the mechanism already has it: each tuft's slide
 travel of `0.030 m` is what `ROB-006` bounds as compression, and its stop uses
-the same near-rigid pair (`jnt_solref`, `jnt_solimp`). The visible brush is the
+the same near-rigid pair (`jnt_solref`, `jnt_solimp`). The pair is hard only for
+the declared `5 g` tuft: a tuft that takes the `0.9 g` of its contact sphere
+instead rings at `50 Hz` against the one-substep reference time and bounces up
+to `5 mm` into the glass with the head held still. The visible brush is the
 solid plastic carrier hardware ADR 12 describes — one `90` degree sector of
 radius `0.0508 m`, built from `BrushParameters` at MuJoCo build time and wound
 so its outward faces render — plus a visible bristle lattice on each
 spring-mounted tuft body, one mesh from the carrier to the `0.127 m` tip
-envelope. The lattice retracts with its tuft's measured slide, so
-the compression a reviewer sees is the compression the run reports. The forty
-tuft spheres are collision shapes in render group `3`. A URDF box or plate at
-the head would sit in front of the tips and make the brush read as a box, so the
-description carries neither. The recording reports the deepest tuft compression,
-and the run keeps the mean beside it.
+envelope. The lattice retracts with its tuft's measured slide, so the
+compression a reviewer sees is the compression the run reports. The forty tuft
+spheres are collision shapes in render group `3`. The description carries
+neither a box nor a plate at the head: the rigid carrier the backend builds is
+the one mesh that both draws and collides, and a flat stand-in would be a second
+description of that part that reaches past the carrier into the bristles. The
+recording reports the deepest tuft compression, and the run keeps the mean
+beside it.
 
 **Why:** measured on seed `801` `clean_window` against the centre-east pane. The
 `brush=` field is the mean of forty tufts, so it read `0.0007 m` at a pose where
@@ -336,9 +341,8 @@ reporting the mean compression, which hides an edge-loaded bed.
 visible bristle lattice per tuft, so the compression a reviewer sees is the
 measured slide, and the recorded compression is the deepest tuft rather than a
 bed average. A scene material can no longer change how the robot collides with
-it. A brush mesh wound the other way is hidden by face culling and leaves the
-head box showing through, which is the box a reviewer saw before the winding
-was fixed.
+it. A brush mesh wound the other way is hidden by face culling and shows the
+mast end behind it, which is what a reviewer saw before the winding was fixed.
 
 2026-11-02
 

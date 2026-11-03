@@ -25,6 +25,7 @@ RIGID_PARTS = (
     "mast_extension_section_2",
     "mast_extension_section_3",
     "mast_extension_section_4",
+    "cleaning_head",
     "cleaning_head_camera",
 )
 CORNER_SIGNS = np.array(

@@ -25,8 +25,10 @@ from robot_cleaner.simulation.mujoco.backend import (
 from robot_cleaner.simulation.mujoco.models import (
     CONTROL_TICK_S,
     SUBSTEPS_PER_TICK,
+    RobotBuildOptions,
 )
 from robot_cleaner.simulation.mujoco.native import native_mujoco
+from robot_cleaner.simulation.mujoco.robot import build_robot_spec
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
@@ -436,6 +438,22 @@ def test_the_brush_tips_lie_on_the_quarter_cylinder() -> None:
     backend.close()
 
 
+def test_every_tuft_carries_its_declared_mass() -> None:
+    """Hardware-definition ADR 10: the hard tip pair holds only for a 5 g tuft.
+
+    The compiler otherwise takes the mass from the contact sphere, 0.9 g, and
+    the lighter tuft bounces into the glass instead of resting on it.
+    """
+    model = build_robot_spec(RobotBuildOptions()).spec.compile()
+    masses = [
+        float(model.body_mass[body])
+        for body in range(model.nbody)
+        if (model.body(body).name or "").startswith("tuft_")
+    ]
+    assert len(masses) == 40
+    assert masses == pytest.approx([0.005] * 40)
+
+
 def test_the_visible_brush_is_a_carrier_and_a_cluster_per_tuft() -> None:
     """ADR 10: the carrier is solid and every sliding tuft draws its bristles."""
     mujoco = native_mujoco()
@@ -452,7 +470,8 @@ def test_the_visible_brush_is_a_carrier_and_a_cluster_per_tuft() -> None:
     carrier = names["brush_carrier"]
     assert model.geom_type[carrier] == mujoco.mjtGeom.mjGEOM_MESH
     assert model.geom_group[carrier] == 1
-    assert model.geom_contype[carrier] == 0
+    # The carrier is the head's rigid contact; no hidden box stands in for it.
+    assert model.geom_contype[carrier] != 0
     # An inward-wound mesh is culled and the head shows through it instead.
     mesh = int(model.geom_dataid[carrier])
     vertex_adr = int(model.mesh_vertadr[mesh])
