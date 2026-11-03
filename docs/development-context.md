@@ -111,6 +111,22 @@ These claims are backed by a test or a measurement in this repository.
 - Runtime throughput on the hot path: the mechanism and safety loop runs at
   `100 Hz`; the elastic-mast diagnostic in the development profile is sampled at
   `10 Hz` and at every step in the production profile.
+- Choosing a working position is slow, and nothing specifies how it should be
+  done. Measured 2026-11-03 on seed 801 (`house.window.front.centre-east`, this
+  laptop's CPU), one `plan_working_position` call takes about `50 s`: 12,245
+  mast pose solves and 3.43 million `MastKinematics.brush_point` calls of about
+  `15 µs` each. It tries 49 stand-offs (`-4.0` to `+0.8 m` in `0.1 m` steps).
+  At each one it samples the pane every `2 cm` up from the sill, solving the
+  mast pose by an iterative Newton method from several starting poses (up to
+  40 iterations, a numerical Jacobian of 4 evaluations each). Probe builds take
+  about `1.5 s` each and the stroke plan about `0.3 s`. The review's `P`, `Y`,
+  and `G` pay this every press, about `60 s`, and `plan_supported` pays it once
+  more for a stand-off that then fails outrigger preparation.
+  [Navigation ADR 03](policy/features/navigation/ADR.md#03-the-working-position-is-derived-not-a-constant)
+  decides that the position is searched, but no document decides the search
+  grid or the mast pose solver; both arrived with the code. The review runs the
+  search in a child process so the window stays responsive. That keeps the
+  window responsive; the search is just as slow.
 
 Every other number in this repository is a design target, a manufacturer quote,
 or a simulator result on the legacy backend, recorded before that backend was
