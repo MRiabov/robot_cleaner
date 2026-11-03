@@ -82,14 +82,14 @@ the autonomous operator's path.
 
 **Decided:** every value the adapter combines with an accepted actuator command
 is measured at the step that applies it, never a pose the machine expected to be
-in. A mast velocity command is integrated from the measured joints, not from the
-pose an earlier actuator command asked for. Whether a section of a mechanism has
-arrived is decided from measured travel. The applied pose keeps at most a
+in. A mast velocity command is bounded against the measured joints, not against
+the pose an earlier actuator command asked for. Whether a section of a mechanism
+has arrived is decided from measured travel. The applied pose keeps at most a
 bounded lead over the measured one, and an axis that reaches that lead stops
 gaining it. A mast pose command's setpoint may lie farther away; the applied
-pose stops at the bound until the arm catches up. The lead is measured per
-joint: how far a joint has been asked to travel beyond where that joint reports
-it is. It needs no estimate of where the brush is, so it holds at any extension.
+pose stops at the bound until the arm catches up. The lead is measured per mast
+axis: how far that axis has been asked to travel beyond where it reports it is.
+It needs no estimate of where the brush is, so it holds at any extension.
 Reaching the lead is reported, and it does not take control away from the human
 operator. The applied pose is never pulled back toward the measurement, so a
 held mast still does not follow gravity sag.

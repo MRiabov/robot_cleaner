@@ -12,6 +12,13 @@ from robot_cleaner.policy.features.cleaning.window.cleaning import (
 )
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
     MastPositionActuatorCommand,
+    MastVelocityActuatorCommand,
+)
+from robot_cleaner.runtime.features.control_loop.models.manual import (
+    MAXIMUM_MAST_EXTENSION_MPS,
+)
+from robot_cleaner.simulation.hardware_definition.kinematics import (
+    MAST_LEAD_EXTENSION_M,
 )
 from robot_cleaner.simulation.models import ActuatorId
 from robot_cleaner.simulation.mujoco.backend import (
@@ -122,5 +129,56 @@ def test_an_unblocked_telescope_spends_every_section() -> None:
         )
         for section in _sections(backend):
             assert section == pytest.approx(MAST_EXTENSION_PER_SECTION_MAX_M, abs=0.02)
+    finally:
+        backend.close()
+
+
+def _velocity(backend: MuJoCoBackend, extension_mps: float, sequence_id: int) -> None:
+    backend.execute_mast_velocity(
+        MastVelocityActuatorCommand(
+            sequence_id=sequence_id,
+            issued_at_s=backend.clock.now_s,
+            yaw_velocity_radps=0.0,
+            elevation_velocity_radps=0.0,
+            extension_velocity_mps=extension_mps,
+        )
+    )
+
+
+def test_a_blocked_extension_stops_at_the_lead_and_reverses(
+    scene_801: ResidentialSceneSpec,
+) -> None:
+    """The review's 5 s of `Ctrl`: a held key cannot wind the command up."""
+    target = build_window_target(scene_801, WINDOW_ID)
+    backend = build_mujoco_backend(
+        scene=scene_801,
+        spawn=_spawn_for(target, scene_801, 0.0),
+        seed=SEED,
+    )
+    try:
+        _apply_mast_pose_and_settle(
+            backend, elevation_rad=ELEVATION_RAD, extension_m=0.0
+        )
+        _velocity(backend, MAXIMUM_MAST_EXTENSION_MPS, sequence_id=2)
+        backend.step(900)
+        blocked = backend.observe()
+        applied = blocked.mast_applied_pose
+        assert applied is not None
+        measured = blocked.joint_positions[ActuatorId.MAST_EXTENSION]
+        assert applied[2] - measured <= MAST_LEAD_EXTENSION_M + 1.0e-6
+        assert ActuatorId.MAST_EXTENSION in blocked.blocked_mast_axes
+        assert not backend.mast_setpoint_reached()
+
+        _velocity(backend, -MAXIMUM_MAST_EXTENSION_MPS, sequence_id=3)
+        for ticks in range(1, 41):
+            backend.step(1)
+            after = backend.observe().joint_positions[ActuatorId.MAST_EXTENSION]
+            if measured - after >= 0.001:
+                break
+        else:
+            pytest.fail("the brush did not reverse within 0.4 s")
+        assert measured - after >= 0.001
+        assert ticks <= 30
+        assert ActuatorId.MAST_EXTENSION not in backend.observe().blocked_mast_axes
     finally:
         backend.close()

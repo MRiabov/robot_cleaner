@@ -195,8 +195,9 @@ value is the sum of the four joints. The sequence is measured, not only
 commanded: a section below advances only while every section above it has
 arrived at its own setpoint, and holds its last commanded travel otherwise. A
 tip stopped by a blocker therefore spends none of the lower strokes. Retraction
-is never held, because a section whose setpoint falls below its measured travel
-counts as arrived, so the telescope can always come back off a blocker. The
+is never held: when the commanded total is below the measured total the split
+is applied directly, so a section blocked short cannot hold the sections under
+it and the telescope can always come back off a blocker. The
 versioned assembly mass is `4.5 kg`, and the stepped-beam reference reflects the
 same sequential overlap.
 

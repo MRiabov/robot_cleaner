@@ -25,12 +25,8 @@ from robot_cleaner.runtime.features.command_authorization.models.results import 
     DriveActuatorCommandResult,
 )
 from robot_cleaner.runtime.features.control_loop.models.manual import (
-    MAST_ELEVATION_MAX_RAD,
-    MAST_ELEVATION_MIN_RAD,
     MAST_EXTENSION_MAX_M,
     MAST_EXTENSION_MIN_M,
-    MAST_YAW_MAX_RAD,
-    MAST_YAW_MIN_RAD,
     MAXIMUM_ANGULAR_RADPS,
     MAXIMUM_LINEAR_MPS,
     MAXIMUM_MAST_ELEVATION_RADPS,
@@ -78,6 +74,7 @@ from robot_cleaner.simulation.mujoco.models import (
     WHEEL_HALF_TRACK_M,
     WHEEL_RADIUS_M,
     BrushRepresentation,
+    MastPose,
     MastRepresentation,
     MuJoCoCamera,
     MuJoCoSceneStats,
@@ -85,6 +82,7 @@ from robot_cleaner.simulation.mujoco.models import (
     MuJoCoSpawn,
     RobotBuildOptions,
     TiltFilter,
+    measured_mast,
     spawn_quaternion,
 )
 from robot_cleaner.simulation.mujoco.native import native_mujoco
@@ -152,17 +150,19 @@ class MuJoCoBackend:
         self._faults: list[SimulationFault] = []
         self._sequence_id = 0
         self._water_enabled = False
-        self._mast_velocity_target = (0.0, 0.0, 0.0)
-        self._mast_target = (
-            spawn.mast_yaw_rad,
-            spawn.mast_elevation_rad,
-            spawn.mast_extension_m,
+        # The pose a mast actuator command drives. A mast actuator command
+        # installs a target
+        # and each step walks the applied pose toward it at the axis rates, so
+        # no mast actuator command asks a joint for a displacement it cannot
+        # deliver in one tick. Both are bounded against the measured joints
+        # (runtime ADR 04).
+        self._mast_pose = MastPose.at(
+            (
+                spawn.mast_yaw_rad,
+                spawn.mast_elevation_rad,
+                spawn.mast_extension_m,
+            )
         )
-        # The pose the actuators are actually chasing. An actuator command sets
-        # `_mast_target`; each step walks this toward it at the axis rates, so no
-        # actuator command asks a joint for a displacement it cannot deliver in
-        # one tick.
-        self._mast_applied = self._mast_target
         # The travel each extension joint was last commanded to. A section below
         # one that has not arrived holds this instead of the commanded split, so
         # a blocked tip spends no lower stroke.
@@ -229,15 +229,16 @@ class MuJoCoBackend:
         self._sequence_id = 0
         self._water_enabled = False
         self._snapshot_cache = None
-        self._mast_velocity_target = (0.0, 0.0, 0.0)
-        self._mast_target = (
-            self.spawn.mast_yaw_rad,
-            self.spawn.mast_elevation_rad,
-            self.spawn.mast_extension_m,
+        self._mast_pose = MastPose.at(
+            (
+                self.spawn.mast_yaw_rad,
+                self.spawn.mast_elevation_rad,
+                self.spawn.mast_extension_m,
+            )
         )
-        self._mast_applied = self._mast_target
         self._stabilizer_target = self.spawn.stabilizer_m
         self._reset_data_to_spawn()
+        self._mast_pose.reset(self._measured_mast())
         logger.info("simulation.scene_reset", backend="mujoco", seed=self.seed)
         return self.observe()
 
@@ -262,12 +263,12 @@ class MuJoCoBackend:
         )
         for _ in range(steps):
             self._ramp_wheel_targets()
-            self._apply_mast_velocity()
-            self._advance_mast_setpoint()
+            self._advance_mast_pose()
             self.outrigger_lock.update(self._stabilizer_target)
             limit_mast_hinges(self._mechanism, self._data, self._mast_stations)
             for _ in range(SUBSTEPS_PER_TICK):
                 mujoco.mj_step(self._mechanism, self._data)
+            self._mast_pose.update_blocked(self._measured_mast(), self.clock.now_s)
             self.clock.advanced()
             self._sequence_id += 1
             # The sensor data belongs to the step that just ended, so its
@@ -301,10 +302,7 @@ class MuJoCoBackend:
         self._wheel_setpoint = (0.0, 0.0)
         self._wheel_target = (0.0, 0.0)
         self._set_wheel_targets(0.0, 0.0)
-        self._mast_velocity_target = (0.0, 0.0, 0.0)
-        yaw, elevation, extension = self._measured_mast()
-        self._mast_target = (yaw, elevation, extension)
-        self._mast_applied = self._mast_target
+        self._mast_pose.reset(self._measured_mast())
         self._apply_mast_target()
         self._water_enabled = False
         self._sequence_id += 1
@@ -357,11 +355,12 @@ class MuJoCoBackend:
                 status=ActuatorCommandResultStatus.REJECTED,
                 failure_reason=failure.code,
             )
-        self._mast_velocity_target = (0.0, 0.0, 0.0)
-        self._mast_target = (
-            actuator_command.yaw_rad,
-            actuator_command.elevation_rad,
-            actuator_command.extension_m,
+        self._mast_pose.install_position(
+            (
+                actuator_command.yaw_rad,
+                actuator_command.elevation_rad,
+                actuator_command.extension_m,
+            )
         )
         self._apply_mast_target()
         return ActuatorCommandResult(
@@ -397,11 +396,14 @@ class MuJoCoBackend:
         # A mast velocity command steers the pose already commanded, not the
         # measured one. Adopting the measured pose would let a zero-velocity
         # hold track its own sag: the position servo would chase a target that
-        # follows gravity.
-        self._mast_velocity_target = (
-            actuator_command.yaw_velocity_radps,
-            actuator_command.elevation_velocity_radps,
-            actuator_command.extension_velocity_mps,
+        # follows gravity. The applied pose is bounded against the measurement,
+        # so the actuator command cannot run away from the arm.
+        self._mast_pose.install_velocity(
+            (
+                actuator_command.yaw_velocity_radps,
+                actuator_command.elevation_velocity_radps,
+                actuator_command.extension_velocity_mps,
+            )
         )
         return ActuatorCommandResult(
             actuator_command_sequence_id=actuator_command.sequence_id,
@@ -489,6 +491,8 @@ class MuJoCoBackend:
                 deflection[1] is not None
                 and deflection[1] <= self.elastic_mast.maximum_head_deflection_m
             ),
+            mast_applied_pose=self._mast_pose.applied,
+            blocked_mast_axes=self._mast_pose.blocked,
         )
         self._snapshot_cache = snapshot
         return snapshot.model_copy(deep=True)
@@ -629,8 +633,7 @@ class MuJoCoBackend:
         steps, exactly as a commanded pose is, and nothing here reads or
         manufactures the support interlock.
         """
-        self._mast_velocity_target = (0.0, 0.0, 0.0)
-        self._mast_target = (0.0, elevation_rad, extension_m)
+        self._mast_pose.install_position((0.0, elevation_rad, extension_m))
         self._apply_mast_target()
         self._snapshot_cache = None
 
@@ -791,8 +794,7 @@ class MuJoCoBackend:
         )
         # A settled free base reads a fraction of a millimetre below zero on the
         # telescope; that is what the mechanism does, not what it was told to do.
-        self._mast_target = self._measured_mast()
-        self._mast_applied = self._mast_target
+        self._mast_pose.reset(self._measured_mast())
         self._last_head_position = np.asarray(
             self._data.xpos[self.binding.cleaning_head_body_id], dtype=float
         )
@@ -810,31 +812,7 @@ class MuJoCoBackend:
         self._data.qpos[int(joint.qposadr[0])] = value
 
     def _measured_mast(self) -> tuple[float, float, float]:
-        addresses = {
-            ActuatorId.MAST_YAW: "mast_yaw",
-            ActuatorId.MAST_ELEVATION: "mast_elevation",
-        }
-        values = {
-            semantic_id: sum(
-                float(self._data.qpos[address])
-                for address in self.binding.joints[semantic_id].qpos_addresses
-            )
-            for semantic_id in addresses
-        }
-        extension_binding = self.binding.joints.get(ActuatorId.MAST_EXTENSION)
-        extension = (
-            sum(
-                float(self._data.qpos[address])
-                for address in extension_binding.qpos_addresses
-            )
-            if extension_binding is not None
-            else 0.0
-        )
-        return (
-            values[ActuatorId.MAST_YAW],
-            values[ActuatorId.MAST_ELEVATION],
-            extension,
-        )
+        return measured_mast(self.binding, self._data)
 
     def _request_wheel_velocities(
         self, linear_mps: float, angular_radps: float
@@ -864,7 +842,7 @@ class MuJoCoBackend:
             )
 
     def _apply_mast_target(self) -> None:
-        yaw, elevation, extension = self._mast_applied
+        yaw, elevation, extension = self._mast_pose.applied
         extension = max(0.0, min(MAST_EXTENSION_TOTAL_MAX_M, extension))
         ctrl = self._data.ctrl
         ctrl[self._actuator_id("mast_yaw")] = yaw
@@ -895,57 +873,9 @@ class MuJoCoBackend:
         actuator = self._mechanism.actuator(name)
         return -1 if actuator is None else int(actuator.id)
 
-    def _apply_mast_velocity(self) -> None:
-        yaw_velocity, elevation_velocity, extension_velocity = (
-            self._mast_velocity_target
-        )
-        if (
-            yaw_velocity == 0.0
-            and elevation_velocity == 0.0
-            and extension_velocity == 0.0
-        ):
-            return
-        yaw, elevation, extension = self._mast_target
-        yaw = _clamp(
-            yaw + yaw_velocity * CONTROL_TICK_S, MAST_YAW_MIN_RAD, MAST_YAW_MAX_RAD
-        )
-        elevation = _clamp(
-            elevation + elevation_velocity * CONTROL_TICK_S,
-            MAST_ELEVATION_MIN_RAD,
-            MAST_ELEVATION_MAX_RAD,
-        )
-        extension = _clamp(
-            extension + extension_velocity * CONTROL_TICK_S,
-            MAST_EXTENSION_MIN_M,
-            MAST_EXTENSION_MAX_M,
-        )
-        self._mast_target = (yaw, elevation, extension)
-        self._mast_applied = self._mast_target
-        self._apply_mast_target()
-
-    def _advance_mast_setpoint(self) -> None:
-        """Walk the applied pose toward the commanded pose at the axis rates.
-
-        A position actuator behind a force ceiling cannot follow a step: the
-        measured run overshot by `0.4 rad` and crossed the joint limit. The
-        mechanism moves at the rates the articulation parameters declare, so the
-        setpoint does too, one control tick at a time.
-        """
-        yaw, elevation, extension = self._mast_applied
-        target_yaw, target_elevation, target_extension = self._mast_target
-        self._mast_applied = (
-            _approach(yaw, target_yaw, MAXIMUM_MAST_YAW_RADPS * CONTROL_TICK_S),
-            _approach(
-                elevation,
-                target_elevation,
-                MAXIMUM_MAST_ELEVATION_RADPS * CONTROL_TICK_S,
-            ),
-            _approach(
-                extension,
-                target_extension,
-                MAXIMUM_MAST_EXTENSION_MPS * CONTROL_TICK_S,
-            ),
-        )
+    def _advance_mast_pose(self) -> None:
+        """Advance the applied mast pose one tick and write it to the servos."""
+        self._mast_pose.advance(self._measured_mast())
         self._apply_mast_target()
 
     def mast_setpoint(self) -> tuple[float, float, float]:
@@ -953,13 +883,19 @@ class MuJoCoBackend:
 
         A position actuator command installs a target; this pose walks toward it
         at the axis rates, one control tick at a time, so it lags a new actuator
-        command.
+        command, and it never leads the measured joints by more than the
+        actuator command lead.
         """
-        return self._mast_applied
+        return self._mast_pose.applied
 
     def mast_setpoint_reached(self) -> bool:
-        """Whether the applied pose has arrived at the commanded one."""
-        return self._mast_applied == self._mast_target
+        """Whether the measured joints have arrived at the commanded pose.
+
+        A blocked axis is never reached: the move is refused rather than
+        counted as made. The tolerance per axis is the loaded servo's own
+        standing error, not the setpoint's ramp.
+        """
+        return self._mast_pose.reached(self._measured_mast())
 
     def _contact_channels(self) -> dict[SensorId, bool]:
         active: set[int] = set()
@@ -1171,17 +1107,6 @@ def _add_flat_ground(spec: Any) -> None:
         contype=STATIC_CONTYPE,
         conaffinity=STATIC_CONAFFINITY,
     )
-
-
-def _clamp(value: float, lower: float, upper: float) -> float:
-    return round(max(lower, min(upper, value)), 10)
-
-
-def _approach(current: float, target: float, step: float) -> float:
-    """Move `current` toward `target` by at most `step`."""
-    if abs(target - current) <= step:
-        return target
-    return current + step if target > current else current - step
 
 
 def _bounded(value: float, magnitude: float) -> float:

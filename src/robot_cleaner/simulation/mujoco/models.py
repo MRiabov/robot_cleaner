@@ -2,18 +2,37 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from enum import StrEnum
 from math import atan2, hypot, pi
-from typing import Annotated
+from typing import Annotated, Any
 
 import numpy as np
+import structlog
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.runtime.features.control_loop.models.manual import (
     MAST_ELEVATION_MAX_RAD,
+    MAST_ELEVATION_MIN_RAD,
     MAST_ENTRY_ELEVATION_RAD,
+    MAST_EXTENSION_MAX_M,
+    MAST_EXTENSION_MIN_M,
+    MAST_YAW_MAX_RAD,
+    MAST_YAW_MIN_RAD,
+    MAXIMUM_MAST_ELEVATION_RADPS,
+    MAXIMUM_MAST_EXTENSION_MPS,
+    MAXIMUM_MAST_YAW_RADPS,
 )
-from robot_cleaner.simulation.models import yaw_from_quaternion
+from robot_cleaner.simulation.hardware_definition.kinematics import (
+    MAST_ARRIVAL_TOLERANCE_ELEVATION_RAD,
+    MAST_ARRIVAL_TOLERANCE_EXTENSION_M,
+    MAST_ARRIVAL_TOLERANCE_YAW_RAD,
+    MAST_LEAD_ELEVATION_RAD,
+    MAST_LEAD_EXTENSION_M,
+    MAST_LEAD_YAW_RAD,
+    limit_mast_lead,
+)
+from robot_cleaner.simulation.models import ActuatorId, yaw_from_quaternion
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 # One backend revision names the pinned library. A change to the solver
@@ -313,3 +332,221 @@ def spawn_quaternion(spawn: MuJoCoSpawn) -> tuple[float, float, float, float]:
         float(cos_yaw * sin_pitch * cos_roll + sin_yaw * cos_pitch * sin_roll),
         float(sin_yaw * cos_pitch * cos_roll - cos_yaw * sin_pitch * sin_roll),
     )
+
+
+# -- the mast pose an actuator command drives --------------------------------
+
+
+logger = structlog.get_logger(__name__)
+
+MAST_AXES: tuple[ActuatorId, ...] = (
+    ActuatorId.MAST_YAW,
+    ActuatorId.MAST_ELEVATION,
+    ActuatorId.MAST_EXTENSION,
+)
+MAST_BLOCKED_CONFIRM_TICKS = 5
+MAST_BLOCKED_STALL_EPS = 1.0e-5
+MAST_LEAD_EPSILON = 1.0e-6
+
+# Per axis, in the order of `MAST_AXES`.
+_LEADS = (
+    MAST_LEAD_YAW_RAD,
+    MAST_LEAD_ELEVATION_RAD,
+    MAST_LEAD_EXTENSION_M,
+)
+_TOLERANCES = (
+    MAST_ARRIVAL_TOLERANCE_YAW_RAD,
+    MAST_ARRIVAL_TOLERANCE_ELEVATION_RAD,
+    MAST_ARRIVAL_TOLERANCE_EXTENSION_M,
+)
+_LIMITS = (
+    (MAST_YAW_MIN_RAD, MAST_YAW_MAX_RAD),
+    (MAST_ELEVATION_MIN_RAD, MAST_ELEVATION_MAX_RAD),
+    (MAST_EXTENSION_MIN_M, MAST_EXTENSION_MAX_M),
+)
+_RATES = (
+    MAXIMUM_MAST_YAW_RADPS,
+    MAXIMUM_MAST_ELEVATION_RADPS,
+    MAXIMUM_MAST_EXTENSION_MPS,
+)
+
+
+def measured_mast(binding: Any, data: Any) -> tuple[float, float, float]:
+    """Return the measured yaw, elevation, and total extension."""
+    addresses = (ActuatorId.MAST_YAW, ActuatorId.MAST_ELEVATION)
+    values = {
+        semantic_id: sum(
+            float(data.qpos[address])
+            for address in binding.joints[semantic_id].qpos_addresses
+        )
+        for semantic_id in addresses
+    }
+    extension_binding = binding.joints.get(ActuatorId.MAST_EXTENSION)
+    extension = (
+        sum(float(data.qpos[address]) for address in extension_binding.qpos_addresses)
+        if extension_binding is not None
+        else 0.0
+    )
+    return (
+        values[ActuatorId.MAST_YAW],
+        values[ActuatorId.MAST_ELEVATION],
+        extension,
+    )
+
+
+@dataclass
+class MastPose:
+    """The pose an actuator command drives, and the bound it keeps against the joints."""
+
+    target: tuple[float, float, float]
+    applied: tuple[float, float, float]
+    velocity: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    measured_previous: tuple[float, float, float] | None = None
+    blocked_ticks: dict[ActuatorId, int] = field(
+        default_factory=lambda: {axis: 0 for axis in MAST_AXES}
+    )
+    blocked: tuple[ActuatorId, ...] = ()
+
+    @classmethod
+    def at(cls, pose: tuple[float, float, float]) -> MastPose:
+        return cls(target=pose, applied=pose, measured_previous=pose)
+
+    def reset(self, measured: tuple[float, float, float]) -> None:
+        """Hold where the joints are and forget every actuator command and report."""
+        self.velocity = (0.0, 0.0, 0.0)
+        self.target = measured
+        self.applied = measured
+        self.measured_previous = measured
+        self.blocked_ticks = {axis: 0 for axis in MAST_AXES}
+        self.blocked = ()
+
+    def install_position(self, pose: tuple[float, float, float]) -> None:
+        self.velocity = (0.0, 0.0, 0.0)
+        self.target = pose
+
+    def install_velocity(self, velocity: tuple[float, float, float]) -> None:
+        self.velocity = velocity
+
+    def advance(
+        self, measured: tuple[float, float, float]
+    ) -> tuple[float, float, float]:
+        """Advance one control tick, bounded against the measured joints.
+
+        A mast velocity command integrates into the target and moves the applied
+        pose with it. A mast pose command walks the applied pose toward its
+        setpoint at the axis rates. Neither may lead the measurement by more
+        than the bound, and neither is pulled back toward it.
+        """
+        if any(value != 0.0 for value in self.velocity):
+            previous = self.target
+            moved = (
+                _clamp(previous[0] + self.velocity[0] * CONTROL_TICK_S, *_LIMITS[0]),
+                _clamp(previous[1] + self.velocity[1] * CONTROL_TICK_S, *_LIMITS[1]),
+                _clamp(previous[2] + self.velocity[2] * CONTROL_TICK_S, *_LIMITS[2]),
+            )
+            self.target = (
+                limit_mast_lead(moved[0], previous[0], measured[0], lead=_LEADS[0]),
+                limit_mast_lead(moved[1], previous[1], measured[1], lead=_LEADS[1]),
+                limit_mast_lead(moved[2], previous[2], measured[2], lead=_LEADS[2]),
+            )
+            self.applied = self.target
+        else:
+            previous = self.applied
+            self.applied = (
+                limit_mast_lead(
+                    _approach(previous[0], self.target[0], _RATES[0] * CONTROL_TICK_S),
+                    previous[0],
+                    measured[0],
+                    lead=_LEADS[0],
+                ),
+                limit_mast_lead(
+                    _approach(previous[1], self.target[1], _RATES[1] * CONTROL_TICK_S),
+                    previous[1],
+                    measured[1],
+                    lead=_LEADS[1],
+                ),
+                limit_mast_lead(
+                    _approach(previous[2], self.target[2], _RATES[2] * CONTROL_TICK_S),
+                    previous[2],
+                    measured[2],
+                    lead=_LEADS[2],
+                ),
+            )
+        return self.applied
+
+    def update_blocked(
+        self, measured: tuple[float, float, float], now_s: float
+    ) -> tuple[ActuatorId, ...]:
+        """Confirm an axis pressed at its lead without moving, per tick.
+
+        An axis is blocked when the actuator command pushes it outward, the applied pose
+        sits at the lead, and the joint stays where it is. One tick is not
+        enough: a servo takes a few ticks to start, so the condition is
+        confirmed over `MAST_BLOCKED_CONFIRM_TICKS` before it is reported. The
+        report never takes control away, so the active operator can back off.
+        """
+        previous = self.measured_previous or measured
+        blocked: list[ActuatorId] = []
+        for index, axis in enumerate(MAST_AXES):
+            push = (
+                self.velocity[index]
+                if self.velocity[index] != 0.0
+                else self.target[index] - self.applied[index]
+            )
+            forward = (
+                push > 0.0
+                and self.applied[index] - measured[index]
+                >= _LEADS[index] - MAST_LEAD_EPSILON
+            )
+            backward = (
+                push < 0.0
+                and measured[index] - self.applied[index]
+                >= _LEADS[index] - MAST_LEAD_EPSILON
+            )
+            stalled = abs(measured[index] - previous[index]) <= MAST_BLOCKED_STALL_EPS
+            if (forward or backward) and stalled:
+                self.blocked_ticks[axis] += 1
+            else:
+                self.blocked_ticks[axis] = 0
+            if self.blocked_ticks[axis] >= MAST_BLOCKED_CONFIRM_TICKS:
+                blocked.append(axis)
+        self.measured_previous = measured
+        self._report(tuple(blocked), now_s)
+        return self.blocked
+
+    def reached(self, measured: tuple[float, float, float]) -> bool:
+        """Whether the joints have measured their way to the commanded pose."""
+        if self.blocked:
+            return False
+        return all(
+            abs(measured[index] - self.target[index]) <= _TOLERANCES[index]
+            for index in range(3)
+        )
+
+    def _report(self, blocked: tuple[ActuatorId, ...], now_s: float) -> None:
+        if blocked == self.blocked:
+            return
+        previous = self.blocked
+        self.blocked = blocked
+        if blocked:
+            logger.warning(
+                "simulation.mast_axis_blocked",
+                axes=[axis.value for axis in blocked],
+                simulation_time_s=now_s,
+            )
+        else:
+            logger.info(
+                "simulation.mast_axis_released",
+                axes=[axis.value for axis in previous],
+                simulation_time_s=now_s,
+            )
+
+
+def _clamp(value: float, lower: float, upper: float) -> float:
+    return min(upper, max(lower, value))
+
+
+def _approach(value: float, target: float, maximum_step: float) -> float:
+    if target > value:
+        return min(target, value + maximum_step)
+    return max(target, value - maximum_step)

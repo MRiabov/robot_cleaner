@@ -60,6 +60,28 @@ def test_the_markers_coincide_while_the_boom_is_unloaded() -> None:
     backend.close()
 
 
+def test_the_expected_marker_uses_the_applied_pose() -> None:
+    """Yellow answers "where I commanded", so a lead is drawn, not hidden."""
+    backend = build_mujoco_backend()
+    backend.set_mast_pose(extension_m=1.2, elevation_rad=0.40)
+    backend.step(20)
+    applied = backend.mast_setpoint()
+    joints = backend.observe_joint_positions()
+    kinematics = measure_mast_kinematics(backend)
+    from_applied = kinematics.brush_point(*applied)
+    from_measured = kinematics.brush_point(
+        joints.get(ActuatorId.MAST_YAW, 0.0),
+        joints.get(ActuatorId.MAST_ELEVATION, 0.0),
+        joints.get(ActuatorId.MAST_EXTENSION, 0.0),
+    )
+
+    markers = brush_markers(backend)
+
+    assert np.allclose(markers[0].centre_m, from_applied, atol=1.0e-9)
+    assert not np.allclose(markers[0].centre_m, from_measured, atol=1.0e-3)
+    backend.close()
+
+
 def test_the_gap_needs_exactly_two_markers() -> None:
     marker = _marker()
 

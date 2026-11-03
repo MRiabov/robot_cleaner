@@ -24,7 +24,6 @@ import numpy as np
 
 from robot_cleaner.runtime.features.control_loop.models.manual import ManualInputEvent
 from robot_cleaner.simulation.models import (
-    ActuatorId,
     ReviewBox,
     ReviewMarker,
     SimulationRuntimeStateSnapshot,
@@ -780,19 +779,17 @@ def append_review_boxes(mujoco: Any, scene: Any, boxes: Sequence[ReviewBox]) -> 
 
 
 def brush_markers(machine: Any) -> tuple[ReviewMarker, ...]:
-    """Return the expected and the measured brush point as two spheres.
+    """Return the applied brush point and the measured one as two spheres.
 
     `machine` is a built MuJoCo backend. The expected sphere is the rigid
-    kinematics' brush point at the measured joint pose; the measured sphere is
-    the mean of the tuft tips the backend already reports.
+    kinematics' brush point at the applied pose, the pose the servos chase, so
+    the gap to the measured tuft tips is the actuator command lead plus the mast's
+    deflection. The measured sphere is the mean of the tuft tips the backend
+    already reports.
     """
-    joints = machine.observe_joint_positions()
+    applied = machine.mast_setpoint()
     kinematics = measure_mast_kinematics(machine)
-    expected = kinematics.brush_point(
-        joints.get(ActuatorId.MAST_YAW, 0.0),
-        joints.get(ActuatorId.MAST_ELEVATION, 0.0),
-        joints.get(ActuatorId.MAST_EXTENSION, 0.0),
-    )
+    expected = kinematics.brush_point(*applied)
     return (
         ReviewMarker(
             marker_id=EXPECTED_MARKER_ID,

@@ -89,6 +89,12 @@ class ReviewMeasurement(BaseModel):
     mast_yaw_rad: float
     mast_elevation_rad: float
     mast_extension_m: Annotated[float, Field(ge=0.0)]
+    # [runtime ADR 04] How far the pose the servos chase leads the measured
+    # joints, and which axes an obstruction is holding.
+    mast_lead_yaw_rad: float
+    mast_lead_elevation_rad: float
+    mast_lead_extension_m: float
+    blocked_mast_axes: tuple[str, ...]
     mast_ready: bool
     brush_position_m: tuple[float, float, float]
     brush_compression_m: float | None
@@ -122,6 +128,10 @@ class ReviewMeasurement(BaseModel):
             f"mast  yaw={self.mast_yaw_rad:+.2f} elev={self.mast_elevation_rad:.3f} "
             f"ext={self.mast_extension_m:.3f}  "
             f"ready={'yes' if self.mast_ready else 'no'}",
+            f"lead  yaw={self.mast_lead_yaw_rad:+.3f} "
+            f"elev={self.mast_lead_elevation_rad:+.3f} "
+            f"ext={self.mast_lead_extension_m:+.3f}  "
+            f"blocked={','.join(self.blocked_mast_axes) or 'none'}",
             f"brush x={self.brush_position_m[0]:+.2f} "
             f"y={self.brush_position_m[1]:+.2f} "
             f"z={self.brush_position_m[2]:+.2f}  comp={compression} max={maximum} "
@@ -146,6 +156,12 @@ def measure(
     # a mode it is not in.
     safety = safety_input_for(machine, runtime)
     now_s = runtime.clock.now_s
+    mast_yaw_rad = snapshot.joint_positions.get(ActuatorId.MAST_YAW, 0.0)
+    mast_elevation_rad = snapshot.joint_positions.get(ActuatorId.MAST_ELEVATION, 0.0)
+    mast_extension_m = max(
+        0.0, snapshot.joint_positions.get(ActuatorId.MAST_EXTENSION, 0.0)
+    )
+    applied = snapshot.mast_applied_pose
     rejection: CommandRejectionReason | None = runtime.safety_gate.tilt_rejection(
         safety, now_s
     )
@@ -189,11 +205,17 @@ def measure(
             locked=machine.outrigger_lock.engaged,
         ),
         stabilizer_target_m=machine.stabilizer_target_m,
-        mast_yaw_rad=snapshot.joint_positions.get(ActuatorId.MAST_YAW, 0.0),
-        mast_elevation_rad=snapshot.joint_positions.get(ActuatorId.MAST_ELEVATION, 0.0),
-        mast_extension_m=max(
-            0.0, snapshot.joint_positions.get(ActuatorId.MAST_EXTENSION, 0.0)
+        mast_yaw_rad=mast_yaw_rad,
+        mast_elevation_rad=mast_elevation_rad,
+        mast_extension_m=mast_extension_m,
+        mast_lead_yaw_rad=(0.0 if applied is None else applied[0] - mast_yaw_rad),
+        mast_lead_elevation_rad=(
+            0.0 if applied is None else applied[1] - mast_elevation_rad
         ),
+        mast_lead_extension_m=(
+            0.0 if applied is None else applied[2] - mast_extension_m
+        ),
+        blocked_mast_axes=tuple(axis.value for axis in snapshot.blocked_mast_axes),
         mast_ready=runtime.safety_gate.mast_preconditions_met(
             safety, simulation_time_s=now_s
         ),

@@ -26,6 +26,9 @@ from robot_cleaner.policy.features.cleaning.window.cleaning import (  # noqa: E4
 from robot_cleaner.policy.features.cleaning.window.executor import (  # noqa: E402
     prepare_window_cleaning,
 )
+from robot_cleaner.simulation.hardware_definition.kinematics import (  # noqa: E402
+    MAST_LEAD_EXTENSION_M,
+)
 from robot_cleaner.simulation.models import ActuatorId  # noqa: E402
 from robot_cleaner.simulation.mujoco.backend import (  # noqa: E402
     MuJoCoSpawn,
@@ -81,6 +84,9 @@ def test_a_review_session_measures_and_restages_on_the_anchor(
         expected, measured = session.brush_markers()
         assert expected.marker_id == "brush.expected"
         assert measured.marker_id == "brush.measured"
+        assert "lead" in "\n".join(session.readout_lines())
+        assert deployed.blocked_mast_axes == ()
+        assert abs(deployed.mast_lead_extension_m) <= MAST_LEAD_EXTENSION_M
     finally:
         session.machine.close()
 

@@ -117,6 +117,10 @@ class SimulationRuntimeStateSnapshot(BaseModel):
     elastic_mast_head_speed_m_s: float | None = None
     elastic_mast_measurement_valid: bool = False
     elastic_mast_faults: tuple[ElasticMastFaultCode, ...] = ()
+    # [runtime ADR 04] The applied mast pose sits beside the measured joints, so
+    # the actuator command lead and a blocked axis are readable from any step.
+    mast_applied_pose: tuple[float, float, float] | None = None
+    blocked_mast_axes: tuple[ActuatorId, ...] = ()
 
 
 Vec3Tuple = tuple[float, float, float]

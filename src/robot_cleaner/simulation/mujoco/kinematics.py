@@ -201,12 +201,17 @@ def sequenced_extension_section_targets(
     measured: tuple[float, ...],
     held: tuple[float, ...],
 ) -> tuple[float, ...]:
-    """Split an extension and hold a section until the one above has arrived."""
-    return sequence_mast_extension_sections(
-        extension_section_targets(total_m),
-        measured,
-        held,
-    )
+    """Split an extension and hold a section until the one above has arrived.
+
+    Retraction is free: when the commanded total is below the measured total,
+    the split is applied directly. A section blocked short would otherwise fail
+    its own arrival test and hold the sections under it, so the telescope could
+    not back off an obstruction.
+    """
+    commanded = extension_section_targets(total_m)
+    if total_m < sum(measured) - 1.0e-6:
+        return commanded
+    return sequence_mast_extension_sections(commanded, measured, held)
 
 
 def assign_extension(mechanism: Any, data: Any, total_m: float) -> None:

@@ -254,7 +254,9 @@ def test_the_mast_pose_setup_action_walks_instead_of_jacking_the_mast_up() -> No
     observation = backend.step(10)
     assert observation.joint_positions[ActuatorId.MAST_EXTENSION] < 0.08
     assert not backend.mast_setpoint_reached()
-    backend.step(140)
+    # Arrival is measured (runtime ADR 04), so the loaded servo settles after
+    # the setpoint's own ramp has finished.
+    backend.step(210)
     assert backend.mast_setpoint_reached()
     assert backend.observe().joint_positions[ActuatorId.MAST_EXTENSION] == (
         pytest.approx(0.8, abs=0.05)

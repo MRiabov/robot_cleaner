@@ -21,12 +21,55 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     MAST_EXTENSION_MIN_M,
     MAST_YAW_MAX_RAD,
     MAST_YAW_MIN_RAD,
+    MAXIMUM_MAST_ELEVATION_RADPS,
+    MAXIMUM_MAST_EXTENSION_MPS,
+    MAXIMUM_MAST_YAW_RADPS,
 )
 
 # A loaded position servo holds a little short of its setpoint. The gate opens
 # on the section above once it is inside this distance, so ordinary gravity load
 # does not stall the sequence at a handover.
 MAST_SECTION_ARRIVAL_TOLERANCE_M = 0.005
+
+# [runtime ADR 04] The applied mast pose may run at most this far ahead of the
+# measured pose, per axis: `0.2 s` of travel at each axis's maximum rate.
+MAST_LEAD_YAW_RAD = 0.2 * MAXIMUM_MAST_YAW_RADPS
+MAST_LEAD_ELEVATION_RAD = 0.2 * MAXIMUM_MAST_ELEVATION_RADPS
+MAST_LEAD_EXTENSION_M = 0.2 * MAXIMUM_MAST_EXTENSION_MPS
+
+# A mast pose command is reached when the measured joints are within this
+# distance of its setpoint. The extension bound is the telescope's measured
+# standing error. The elevation bound is wider because the elevation actuator
+# holds short of its setpoint under the head's moment: measured `0.023 rad` at
+# `4.5 m` and `0.8 rad` elevation, against `0.004 m` in extension.
+MAST_ARRIVAL_TOLERANCE_YAW_RAD = 0.005
+MAST_ARRIVAL_TOLERANCE_ELEVATION_RAD = 0.03
+MAST_ARRIVAL_TOLERANCE_EXTENSION_M = 0.005
+
+
+def limit_mast_lead(
+    next_value: float,
+    previous: float,
+    measured: float,
+    *,
+    lead: float,
+) -> float:
+    """Stop a mast value at its lead over measurement, never pulling it back.
+
+    A value that is already beyond the lead is held rather than brought back
+    toward the measurement, so a held mast does not follow gravity sag. An
+    actuator command that reverses is never blocked, because reversing moves the value
+    toward the measurement rather than away from it.
+    """
+    if not all(isfinite(value) for value in (next_value, previous, measured)):
+        raise ValueError("mast actuator command values must be finite")
+    if not isfinite(lead) or lead <= 0.0:
+        raise ValueError("invalid mast actuator command lead")
+    if next_value > previous:
+        return min(next_value, max(previous, measured + lead))
+    if next_value < previous:
+        return max(next_value, min(previous, measured - lead))
+    return next_value
 
 
 def mast_extension_section_targets(
