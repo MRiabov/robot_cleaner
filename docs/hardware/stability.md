@@ -20,7 +20,7 @@ job is doing.
 | --- | --- | --- |
 | `TRANSPORT` | no powered movement | mast detached or contracted and mechanically secured; disabled for vehicle transport |
 | `MOBILITY` | chassis drive only | mast fully contracted and held at its validated elevated travel pose, head parked, yaw and elevation inhibited, support legs fully retracted, water off |
-| `STABILIZING` | support-leg deployment and preload only | chassis stopped, drive hold engaged, mast still in its mobility configuration |
+| `STABILIZING` | support-leg deployment and the measured pad preload only | chassis stopped, drive hold engaged, mast still in its mobility configuration |
 | `MAST_OPERATION` | yaw, elevation, extension, and head motion | chassis drive inhibited, both front legs deployed, ground contact confirmed, required preload measured |
 | `CONTROLLED_RECOVERY` | only the bounded movements selected for the active fault | chassis drive stays inhibited unless a specific recovery procedure allows it |
 | `FAULT_LOCKOUT` | no powered movement except the separately validated emergency response | fault reason latched until the local reset and readiness checks pass |

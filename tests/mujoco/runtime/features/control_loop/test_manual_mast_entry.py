@@ -16,8 +16,7 @@ from robot_cleaner.runtime.features.control_loop.manual_loop import (
     mobility_safety_inputs,
 )
 from robot_cleaner.runtime.features.control_loop.models.manual import (
-    MAXIMUM_MAST_EXTENSION_MPS,
-    SUPPORT_PRELOAD_EXTENSION_M,
+    MAST_ENTRY_ELEVATION_RAD,
 )
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
     SafetyInputs,
@@ -31,7 +30,6 @@ from robot_cleaner.simulation.mujoco.backend import (
     MuJoCoSpawn,
     build_mujoco_backend,
 )
-from robot_cleaner.simulation.mujoco.models import CONTROL_TICK_S
 
 
 class _EntryTrace:
@@ -41,6 +39,7 @@ class _EntryTrace:
         self._runtime = runtime
         self.modes: list[str] = []
         self.extension_m: list[float] = []
+        self.elevation_rad: list[float] = []
         self.stabilizer_m: list[float] = []
         self.moving: list[bool] = []
 
@@ -50,13 +49,16 @@ class _EntryTrace:
         self.extension_m.append(
             snapshot.joint_positions.get(ActuatorId.MAST_EXTENSION, 0.0)
         )
+        self.elevation_rad.append(
+            snapshot.joint_positions.get(ActuatorId.MAST_ELEVATION, 0.0)
+        )
         self.stabilizer_m.append(
             snapshot.joint_positions.get(ActuatorId.STABILIZER_LEFT, 0.0)
         )
         self.moving.append(self._runtime.motion_active)
 
 
-def test_mast_entry_and_return_are_paced_over_many_presented_ticks() -> None:
+def test_mast_entry_deploys_the_supports_without_moving_the_mast() -> None:
     machine = build_mujoco_backend(
         seed=801,
         spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16),
@@ -84,26 +86,19 @@ def test_mast_entry_and_return_are_paced_over_many_presented_ticks() -> None:
     loop.run(schedule, scripted=schedule, maximum_ticks=1100)
 
     deployed = trace.modes.index("MAST_OPERATION")
-    # 0.30 m of outrigger at 0.12 m/s and 0.8 m of telescope at 0.6 m/s.
-    assert deployed > 300
+    # 0.30 m of outrigger at 0.12 m/s, then the settle window.
+    assert deployed > 250
     assert trace.modes[deployed - 1] == "STABILIZING"
     assert trace.stabilizer_m[deployed - 1] == pytest.approx(0.30, abs=0.02)
-    assert trace.extension_m[deployed - 1] == pytest.approx(
-        SUPPORT_PRELOAD_EXTENSION_M, abs=0.10
+    # Entry is not a reason to run the telescope: the mast is where mobility
+    # left it, and the pads carry the interlock's load through the stance.
+    assert all(abs(value) < 0.02 for value in trace.extension_m[:deployed])
+    assert all(
+        abs(value - MAST_ENTRY_ELEVATION_RAD) < 0.02
+        for value in trace.elevation_rad[:deployed]
     )
-    # Every step is presented, and the telescope never jumps more than one
-    # control tick of the declared extension rate on the way up.
+    # Every deployment step is presented, so the sequence is visible.
     assert len(trace.modes) == 1100
-    # The measured joint may catch up on the ramp within a fraction of a tick;
-    # a real jump is orders of magnitude larger than the ramp itself.
-    maximum_step = 1.10 * MAXIMUM_MAST_EXTENSION_MPS * CONTROL_TICK_S
-    for previous, current in zip(
-        trace.extension_m[: deployed - 1],
-        trace.extension_m[1:deployed],
-        strict=True,
-    ):
-        # A fraction of one tick's ramp is the solver's rounding, not a jump.
-        assert abs(current - previous) <= maximum_step + 1.0e-4
 
     # The return walks the mast down and then retracts the outriggers.
     assert trace.modes[-1] == "MOBILITY"

@@ -40,7 +40,6 @@ from robot_cleaner.runtime.features.command_authorization.models.workflow_state 
 )
 from robot_cleaner.runtime.features.control_loop.contract.clock import SimulationClock
 from robot_cleaner.runtime.features.control_loop.models.manual import (
-    MAST_ENTRY_ELEVATION_RAD,
     MOBILITY_HOLD_ELEVATION_RAD,
     DriveTarget,
     ManualInputEvent,
@@ -48,7 +47,6 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     MastTarget,
     MastVelocityTarget,
     SupportDeployment,
-    SupportDeploymentPose,
 )
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
     SafetyInputs,
@@ -511,14 +509,10 @@ class ManualDriveLoop:
             self._complete_mast_entry()
             return
         self._hold_base(True)
-        measured = self.machine.observe().joint_positions
-        self._deployment = SupportDeployment.planned(
-            tick_s=self.machine.time_step_s,
-            extension_m=measured.get(ActuatorId.MAST_EXTENSION, 0.0),
-            elevation_rad=measured.get(
-                ActuatorId.MAST_ELEVATION, MAST_ENTRY_ELEVATION_RAD
-            ),
-        )
+        # The mast stays where mobility left it. The pad load the interlock reads
+        # is a property of the deployed stance, so entry is not a reason to run
+        # the telescope.
+        self._deployment = SupportDeployment.planned(tick_s=self.machine.time_step_s)
         self._deployment_ticks = 0
 
     def _step_deployment(self) -> SimulationRuntimeStateSnapshot:
@@ -530,24 +524,13 @@ class ManualDriveLoop:
             deployment.total_ticks,
             self._deployment_ticks + self.ticks_per_control_tick,
         )
-        self._apply_deployment_pose(deployment.pose_at(self._deployment_ticks))
+        setter = getattr(self.machine, "set_stabilizers", None)
+        if setter is not None:
+            setter(deployment.stabilizer_m(self._deployment_ticks))
         snapshot = self.machine.step(self.ticks_per_control_tick)
         if deployment.complete(self._deployment_ticks):
             self._complete_mast_entry()
         return snapshot
-
-    def _apply_deployment_pose(self, pose: SupportDeploymentPose) -> None:
-        setter = getattr(self.machine, "set_stabilizers", None)
-        if setter is not None:
-            setter(pose.stabilizer_m)
-        if pose.preload is None:
-            return
-        prime = getattr(self.machine, "prime_support", None)
-        if prime is not None:
-            prime(
-                extension_m=pose.preload.extension_m,
-                elevation_rad=pose.preload.elevation_rad,
-            )
 
     def _complete_mast_entry(self) -> None:
         self._deployment = None
@@ -572,8 +555,8 @@ class ManualDriveLoop:
             self._require_mast(MastTarget.mobility_hold())
         else:
             # A refused entry leaves the supports deployed in `STABILIZING`, and
-            # the gate authorizes no mast actuator command there. The mast is still where
-            # the preload left it, so the return is a setup action on the
+            # the gate authorizes no mast actuator command there. The mast is
+            # wherever the machine left it, so the return is a setup action on the
             # mechanism, like the outrigger ramp that follows it.
             park = getattr(self.machine, "park_mast", None)
             if park is not None:

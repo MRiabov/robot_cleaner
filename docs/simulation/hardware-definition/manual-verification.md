@@ -24,12 +24,14 @@ detail.
 The interactive entry point is
 `scripts/manual-verification/runtime/features/command-authorization/drive_robot.py`.
 It drives the MuJoCo robot through `RuntimeController` with `w`, `a`, `s`, `d`,
-stop, and `q`; `m` runs the support sequence — both outriggers to `0.30 m` at
-`0.12 m/s`, then the mast preload at `0.60 m/s` — and enters mast operation, and
-`j`, `l`, `i`, `k`, `u`, `o`, `0`, and `v` articulate and park the mast. The
-sequence advances one presented control tick at a time, so the window shows it
-instead of showing only its finished pose. A recorded run is produced with
-`--scripted --video <path>` and writes its summary beside the recording.
+stop, and `q`; `m` deploys both outriggers to `0.30 m` at `0.12 m/s` and enters
+mast operation, and `j`, `l`, `i`, `k`, `u`, `o`, `0`, and `v` articulate and
+park the mast. Entry leaves the mast where it is: the pad load the interlock
+reads comes from the deployed stance, so no mast pose is commanded and the
+telescope moves only when the person moves it. The sequence advances one
+presented control tick at a time, so the window shows it instead of showing only
+its finished pose. A recorded run is produced with `--scripted --video <path>`
+and writes its summary beside the recording.
 
 The wheel-driven travel and stopping cases are measured; the articulation,
 brush-contact, passive-mast, and motion-not-caused-by-the-mechanism cases are
