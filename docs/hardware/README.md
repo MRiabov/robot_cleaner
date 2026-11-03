@@ -48,6 +48,8 @@ measurements of a built machine.
   the mast architecture decision.
 - [Brush pose](brush-pose.md): the optical channel that measures where the
   cleaning head is and how far the mast has bent.
+- [Sensors](sensors.md): every camera, inertial unit, pose marker, load and
+  actuator sensor the machine carries, and what each one is spent by.
 - [Stability](stability.md): the movement modes and interlocks, support legs,
   wind, the mass and stability calculation, and self-righting.
 - [Research](research/README.md): the design studies and the numbers they

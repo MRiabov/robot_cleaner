@@ -21,7 +21,7 @@ This document owns the machine's arrangements and its physical constraints.
 | Cleaning head | brush, rinse jets, compliance | [mechanism](mechanism.md) |
 | Support legs | two front outriggers with load-sensed feet | [stability](stability.md) |
 | Water | vehicle hose inlet, `10 L` reserve tank, pump, valves, filter | this document |
-| Sensing hardware | four cameras, an inertial unit, support and actuator load sensing | this document, [stability](stability.md) |
+| Sensing hardware | cameras, inertial units, pose markers, support and actuator load sensing, water | [sensors](sensors.md), [stability](stability.md) |
 | Compute and electronics | single-board computer, low-level controller, radios | this document |
 | Power | one installed battery cartridge at a time, `24 V` prototype bus | this document |
 
@@ -125,14 +125,10 @@ a whole job.
 
 ## Cameras and sensing hardware
 
-Four cameras cover navigation and cleaning.
-
-| Camera | Mounting | Purpose |
-| --- | --- | --- |
-| Front | low and wide on the chassis | supervised driving, approach, obstacle awareness |
-| Rear | rear or rear-side on the chassis | reversing, hose and cable awareness |
-| Elevated | retractable mast or slide above the chassis | front elevation context, window detection, pane selection, remote view |
-| Head | watertight, on two rods fixed to the mast behind the cleaning head, set back from its forward edge ([ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)) | fine alignment, brush contact, pane edges, cleaning-path input |
+The machine carries five cameras, one inertial unit, pose markers, support and
+actuator load sensing, and one water measurement. [Sensors](sensors.md) owns
+that inventory: what each device measures, and which part of the machine spends
+the value. This section keeps the two mounting decisions the packaging imposes.
 
 The elevated camera deploys upward and retracts for transport and narrow
 passages. A simple telescopic mast, manual at first, is the prototype path;
@@ -156,12 +152,9 @@ with a fisheye lens and a shield. The bottom edge clears the soffit; the dirty
 lens and the mast in the centre of the view remain the gaps
 ([ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
 
-Beyond cameras the machine needs an inertial unit for tilt and fall detection,
-support-load sensing at the legs and wheels, actuator position and current
-feedback, and water flow or level measurement. [Stability](stability.md) owns
-how those signals are combined and which of them the safety decision needs;
-[mechanism](mechanism.md) owns the separate question of where the brush
-actually is.
+[Stability](stability.md) owns how the support, tilt, and wind signals are
+combined and which of them the safety decision needs; [mechanism](mechanism.md)
+owns the separate question of where the brush actually is.
 
 ## Computing and electronics
 

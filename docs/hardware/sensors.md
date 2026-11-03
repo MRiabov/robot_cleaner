@@ -1,0 +1,164 @@
+# Sensors
+
+The inventory of everything the machine measures with, and everything it emits
+to be measured with. It answers one question per device: what does this
+measure, and which part of the machine spends the value.
+
+This is one document and not two, because an emitter is not a subsystem of its
+own. A pose marker exists only to be seen, so it belongs beside the camera that
+sees it. The hardware folder also carries nine entries against a fan-out limit
+of ten, so a separate document would spend the last one on a split the reader
+would have to re-join.
+
+The physical machine is in [architecture](architecture.md), the mast and head in
+[mechanism](mechanism.md), the channel that measures the head's pose in
+[brush pose](brush-pose.md), and the loads that decide how the machine may move
+in [stability](stability.md).
+
+## What the machine carries
+
+| Device | Count | Measures | Spent by |
+| --- | --- | --- | --- |
+| Front camera | one | the ground ahead, the approach, an obstacle | navigation, supervised driving |
+| Rear camera | one | the ground behind, the towed hose | reversing, hose and cable awareness |
+| Elevated camera | one | the front elevation from above the chassis | window detection, pane selection, remote view |
+| Cleaning-head camera | one | the brush's contact face | tool pose, brush contact, pane edges |
+| Pose camera | one | the pose markers | [brush pose](brush-pose.md) |
+| Chassis inertial unit | one | the gravity direction and the angular rate | tilt, mast calibration, the stability gate, the safety seam |
+| Pose markers | four on the mast, three or four on the head | their own positions in an image | [brush pose](brush-pose.md) |
+| Support load sensing | the legs and the wheels | the load each support carries | the stability gate |
+| Actuator position feedback | yaw, elevation, extension | where each joint is | mast kinematics |
+| Actuator current sensing | mast and elevation | the effort an axis holds | limit and stall detection |
+| End-of-travel detection | each end of each axis | a structure the axis has reached | drive protection |
+| Water sensing | one | flow, and the reserve the tank holds | water conservation, the route |
+
+No device on this list is a safety argument on its own. A stale value is
+refused, never used, and the bound that a safety decision spends is the one the
+owning document states.
+
+## Cameras
+
+Five cameras. What each one measures is here; where it is mounted and what that
+costs is [architecture](architecture.md#cameras-and-sensing-hardware).
+
+**Front.** Low and wide on the chassis. It serves supervised driving and the
+approach, so it wants the ground and the obstacle, not the pane.
+
+**Rear.** Rear or rear-side on the chassis. It serves reversing and the hose and
+cable the machine tows, which is the thing a forward-facing set cannot see.
+
+**Elevated.** On a retractable mast or slide above the chassis. It serves
+front-elevation context, window detection, pane selection, and the remote view.
+
+**Cleaning-head.** Behind the cleaning head, on two rods fixed to the mast
+([ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
+It serves fine alignment, the brush contact, the pane edges, and the
+cleaning-path input. Its name is the view it provides, not a mount on the head.
+
+**Pose.** On the base, looking up the mast, and the only camera that does not
+ride the deflection it measures
+([ADR 20](ADR.md#20-the-pose-camera-watches-the-mast-from-the-base)). The
+arrangement, the markers, and the estimate are in [brush pose](brush-pose.md),
+and the camera is counted here so the set has one home.
+
+## Inertial
+
+### The chassis inertial unit
+
+A six-axis sensor, three-axis accelerometer and three-axis gyroscope, rigid to
+the chassis. It reports the gravity direction in the chassis frame, fused to a
+pitch and a roll within a `0.1 s` freshness bound
+([ADR 17](ADR.md#17-the-machine-measures-its-own-tilt)). Three consumers read
+it: the mast kinematics calibration, which needs the chassis rotation to turn a
+target in the world frame into joint angles; the stability gate, whose gravity
+vector would otherwise be assumed vertical; and the runtime safety seam, which
+refuses mast operation on a missing, stale, or unsafe tilt.
+
+The heading is not one of its outputs. A gravity sensor cannot see a rotation
+about the vertical axis, because that rotation leaves the gravity direction
+unchanged, so the heading comes from the base pose and the chassis rotation
+supplies only pitch and roll.
+
+### A head inertial unit
+
+Not carried. A second inertial unit at the cleaning head is the cheapest way to
+measure the wobble's angular rate where it happens, and the estimator in
+[brush pose](brush-pose.md) would gain a fast channel that does not wait for a
+camera frame. It is held as a candidate because it adds mass at the mast tip,
+which is the one place mass is most expensive, and because the gyroscope's drift
+still needs the optical channel to bound it. Whether it earns the tip mass is an
+open question.
+
+## Pose markers
+
+Four on the mast, one at each section exit, and three or four non-collinear on
+the cleaning head. Each is a near-infrared emitter around `850 nm` with its own
+modulation frequency, and its identity comes from that frequency rather than
+from its size or its colour
+([ADR 21](ADR.md#21-a-pose-marker-sits-at-each-section-exit),
+[22](ADR.md#22-a-pose-marker-is-identified-by-its-modulation)). The arrangement
+and what each group measures are in [brush pose](brush-pose.md).
+
+## Load and contact
+
+**Support load.** Each outrigger foot and each wheel reports the load it
+carries. The stability gate reads the deployed stance from it, and mast
+operation is refused until both feet confirm support.
+
+**Actuator position and effort.** Yaw, elevation, and extension carry position
+feedback; the elevation axis also needs current or load sensing, because an
+actuator request past its structural stop stalls the motor, and the current is
+what protects the drive even though the stop bounds the pose
+([mechanism](mechanism.md#elevation)).
+
+**Brush contact.** No carried device measures it. The candidates are a contact
+switch, a load cell, a spring-deflection sensor, motor-current inference from
+the mast and elevation load, and a camera watching the brush contact. None of
+them observes the head's true pose on its own, and none separates the bristles
+from the chain that carries them, which is why contact is bounded on the
+carrier's clearance instead of on a force
+([mechanism](mechanism.md#cleaning-head)).
+
+## Water
+
+One flow, pressure, or low-flow measurement and a reserve estimate. The reserve
+estimate is what lets the machine warn before it enters an
+access-constrained area it cannot leave with the water it holds, and the flow
+measurement is what lets a pass use a conservation profile where cleaning
+quality allows ([architecture](architecture.md#water-system)).
+
+## Candidates and upgrades
+
+These are recorded so a later reader does not propose them as new. Each is held,
+not carried, and each names what it would cost.
+
+| Candidate | What it would add | What it costs |
+| --- | --- | --- |
+| A head inertial unit | the wobble's angular rate at the tip, without a camera frame | mass at the mast tip, and drift that still needs the optical channel |
+| Stereo pose camera | depth observability, and no monocular ambiguity | a second camera, optics, baseline calibration, and synchronisation |
+| A global shutter | no rolling-shutter smear | justified only if a rolling shutter with short exposure cannot stay inside the error and diagnostic bounds |
+| Fibre strain sensing along the mast | a direct curvature measurement | temperature compensation, shape estimation, telescoping-section routing, and cost |
+| A magnetometer | a heading not tied to the base pose | near a house the field is bent by rebar, frames, gutters, and the robot's own current by more than the angle is worth |
+
+## Freshness and authority
+
+Every channel reports a value with a timestamp and a freshness bound, and the
+runtime refuses a stale value instead of using it. The bounds belong to the
+producer and are stated with the channel, not here: the tilt bound is `0.1 s`
+([ADR 17](ADR.md#17-the-machine-measures-its-own-tilt)), and the pose channel's
+contract is an open question in [brush pose](brush-pose.md#open-questions). A
+channel whose bound has no value is not usable, and its absence is a refusal
+with a reason rather than a zero.
+
+## Open questions
+
+- Does a head inertial unit earn its place at the mast tip? The answer changes
+  the inventory above, the tip mass in
+  [stability](stability.md), and the estimator in [brush pose](brush-pose.md).
+- Is the elevated camera the pose camera, or does the pose channel get a
+  dedicated module? The first reuses a mount that already retracts for
+  transport, the second buys a fixed baseline and a filter, and the answer
+  changes [ADR 20](ADR.md#20-the-pose-camera-watches-the-mast-from-the-base).
+- Which water quantity is measured: flow, pressure, a low-flow switch, or the
+  reserve estimate alone? The four answer different questions, and the reserve
+  warning depends on which one is carried.

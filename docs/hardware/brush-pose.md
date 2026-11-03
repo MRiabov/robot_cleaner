@@ -131,6 +131,12 @@ mount already moved off the head and onto the mast for exactly this reason
 and the marker chain follows the same rule: put the fixed hardware on the mast,
 not on the part that is meant to change.
 
+The cost hypothesis is about `$5` to `$10` for the optical electronics at
+production volume, reusing the existing compute, power, camera integration, and
+head wiring. It excludes the enclosure, cable, connector, calibration,
+assembly, incoming inspection, end-of-line test, maintenance, and conformity
+work, and no supplier quote supports it.
+
 ## Estimation and denoising
 
 ### Detection
@@ -264,7 +270,7 @@ built mast; the damping row is a material-typical figure the bench replaces.
   for transport; the second buys a fixed baseline, a wide lens, and a filter.
   The answer changes
   [ADR 20](ADR.md#20-the-pose-camera-watches-the-mast-from-the-base) and the
-  camera set in [architecture](architecture.md#cameras-and-sensing-hardware).
+  camera set in [sensors](sensors.md#cameras).
 - One marker per section or two? One closes the shape and the stall; two close
   the station-by-station comparison against the reduced beam. The answer changes
   [ADR 21](ADR.md#21-a-pose-marker-sits-at-each-section-exit) and what the
