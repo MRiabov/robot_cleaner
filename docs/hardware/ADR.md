@@ -822,11 +822,19 @@ from one direction so backlash cancels, and a lock that holds it while the
 measurement runs, because a commanded zero velocity in a gearbox is not a fixed
 axis.
 
+The camera's own mast is not the worry. It is a fraction of the cleaning mast's
+length, and tip deflection falls with the cube of length, so its tube does not
+move enough to matter. The joint does, and that is what the paragraph above
+asks for.
+
 **Why:** one camera covers both jobs, and the two jobs want opposite phases. The
 mast operation is the only phase where the pose matters, and it is the one phase
 the camera is parked; while the chassis moves the mast is contracted and there
 is no pose to measure, so the camera is free exactly when the measurement is
-worthless.
+worthless. A second camera would also add a lens, a mount, a cable, a
+calibration, and a stream to a computer specified as single-board class, and
+the pose the policy consumes is a few numbers in the belief state, not a second
+image.
 
 **Rejected:** a second fixed module, which buys a mount and a calibration chain
 for a measurement the carried camera can make; pointing during mast operation,
