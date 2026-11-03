@@ -331,19 +331,20 @@ was fixed.
 
 **Decided:** the measured mast kinematics rotate the elevation pivot about the
 yaw axis before they place the boom. The pivot is not a fixed point in the world
-frame:
-trunnion stands `0.1198 m` horizontally from the yaw axis, so a yaw of `theta`
-carries it `2 × 0.1198 × sin(theta/2)` from where the measurement found it.
+frame: the trunnion stands `0.139 m` from the yaw axis, so a yaw of `theta`
+carries it around a circle of that radius instead of leaving it where the
+measurement found it.
 
 **Why:** measured on the P0 backend over elevation `0.35` to `1.10` rad,
-extension `0` to `2.0 m`, and yaw `-0.5` to `0.5` rad, a pivot held fixed is
-wrong by `1.8 mm` at zero yaw and `59.4 mm` at `0.5 rad` — the same `59.4 mm` at
-every elevation and extension, which is the signature of a yaw-only geometry
-error. Turning the pivot about the yaw axis first leaves `10.6 mm` at the full
-`2.0 m` extension, where the boom's own weight bends it, and less at the
-extensions a window pass uses. The error is not academic: the cleaning stiles
-sit at yaw `0.15` to `0.22` rad, where a fixed pivot is wrong by `18` to `26 mm`
-against a credit margin of `20 mm`.
+extension `0` to `2.0 m`, and yaw `-0.5` to `0.5` rad, a pivot held fixed misses
+the measured tip by `3.4 mm` at zero yaw, `21.7 mm` at `0.18 rad`, `26.4 mm` at
+`0.22 rad`, and `59.4 mm` at `0.5 rad`. Turning the pivot about the yaw axis
+first leaves `4.9 mm`, `5.6 mm`, and `10.6 mm` at those yaws, the last at the
+full `2.0 m` extension where the boom's own weight bends it
+([the mast-kinematics derivation](../../../scripts/numeric-derivation/hardware/mechanism/derive.py)).
+The error is not academic: the cleaning stiles sit at yaw `0.18` to `0.22` rad,
+where a fixed pivot is wrong by `21.7` to `26.4 mm` against a credit margin of
+`20 mm`.
 
 **Rejected:** correcting the error as an offset carried between waypoints, which
 is what the executor does and which cannot follow a displacement that depends on

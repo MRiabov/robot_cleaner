@@ -113,13 +113,15 @@ the mast and the bristles have not been measured
 ([cleaning ADR 13](policy/features/cleaning/ADR.md#13-the-brush-is-preloaded-and-the-press-rides-out-the-wobble)).
 
 The measured mast kinematics used to hold the elevation pivot at one point of
-the world frame while the turret turned. The trunnion stands `0.1198 m` from the
+the world frame while the turret turned. The trunnion stands `0.139 m` from the
 yaw axis, so the pivot swings on that circle and a fixed point is wrong by
-`2 × 0.1198 × sin(yaw/2)`: `21 mm` at the `0.18 rad` a stile lane uses, `59 mm`
-at `0.5 rad`. The kinematics turn the pivot now
+`21.7 mm` at the `0.18 rad` a stile lane uses and `59.4 mm` at `0.5 rad` ([the
+mast-kinematics
+derivation](../scripts/numeric-derivation/hardware/mechanism/derive.py)).
+The kinematics turn the pivot now
 ([simulation hardware-definition ADR 11](simulation/hardware-definition/ADR.md#11-the-kinematics-turn-the-pivot-with-the-turret)),
 and what remains between the kinematics and the measured tip is the boom's own
-bend and weight, `10.6 mm` at the full `2.0 m` extension.
+bend and weight: `4.9 mm` at a stile's yaw and `10.6 mm` at `0.5 rad`.
 
 The frame strokes also ran into the wall returns. The reveals stand `60 mm` in
 front of the frame face and the lintel `250 mm`, so a `0.38 m` bed centred on a

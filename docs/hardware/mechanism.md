@@ -39,12 +39,14 @@ inside the chassis housing and is not exterior geometry.
 
 The turret turns that whole upper assembly as one body, and the trunnion is not
 on the axis it turns about. On the built mechanism the elevation pivot stands
-`0.1198 m` from the yaw axis, so a yaw of `theta` carries the pivot
-`2 × 0.1198 × sin(theta/2)` around that axis — `21 mm` at `0.18 rad`, `59 mm` at
-`0.5 rad` — before the boom's own elevation and extension are applied. A yaw is
-therefore a rotation of the head about the turret, not a change of facing about
-a pivot that stays put, and any description of where the brush is has to carry
-the offset
+`0.139 m` from that axis, so a yaw carries the pivot around a circle instead of
+leaving it where it was: a description that holds the pivot still misses the
+measured brush by `21.7 mm` at the `0.18 rad` a cleaning stile sits at,
+`26.4 mm` at `0.22 rad`, and `59.4 mm` at `0.5 rad` ([the mast-kinematics
+derivation](../../scripts/numeric-derivation/hardware/mechanism/derive.py)). A
+yaw is therefore a rotation of the head about the turret, not a change of facing
+about a pivot that stays put, and any description of where the brush is has to
+carry the offset
 ([simulation hardware-definition ADR 11](../simulation/hardware-definition/ADR.md#11-the-kinematics-turn-the-pivot-with-the-turret)).
 
 The yaw joint needs high torque at low speed, absolute or homed position
