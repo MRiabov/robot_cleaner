@@ -289,9 +289,9 @@
     <visual><origin xyz="0 0 -0.725"/><geometry><box size="0.04 0.04 1.45"/></geometry><material name="mast_black"/></visual>
     <visual><origin xyz="0 0 -0.25"/><geometry><box size="0.05 0.05 0.06"/></geometry><material name="hub_gray"/></visual>
     <!-- The cleaning-head camera mount: two visual-only rods from the top of
-         this section to the housing behind the head. -->
-    <visual><origin xyz="-0.1425 0.0225 0.02375" rpy="0 -1.379 0"/><geometry><cylinder radius="0.004" length="0.2496"/></geometry><material name="actuator_silver"/></visual>
-    <visual><origin xyz="-0.1425 -0.0225 0.02375" rpy="0 -1.379 0"/><geometry><cylinder radius="0.004" length="0.2496"/></geometry><material name="actuator_silver"/></visual>
+         this section down to the housing at the head's bottom edge. -->
+    <visual><origin xyz="-0.1425 0.0225 -0.02375" rpy="0 -1.762 0"/><geometry><cylinder radius="0.004" length="0.2496"/></geometry><material name="actuator_silver"/></visual>
+    <visual><origin xyz="-0.1425 -0.0225 -0.02375" rpy="0 -1.762 0"/><geometry><cylinder radius="0.004" length="0.2496"/></geometry><material name="actuator_silver"/></visual>
     <collision><origin xyz="0 0 -0.725"/><geometry><box size="0.04 0.04 1.45"/></geometry></collision>
   </link>
   <joint name="mast_extension_section_4" type="prismatic">
@@ -366,13 +366,13 @@
          the housing is the contact shape. The setback is on the joint. -->
     <collision><geometry><box size="0.07 0.05 0.045"/></geometry></collision>
   </link>
-  <!-- The bracket on this section carries the housing behind the head at the
-       head's top edge. The housing's forward face stands 0.25 m behind the
+  <!-- The rods on this section carry the housing behind the head at the
+       head's bottom edge. The housing's forward face stands 0.25 m behind the
        mast's forward edge (+0.02 m in this section's frame), so no part of the
        camera is in the brush's contact envelope and a brush swivel cannot move
        it. The lens is a visual detail; the housing is the contact shape. The
        silver housing keeps the camera visible against the black mast. -->
-  <joint name="cleaning_head_camera_fixed" type="fixed"><parent link="mast_extension_section_4"/><child link="cleaning_head_camera"/><origin xyz="-0.265 0 0.07"/></joint>
+  <joint name="cleaning_head_camera_fixed" type="fixed"><parent link="mast_extension_section_4"/><child link="cleaning_head_camera"/><origin xyz="-0.265 0 -0.07"/></joint>
 
   <!-- Retracted legs and feet remain inside the drawing-backed chassis shell. -->
   <link name="stabilizer_left_leg">

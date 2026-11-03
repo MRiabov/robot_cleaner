@@ -138,7 +138,7 @@ The elevated camera deploys upward and retracts for transport and narrow
 passages. A simple telescopic mast, manual at first, is the prototype path;
 powered retraction waits until the view proves it earns its mass and failure
 modes. The cleaning-head camera is the hardest mounting: it watches the brush
-contact from behind the mast's forward edge, on two rods at the head's top
+contact from behind the mast's forward edge, on two rods at the head's bottom
 edge, so its lens must be wide enough to cover the contact face, and its mass
 sits at the mast tip. Spray and the water film from the brush still reach the
 lens. The mitigations are a lens hood, a hydrophobic or replaceable transparent
@@ -151,8 +151,9 @@ the brush cannot reach the top of the window. A lens in front meets the pane or
 the frame before the brush does. A lens behind the head sees the back of the
 brush, and moving it farther back trades the obstruction for a wide,
 low-resolution view of the head. No position satisfies all four, so the
-baseline is the compromise: behind the head at its top edge on two rods, with a
-fisheye lens and a shield. The overhang case remains the gap
+baseline is the compromise: behind the head at its bottom edge on two rods,
+with a fisheye lens and a shield. The bottom edge clears the soffit; the dirty
+lens and the mast in the centre of the view remain the gaps
 ([ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
 
 Beyond cameras the machine needs an inertial unit for tilt and fall detection,
