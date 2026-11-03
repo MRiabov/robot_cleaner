@@ -17,7 +17,8 @@ from robot_cleaner.simulation.mujoco.robot import (
     build_robot_spec,
 )
 
-# The parts that meet the property, so the drawn geometry is the contact shape.
+# Rigid parts that carry a contact shape, so the drawn geometry is the one that
+# collides.
 RIGID_PARTS = (
     "mast_boom",
     "mast_extension_stage",
@@ -81,7 +82,7 @@ def test_no_part_draws_two_coincident_geoms() -> None:
 
 
 def test_a_rigid_part_draws_the_geom_it_collides_with() -> None:
-    """The mast, the head, and its camera are drawn as the shape that contacts."""
+    """The mast, the head, and the camera are drawn as the shape that collides."""
     mechanism = Mechanism()
     for name in RIGID_PARTS:
         body = mechanism.model.body(name).id

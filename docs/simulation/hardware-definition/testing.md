@@ -39,7 +39,9 @@ the trunnion; the four extension joints each travel `1.25 m` and retain `0.20 m`
 overlap at full travel; the contracted reach is `1.50 m` and the full reach
 `6.50 m`; both outriggers and their feet stay inside the chassis shell when
 retracted; each of the four camera links exists with its declared parent and
-direction; every load-bearing link has collision geometry, mass, and inertia;
+direction, and the cleaning-head camera's parent is the top mast section with
+its housing set back from the mast's forward edge; every load-bearing link has
+collision geometry, mass, and inertia;
 and every visual-only link is listed as visual-only.
 
 #### Fail
