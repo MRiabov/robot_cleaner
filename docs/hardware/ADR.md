@@ -940,8 +940,11 @@ completes before the next pose.
 - What position error, orientation error, update rate, latency, measurement age,
   stopping distance, and fault-detection time does brush pose sensing have to
   hold before the marker experiment? The numbers become the pose channel's
-  contract in [brush pose](brush-pose.md), and they are
-  preregistered rather than relaxed after a failure.
+  contract in [brush pose](brush-pose.md#what-the-channel-must-hold), and they
+  are preregistered rather than relaxed after a failure. *Deferred (owner,
+  2026-11-03):* the working table stands for the build, and the safety numbers
+  are re-verified at P2 ([hardware todo](todo.md)), because a thesis does not
+  need the contact loop's safety argument settled before the channel exists.
 - Do two front outriggers give enough lateral support for a `6.5 m` mast in
   street-channelled wind
   ([02](#02-two-front-outriggers-support-mast-operation))? If not, rear support

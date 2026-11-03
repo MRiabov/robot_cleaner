@@ -251,6 +251,26 @@ wobble in `0.7 s` at its `0.70` damping ratio, while a carbon tube at
 `0.02` takes `23.8 s`, and the bench decides which is true
 ([the derivation](../../scripts/numeric-derivation/hardware/brush_pose/derive.py)).
 
+## What the channel must hold
+
+The numbers the channel is built to, and who spends each one. A bound with no
+spender is a wish rather than a requirement.
+
+| Bound | Value | Spent by | Where it comes from |
+| --- | --- | --- | --- |
+| Position error | `0.005 m` | the contact bound | about seven centroid widths at `6.5 m` |
+| Orientation error | `1` degree | the contact bound | a working number, not derived |
+| Update rate | `30 Hz` | the control loop | well above the `2.5 Hz` crossover a `50 ms` camera closes |
+| Latency | `70 ms` | the control loop | the slow end of the camera's `30` to `70 ms` path |
+| Measurement age | `0.1 s` | the freshness refusal | the bound the tilt channel already uses |
+| Stopping distance | `0.020 m` | the approach speed | latency times speed |
+| Fault-detection time | `0.1 s` | the refusal | a safety figure |
+
+The last two are motion and safety numbers rather than sensing numbers: the
+stopping distance is what the approach speed may spend, and the detection time
+is how long a dead channel may be believed. Both are re-derived at P2 with the
+contact loop ([hardware todo](todo.md)), and the rest are the build's contract.
+
 ## Numbers and their derivations
 
 | Value | What it is |
@@ -275,14 +295,9 @@ built mast; the damping row is a material-typical figure the bench replaces.
 
 ## Open questions
 
-- What position error, orientation error, update rate, latency, measurement age,
-  stopping distance, and fault-detection time does the channel have to hold?
-  [Hardware ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)
-  already holds this open, and the numbers become this document's contract. A
-  first estimate, not owner-verified: `0.005 m` position, `1` degree
-  orientation, `30 Hz`, `70 ms` latency, `0.1 s` age, `0.020 m` stopping
-  distance, and `0.1 s` fault detection. (assistant default, 2026-11-03, not
-  owner-verified)
+- Do the channel's numbers still hold? The table above is the build's contract,
+  and the two safety numbers in it are re-verified at P2 rather than settled
+  here ([hardware todo](todo.md)).
 - One marker per section or two? One closes the shape and the stall; two close
   the station-by-station comparison against the reduced beam. The answer changes
   [ADR 21](ADR.md#21-a-pose-marker-sits-at-each-section-exit) and what the
