@@ -13,6 +13,7 @@ machine settles and the sensors report what they then measure.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -78,6 +79,7 @@ from robot_cleaner.simulation.mujoco.recording import MuJoCoRecorder
 from robot_cleaner.simulation.mujoco.viewer import (
     LEGEND_EXPANDED,
     MuJoCoViewer,
+    Panel,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
@@ -86,6 +88,9 @@ from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 # that tips the machine, and it lasts long enough for the IMU to see it.
 DEFAULT_SHOVE_TORQUE_NM = 140.0
 DEFAULT_SHOVE_TICKS = 45
+
+# The key the window sends for Esc, which also means quit.
+ESCAPE = "\x1b"
 
 
 class ReviewAborted(RuntimeError):
@@ -102,6 +107,8 @@ class SessionAction(StrEnum):
     PLACE = "PLACE"
     CLEAN = "CLEAN"
     SHOVE = "SHOVE"
+    END_EPISODE = "END_EPISODE"
+    RESTART = "RESTART"
     END = "END"
 
 
@@ -206,6 +213,8 @@ class ReviewSession:
     log_path: Path | None = None
     selected_window_id: str = ""
     baseline_z_m: float = 0.0
+    start_spawn: MuJoCoSpawn | None = None
+    episode_message: str | None = None
     review_boxes: tuple[ReviewBox, ...] = ()
     shove: Shove | None = None
     loop: ManualDriveLoop = field(init=False)
@@ -214,6 +223,8 @@ class ReviewSession:
 
     def __post_init__(self) -> None:
         self.baseline_z_m = float(self.machine.observe().chassis_position_m[2])
+        if self.start_spawn is None:
+            self.start_spawn = self.machine.spawn
         if not self.selected_window_id:
             position = self.machine.observe().chassis_position_m
             self.selected_window_id = self.options.window_id or nearest_window_id(
@@ -243,7 +254,10 @@ class ReviewSession:
 
     def readout_lines(self) -> tuple[str, ...]:
         """Return the lines the window draws on every presented frame."""
-        return self.measurement().format_lines()
+        lines = self.measurement().format_lines()
+        if self.episode_message is None:
+            return lines
+        return (self.episode_message, "B restart   Q quit", "", *lines)
 
     def report(self) -> None:
         """Print and log one complete measurement."""
@@ -357,11 +371,13 @@ class ReviewSession:
         self.runtime = mobility_runtime(rebuilt)
         self.loop.machine = rebuilt
         self.loop.runtime = self.runtime
+        self.loop.reset()
         if self.recorder is not None:
             self.recorder.rebind(rebuilt)
         self.baseline_z_m = float(rebuilt.observe().chassis_position_m[2])
         self.review_boxes = ()
         self.shove = None
+        self.episode_message = None
         if has_viewer:
             self.attach_viewer()
 
@@ -372,6 +388,7 @@ class ReviewSession:
             review_boxes=lambda: self.review_boxes,
             legend=LEGEND_EXPANDED + ("",) + self.legend(),
             readout=self.readout_lines,
+            panel=Panel.COLLAPSED,
         )
         self.viewer = viewer
         self.loop.should_stop = lambda: viewer.closed
@@ -502,19 +519,70 @@ class ReviewSession:
         """Return the review key lines the window legend adds."""
         return (
             "REVIEW   R report   T/F shove roll/pitch   N next window",
-            "         P plan   Y place   G clean",
+            "         P plan   Y place   G clean   B restart after a failure",
         )
 
     def run(self, maximum_ticks: int | None = None) -> int:
-        """Run the manual loop with the review keys intercepted."""
+        """Run the manual loop, ending an episode cleanly instead of crashing.
+
+        A rejected actuator command or any other failure inside the loop ends
+        the episode: the window keeps drawing, the failure is named in the
+        readout, and `B` rebuilds the machine at the episode's opening pose. A
+        reviewer who just watched the machine fall over should not have to
+        restart the process to see the next case.
+        """
         assert self.viewer is not None
-        source = ReviewInput(self, self.key_actions())
         try:
-            return self.loop.run(source, maximum_ticks=maximum_ticks)
-        except ReviewAborted:
-            return self.loop.sequence_id
+            while True:
+                try:
+                    return self.loop.run(
+                        ReviewInput(self, self.key_actions()),
+                        maximum_ticks=maximum_ticks,
+                    )
+                except ReviewAborted:
+                    return self.loop.sequence_id
+                except Exception as error:  # noqa: BLE001 - an episode ends, it does not crash
+                    if not self._end_episode(error):
+                        return self.loop.sequence_id
+                    self.restart()
         finally:
             self._log(SessionAction.END, f"ticks={self.loop.sequence_id}")
+
+    def _end_episode(self, error: Exception) -> bool:
+        """Name the failure, then offer a restart; return whether to restart."""
+        reason = f"{type(error).__name__}: {error}"
+        self.episode_message = f"EPISODE ENDED  {reason}"
+        self._log(SessionAction.END_EPISODE, reason)
+        print(f"\nEpisode ended: {reason}")
+        if self.viewer is None:
+            return False
+        print("The window stays open. B restarts at the opening pose; Q quits.")
+        return self._wait_for_restart()
+
+    def _wait_for_restart(self) -> bool:
+        """Keep drawing the paused window until the reviewer restarts or quits."""
+        assert self.viewer is not None
+        measured = self.machine.observe()
+        while not self.viewer.closed:
+            for event in self.viewer.read_available():
+                if not event.pressed:
+                    continue
+                key = event.key.lower()
+                if key == "b":
+                    return True
+                if key in {"q", ESCAPE}:
+                    return False
+            self.viewer.present(0, measured)
+            time.sleep(1.0 / 60.0)
+        return False
+
+    def restart(self) -> None:
+        """Rebuild the machine at the episode's opening pose and resume."""
+        spawn = self.start_spawn
+        assert spawn is not None
+        print(f"\nRestarting at x={spawn.x_m:+.2f} y={spawn.y_m:+.2f}.")
+        self.place_to(spawn)
+        self._log(SessionAction.RESTART, f"x={spawn.x_m:+.3f} y={spawn.y_m:+.3f}")
 
     def _on_tick(self, tick: int, snapshot: SimulationRuntimeStateSnapshot) -> None:
         del tick

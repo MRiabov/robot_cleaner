@@ -16,6 +16,7 @@ from __future__ import annotations
 import os
 import sys
 from collections.abc import Callable, Sequence
+from enum import StrEnum
 from types import TracebackType
 from typing import Any
 
@@ -49,19 +50,37 @@ _MINIMUM_DISTANCE_M = 1.0
 _MAXIMUM_DISTANCE_M = 40.0
 _LEGEND_MARGIN_PX = 12
 
-# The controls legend, expanded and collapsed. `H` expands and hides it, so the
-# window says how to work the machine before anyone has read the script.
+# The controls legend, expanded and collapsed. `H` cycles it and then hides the
+# whole panel, so the window says how to work the machine before anyone has
+# read the script and can then get out of the way of the scene.
 LEGEND_EXPANDED: tuple[str, ...] = (
-    "CONTROLS   H hides this",
+    "CONTROLS   H cycles this, then hides the panel",
     "",
     "MOBILITY   W/S drive   A/D steer   C straighten",
     "           Space/X stop   M mast mode",
-    "MAST       J/L yaw   I/K elevation   U/O extension",
+    "MAST       W/S elevation   A/D yaw   U/O extension",
     "           0 home   V back to mobility",
     "VIEW       left-drag orbit   wheel zoom",
     "GLOBAL     Q / Esc / close window   stop and quit",
 )
 LEGEND_COLLAPSED: tuple[str, ...] = ("H  controls",)
+
+
+class Panel(StrEnum):
+    """How much of the drawn interface a frame carries."""
+
+    EXPANDED = "EXPANDED"
+    COLLAPSED = "COLLAPSED"
+    HIDDEN = "HIDDEN"
+
+
+# One press of `H` walks this order: the readout stays while the controls
+# shrink, then the whole panel goes, then it comes back expanded.
+PANEL_CYCLE: tuple[Panel, ...] = (
+    Panel.COLLAPSED,
+    Panel.HIDDEN,
+    Panel.EXPANDED,
+)
 
 
 def legend_lines(expanded: bool) -> tuple[str, ...]:
@@ -111,7 +130,7 @@ def draw_legend(
         if not line:
             continue
         top_margin = padding + row * line_height
-        mujoco.mjr_overlay(
+        mujoco.mjr_panel(
             font,
             mujoco.mjtGridPos.mjGRID_BOTTOMLEFT.value,
             mujoco.MjrRect(
@@ -144,7 +163,7 @@ def draw_readout(
     font = mujoco.mjtFont.mjFONT_SHADOW.value
     for row, line in enumerate(lines):
         top_margin = padding + row * line_height
-        mujoco.mjr_overlay(
+        mujoco.mjr_panel(
             font,
             mujoco.mjtGridPos.mjGRID_TOPLEFT.value,
             mujoco.MjrRect(
@@ -260,12 +279,14 @@ class MuJoCoViewer:
         review_boxes: ReviewBoxSource | None = None,
         legend: tuple[str, ...] | None = None,
         readout: Callable[[], tuple[str, ...]] | None = None,
+        panel: Panel = Panel.EXPANDED,
     ) -> None:
         self._machine = machine
         self._shadows = shadows
         self._review_boxes = review_boxes
         self._legend = legend
         self._readout = readout
+        self._panel = panel
         self._title = title
         self._width = width
         self._height = height
@@ -276,7 +297,6 @@ class MuJoCoViewer:
         self._distance_m = 8.0
         self._dragging = False
         self._cursor: tuple[float, float] | None = None
-        self._legend_expanded = True
         self._advance_px = 10
         self._mj: Any | None = None
         self._mujoco: Any | None = None
@@ -310,12 +330,22 @@ class MuJoCoViewer:
     @property
     def legend_expanded(self) -> bool:
         """Whether the controls legend shows every key group."""
-        return self._legend_expanded
+        return self._panel is Panel.EXPANDED
+
+    @property
+    def panel(self) -> Panel:
+        """How much of the drawn interface the next frame carries."""
+        return self._panel
+
+    def cycle_panel(self) -> Panel:
+        """Walk the panel a press further; return what it now shows."""
+        index = PANEL_CYCLE.index(self._panel)
+        self._panel = PANEL_CYCLE[(index + 1) % len(PANEL_CYCLE)]
+        return self._panel
 
     def toggle_legend(self) -> bool:
-        """Expand or hide the controls legend; return whether it is expanded."""
-        self._legend_expanded = not self._legend_expanded
-        return self._legend_expanded
+        """Walk to the next panel and return whether the legend is expanded."""
+        return self.cycle_panel() is Panel.EXPANDED
 
     def open(self) -> "MuJoCoViewer":
         """Create the window on first use and do nothing when already open."""
@@ -457,11 +487,14 @@ class MuJoCoViewer:
         width, height = glfw.get_framebuffer_size(window)
         scene.flags[int(mujoco.mjtRndFlag.mjRND_SHADOW)] = 1 if self._shadows else 0
         mujoco.mjr_render(mujoco.MjrRect(0, 0, width, height), scene, context)
+        if self._panel is Panel.HIDDEN:
+            glfw.swap_buffers(window)
+            return
         draw_legend(
             mujoco,
             context,
             mujoco.MjrRect(0, 0, width, height),
-            expanded=self._legend_expanded,
+            expanded=self._panel is Panel.EXPANDED,
             advance_px=self._advance_px,
             lines=self._legend,
         )
@@ -489,7 +522,7 @@ class MuJoCoViewer:
             return
         if key == _GLFW_KEY_H:
             if action == glfw.PRESS:
-                self.toggle_legend()
+                self.cycle_panel()
             return
         self._keys.handle(viewer_key_name(key), action == glfw.PRESS)
 

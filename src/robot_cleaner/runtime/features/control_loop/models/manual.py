@@ -196,7 +196,14 @@ class MastTarget:
 
 @dataclass(frozen=True)
 class MastVelocityTarget:
-    """Dead-man mast velocity target derived from held viewer keys."""
+    """Dead-man mast velocity target derived from held viewer keys.
+
+    Mobility and mast operation are mutually exclusive, so the held drive keys
+    mean the mast axes while the mast owns the machine: `W`/`S` elevation and
+    `A`/`D` yaw, with `U`/`O` on the telescope. A technician therefore drives
+    with the same hand and does not learn a second vocabulary; the letter keys
+    stay as aliases for a terminal that prints its keys.
+    """
 
     yaw_radps: float = 0.0
     elevation_radps: float = 0.0
@@ -206,12 +213,14 @@ class MastVelocityTarget:
     def from_pressed(cls, pressed_keys: set[str]) -> MastVelocityTarget:
         """Return full bounded velocities for every unopposed held axis."""
         return cls(
-            yaw_radps=_opposed_velocity(pressed_keys, "j", "l", MAXIMUM_MAST_YAW_RADPS),
+            yaw_radps=_opposed_velocity(
+                pressed_keys, ("a", "j"), ("d", "l"), MAXIMUM_MAST_YAW_RADPS
+            ),
             elevation_radps=_opposed_velocity(
-                pressed_keys, "i", "k", MAXIMUM_MAST_ELEVATION_RADPS
+                pressed_keys, ("w", "i"), ("s", "k"), MAXIMUM_MAST_ELEVATION_RADPS
             ),
             extension_mps=_opposed_velocity(
-                pressed_keys, "u", "o", MAXIMUM_MAST_EXTENSION_MPS
+                pressed_keys, ("u",), ("o",), MAXIMUM_MAST_EXTENSION_MPS
             ),
         )
 
@@ -363,10 +372,13 @@ def _bounded_increment(value: float, delta: float, lower: float, upper: float) -
 
 
 def _opposed_velocity(
-    pressed_keys: set[str], positive: str, negative: str, magnitude: float
+    pressed_keys: set[str],
+    positive: tuple[str, ...],
+    negative: tuple[str, ...],
+    magnitude: float,
 ) -> float:
-    positive_held = positive in pressed_keys
-    negative_held = negative in pressed_keys
+    positive_held = any(key in pressed_keys for key in positive)
+    negative_held = any(key in pressed_keys for key in negative)
     if positive_held == negative_held:
         return 0.0
     return magnitude if positive_held else -magnitude

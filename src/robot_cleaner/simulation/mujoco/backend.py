@@ -622,6 +622,20 @@ class MuJoCoBackend:
         self._apply_mast_target()
         self._snapshot_cache = None
 
+    def park_mast(self, *, elevation_rad: float) -> None:
+        """Setup action: walk the mast to its travel pose; never advances time.
+
+        A refused mast entry leaves the machine in `STABILIZING`, where the gate
+        authorizes no mast actuator command, so the technician's return to
+        mobility is a setup action on the mechanism rather than a commanded
+        move. The target is walked at the declared axis rates on the following
+        steps, exactly as a commanded pose is.
+        """
+        self._mast_velocity_target = (0.0, 0.0, 0.0)
+        self._mast_target = (0.0, elevation_rad, 0.0)
+        self._apply_mast_target()
+        self._snapshot_cache = None
+
     def set_outrigger_anchor(self, engaged: bool) -> None:
         """Clamp or release the chassis for mast operation; never moves it."""
         self._data.eq_active[self._anchor_eq_id] = 1 if engaged else 0

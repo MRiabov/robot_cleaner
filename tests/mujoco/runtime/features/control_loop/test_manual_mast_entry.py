@@ -27,6 +27,7 @@ from robot_cleaner.simulation.models import (
     SimulationRuntimeStateSnapshot,
 )
 from robot_cleaner.simulation.mujoco.backend import (
+    MuJoCoBackend,
     MuJoCoSpawn,
     build_mujoco_backend,
 )
@@ -148,3 +149,86 @@ def test_a_refused_mast_entry_leaves_the_machine_in_stabilizing(
 
     assert runtime.physical_mode is PhysicalMode.STABILIZING
     machine.close()
+
+
+def test_a_refused_entry_holds_in_stabilizing_instead_of_raising(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The gate authorizes no mast command there, and holding is not a failure."""
+    machine = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16),
+    )
+    runtime = RuntimeController(
+        simulator_backend=machine,
+        clock=machine.clock,
+        safety_inputs=mobility_safety_inputs(machine.clock.now_s),
+    )
+    runtime.persist_run_seed(machine.seed)
+    runtime.boot_complete()
+    runtime.enable_manual()
+    runtime.enter_mobility()
+    runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+    loop = ManualDriveLoop(runtime=runtime, machine=machine, real_time_pacing=False)
+    monkeypatch.setattr(loop, "_safety_inputs", lambda: _unsafe_tilt_inputs(machine))
+
+    loop._complete_mast_entry()  # noqa: SLF001 - asserts the refusal path
+    schedule = ScriptedInput(((0, ()), (40, ())))
+
+    ticks = loop.run(schedule, scripted=schedule, maximum_ticks=40)
+
+    assert ticks == 40
+    assert runtime.physical_mode is PhysicalMode.STABILIZING
+    machine.close()
+
+
+def test_the_technician_returns_to_mobility_from_a_refused_entry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`V` has to work where a refusal leaves the technician, or it is a trap."""
+    machine = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16),
+    )
+    runtime = RuntimeController(
+        simulator_backend=machine,
+        clock=machine.clock,
+        safety_inputs=mobility_safety_inputs(machine.clock.now_s),
+    )
+    runtime.persist_run_seed(machine.seed)
+    runtime.boot_complete()
+    runtime.enable_manual()
+    runtime.enter_mobility()
+    runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+    machine.set_stabilizers(0.30)
+    loop = ManualDriveLoop(runtime=runtime, machine=machine, real_time_pacing=False)
+    monkeypatch.setattr(loop, "_safety_inputs", lambda: _unsafe_tilt_inputs(machine))
+    loop._complete_mast_entry()  # noqa: SLF001 - asserts the refusal path
+    # The tilt was the reviewer's shove; once it is over the machine measures its
+    # own support again, which is what the return has to satisfy.
+    monkeypatch.undo()
+
+    schedule = ScriptedInput(((0, ()), (1, ("v",)), (2, ()), (4000, ())))
+    loop.run(schedule, scripted=schedule, maximum_ticks=1500)
+
+    assert runtime.physical_mode is PhysicalMode.MOBILITY
+    measured = machine.observe().joint_positions
+    assert measured.get(ActuatorId.STABILIZER_LEFT, 1.0) == pytest.approx(0.0, abs=0.02)
+    machine.close()
+
+
+def _unsafe_tilt_inputs(machine: MuJoCoBackend) -> SafetyInputs:
+    """Return a safety input set whose measured tilt refuses mast operation."""
+    return SafetyInputs(
+        observed_at_s=machine.clock.now_s,
+        mast_head_mobility_safe=False,
+        stabilizers_retracted=False,
+        chassis_stationary=True,
+        drive_hold_engaged=True,
+        front_stabilizers_deployed=True,
+        left_support_load_n=60.0,
+        right_support_load_n=60.0,
+        tilt_roll_rad=0.2,
+        tilt_pitch_rad=0.0,
+        tilt_observed_at_s=machine.clock.now_s,
+    )

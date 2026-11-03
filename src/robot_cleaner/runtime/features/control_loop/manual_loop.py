@@ -41,6 +41,7 @@ from robot_cleaner.runtime.features.command_authorization.models.workflow_state 
 from robot_cleaner.runtime.features.control_loop.contract.clock import SimulationClock
 from robot_cleaner.runtime.features.control_loop.models.manual import (
     MAST_ENTRY_ELEVATION_RAD,
+    MOBILITY_HOLD_ELEVATION_RAD,
     DriveTarget,
     ManualInputEvent,
     MastRetraction,
@@ -59,6 +60,9 @@ from robot_cleaner.simulation.models import (
 )
 
 logger = structlog.get_logger(__name__)
+
+# Every key that jogs a mast axis, so one press cancels a walk to the home pose.
+MAST_KEY_NAMES = frozenset({"w", "s", "a", "d", "j", "l", "i", "k", "u", "o"})
 
 
 class ManualInputSource(Protocol):
@@ -221,6 +225,8 @@ class ManualDriveLoop:
     _deployment_ticks: int = field(default=0, init=False)
     _retraction: MastRetraction | None = field(default=None, init=False)
     _retraction_ticks: int = field(default=0, init=False)
+    _straighten: bool = field(default=False, init=False)
+    _mast_home: MastTarget | None = field(default=None, init=False)
 
     def run(
         self,
@@ -249,12 +255,7 @@ class ManualDriveLoop:
                     elif self._retraction is not None:
                         snapshot = self._step_retraction()
                     else:
-                        if input_source.continuous:
-                            self._refresh_held_targets()
-                        if self.runtime.physical_mode is PhysicalMode.MOBILITY:
-                            self._require_drive(self._drive_target)
-                        else:
-                            self._require_mast_velocity(self._mast_velocity_target)
+                        self._send_mode_target(input_source.continuous)
                         snapshot = self.machine.step(self.ticks_per_control_tick)
                     tick += 1
                     if self.status is not None:
@@ -298,6 +299,8 @@ class ManualDriveLoop:
                 self._pressed.clear()
                 self._drive_target = DriveTarget()
                 self._mast_velocity_target = MastVelocityTarget()
+                self._straighten = False
+                self._mast_home = None
                 self.machine.halt_motion()
                 continue
             if self._deployment is not None or self._retraction is not None:
@@ -309,6 +312,9 @@ class ManualDriveLoop:
                     self._pressed.clear()
                     self._enter_mast_mode()
                     continue
+                if continuous and key_name == "c":
+                    self._straighten = True
+                    continue
                 if not continuous:
                     self._drive_target, exit_requested = self._drive_target.apply(key)
                     if exit_requested:
@@ -318,6 +324,23 @@ class ManualDriveLoop:
                 self._pressed.clear()
                 self._enter_mobility_mode()
                 continue
+            if self.runtime.physical_mode is PhysicalMode.STABILIZING:
+                if continuous and key_name == "m":
+                    # The supports are already deployed, so a retry re-reads the
+                    # interlock instead of deploying them a second time.
+                    self._pressed.clear()
+                    self._complete_mast_entry()
+                continue
+            if continuous and key_name == "0":
+                # Walk the mast to its home pose and hold it there until the
+                # next mast key; a bounded pose actuator command is the safe one.
+                self._pressed.clear()
+                self._mast_home = MastTarget()
+                continue
+            if continuous:
+                if key_name in MAST_KEY_NAMES:
+                    self._mast_home = None
+                continue
             if not continuous:
                 updated = self._mast_target.apply(key)
                 if updated != self._mast_target:
@@ -325,13 +348,59 @@ class ManualDriveLoop:
                     self._require_mast(self._mast_target)
         return False
 
-    def _refresh_held_targets(self) -> None:
-        if self.runtime.physical_mode is PhysicalMode.MOBILITY:
-            self._drive_target = DriveTarget.from_pressed(self._pressed)
+    def _send_mode_target(self, continuous: bool) -> None:
+        """Send the one actuator command the current mode authorizes.
+
+        Mobility drives, mast operation jogs or walks to `home`, and every other
+        mode holds. `STABILIZING` is the mode a refused mast entry leaves the
+        machine in: the supports are deployed and the mast may not be commanded,
+        so sending one is refused by the gate. That refusal is a safe outcome,
+        not a loop failure, and the technician recovers with `v` or `m`.
+        """
+        mode = self.runtime.physical_mode
+        if mode is PhysicalMode.MOBILITY:
+            if continuous:
+                self._refresh_drive_target()
+            self._require_drive(self._drive_target)
+            return
+        if mode is not PhysicalMode.MAST_OPERATION:
             self._mast_velocity_target = MastVelocityTarget()
-        else:
-            self._mast_velocity_target = MastVelocityTarget.from_pressed(self._pressed)
-            self._drive_target = DriveTarget()
+            return
+        if continuous:
+            self._refresh_mast_target()
+        if self._mast_home is not None:
+            self._require_mast(self._mast_home)
+            return
+        self._require_mast_velocity(self._mast_velocity_target)
+
+    def _refresh_drive_target(self) -> None:
+        """Rebuild the drive target from the held keys, honouring `C`."""
+        pressed = set(self._pressed)
+        if self._straighten:
+            if pressed & {"a", "d"}:
+                self._straighten = False
+            else:
+                pressed -= {"a", "d"}
+        self._drive_target = DriveTarget.from_pressed(pressed)
+        self._mast_velocity_target = MastVelocityTarget()
+
+    def _refresh_mast_target(self) -> None:
+        """Rebuild the mast target from the held keys; `0` walks it home."""
+        self._mast_velocity_target = MastVelocityTarget.from_pressed(self._pressed)
+        self._drive_target = DriveTarget()
+
+    def reset(self) -> None:
+        """Drop every held key and target, as at the start of an episode."""
+        self._pressed.clear()
+        self._drive_target = DriveTarget()
+        self._mast_target = MastTarget()
+        self._mast_velocity_target = MastVelocityTarget()
+        self._mast_home = None
+        self._straighten = False
+        self._deployment = None
+        self._deployment_ticks = 0
+        self._retraction = None
+        self._retraction_ticks = 0
 
     def _enter_mast_mode(self) -> None:
         self._drive_target = DriveTarget()
@@ -401,7 +470,17 @@ class ManualDriveLoop:
 
     def _enter_mobility_mode(self) -> None:
         self._mast_velocity_target = MastVelocityTarget()
-        self._require_mast(MastTarget.mobility_hold())
+        self._mast_home = None
+        if self.runtime.physical_mode is PhysicalMode.MAST_OPERATION:
+            self._require_mast(MastTarget.mobility_hold())
+        else:
+            # A refused entry leaves the supports deployed in `STABILIZING`, and
+            # the gate authorizes no mast actuator command there. The mast is still where
+            # the preload left it, so the return is a setup action on the
+            # mechanism, like the outrigger ramp that follows it.
+            park = getattr(self.machine, "park_mast", None)
+            if park is not None:
+                park(elevation_rad=MOBILITY_HOLD_ELEVATION_RAD)
         measured = self.machine.observe().joint_positions
         self._retraction = MastRetraction.planned(
             tick_s=self.machine.time_step_s,
@@ -422,7 +501,13 @@ class ManualDriveLoop:
         )
         if self._retraction_ticks <= retraction.mast_ticks:
             snapshot = self.machine.step(self.ticks_per_control_tick)
-            if self._retraction_ticks == retraction.mast_ticks:
+            if (
+                self._retraction_ticks == retraction.mast_ticks
+                and self.runtime.physical_mode is PhysicalMode.MAST_OPERATION
+            ):
+                # A return that starts from `STABILIZING` is already where this
+                # step would put it, so the transition is only made from mast
+                # operation; asking for it twice is not a valid transition.
                 self.runtime.transition_physical_mode(PhysicalMode.STABILIZING)
             return snapshot
         stabilizer_elapsed = min(

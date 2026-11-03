@@ -72,6 +72,30 @@ The review keys are deliberately a superset of driving:
 | `P` | Plan the selected window at its working position and draw the plan in the scene |
 | `Y` | Place the chassis at the selected window's working position, without cleaning |
 | `G` | Place the chassis there, deploy the supports, and run the window's whole pass |
+| `B` | After an episode ends, rebuild the machine at the episode's opening pose and resume |
+
+The window starts with its panel collapsed to one line, because a readout plus
+the whole control legend covers most of the scene once the machine is close to
+it. `H` walks the panel a press further: collapsed, then hidden entirely, then
+expanded, then collapsed again. Hiding it hides the measured readout too, so a
+frame can be looked at without numbers over it.
+
+Mobility and mast operation are mutually exclusive, so the drive keys mean the
+mast axes while the mast owns the machine: `W`/`S` elevation, `A`/`D` yaw, and
+`U`/`O` on the telescope. `0` walks the mast to its home pose and holds it
+there; `V` returns to mobility. A technician drives with one hand and one
+vocabulary instead of learning a second one mid-session, and `C` straightens the
+heading in mobility while `Space` stops everything.
+
+An episode ends cleanly rather than with a traceback. If an actuator command is
+refused where it cannot succeed, the loop stops, the failure is named in the
+readout and the session log, and the window keeps drawing over the paused
+machine. `B` rebuilds the machine at the pose the episode opened on, so a
+reviewer who just watched the machine tip over can run the next case without
+restarting the process. The same recovery is what a refused mast entry needs:
+the supports stay deployed in `STABILIZING`, where the gate authorizes no mast
+actuator command, so `M` retries the entry once the machine is steady and `V`
+parks the mast as a setup action and retracts the outriggers back to mobility.
 
 The shove is a physical input to the simulation, not a written sensor value: the
 machine moves, the IMU measures the motion, and the gate reports what it makes

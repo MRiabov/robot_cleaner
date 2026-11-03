@@ -17,6 +17,7 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
 )
 from robot_cleaner.simulation.mujoco.viewer import (
     MuJoCoViewer,
+    Panel,
     PresentationCadence,
     ViewerKeyEdges,
     legend_lines,
@@ -91,8 +92,16 @@ def test_legend_lists_every_key_group() -> None:
     text = "\n".join(legend_lines(expanded=True))
     for group in ("MOBILITY", "MAST", "VIEW", "GLOBAL"):
         assert group in text
-    for key in ("W/S", "A/D", "J/L", "I/K", "U/O", "V", "Q", "H"):
+    for key in ("W/S", "A/D", "U/O", "V", "Q", "H"):
         assert key in text
+
+
+def test_the_mast_shares_the_drive_keys() -> None:
+    """Mobility and mast operation are exclusive, so WASD means the mast too."""
+    text = "\n".join(legend_lines(expanded=True))
+    mast_line = next(line for line in text.splitlines() if line.startswith("MAST"))
+    assert "W/S" in mast_line
+    assert "A/D" in mast_line
 
 
 def test_collapsed_legend_is_shorter_and_says_how_to_expand() -> None:
@@ -107,13 +116,15 @@ def test_shadows_are_off_unless_asked_for() -> None:
     assert MuJoCoViewer(machine=None, shadows=True).shadows is True
 
 
-def test_the_legend_starts_expanded_and_toggles() -> None:
+def test_the_panel_starts_expanded_and_cycles_through_collapsed_and_hidden() -> None:
     viewer = MuJoCoViewer(machine=None)
-    assert viewer.legend_expanded
-    assert viewer.toggle_legend() is False
-    assert not viewer.legend_expanded
-    assert viewer.toggle_legend() is True
-    assert viewer.legend_expanded
+    assert viewer.panel is Panel.EXPANDED
+    collapsed = viewer.cycle_panel()
+    assert collapsed is Panel.COLLAPSED
+    hidden = viewer.cycle_panel()
+    assert hidden is Panel.HIDDEN
+    expanded = viewer.cycle_panel()
+    assert expanded is Panel.EXPANDED
 
 
 class _FakeWindow:

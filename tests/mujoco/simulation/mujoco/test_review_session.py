@@ -77,3 +77,37 @@ def test_a_review_session_measures_and_restages_on_the_anchor(
         assert deployed.right.load_n >= 50.0
     finally:
         session.machine.close()
+
+
+def test_an_episode_ends_cleanly_and_restarts_at_the_opening_pose(
+    scene_801: ResidentialSceneSpec,
+) -> None:
+    """A failure names itself and offers a restart instead of a traceback."""
+    spawn = MuJoCoSpawn.for_scene(scene_801)
+    machine = build_mujoco_backend(scene=scene_801, spawn=spawn, seed=801)
+    session = ReviewSession(
+        scene=scene_801,
+        machine=machine,
+        runtime=mobility_runtime(machine),
+        options=WindowPassOptions(
+            brush_width_m=0.36, brush_height_m=0.07127411872482185
+        ),
+        seed=801,
+        spawn_mode="default",
+    )
+    try:
+        restarted = session._end_episode(RuntimeError("a rejected command"))  # noqa: SLF001
+        assert restarted is False
+        assert session.episode_message is not None
+        assert session.readout_lines()[0].startswith("EPISODE ENDED")
+
+        session.restart()
+
+        assert session.machine is not machine
+        assert session.machine.spawn == spawn
+        assert session.episode_message is None
+        assert session.measurement().chassis_position_m[0] == pytest.approx(
+            spawn.x_m, abs=0.25
+        )
+    finally:
+        session.machine.close()
