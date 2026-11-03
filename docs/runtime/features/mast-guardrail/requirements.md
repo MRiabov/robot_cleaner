@@ -1,0 +1,162 @@
+# Mast guardrail requirements
+
+## Outcome
+
+No mast step touches or loads anything the machine may not. The boom and the
+rigid cleaning head never enter a scene object. The bristle tips touch only the
+current target pane and its frame regions. The contact force stays inside the
+declared press bound. The result is the same whichever operator sent the
+actuator command.
+
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| `MG-001` | Every applied mast step is evaluated by the guard after the applied pose is advanced and before the servo target is written. |
+| `MG-002` | The guard applies to the human operator and the autonomous operator identically, and to every mast pose command and mast velocity command. It does not accept or refuse an actuator command; the runtime keeps that authority. |
+| `MG-003` | The keep-out set is every scene object with collision geometry. The only exemption is for the bristle tips, and only for the current target pane and its frame regions. |
+| `MG-004` | The boom and the rigid head have no exemption, not even for the target pane or its frame. |
+| `MG-005` | The clearance is per scene object: `0.10 m` perpendicular for a general wall, fence, vehicle, tree, or other property; `0.010 m` at the face for a window-owned return (reveal, lintel, sill); the target is a tips-only exemption, the rigid head at `BrushParameters.minimum_carrier_clearance_m`, and the boom at `boom_clearance_m`. |
+| `MG-006` | The press bound is a force first: `10 N` soft and `20 N` hard total contact force, with `0.006 m` and `0.012 m` deepest-tuft backstops. Both force and compression are checked, and whichever is reached first holds. The simulator reads the tuft force; the real machine reads a direct 3-axis contact force, because the brush-pose `5 mm` head-position error at `6.5 m` is the same order as the soft compression. The carrier gap and effort residual are fallbacks. The values carry a `PROVISIONAL` status until the P2 brush-stiffness and seal/frame-wear measurement. |
+| `MG-007` | At the soft bound the guard holds only the mast axes whose proposed step has a component along `contact_normal`. Tangential and away motion stays available, so a lateral frame stroke still slides. |
+| `MG-008` | At the hard bound the guard holds every axis whose step would increase the load and reports `PRESS_HARD`. The runtime maps that to `BRUSH_CONTACT_FORCE_LIMIT` and enters fault lockout. |
+| `MG-009` | A missing, stale, or invalid load channel is not zero load. The guard reports `CHANNEL_UNAVAILABLE`, holds the axes whose step has a component into the target pane's face, and allows the away step; with no target pane it holds every axis. The runtime refuses the next mast actuator command with the missing or stale safety-input reason. |
+| `MG-010` | A held axis is re-based onto the measurement, like a released or reversed mast command lead. A hold never leaves the applied pose ahead of the joints. |
+| `MG-011` | Every guard status, held axis, measured press, bound, and named scene object travels in the runtime state snapshot, the manual readout, and the session log. |
+| `MG-012` | The adapter compares its measured contacts with the same allow-list on the same tick. A contact between the head or a tuft and a geom outside the allow-list is a `PROPERTY_CONTACT` runtime fault, counted in `critical_safety_failures` for `AUT-010`. The guard does not evaluate a measured contact; it reports the predictive hold. |
+| `MG-013` | With a known keep-out set and no target pane declared, the tip allow-list is empty and the tips may touch nothing. Free-space motion is still allowed and the guard reports `NO_TARGET`. |
+| `MG-014` | The keep-out set is precomputed when the work area is installed and rebuilt when the target window changes. The per-tick guard does not walk the scene graph, rebuild geometry, or query the estimated map, and its loop is bounded by the broad phase and the eight axis subsets. Its per-tick cost is reported with the step-cost measurement. |
+| `MG-015` | A measured non-target contact is recorded with the named scene object, the guard status, the measured press, and the simulation time. |
+| `MG-016` | When the approach is clear and the ground is known, a head-inertial-unit contact event may seed the pane-surface depth for the press plan. It is a depth assist, not a safety argument: it does not identify the face, a contact with a non-target face is `PROPERTY_CONTACT`, and the press bound stays on the force channel. |
+| `MG-017` | For the keep-out, the guard evaluates the eight axis subsets and applies the safe one with the most moving axes; ties go to the greatest minimum clearance, then to the order `YAW`, `ELEVATION`, `EXTENSION`. Each axis is full or held; there is no fractional step. The full step is the only three-axis subset, so a clear full step is always applied. The press holds the axes along `contact_normal` and does not search a subset. |
+| `MG-018` | When the measured pose is already inside a clearance, only a step that increases the minimum clearance is applied. A step away from every volume is always applied. |
+| `MG-019` | An empty keep-out set is `CHANNEL_UNAVAILABLE` with `KEEP_OUT_UNKNOWN`, and it holds every axis. It is never reported as clear. |
+| `MG-020` | A clamp that held an axis the executing layer needed is reported to that layer, which stops the stroke and re-observes. The clamp is not absorbed as a settled waypoint. |
+| `MG-021` | The guard's only memory is `MastGuardLatch`. `reset()` clears it at work-area install and after a fault. The keep-out has no hysteresis; the soft press releases below the bound that engaged it. |
+| `MG-022` | Every guard decision is published to the active operator's policy observation no later than the next observed step, whichever operator it is, and every applied step is published, `FREE` included. The policy observation and the manual readout carry the requested and allowed pose, the status, the held axes, the reasons, the named scene object, the measured press, and the bound. A missing report is `UNKNOWN`, never `FREE`. The notification is informational: the clamp stands whether or not the active operator reads or accepts it, and a policy that ignores it is not unguarded. |
+
+## Acceptance
+
+### A held key cannot overpress the brush
+
+- Given the seed `801` working position at `house.window.front.centre-east`,
+  with the brush on the top rail.
+- When the human operator holds `W` toward the rail and then holds `A` along it.
+- Then the deepest tuft stays inside the hard backstop, the total contact force
+  stays inside the hard bound, the extension effort never sits at its ceiling,
+  `A` still moves the brush along the rail, and the readout names the clamp.
+
+### A held key cannot enter a general wall
+
+- Given the same working position and a general wall beside the approach.
+- When the human operator holds a key toward the wall.
+- Then the boom and the head stop at `0.10 m` perpendicular from the face, no
+  contact sensor fires, `KEEP_OUT` names the general wall, and moving away
+  continues.
+
+### A held key cannot enter a window-owned return
+
+- Given the same working position and the reveal or the lintel.
+- When the human operator holds a key toward the return.
+- Then the head stops at `0.010 m` from the face, no contact sensor fires, and
+  a lateral move along the face still moves.
+
+### Two axes cannot combine into a wall
+
+- Given a pose where each of two axes alone stays clear of a volume and the two
+  together would enter it.
+- When the guard evaluates the combined step.
+- Then the applied subset keeps the minimum clearance, the held axis is the one
+  whose contribution enters, and the applied pose is a measured/applied subset.
+
+### A touch probe seeds the pane depth at second-floor reach
+
+- Given a second-floor window, a clear approach, the known ground, and the
+  head inertial unit.
+- When the brush first touches the pane.
+- Then the contact event records the joint pose and the derived pane depth, the
+  press uses the force channel, and the depth is used to seed the press plan.
+- And a contact with a frame, a reveal, or another scene object first is a
+  `PROPERTY_CONTACT`, not a pane-depth seed.
+
+### A cleaning pass stays inside the guard
+
+- Given a `WORKABLE` window face and its planned frame and glass strokes.
+- When the executor runs the pass.
+- Then no stroke touches a wall return or any other non-target scene object, the
+  press holds inside the accepted compression range, and the guard reports no
+  hard bound and no property contact.
+
+### A clamp stops the stroke instead of settling it
+
+- Given a cleaning waypoint whose step the keep-out holds.
+- When the executor reads the guard report.
+- Then the stroke stops and the executor re-observes, the waypoint is refused
+  rather than reported settled, and the clamp is in the cleaning result.
+
+### A hard bound is a fault, a soft bound is a clamp
+
+- Given a load channel and a mast step that would increase the load past the
+  hard bound.
+- When the guard evaluates the step.
+- Then the axis holds, `PRESS_HARD` is reported, and the runtime raises
+  `BRUSH_CONTACT_FORCE_LIMIT` and enters fault lockout.
+- And a step that reaches only the soft bound holds the toward component,
+  reports `PRESS_SOFT`, leaves the active operator in control, and allows the
+  away step.
+
+### The soft press releases below the bound
+
+- Given an engaged soft press and a measured load that falls inside the release
+  threshold.
+- When the guard evaluates a step toward the contact.
+- Then the axis stays held.
+- And when the load falls below the release threshold, the toward step is
+  allowed again.
+
+### A missing load channel does not press
+
+- Given a missing, stale, or invalid load channel and a step toward a contact.
+- When the guard evaluates the step.
+- Then the step into the pane is held, the away step is allowed,
+  `CHANNEL_UNAVAILABLE` is reported, and the runtime refuses the next mast
+  actuator command with the missing or stale safety-input reason.
+
+### An empty keep-out set holds every axis
+
+- Given no installed work area and an empty `MastKeepOutSet`.
+- When the human operator holds a mast key.
+- Then no axis moves, `CHANNEL_UNAVAILABLE` with `KEEP_OUT_UNKNOWN` is reported,
+  and the set is never reported as clear.
+
+### Every operator is told it was guardrailed
+
+- Given a clamped step under the autonomous operator and under the human
+  operator.
+- When the step is applied.
+- Then the policy observation and the manual readout carry the requested and
+  allowed pose, the guard status, the held axes, the named scene object, the
+  measured press, and the bound.
+- And an unclamped step carries `FREE`, a missing report reads `UNKNOWN`, and
+  clearing or ignoring the report does not release the clamp.
+
+### The same guard answers both operators
+
+- Given the same measured pose and the same proposed step.
+- When the human operator's mast velocity command and the autonomous operator's
+  mast pose command are each evaluated.
+- Then the guard returns the same held axes and the same applied pose, and only
+  the authority label differs.
+
+## Out of scope
+
+- Chassis drive. The other half of the action guard in
+  [runtime todo](../../todo.md) is not this feature.
+- The source of the property map off the simulator. The simulator's scene is
+  the complete keep-out; the off-simulator map is a named gap.
+- The brush material's stiffness and the glass, seal, and frame damage limits.
+  They are the P2 measurement that replaces the `PROVISIONAL` press values.
+- Water, cleaning chemistry, and the pre-wash rule that keeps abrasive particles
+  off the glass. The guard cannot see a trapped particle.
+- The planner's lane placement and pane-coverage credit. The cleaning feature
+  keeps those; the guard is the last line.

@@ -330,6 +330,11 @@ navigation and obstacle response, the approach, and the mast clearance that
 lifts or turns the mast past an obstruction. It does not decide whether a window
 is cleaned, and it does not own the cleaning sweep.
 
+The policy observation carries the mast guardrail report, so a policy proposal
+can condition on a clamp: go around it, report an obstruction, or ask to stop.
+The policy proposal does not authorize or release the clamp; the guard holds
+whether or not the policy reads it.
+
 Its cadence is the measured rate at which one bounded policy proposal can be
 produced and accepted inside the validity window of its inputs, and the policy
 qualification result reports that rate with the p95 latency of the origin behind

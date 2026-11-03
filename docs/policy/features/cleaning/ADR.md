@@ -330,8 +330,12 @@ instead of being cleaned glass-only.
 part of the head, neither its rigid box nor its bristle bed, touches one at any
 tick of any stroke. A contact is a failure: the stroke fails, the run records
 it, and it is never reported as a tolerated overhang, a graze, or best-effort.
-The plan keeps the head clear of every return on the lane's cross axis, and it
-shortens the stroke where a return crosses the stroke's long axis.
+The general mechanism limit that applies to every mast step, not only a planned
+stroke, is
+[the mast guardrail](../../../runtime/features/mast-guardrail/README.md); this
+decision keeps the plan-side lane rule and the waypoint-level refusal. The plan
+keeps the head clear of every return on the lane's cross axis, and it shortens
+the stroke where a return crosses the stroke's long axis.
 
 A plastic member beside a return is swept by the **side of the brush**. As the
 bed travels along the member, the part of the bed that overlaps the member
@@ -391,6 +395,9 @@ pass as well as the frame strokes; a required region that emits no lane is still
 A frame stroke is held to its lane centre rather than to its whole footprint,
 because the bed's centre deliberately sits over the glass beside an edge member.
 The executor fails a stroke on a measured wall contact and records the fault.
+It also reads the mast guardrail report each tick: a guard hold on an axis the
+step needed stops the stroke and re-observes, and the clamp is recorded, because
+a correct guard prevents the measured contact that used to be the only witness.
 Frame-member credit is the brush footprint that passed over the member, clipped
 to the member's rectangle, so a side wipe counts without a gap at its centre.
 Any part of the brush that lands on the target counts: a brush cleans wherever

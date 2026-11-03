@@ -52,7 +52,7 @@ rule](../docs-conventions.md#epics-and-features) says what a file there does.
 | --- | --- | --- | --- |
 | `simulation/` | building and running a scene | MuJoCo backend, bindings, assets, rendering, OpenUSD export | `scene/` (nested epic), `hardware-definition/` |
 | `policy/` | what to clean and where next | window-order plumbing, plan structures, policy proposal plumbing | `window-order`, `cleaning`, `navigation`; perception and policy proposal when their code exists |
-| `runtime/` | whether and how an actuator command runs | telemetry logging | `control-loop`, `command-authorization`, `stability` |
+| `runtime/` | whether and how an actuator command runs | telemetry logging | `control-loop`, `command-authorization`, `stability`, `mast-guardrail` |
 | `evaluation/` | whether a job attempt counted and succeeded | job record store, corpus tooling | `policy-qualification`, `job-records` |
 | `shared/` | geometry primitives, units, seeds, step index | none | none |
 

@@ -174,6 +174,35 @@ The load envelope:
 transverse load case combines a `2 N` tip contact component, a `3 N` orthogonal
 lateral component, and a `0.15 N/m` distributed hose drag.
 
+### `MastGuardParameters`
+
+The versioned values the
+[mast guardrail](../../runtime/features/mast-guardrail/README.md) enforces. This
+section owns the numbers; the guard owns the behaviour.
+
+| Field | Value | Meaning |
+| --- | ---: | --- |
+| `soft_press_n` | `10.0` | the cleaning press; the force a pass needs and no more |
+| `hard_press_n` | `20.0` | the mechanism limit below the force that bends the mast or damages the glass, seal, or frame |
+| `soft_compression_m` | `0.006` | the deepest-tuft backstop at the soft bound |
+| `hard_compression_m` | `0.012` | the deepest-tuft backstop at the hard bound |
+| `general_wall_clearance_m` | `0.10` | the perpendicular stand-off from a general wall or other property |
+| `window_return_clearance_m` | `0.010` | the face clearance from a window-owned reveal, lintel, or sill |
+| `boom_clearance_m` | `0.06` | the boom's clearance to the target window's own members, the same value the plan calls `BOOM_CLEARANCE_M` |
+| `press_hysteresis_n` | `2.0` | the soft press releases this far below the bound that engaged it |
+| `compression_hysteresis_m` | `0.001` | the soft compression backstop releases this far below the bound that engaged it |
+| `maximum_channel_age_s` | `0.05` | the oldest load measurement the guard will press on |
+| `status` | `PROVISIONAL` | replaced by the P2 brush-stiffness and seal/frame-wear measurement |
+
+The force is the working limit and the compression is the mechanism backstop;
+whichever is reached first holds. The published window-cleaning guidance gives a
+cleaning rule, not a glass-fracture force, so the force values are a cleaning
+and mechanism bound rather than a glass claim. The target's carrier clearance is
+`BrushParameters.minimum_carrier_clearance_m`, not a second number here. The
+hysteresis is the only memory the guard carries
+([mast guardrail ADR 08](../../runtime/features/mast-guardrail/ADR.md#08-the-guards-only-memory-is-the-press-release-latch));
+the keep-out has none.
+
 ## Enums
 
 | Enum | Values | Meaning |

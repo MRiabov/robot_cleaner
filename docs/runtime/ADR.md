@@ -135,6 +135,39 @@ shortened.
 
 2026-11-03
 
+### 05. The mast guardrail bounds the press and the keep-out below every operator
+
+**Decided:** every applied mast step passes a mast guardrail at the actuator
+update, inside the adapter and the real motion controller, whatever operator
+sent the [actuator command](../glossary.md#actuator-command). The guard keeps
+the boom, the rigid head, and the bristle tips out of every scene object except
+the current target pane and its frame regions, with a `0.10 m` general-wall
+clearance and a `0.010 m` window-return clearance. It bounds the contact force
+at `10 N` soft and `20 N` hard, with `0.006 m` and `0.012 m` deepest-tuft
+backstops. The soft bound holds the toward component and leaves tangential and
+away motion; the hard bound holds and the runtime raises
+`BRUSH_CONTACT_FORCE_LIMIT`. The adapter's measured non-target contact is
+`PROPERTY_CONTACT`. The force values are `PROVISIONAL` until the P2
+brush-stiffness and seal/frame-wear measurement.
+
+**Why:** a press develops between actuator commands, and a held key is a mast
+velocity command with no force readout. The measured case bottomed the tuft
+slides at `0.030 m` and about `100 N` while the extension sat at its `80 N`
+ceiling, in a manual hold the cleaning executor never saw. A limit in one
+operator's path would also break
+[03](#03-human-and-autonomous-operators-drive-the-same-machine).
+
+**Rejected:** a policy or executor guard presented as the general rule; a
+compression-only bound; bounding the mean rather than the deepest tuft; a
+missing load channel treated as zero load.
+
+**Consequence:** the guard publishes its own feature, models, and report at
+[mast guardrail](features/mast-guardrail/README.md). The adapter calls it after
+the applied pose is advanced and before the servo targets are written; the
+runtime reads the report and owns the fault.
+
+2026-11-03
+
 ## Open questions
 
 - [02](#02-one-simulator-neutral-port-sits-under-the-authority) keeps an

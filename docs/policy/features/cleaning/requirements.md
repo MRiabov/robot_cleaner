@@ -112,7 +112,10 @@ The executor must hold:
     inboard until the head clears and the bed's side still over the member, and
     is not dropped. At run time the executor measures the head and the bed
     against every return each tick and fails the stroke with a recorded
-    wall-return contact; a waypoint that would enter one is not driven.
+    wall-return contact; a waypoint that would enter one is not driven. It also
+    reads the mast guardrail report: a guard hold on an axis the step needed
+    stops the stroke and re-observes, and the clamp is recorded, so a prevented
+    contact is not read as a settled waypoint.
 15. A cleaning pass runs downward or side to side; an upward move is a
     non-cleaning return and is not credited. A down pass may be followed by an
     up return on the same line. The current upward pane coverage bands are a

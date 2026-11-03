@@ -79,39 +79,51 @@ An actuator command runs through the same steps every time.
    is permitted and whether the machine can physically carry the resulting pose
    are different decisions, and [stability](features/stability/README.md) owns
    the second one with its own reason codes.
-6. **The adapter executes and reports.** The port returns `CommandResult` or
+6. **The mast guardrail shapes the step the mechanism makes.** Inside the
+   adapter, the accepted mast step passes the
+   [mast guardrail](features/mast-guardrail/README.md) before the servo targets
+   are written. The guard holds an axis that would enter a non-target scene
+   object or load a contact past the press bound. The runtime reads its report
+   and maps a hard bound to `BRUSH_CONTACT_FORCE_LIMIT`. The adapter's measured
+   non-target contact maps to `PROPERTY_CONTACT`. `KEEP_OUT` and `PRESS_SOFT`
+   are normal clamps, reported to the executing layer so the stroke stops
+   instead of settling. The report also travels in the policy observation and
+   the manual readout, so every operator is told it was guardrailed; the
+   notification does not authorize the step. A held axis is re-based onto the
+   measured joint, so the guard never leaves a lead behind.
+7. **The adapter executes and reports.** The port returns `CommandResult` or
    `ActuatorCommandResult` with `SUCCEEDED` or `REJECTED` and a
    `failure_reason`. A rejected result halts motion and pauses an active
    workflow.
-7. **Every path out of motion calls one halt.** Pause, abort, the emergency
+8. **Every path out of motion calls one halt.** Pause, abort, the emergency
    stop, a fault, an expired keepalive, a lost safety input, and an adapter
    rejection all call `halt_motion` on the port. The adapter zeroes the wheel
    targets, holds each articulation at its measured position, and stops water.
    The runtime never writes a pose or a velocity into the scene directly.
-8. **The runtime logs what it decided, at simulation time.** Acceptance,
+9. **The runtime logs what it decided, at simulation time.** Acceptance,
    refusal, result, transition, fault, keepalive expiry, and field-technician or
    remote-supervisor intervention each become a `RuntimeEvent`; [safety
    review](safety-review.md) owns what a refusal logs.
-9. **The loop runs at two rates, and the policy spans both.** Physics,
-   controller preparation, and the policy's fast path are fixed at 100 Hz. The
-   fast path is software: it turns the current policy proposal into actuator
-   references
-   every tick, interpolates and smooths between a chunk's steps, closes the loop
-   on the measured mechanism, and may preempt on a safety or contact event. A
-   step is a point on a reference, not a pose to arrive at and wait out.
+10. **The loop runs at two rates, and the policy spans both.** Physics,
+    controller preparation, and the policy's fast path are fixed at 100 Hz. The
+    fast path is software: it turns the current policy proposal into actuator
+    references every tick, interpolates and smooths between a chunk's steps,
+    closes the loop on the measured mechanism, and may preempt on a safety or
+    contact event. A step is a point on a reference, not a pose to arrive at and
+    wait out.
 
-   The policy's slow decision path runs on an event or a low fixed rate, and so
-   do telemetry, diagnostics, and the episode trace. In the reference shape it
-   answers with an action chunk covering about a second at tenth-of-a-second
-   steps, so a slower call is a latency inside a chunk rather than a decision
-   rate; the
-   [policy architecture](../policy/architecture.md#fast-responsibility) owns
-   that cadence and the measurement that confirms it. Every value that crosses
-   from the slow path to the fast path carries its simulation time and validity.
-   The [control loop](features/control-loop/architecture.md) owns what the
-   runtime does at each rate, and
-   [simulation timing](../simulation/simulation-loop/timing.md) owns the rates
-   themselves.
+    The policy's slow decision path runs on an event or a low fixed rate, and so
+    do telemetry, diagnostics, and the episode trace. In the reference shape it
+    answers with an action chunk covering about a second at tenth-of-a-second
+    steps, so a slower call is a latency inside a chunk rather than a decision
+    rate; the
+    [policy architecture](../policy/architecture.md#fast-responsibility) owns
+    that cadence and the measurement that confirms it. Every value that crosses
+    from the slow path to the fast path carries its simulation time and
+    validity. The [control loop](features/control-loop/architecture.md) owns
+    what the runtime does at each rate, and
+    [simulation timing](../simulation/simulation-loop/timing.md) owns the rates
+    themselves.
 
 ## Failure behaviour
 
@@ -121,6 +133,8 @@ An actuator command runs through the same steps every time.
 | The keepalive expires while motion is active | halt, then `PAUSED` when the workflow state permits motion | `runtime.watchdog_timeout` |
 | The safety input is missing, stale, or future-dated while motion or water is active | halt and pause | `runtime.safety_input_loss` |
 | The adapter rejects an accepted actuator command | halt, then `PAUSED` when the workflow state permits motion | `runtime.command_result` with the failure reason |
+| A mast step would enter a non-target scene object, or its contact reaches the hard press bound | the mast guardrail holds the entering or pressing axes; the soft bound and the keep-out are normal clamps | `runtime.fault` with `BRUSH_CONTACT_FORCE_LIMIT` for the hard bound; the clamp itself is in the runtime state snapshot |
+| The adapter measures a head or tip contact with a scene object outside the allow-list | the contact already stopped the step; the guard reports its last clamp | `runtime.fault` with `PROPERTY_CONTACT` |
 | A fault is raised | halt, `FAULT` workflow state, `FAULT_LOCKOUT` physical mode | `runtime.fault` with the fault code |
 | The emergency stop is asserted | halt from every workflow state, then `E_STOP` | `runtime.e_stop` |
 | The emergency stop is released | the workflow returns to `DISABLED`, and `FAULT_LOCKOUT` also returns the physical mode to `TRANSPORT` | `runtime.e_stop` with the workflow state it returned to |

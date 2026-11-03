@@ -70,6 +70,7 @@ document by document is how a review of this tree is meant to run.
 | 2D perception, 3D detection, and the estimated map | [Perception](policy/perception.md) |
 | Training and evaluation data, splits, and adequacy | [Policy data](policy/data.md) |
 | Runtime state snapshot, actuator-command authority, and safety | [Runtime](runtime/architecture.md) |
+| The mast guardrail, its press bound, and its keep-out | [Mast guardrail](runtime/features/mast-guardrail/README.md) |
 | What a refusal records | [Safety review](runtime/safety-review.md) |
 | The policy qualification suite, its quotas, and the one-run rule | [Policy qualification](evaluation/features/policy-qualification/README.md) |
 | The job record and the experiment result record | [Job records](evaluation/features/job-records/README.md) |
