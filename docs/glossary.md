@@ -1685,6 +1685,26 @@ It is positioned by the mast and does not move independently.
 
 ---
 
+#### Elevated camera
+
+The camera on the retractable mast above the chassis. It deploys upward for
+front-elevation context, window detection, pane selection, and the remote view,
+and it turns inside its semisphere housing to look around
+([hardware ADR 24](hardware/ADR.md#24-the-elevated-camera-turns-to-look-around)).
+
+It is the only camera that turns; the front, rear, and cleaning-head cameras are
+fixed to the part that carries them. It is also the measuring camera: held at a
+home direction while the mast operates it provides the
+[brush pose](#brush-pose), and it looks around only while the chassis moves
+([hardware ADR 27](hardware/ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
+
+`In code:` (not built to turn yet)
+
+Distinct from: [cleaning-head camera](#cleaning-head-camera), which is fixed,
+close to the brush, and never measures the mast.
+
+---
+
 #### Cleaning-head camera
 
 The camera that watches the [brush contact](#brush-contact). It is fixed to the
@@ -1692,6 +1712,42 @@ mast on two rods behind the cleaning head, at the head's bottom edge, and set
 back from the mast's forward edge. It sits outside the brush's contact envelope
 and does not move with a brush swivel or a head change. Its name is the view it
 provides, not a mount on the cleaning head.
+
+---
+
+#### Brush pose
+
+The measured position and orientation of the cleaning head together with the
+measured shape of the mast that carries it, reported as one estimate in the
+robot frame. It is the estimate that stands against
+[mast deflection](#mast-deflection): the deflection is the error, and the brush
+pose is the measurement of where the head actually is.
+
+It never reports the bristles' compression. One optical measurement sees mast
+bending, joint play, head compliance, and bristle deflection as one sum, and
+nothing in that sum identifies the bristles.
+
+`In code:` (not built yet)
+
+Distinct from: [brush contact](#brush-contact) (the condition the contact bound
+is built on), [mast deflection](#mast-deflection) (the quantity it estimates).
+
+---
+
+#### Pose marker
+
+A light source fixed to the machine at a known point, whose position the
+[elevated camera](#elevated-camera) localises in an image while it is held at
+home. Its identity comes from the
+modulation it emits, never from its size or its colour, because size is
+sub-pixel at range and a monochrome sensor discards colour.
+
+A marker at a mast section exit reports the shape; three or four non-collinear
+markers on the cleaning head report the pose.
+
+`In code:` (not built yet)
+
+Distinct from: a scene light, which is content rather than a measurement.
 
 ---
 

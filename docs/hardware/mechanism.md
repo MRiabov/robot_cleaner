@@ -317,50 +317,10 @@ and angular rate; without an independent aiding source, integrating it does not
 give a bounded absolute position. It remains useful for impact, vibration,
 angular-rate, and short-dropout detection.
 
-The leading low-cost experiment observes the head directly: one monochrome
-camera, preferably one already on the machine, watching three or four
-non-collinear near-infrared emitters on the rear or top of the head, with a
-common wavelength range around `850 nm`, a matching band-pass filter if outdoor
-tests demand it, and continuous, strobed, or coded emitters selected by test.
-Pose comes from calibrated centroid and projective geometry, fused with absolute
-yaw, elevation, and extension feedback, direct contact or force sensing, and
-optionally a head inertial unit.
-
-Three emitters are the minimum non-collinear set. Two leave orientation and
-depth ambiguous; a fourth improves identification, partial-occlusion tolerance,
-and failed-emitter diagnosis. Stereo and a global-shutter sensor are held as
-upgrades, not paid for in advance: stereo adds depth observability and removes
-monocular ambiguity at the cost of a second camera, optics, baseline
-calibration, and synchronisation, and a global shutter is justified only if a
-rolling shutter with short exposure or compatible modulation cannot stay inside
-the error and diagnostic bounds. Structural sensing, including fibre strain
-measurement, stays a complementary candidate with its own temperature
-compensation, shape estimation, telescoping-section routing, and cost.
-
-The cost hypothesis is about `$5` to `$10` for optical electronics at production
-volume, reusing existing compute, power, camera integration, and head wiring. It
-excludes enclosure, cable, connector, calibration, assembly, incoming
-inspection, end-of-line test, maintenance, and conformity work, and no supplier
-quote supports it.
-
-Whatever is chosen, the channel reports head position, and orientation where
-observable, in a documented robot frame with a timestamp, age, source set,
-calibration revision, and a conservative error bound. Its channel state is at
-least valid, degraded, or unknown: the controller always knows whether the
-estimate is usable, and a stale value never stays authoritative. Missing, stale,
-non-finite, geometrically impossible, under-constrained, or over-bound
-measurements cannot authorize continued hazardous motion. Optical pose is
-compared with kinematics and with whatever inertial, contact, compliance, and
-load measurements exist, and a disagreement outside the validated envelope
-raises a named fault instead of being averaged away. Losing the channel turns
-water off and stops or holds mast motion; automatic retraction needs its own
-validated trajectory and enough surviving measurement. The channel is never the
-only protection against excessive glass or frame force, over-extension,
-instability, collision, or uncontrolled motion, and emitter identity must
-survive partial visibility so a swap or a failed emitter is detected rather than
-believed.
-
-The limits that decide it come from a hazard analysis before any data is
-collected: required position and orientation error, update rate, latency,
-measurement age, stopping distance, and fault-detection time. Those numbers are
-preregistered, and they are not relaxed after failures are seen.
+[Brush pose](brush-pose.md) owns the measurement that closes that gap: the
+elevated camera held at home, the marker chain along the mast, the marker
+constellation on
+the head, the estimate that fuses them with joint feedback and the inertial
+unit, the channel contract a consumer may rely on, and the numbers that size it.
+The camera watches from the base so it measures the deflection instead of riding
+it ([ADR 20](ADR.md#20-the-pose-camera-watches-the-mast-from-the-base)).

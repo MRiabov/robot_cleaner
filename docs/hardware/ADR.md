@@ -647,7 +647,204 @@ camera link's parent, the housing's collision body, and the tests that place it
 on the head move to the mast with the implementation. The policy's
 tool-pose channel still reads the cleaning-head camera; that camera now observes
 the head from the mast, which is the arrangement
-[the brush-pose experiment](mechanism.md#brush-pose) already proposes.
+[the brush-pose experiment](brush-pose.md) already proposes.
+
+2026-11-03
+
+### 20. The pose camera watches the mast from the base
+
+**Decided:** the camera that provides the
+[brush pose](brush-pose.md) is mounted on the base and
+looks up the mast. It does not ride the bend it measures, so one image carries
+the marker at each section exit and the constellation on the cleaning head, on
+one timestamp and one calibration.
+
+**Why:** a camera on the mast rides the bend it is meant to measure. It can
+report the head relative to the mast tip and nothing about the mast below it,
+which is where most of the deflection accumulates.
+
+**Rejected:** the cleaning-head camera as the only source, which sees the head
+and not the mast; a second camera at the tip, which adds tip mass and still
+cannot see the lower stages.
+
+2026-11-03
+
+Amended 2026-11-03: the camera is the elevated camera, not a second module. It
+is on the chassis side and looks up the mast, so the placement above stands, and
+it measures while it is held at home
+([27](#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
+
+### 21. A pose marker sits at each section exit
+
+**Decided:** one near-infrared pose marker sits at the exit of each of the four
+telescopic sections, just below the rim, and a constellation of three or four
+markers sits on the cleaning head. The exit of a tube is one of the reduced
+beam's four upper bending stations, so the measurement basis and the mechanism
+description name the same stations
+([simulation hardware-definition ADR 03](../simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)).
+
+**Why:** sequential extension means a section's marker emerges when that
+section is driven, so occlusion by the section above is solved by the mechanism
+rather than by an algorithm. The chain degenerates as the mast contracts, where
+the deflection is smallest because it grows with the cube of reach.
+
+**Rejected:** markers on the section walls, which slide under the next section
+and disappear; a single marker at the tip, which measures a pose and cannot
+resolve the shape that produced it; two markers per section as the baseline,
+which doubles the cable through every overlap for a redundancy the stall and the
+gross shape do not need. A second marker per section is the upgrade when a
+station-by-station comparison against the reduced beam is wanted.
+
+2026-11-03
+
+### 22. A pose marker is identified by its modulation
+
+**Decided:** each pose marker emits at its own frequency, and the camera
+separates them by demodulating a short exposure. Identity never comes from a
+marker's size or its colour.
+
+**Why:** tube diameters differ by a few millimetres, which is sub-pixel at the
+far end of the mast, and the sensor is monochrome so colour is not available. A
+frequency is separable in one image, survives a partial occlusion, and reports a
+failed marker instead of silently reassigning it.
+
+**Rejected:** identity by ordered position along the chain, which a contracted
+mast collapses and one misdetection reorders; identity by size, which is below
+the sensor's resolution at range; continuous unmodulated emitters, which a
+reflective pane and a sunlit wall outshine.
+
+2026-11-03
+
+### 23. The mast tip carries an inertial unit
+
+**Decided:** a six-axis inertial sensor is rigid to the mast tip beside the
+cleaning-head camera package. Its mass enters the mast-tip mass the stability
+calculation carries, and its cable shares the camera harness.
+
+**Why:** the wobble the preload is sized against happens faster than the pose
+camera can close a loop on. A `50 ms` camera keeps `45` degrees of phase margin
+only below `2.5 Hz`, and the head moves `35 mm` in one sample at the reference
+deflection, so the optical channel cannot be the fast witness. The encoder is
+upstream of the gearbox, the mast, and the head compliance, so it reports what
+was asked for. The inertial unit is the only channel whose bandwidth covers the
+oscillation, and the optical channel bounds its drift in return.
+
+**Rejected:** relying on the pose camera alone, which leaves the ring unobserved
+between frames; a second inertial unit on the camera mount to separate the
+mount's own motion, which senses a mounting defect instead of fixing it;
+deriving the rate from the encoder, which is upstream of every flexible element.
+
+2026-11-03
+
+### 24. The elevated camera turns to look around
+
+**Decided:** the elevated camera is not a fixed forward view. It turns inside a
+semisphere housing, and the machine can point it at what it needs to look at:
+the front elevation, a window it is choosing, or a view the remote supervisor
+asks for. The housing is the black semisphere of the CAD draft, and the camera
+sits inside the shell.
+
+**Why:** a fixed forward camera answers one question and the machine asks
+several. The elevated view serves window detection, pane selection, the remote
+view, and a person's second opinion on a job, and those are not the same
+direction. The retraction already exists for transport and the narrow-passage
+envelope, so a housing that turns adds a motion the mount already tolerates.
+
+**Rejected:** a fixed forward module, which spends a deployable mount on one
+direction; a 360 degree module, which covers every direction in one sealed unit
+but spends its unit price and its off-axis calibration accuracy on a field of
+view this mount does not need.
+
+2026-11-03
+
+### 25. The pose channel uses a camera that does not move
+
+**Decided:** the pose camera of
+[brush pose](brush-pose.md#the-camera) is a dedicated module on a fixed
+mount. It does not pan, it does not tilt, and it does not share the elevated
+camera's housing.
+
+**Why:** the channel measures the transform between the lens and the base. A
+camera that turns changes that transform with every pan, so the measurement
+would depend on the encoders, the backlash, and the calibration of a second
+mechanism, and the unmodelled compliance the channel exists to remove would come
+back through the mount.
+[ADR 20](#20-the-pose-camera-watches-the-mast-from-the-base) puts the camera on
+the base to stop it riding the bend; a turning mount would put a bend of its own
+back in the chain.
+
+**Rejected:** reusing the elevated camera, which saves a module and costs the
+fixed baseline the measurement is; a pan and tilt pose camera that tracks the
+mast tip, which adds a control loop between the measurand and the sensor; an
+unindexed rotating housing, whose pointing direction is unknown.
+
+2026-11-03
+
+Superseded 2026-11-03 by
+[27](#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home):
+there is no second camera. The elevated camera measures while it is held at
+home, and the mount's repeatability is what replaces the fixed mount this entry
+assumed.
+
+### 26. The elevated camera's pointing follows the physical mode
+
+**Decided:** the elevated camera's pan and tilt are actuators, so the physical
+mode says when they may move. It points only in `MOBILITY`, inside the swept
+envelope the narrow-passage rule validates. Every other mode holds it at a home
+direction. The one permitted exception is a bounded deviation during
+`MAST_OPERATION` that returns to home before the next mast movement, and that
+return needs a reference on each axis.
+
+**Why:** the two phases ask opposite things of it. Moving through a corridor the
+machine needs to see where it is going, and the housing is one part of a fixed
+envelope. Beside a wall with the mast up, every extra degree of freedom is swept
+volume next to the property, and this is the one phase where the camera must not
+add any.
+
+**Rejected:** free pointing in every mode, which makes the swept envelope a
+function of an action exactly where the machine stands closest to the property;
+a fixed view in every mode, which spends a deployable mount on one direction and
+loses the view the chassis needs; an unindexed housing, whose home direction is
+wherever it happened to stop.
+
+2026-11-03
+
+### 27. The elevated camera provides the brush pose while it is held at home
+
+**Decided:** there is no second camera. The elevated camera is the measuring
+camera, and it measures only while it is held at a home direction during
+`MAST_OPERATION`. It may deviate there for a bounded interval and returns to
+home, and the [brush pose](brush-pose.md) channel is unknown until the return is
+verified ([26](#26-the-elevated-cameras-pointing-follows-the-physical-mode)).
+
+Held is not the same as trusted. The channel needs the camera's own direction to
+be *measured*, not assumed from a home position that the mechanism is expected
+to have returned to. Each axis therefore carries absolute position feedback on
+the output side, so the reading is the lens's direction rather than the motor's.
+That removes the repeatability requirement: a return that lands a degree off is
+a measured degree, not an unknown one. The lock stays, for a different reason,
+because a camera that moves during an exposure blurs the marker and dates it
+wrongly.
+
+The camera's own mast is not the worry. It is a fraction of the cleaning mast's
+length, and tip deflection falls with the cube of length, so its tube does not
+move enough to matter. The joint does, and that is what the paragraph above
+asks for.
+
+**Why:** one camera covers both jobs, and the two jobs want opposite phases. The
+mast operation is the only phase where the pose matters, and it is the one phase
+the camera is parked; while the chassis moves the mast is contracted and there
+is no pose to measure, so the camera is free exactly when the measurement is
+worthless. A second camera would also add a lens, a mount, a cable, a
+calibration, and a stream to a computer specified as single-board class, and
+the pose the policy consumes is a few numbers in the belief state, not a second
+image.
+
+**Rejected:** a second fixed module, which buys a mount and a calibration chain
+for a measurement the carried camera can make; pointing during mast operation,
+which makes the transform a function of the action and puts the unmodelled
+compliance back in the chain; an unindexed housing, whose home is wherever it
+stopped.
 
 2026-11-03
 
@@ -676,7 +873,7 @@ the head from the mast, which is the arrangement
 - What position error, orientation error, update rate, latency, measurement age,
   stopping distance, and fault-detection time does brush pose sensing have to
   hold before the marker experiment? The numbers become the pose channel's
-  contract in [the mechanism](mechanism.md#brush-pose), and they are
+  contract in [brush pose](brush-pose.md), and they are
   preregistered rather than relaxed after a failure.
 - Do two front outriggers give enough lateral support for a `6.5 m` mast in
   street-channelled wind
