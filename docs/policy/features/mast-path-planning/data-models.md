@@ -4,7 +4,8 @@
 
 A pose is a fixed-shape `numpy` array in `(yaw, elevation, extension)` order,
 never a tuple: the search compares and integrates a layer of poses per step,
-and an array is what that operation is written on.
+and an array is what that operation is written on
+([general-architecture ADR 09](../../../general-architecture/ADR.md#09-numerical-work-runs-on-numpy-arrays)).
 
 ### `MastPathRequest`
 
@@ -15,7 +16,7 @@ One search.
 | `measured_pose` | `(float, float, float)` | rad, rad, m | the pose the joints report, and the first node of every path |
 | `target_pose` | `(float, float, float)` | rad, rad, m | the pose the caller wants to reach |
 | `keep_out` | `MastGuardrailKeepOutVolumeSet` | — | the map's volumes, with the clearance each carries |
-| `axis_limits` | tuple of three `(float, float)` | rad, rad, m | the travel of each axis |
+| `axis_limits` | `(3, 2)` array | rad, rad, m | the travel of each axis, one row per axis as `(lower, upper)` |
 | `target_inside_volume_ids` | tuple of string | — | the volumes the target pose itself puts a body inside, empty when the target is clear |
 | `now_s` | float, `>= 0` | s | simulation time of the request |
 

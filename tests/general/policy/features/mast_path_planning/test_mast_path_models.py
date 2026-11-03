@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
 from pydantic import ValidationError
 
@@ -17,7 +18,7 @@ from robot_cleaner.runtime.features.mast_guardrail.models import (
     MastGuardrailKeepOutVolumeSet,
 )
 
-_LIMITS = ((-3.0, 3.0), (0.18, 1.047), (0.0, 5.0))
+_LIMITS = np.array([[-3.0, 3.0], [0.18, 1.047], [0.0, 5.0]], dtype=float)
 
 
 def _node(clearance: float) -> MastPathNode:
@@ -71,7 +72,7 @@ def test_an_unordered_axis_limit_is_refused() -> None:
                 source=MastGuardrailKeepOutSource.SCENE,
                 observed_at_s=0.0,
             ),
-            axis_limits=((3.0, -3.0), (0.18, 1.047), (0.0, 5.0)),
+            axis_limits=np.array([[3.0, -3.0], [0.18, 1.047], [0.0, 5.0]], dtype=float),
             now_s=0.0,
         )
 
@@ -79,3 +80,18 @@ def test_an_unordered_axis_limit_is_refused() -> None:
 def test_a_clear_path_and_a_retreat_both_build() -> None:
     assert _path(0.10, 0.12).minimum_clearance_m == pytest.approx(0.10)
     assert _path(-0.01, 0.02, 0.05, retreat=True).retreat is True
+
+
+def test_the_request_stores_the_axis_limits_as_an_array() -> None:
+    request = MastPathRequest(
+        measured_pose=np.zeros(3),
+        target_pose=np.array([0.0, 0.4, 1.0]),
+        keep_out=MastGuardrailKeepOutVolumeSet(
+            source=MastGuardrailKeepOutSource.SCENE,
+            observed_at_s=0.0,
+        ),
+        axis_limits=_LIMITS,
+        now_s=0.0,
+    )
+    assert isinstance(request.axis_limits, np.ndarray)
+    assert request.axis_limits.shape == (3, 2)

@@ -5,6 +5,7 @@ from robot_cleaner.runtime.features.mast_guardrail.models import (
     MastGuardrailKeepOutVolume,
     MastGuardrailKeepOutVolumeSet,
     MastGuardrailParameters,
+    MastGuardrailVolumeArrays,
     MastGuardrailVolumeClass,
 )
 
@@ -13,5 +14,6 @@ __all__ = [
     "MastGuardrailKeepOutVolume",
     "MastGuardrailKeepOutVolumeSet",
     "MastGuardrailParameters",
+    "MastGuardrailVolumeArrays",
     "MastGuardrailVolumeClass",
 ]

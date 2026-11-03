@@ -3,9 +3,17 @@
 ## Models
 
 Vectors, quaternions, and poses are fixed-shape `numpy` arrays of shape
-`(3,)` or `(4,)`, never tuples. The clamp runs on every applied step and the
-planner searches the same volumes a layer at a time, and rebuilding a tuple
-per step is the cost the batched planning work already removed once.
+`(3,)` or `(4,)`, never tuples
+([general-architecture ADR 09](../../../general-architecture/ADR.md#09-numerical-work-runs-on-numpy-arrays)).
+The clamp runs on every applied step and the planner searches the same volumes
+a layer at a time, and rebuilding a tuple per step is the cost the batched
+planning work already removed once.
+
+`MastGuardrailKeepOutVolumeSet.as_arrays()` returns the set as
+`MastGuardrailVolumeArrays`: the centres, orientations, half extents,
+clearances, and the tips exemption, one row per volume. It is called when the
+set is built, which is when the work area is installed or the target window
+changes, never per tick.
 
 ### `MastGuardrailKeepOutVolume`
 

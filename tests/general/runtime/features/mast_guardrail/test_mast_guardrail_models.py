@@ -85,3 +85,28 @@ def test_a_volume_stores_arrays_not_tuples() -> None:
     assert isinstance(volume.center_m, np.ndarray)
     assert volume.center_m.shape == (3,)
     assert volume.orientation_wxyz.shape == (4,)
+
+
+def test_the_set_converts_to_arrays_once() -> None:
+    volume_set = MastGuardrailKeepOutVolumeSet(
+        volumes=(_volume(), _volume(scene_object_id="house.wall.front")),
+        source=MastGuardrailKeepOutSource.SCENE,
+        observed_at_s=0.0,
+        highest_window_top_m=4.53,
+    )
+    arrays = volume_set.as_arrays()
+    assert arrays.count == 2
+    assert arrays.centers_m.shape == (2, 3)
+    assert arrays.orientations_wxyz.shape == (2, 4)
+    assert arrays.half_extents_m.shape == (2, 3)
+    assert arrays.clearances_m.shape == (2,)
+
+
+def test_an_empty_set_converts_to_empty_arrays() -> None:
+    arrays = MastGuardrailKeepOutVolumeSet(
+        source=MastGuardrailKeepOutSource.SCENE,
+        observed_at_s=0.0,
+    ).as_arrays()
+    assert arrays.count == 0
+    assert arrays.centers_m.shape == (0, 3)
+    assert arrays.tips_exempt.shape == (0,)

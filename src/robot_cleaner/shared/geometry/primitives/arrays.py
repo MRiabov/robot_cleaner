@@ -39,3 +39,6 @@ FloatArray3 = Annotated[
 FloatArray4 = Annotated[
     np.ndarray, BeforeValidator(_fixed_shape((4,), "FLOAT_ARRAY_4"))
 ]
+FloatArray3x2 = Annotated[
+    np.ndarray, BeforeValidator(_fixed_shape((3, 2), "FLOAT_ARRAY_3X2"))
+]

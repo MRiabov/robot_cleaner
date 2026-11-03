@@ -9,6 +9,9 @@ Vectors and quaternions are fixed-shape `numpy` arrays, not tuples, because both
 readers compute on them every tick and every search step.
 """
 
+from __future__ import annotations
+
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Annotated
 
@@ -79,6 +82,50 @@ class MastGuardrailKeepOutVolumeSet(BaseModel):
         if self.target_frame_ids and self.target_pane_id is None:
             raise ValueError("MAST_GUARDRAIL_FRAME_WITHOUT_PANE")
         return self
+
+    def as_arrays(self) -> MastGuardrailVolumeArrays:
+        """Return the volumes as arrays; call it when the set is built, not per tick."""
+        if not self.volumes:
+            return MastGuardrailVolumeArrays(
+                centers_m=np.zeros((0, 3), dtype=float),
+                orientations_wxyz=np.zeros((0, 4), dtype=float),
+                half_extents_m=np.zeros((0, 3), dtype=float),
+                clearances_m=np.zeros((0,), dtype=float),
+                tips_exempt=np.zeros((0,), dtype=bool),
+            )
+        return MastGuardrailVolumeArrays(
+            centers_m=np.stack([volume.center_m for volume in self.volumes]),
+            orientations_wxyz=np.stack(
+                [volume.orientation_wxyz for volume in self.volumes]
+            ),
+            half_extents_m=np.stack([volume.half_extents_m for volume in self.volumes]),
+            clearances_m=np.array(
+                [volume.clearance_m for volume in self.volumes], dtype=float
+            ),
+            tips_exempt=np.array(
+                [volume.tips_exempt for volume in self.volumes], dtype=bool
+            ),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MastGuardrailVolumeArrays:
+    """The volumes as contiguous arrays, converted once when the set is built.
+
+    The search and the per-tick clamp both read this form; converting per pose
+    would put a Python loop inside the work the arrays exist to remove
+    (general-architecture ADR 09).
+    """
+
+    centers_m: np.ndarray
+    orientations_wxyz: np.ndarray
+    half_extents_m: np.ndarray
+    clearances_m: np.ndarray
+    tips_exempt: np.ndarray
+
+    @property
+    def count(self) -> int:
+        return int(self.centers_m.shape[0])
 
 
 class MastGuardrailParameters(BaseModel):

@@ -69,7 +69,8 @@ no completeness claim.
 **Consequence:** the resolution is a declared parameter, and a goal that fails
 at it is refused with `NO_PATH`. The grid is not materialised: the search keeps
 the open set only. Poses are `numpy` arrays, so a layer of the search is one
-array operation rather than one tuple per cell.
+array operation rather than one tuple per cell
+([general-architecture ADR 09](../../../general-architecture/ADR.md#09-numerical-work-runs-on-numpy-arrays)).
 
 2026-11-03
 

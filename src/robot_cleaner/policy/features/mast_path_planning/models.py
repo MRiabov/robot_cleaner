@@ -21,14 +21,13 @@ from robot_cleaner.runtime.features.mast_guardrail.models import (
     MastGuardrailKeepOutSource,
     MastGuardrailKeepOutVolumeSet,
 )
-from robot_cleaner.shared.geometry.primitives.arrays import FloatArray3
+from robot_cleaner.shared.geometry.primitives.arrays import (
+    FloatArray3,
+    FloatArray3x2,
+)
 
 MastPose = FloatArray3
-AxisLimits = tuple[
-    tuple[float, float],
-    tuple[float, float],
-    tuple[float, float],
-]
+MastAxisLimits = FloatArray3x2
 _CONTRACT_CONFIG = ConfigDict(
     extra="forbid", frozen=True, strict=True, arbitrary_types_allowed=True
 )
@@ -95,15 +94,14 @@ class MastPathRequest(BaseModel):
     measured_pose: MastPose
     target_pose: MastPose
     keep_out: MastGuardrailKeepOutVolumeSet
-    axis_limits: AxisLimits
+    axis_limits: MastAxisLimits
     target_inside_volume_ids: tuple[str, ...] = ()
     now_s: Annotated[float, Field(ge=0.0)]
 
     @model_validator(mode="after")
     def require_usable_limits(self) -> "MastPathRequest":
-        for lower, upper in self.axis_limits:
-            if lower >= upper:
-                raise ValueError("MAST_PATH_AXIS_LIMITS_NOT_ORDERED")
+        if np.any(self.axis_limits[:, 0] >= self.axis_limits[:, 1]):
+            raise ValueError("MAST_PATH_AXIS_LIMITS_NOT_ORDERED")
         return self
 
 
