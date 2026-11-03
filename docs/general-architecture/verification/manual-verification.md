@@ -63,7 +63,8 @@ compression. `R` writes that readout to the
 session log, and every session writes a summary and a JSONL event log beside the
 entry point.
 
-The review keys are deliberately a superset of driving:
+The review keys extend the driving vocabulary; `C` is the one driving key the
+review takes over, for the copied diagnostics:
 
 | Key | Effect |
 | --- | --- |
@@ -74,6 +75,13 @@ The review keys are deliberately a superset of driving:
 | `Y` | Place the chassis at the selected window's working position, without cleaning |
 | `G` | Place the chassis there, deploy the supports, and run the window's whole pass |
 | `B` | After an episode ends, rebuild the machine at the episode's opening pose and resume |
+| `C` | Copy the review's diagnostics to the clipboard, and print the same block |
+
+The copied block names the seed, the profile, how the machine spawned, the
+selected window, the scene revisions, the worktree and commit the code was read
+from, the machine's position and heading, where the camera looks, and the
+invocation that reopens the same draw from that worktree. The block also goes to
+the terminal, so a session with no clipboard tool still has it.
 
 The window starts with its panel collapsed to one line, because a readout plus
 the whole control legend covers most of the scene once the machine is close to

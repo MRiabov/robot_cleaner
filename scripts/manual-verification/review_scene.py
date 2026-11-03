@@ -8,6 +8,7 @@ the manual vocabulary; the window carries a measured readout and the review keys
 
   REVIEW   R report   T/F shove roll/pitch   N next window
            P plan   Y place   G clean   B restart after a failure
+           C copy diagnostics
 
 Every review value is read from the running mechanism or from the runtime's own
 decision. `T` and `F` shove the chassis physically, so the IMU measures a real
@@ -16,7 +17,8 @@ while it moves. `P` plans the selected window and draws it in the scene; `Y`
 places the machine at that window's working position, and `G` places it, deploys
 the supports, and runs the whole pass. `H` collapses, hides, and expands the
 window's panel, and `B` rebuilds the machine at the episode's opening pose
-after a failure ends the episode.
+after a failure ends the episode. `C` copies the diagnostics — the draw, the
+worktree, the machine's position, and the camera — to the clipboard.
 
 `--preset plan` and `--preset clean` are the special cases used by
 `view_window_plan.py` and `clean_window.py`. `--headless` writes the summary
@@ -206,7 +208,8 @@ def _run_freeform(
             _attach_viewer(session)
             print(
                 "Left-drag orbits, the wheel zooms. R reports, T/F shove, "
-                "N next window, P plan, Y place, G clean. H cycles the panel."
+                "N next window, P plan, Y place, G clean, C copy. H cycles "
+                "the panel."
             )
             ticks = session.run(arguments.max_ticks)
         _write_summary(arguments.artifacts_dir / "review-session.json", session, ticks)

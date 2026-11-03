@@ -14,7 +14,7 @@ if str(_MANUAL_VERIFICATION_ROOT) not in sys.path:
     sys.path.insert(0, str(_MANUAL_VERIFICATION_ROOT))
 
 from review.measure import measure, mobility_runtime  # noqa: E402
-from review.session import ReviewSession  # noqa: E402
+from review.session import ReviewSession, review_controls  # noqa: E402
 from review.window_pass import (  # noqa: E402
     WindowPassOptions,
     spawn_for,
@@ -31,6 +31,7 @@ from robot_cleaner.simulation.mujoco.backend import (  # noqa: E402
     MuJoCoSpawn,
     build_mujoco_backend,
 )
+from robot_cleaner.simulation.mujoco.models import MuJoCoCamera  # noqa: E402
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec  # noqa: E402
 
 
@@ -82,6 +83,44 @@ def test_a_review_session_measures_and_restages_on_the_anchor(
         assert measured.marker_id == "brush.measured"
     finally:
         session.machine.close()
+
+
+def test_the_copied_diagnostics_name_the_draw_the_robot_and_the_camera(
+    scene_801: ResidentialSceneSpec,
+) -> None:
+    """`C` copies the block a reader needs to reopen the view on screen."""
+    spawn = MuJoCoSpawn.for_scene(scene_801)
+    machine = build_mujoco_backend(scene=scene_801, spawn=spawn, seed=801)
+    session = ReviewSession(
+        scene=scene_801,
+        machine=machine,
+        runtime=mobility_runtime(machine),
+        options=WindowPassOptions(
+            brush_width_m=0.36, brush_height_m=0.07127411872482185
+        ),
+        seed=801,
+        spawn_mode="approach",
+    )
+    try:
+        camera = MuJoCoCamera(
+            lookat=(1.0, 2.0, 3.0),
+            distance_m=6.0,
+            azimuth_deg=90.0,
+            elevation_deg=-25.0,
+        )
+        block = session.diagnostics(camera).as_text()
+
+        assert "seed 801" in block
+        assert scene_801.profile_id in block
+        assert "robot: x=" in block
+        assert "camera: lookat (1.00, 2.00, 3.00) m" in block
+        assert "--seed 801" in block
+        assert "--spawn approach" in block
+        assert "C copy diagnostics" in "\n".join(session.legend())
+        assert "c" in session.key_actions()
+        assert "C straighten" not in "\n".join(review_controls())
+    finally:
+        machine.close()
 
 
 def test_an_episode_ends_cleanly_and_restarts_at_the_opening_pose(

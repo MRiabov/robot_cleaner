@@ -14,7 +14,10 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
+from robot_cleaner.simulation.models import (
+    SimulationRuntimeStateSnapshot,
+    yaw_from_quaternion,
+)
 from robot_cleaner.simulation.mujoco.backend import MuJoCoCamera
 
 CameraFactory = Callable[[SimulationRuntimeStateSnapshot], MuJoCoCamera]
@@ -136,7 +139,7 @@ def follow_camera(
     """Track the chassis from behind its heading, not from a fixed scene angle."""
     del backend
     w, x, y, z = snapshot.chassis_quaternion_wxyz
-    yaw_deg = np.degrees(np.arctan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)))
+    yaw_deg = np.degrees(yaw_from_quaternion((w, x, y, z)))
     position = snapshot.chassis_position_m
     return MuJoCoCamera(
         lookat=(position[0], position[1], position[2] + height_offset_m),

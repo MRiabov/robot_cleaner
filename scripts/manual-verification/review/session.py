@@ -13,12 +13,13 @@ machine settles and the sensors report what they then measure.
 
 from __future__ import annotations
 
+import shlex
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
-from math import cos, pi, sin, sqrt
+from math import cos, degrees, pi, sin, sqrt
 from pathlib import Path
 from random import Random
 from types import TracebackType
@@ -26,6 +27,11 @@ from types import TracebackType
 import numpy as np
 from pydantic import BaseModel, ConfigDict
 
+from review.diagnostics import (
+    RobotPose,
+    SessionDiagnostics,
+    compiled_counts,
+)
 from review.measure import ReviewMeasurement, mobility_runtime
 from review.measure import measure as measure_machine
 from review.window_pass import (
@@ -63,11 +69,16 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     ManualInputEvent,
     MastVelocityTarget,
 )
-from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
+from robot_cleaner.shared.geometry.primitives.primitives import (
+    Point2D,
+    Polygon2D,
+    Vec3,
+)
 from robot_cleaner.simulation.models import (
     ReviewBox,
     ReviewMarker,
     SimulationRuntimeStateSnapshot,
+    yaw_from_quaternion,
 )
 from robot_cleaner.simulation.mujoco.backend import (
     MuJoCoBackend,
@@ -75,13 +86,19 @@ from robot_cleaner.simulation.mujoco.backend import (
     build_mujoco_backend,
 )
 from robot_cleaner.simulation.mujoco.kinematics import measure_mast_kinematics
-from robot_cleaner.simulation.mujoco.models import BASE_CLEARANCE_M
+from robot_cleaner.simulation.mujoco.models import BASE_CLEARANCE_M, MuJoCoCamera
 from robot_cleaner.simulation.mujoco.recording import MuJoCoRecorder
 from robot_cleaner.simulation.mujoco.viewer import (
     LEGEND_EXPANDED,
     MuJoCoViewer,
     Panel,
     brush_markers,
+)
+from robot_cleaner.simulation.scene.infrastructure.review.review_report import (
+    ClipboardStatus,
+    WorktreeIdentity,
+    copy_to_clipboard,
+    read_worktree_identity,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
@@ -93,6 +110,14 @@ DEFAULT_SHOVE_TICKS = 45
 
 # The key the window sends for Esc, which also means quit.
 ESCAPE = "\x1b"
+
+# `session.py` lives at `scripts/manual-verification/review/session.py`.
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+
+
+def review_controls() -> tuple[str, ...]:
+    """The driving legend with `C` given to the review's copy key."""
+    return tuple(line.replace("   C straighten", "") for line in LEGEND_EXPANDED)
 
 
 class ReviewAborted(RuntimeError):
@@ -111,6 +136,7 @@ class SessionAction(StrEnum):
     SHOVE = "SHOVE"
     END_EPISODE = "END_EPISODE"
     RESTART = "RESTART"
+    COPY = "COPY"
     END = "END"
 
 
@@ -270,6 +296,72 @@ class ReviewSession:
         self.reports.append(measurement.model_dump_json())
         self._log(SessionAction.REPORT, measurement.model_dump_json())
 
+    def diagnostics(self, camera: MuJoCoCamera) -> SessionDiagnostics:
+        """Snapshot the draw, the machine, the camera, and the checkout."""
+        snapshot = self.machine.observe()
+        worktree = read_worktree_identity(_REPOSITORY_ROOT)
+        position = snapshot.chassis_position_m
+        return SessionDiagnostics(
+            seed=self.seed,
+            profile=self.scene.profile_id,
+            spawn_mode=self.spawn_mode,
+            selected_window_id=self.selected_window_id,
+            generator_revision=self.scene.generator_revision,
+            asset_catalog_revision=self.scene.asset_catalog_revision,
+            compiled=compiled_counts(self.machine.scene_stats),
+            robot=RobotPose(
+                position_m=Vec3(
+                    x_m=float(position[0]),
+                    y_m=float(position[1]),
+                    z_m=float(position[2]),
+                ),
+                yaw_deg=degrees(yaw_from_quaternion(snapshot.chassis_quaternion_wxyz)),
+            ),
+            camera=camera,
+            worktree=worktree,
+            reopen_invocation=self._reopen_invocation(worktree),
+        )
+
+    def copy_diagnostics(self) -> ClipboardStatus:
+        """Print and copy the block that reopens this session's view."""
+        if self.viewer is None:
+            raise RuntimeError("the review session has no window for a camera")
+        diagnostics = self.diagnostics(self.viewer.camera)
+        text = diagnostics.as_text()
+        print(text, end="")
+        copied = copy_to_clipboard(text)
+        print(
+            "diagnostics copied"
+            if copied is ClipboardStatus.COPIED
+            else "no clipboard tool: the diagnostics are above"
+        )
+        self._log(SessionAction.COPY, copied.value)
+        return copied
+
+    def _reopen_invocation(self, worktree: WorktreeIdentity) -> str:
+        """Return the invocation that reopens this draw from its checkout."""
+        script = Path(__file__).resolve().parents[1] / "review_scene.py"
+        try:
+            inside = script.relative_to(worktree.path)
+        except ValueError:
+            inside = script
+        arguments = (
+            f"--seed {self.seed} --profile {shlex.quote(self.scene.profile_id)} "
+            f"--spawn {self.spawn_mode}"
+        )
+        if self.options.window_id:
+            arguments += f" --window {shlex.quote(self.options.window_id)}"
+        if self.spawn_mode == "at" and self.start_spawn is not None:
+            spawn = self.start_spawn
+            arguments += f" --at {spawn.x_m:.3f},{spawn.y_m:.3f},{spawn.yaw_rad:.4f}"
+        if self.spawn_mode == "approach" and self.options.standoff_m is not None:
+            arguments += f" --standoff {self.options.standoff_m:+.3f}"
+        return (
+            f"cd {shlex.quote(str(worktree.path))} && "
+            f"uv run --locked --extra sim python {shlex.quote(str(inside))} "
+            f"{arguments}"
+        )
+
     def _status(
         self,
         mode: PhysicalMode,
@@ -283,7 +375,7 @@ class ReviewSession:
         print(
             f"\r{snapshot.simulation_time_s:6.2f}s  "
             f"window={self.selected_window_id}  "
-            f"R report  T/F shove  P plan  G clean  Y place  N next",
+            f"R report  T/F shove  P plan  G clean  Y place  N next  C copy",
             end="",
             flush=True,
         )
@@ -402,7 +494,7 @@ class ReviewSession:
         viewer = MuJoCoViewer(
             self.machine,
             review_boxes=lambda: self.review_boxes,
-            legend=LEGEND_EXPANDED + ("",) + self.legend(),
+            legend=review_controls() + ("",) + self.legend(),
             readout=self.readout_lines,
             panel=Panel.COLLAPSED,
             markers=self.brush_markers,
@@ -530,6 +622,7 @@ class ReviewSession:
             "p": self.plan_selected,
             "y": self.place_at_selected,
             "g": self.run_selected,
+            "c": self.copy_diagnostics,
         }
 
     def legend(self) -> tuple[str, ...]:
@@ -537,6 +630,7 @@ class ReviewSession:
         return (
             "REVIEW   R report   T/F shove roll/pitch   N next window",
             "         P plan   Y place   G clean   B restart after a failure",
+            "         C copy diagnostics",
         )
 
     def run(self, maximum_ticks: int | None = None) -> int:
@@ -594,6 +688,9 @@ class ReviewSession:
                 key = event.key.lower()
                 if key == "b":
                     return True
+                if key == "c":
+                    self.copy_diagnostics()
+                    continue
                 if key in {"q", ESCAPE}:
                     return False
             self.viewer.present(0, measured)

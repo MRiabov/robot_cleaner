@@ -187,6 +187,12 @@ def _rotate_about(vector: np.ndarray, axis: np.ndarray, angle_rad: float) -> np.
     )
 
 
+def yaw_from_quaternion(quaternion_wxyz: tuple[float, float, float, float]) -> float:
+    """Return the ZYX heading of a chassis quaternion."""
+    w, x, y, z = quaternion_wxyz
+    return float(np.arctan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)))
+
+
 class ReviewBox(BaseModel):
     """One box a review window draws over the scene.
 

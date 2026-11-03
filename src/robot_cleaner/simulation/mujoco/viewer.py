@@ -30,6 +30,7 @@ from robot_cleaner.simulation.models import (
     SimulationRuntimeStateSnapshot,
 )
 from robot_cleaner.simulation.mujoco.kinematics import measure_mast_kinematics
+from robot_cleaner.simulation.mujoco.models import MuJoCoCamera
 from robot_cleaner.simulation.mujoco.recording import follow_camera
 
 CONTROL_HZ = 100
@@ -330,6 +331,7 @@ class MuJoCoViewer:
         self._elevation_deg = FOLLOW_ELEVATION_DEG
         self._distance_m = FOLLOW_DISTANCE_M
         self._pan_offset_m = np.zeros(3, dtype=float)
+        self._camera_lookat_m: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self._camera_azimuth_deg = 90.0
         self._camera_elevation_deg = FOLLOW_ELEVATION_DEG
         self._dragging = False
@@ -353,6 +355,16 @@ class MuJoCoViewer:
             float(self._pan_offset_m[0]),
             float(self._pan_offset_m[1]),
             float(self._pan_offset_m[2]),
+        )
+
+    @property
+    def camera(self) -> MuJoCoCamera:
+        """The free camera as the last drawn frame stood."""
+        return MuJoCoCamera(
+            lookat=self._camera_lookat_m,
+            distance_m=self._distance_m,
+            azimuth_deg=self._camera_azimuth_deg,
+            elevation_deg=self._camera_elevation_deg,
         )
 
     def orbit_camera(self, delta_x_px: float, delta_y_px: float) -> None:
@@ -464,6 +476,14 @@ class MuJoCoViewer:
         self._mujoco = mujoco
         self._window = window
         self._camera = camera
+        follow = self._follow(self._machine.observe())
+        self._camera_lookat_m = (
+            float(follow.lookat[0]),
+            float(follow.lookat[1]),
+            float(follow.lookat[2]),
+        )
+        self._camera_azimuth_deg = follow.azimuth_deg
+        self._camera_elevation_deg = follow.elevation_deg
         self._options = mujoco.MjvOption()
         self._perturbation = mujoco.MjvPerturb()
         self._scene = mujoco.MjvScene(mj, maxgeom=20000)
@@ -525,6 +545,16 @@ class MuJoCoViewer:
             self._keys.handle(_ESCAPE, True)
             self.close()
 
+    def _follow(self, measured: SimulationRuntimeStateSnapshot) -> MuJoCoCamera:
+        return follow_camera(
+            self._machine,
+            measured,
+            distance_m=self._distance_m,
+            azimuth_offset_deg=FOLLOW_AZIMUTH_OFFSET_DEG + self._orbit_deg,
+            elevation_deg=self._elevation_deg,
+            height_offset_m=FOLLOW_HEIGHT_M,
+        )
+
     def _draw(self, measured: SimulationRuntimeStateSnapshot) -> None:
         mujoco = self._mujoco
         mj = self._mj
@@ -546,15 +576,14 @@ class MuJoCoViewer:
             and options is not None
             and perturbation is not None
         )
-        follow = follow_camera(
-            self._machine,
-            measured,
-            distance_m=self._distance_m,
-            azimuth_offset_deg=FOLLOW_AZIMUTH_OFFSET_DEG + self._orbit_deg,
-            elevation_deg=self._elevation_deg,
-            height_offset_m=FOLLOW_HEIGHT_M,
+        follow = self._follow(measured)
+        lookat = np.asarray(follow.lookat, dtype=float) + self._pan_offset_m
+        camera.lookat[:] = lookat
+        self._camera_lookat_m = (
+            float(lookat[0]),
+            float(lookat[1]),
+            float(lookat[2]),
         )
-        camera.lookat[:] = np.asarray(follow.lookat, dtype=float) + self._pan_offset_m
         self._camera_azimuth_deg = follow.azimuth_deg
         self._camera_elevation_deg = follow.elevation_deg
         camera.distance = follow.distance_m

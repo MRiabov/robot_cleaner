@@ -13,6 +13,7 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     MAST_ELEVATION_MAX_RAD,
     MAST_ENTRY_ELEVATION_RAD,
 )
+from robot_cleaner.simulation.models import yaw_from_quaternion
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 # One backend revision names the pinned library. A change to the solver
@@ -221,7 +222,7 @@ class MuJoCoSpawn(BaseModel):
         candidate = scene.access_plan.spawn_candidates[0]
         pose = candidate.initial_pose
         x, y, z, w = pose.quaternion_xyzw
-        yaw = atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+        yaw = yaw_from_quaternion((w, x, y, z))
         positions = pose.actuator_positions
         return cls(
             x_m=pose.position_job_site_m.x_m,

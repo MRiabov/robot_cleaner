@@ -12,7 +12,7 @@ from robot_cleaner.simulation.hardware_definition.kinematics import (
     mast_extension_section_targets,
     sequence_mast_extension_sections,
 )
-from robot_cleaner.simulation.models import ActuatorId
+from robot_cleaner.simulation.models import ActuatorId, yaw_from_quaternion
 from robot_cleaner.simulation.mujoco.models import (
     MAST_EXTENSION_JOINTS,
     MAST_EXTENSION_PER_SECTION_MAX_M,
@@ -39,7 +39,7 @@ def measure_mast_kinematics(backend: Any) -> MastKinematics:
     if snapshot.chassis_tilt is None:
         raise ValueError("MAST_KINEMATICS_NEEDS_A_MEASURED_TILT")
     rotation = _chassis_rotation(
-        yaw_rad=_yaw_from_quaternion(snapshot.chassis_quaternion_wxyz),
+        yaw_rad=yaw_from_quaternion(snapshot.chassis_quaternion_wxyz),
         pitch_rad=snapshot.chassis_tilt.pitch_rad,
         roll_rad=snapshot.chassis_tilt.roll_rad,
     )
@@ -60,12 +60,6 @@ def measure_mast_kinematics(backend: Any) -> MastKinematics:
         side_offset_m=float((brush - pivot) @ side),
         reference_extension_m=float(extension),
     )
-
-
-def _yaw_from_quaternion(quaternion_wxyz: tuple[float, float, float, float]) -> float:
-    """Return the ZYX heading of a base quaternion."""
-    w, x, y, z = quaternion_wxyz
-    return float(np.arctan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)))
 
 
 def _chassis_rotation(yaw_rad: float, pitch_rad: float, roll_rad: float) -> np.ndarray:
