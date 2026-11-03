@@ -80,7 +80,7 @@ def test_mast_entry_deploys_the_supports_without_moving_the_mast() -> None:
         on_tick=trace,
     )
     schedule = ScriptedInput(
-        ((0, ("m",)), (1, ()), (500, ("v",)), (501, ()), (2000, ()))
+        ((0, ("m",)), (1, ()), (500, ("m",)), (501, ()), (2000, ()))
     )
 
     loop.run(schedule, scripted=schedule, maximum_ticks=1100)
@@ -182,7 +182,7 @@ def test_a_refused_entry_holds_in_stabilizing_instead_of_raising(
 def test_the_technician_returns_to_mobility_from_a_refused_entry(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """`V` has to work where a refusal leaves the technician, or it is a trap."""
+    """`M` has to work where a refusal leaves the technician, or it is a trap."""
     machine = build_mujoco_backend(
         seed=801,
         spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16),
@@ -205,7 +205,7 @@ def test_the_technician_returns_to_mobility_from_a_refused_entry(
     # own support again, which is what the return has to satisfy.
     monkeypatch.undo()
 
-    schedule = ScriptedInput(((0, ()), (1, ("v",)), (2, ()), (4000, ())))
+    schedule = ScriptedInput(((0, ()), (1, ("m",)), (2, ()), (4000, ())))
     loop.run(schedule, scripted=schedule, maximum_ticks=1500)
 
     assert runtime.physical_mode is PhysicalMode.MOBILITY
@@ -285,7 +285,7 @@ def test_the_manual_entry_anchors_the_base_and_brakes_the_wheels() -> None:
     assert machine.data.eq_active[anchor] == 1
     assert all(machine.mechanism.dof_damping[address] > 100.0 for address in wheels)
 
-    back = ScriptedInput(((0, ("v",)), (1, ()), (3000, ())))
+    back = ScriptedInput(((0, ("m",)), (1, ()), (3000, ())))
     loop.run(back, scripted=back, maximum_ticks=1600)
 
     assert _mode(runtime) is PhysicalMode.MOBILITY

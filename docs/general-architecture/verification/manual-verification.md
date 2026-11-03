@@ -111,7 +111,8 @@ direction of travel rather than an actuator to turn, and the readout reports
 where the brush actually is. The letter keys (`J`/`L`, `I`/`K`, `U`/`O`) still
 jog the joints directly when a joint has to be looked at on its own. `Space`
 stops the machine everywhere else, and `X` stops in mast operation too. `0`
-walks the mast to its home pose and holds it there; `V` returns to mobility. `C`
+walks the mast to its home pose and holds it there. `M` toggles between the
+two: it enters mast operation from mobility and returns to mobility from it. `C`
 straightens the heading in mobility.
 
 An episode ends cleanly rather than with a traceback. If an actuator command is
@@ -121,8 +122,9 @@ machine. `B` rebuilds the machine at the pose the episode opened on, so a
 reviewer who just watched the machine tip over can run the next case without
 restarting the process. The same recovery is what a refused mast entry needs:
 the supports stay deployed in `STABILIZING`, where the gate authorizes no mast
-actuator command, so `M` retries the entry once the machine is steady and `V`
-parks the mast as a setup action and retracts the outriggers back to mobility.
+actuator command, so `M` parks the mast as a setup action and retracts the
+outriggers back to mobility, and a second `M` retries the entry once the machine
+is steady.
 
 The shove is a physical input to the simulation, not a written sensor value: the
 machine moves, the IMU measures the motion, and the gate reports what it makes

@@ -353,16 +353,14 @@ class ManualDriveLoop:
                     if exit_requested:
                         return True
                 continue
-            if key_name == "v":
+            if key_name == "m":
+                # `M` toggles: outside mobility it always returns there, including
+                # from the `STABILIZING` hold a refused entry leaves, so the one
+                # key is never a trap. A retry is a second `M` from mobility.
                 self._pressed.clear()
                 self._enter_mobility_mode()
                 continue
             if self.runtime.physical_mode is PhysicalMode.STABILIZING:
-                if continuous and key_name == "m":
-                    # The supports are already deployed, so a retry re-reads the
-                    # interlock instead of deploying them a second time.
-                    self._pressed.clear()
-                    self._complete_mast_entry()
                 continue
             if continuous and key_name == "0":
                 # Walk the mast to its home pose and hold it there until the
@@ -388,7 +386,7 @@ class ManualDriveLoop:
         mode holds. `STABILIZING` is the mode a refused mast entry leaves the
         machine in: the supports are deployed and the mast may not be commanded,
         so sending one is refused by the gate. That refusal is a safe outcome,
-        not a loop failure, and the technician recovers with `v` or `m`.
+        not a loop failure, and the technician recovers with `m`.
         """
         mode = self.runtime.physical_mode
         if mode is PhysicalMode.MOBILITY:
@@ -666,8 +664,8 @@ class ManualDriveLoop:
         while it moves; the gate then refuses the next actuator command with a
         precondition reason. That is the machine saying "not now", so the loop
         stops jogging, names the reason once, and returns the deployed supports
-        to the mode that expects no mast motion. `M` retries the entry and `V`
-        retracts.
+        to the mode that expects no mast motion. `M` retracts to mobility, and a
+        second `M` retries the entry.
         """
         first = reason is not self._last_refusal
         self._last_refusal = reason

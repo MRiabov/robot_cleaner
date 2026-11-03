@@ -113,7 +113,7 @@ def test_legend_lists_every_key_group() -> None:
     text = "\n".join(legend_lines(expanded=True))
     for group in ("MOBILITY", "MAST", "VIEW", "GLOBAL"):
         assert group in text
-    for key in ("W/S", "A/D", "Space", "Ctrl", "V", "Q", "H"):
+    for key in ("W/S", "A/D", "Space", "Ctrl", "M", "Q", "H"):
         assert key in text
 
 
