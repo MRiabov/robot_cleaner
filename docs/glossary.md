@@ -119,6 +119,11 @@ a class name as much as it harms a sentence.
 - The qualified forms are the Domain and Internal terms of this file, so the
   file already contains the escape. The table only says which bare word is not
   one of them.
+- **A qualified name is added here first; that entry is the allowlist.** The
+  checker permits a phrase because a heading in this file or a Say cell spells
+  it. When a sentence needs a narrower name that no entry carries, add the term
+  under Domain or Internal; that is the sanctioned exception, not a reason to
+  widen a row or edit the checker.
 - **A ban matches every word segment.** An identifier is split at its camelCase,
   snake_case, kebab-case, and dot boundaries, and every segment is matched on
   its own: `RecordStore` carries the bare `record`, which no permitted phrase
@@ -1448,7 +1453,46 @@ sequence, a timestamp, and an age limit. It is accepted, rejected with a reason
 code, or dropped for being stale; there is no fourth outcome.
 
 `In code:` `DriveVelocityActuatorCommand`, `MastPositionActuatorCommand`,
-`MastVelocityActuatorCommand`, `WaterSetCommand`, `CommandResult`.
+`MastVelocityActuatorCommand`, `WaterSetActuatorCommand`,
+`ActuatorCommandResult`.
+
+---
+
+#### Actuator command kind
+
+What an actuator command asks for, independent of the actor that sends it: a
+rate ([mast velocity command](#mast-velocity-command)), a place
+([mast pose command](#mast-pose-command)), or a switch. The `authority` label
+names the actor; the actuator command kind names the request the adapter
+answers. The two are independent, so one actuator command kind can carry any
+authority.
+
+---
+
+#### Mast velocity command
+
+The actuator command that names a mast rate for each axis and holds those rates
+until the next one arrives, including an explicit stop at zero. A person at the
+local control panel sends it from held keys; the policy never sends it.
+
+Distinct from: [mast pose command](#mast-pose-command), which names where the
+mast should be rather than how fast it moves.
+
+`In code:` `MastVelocityActuatorCommand`.
+
+---
+
+#### Mast pose command
+
+The actuator command that names the mast's yaw, elevation, and extension and
+leaves the rates to the adapter. The
+[cleaning executor](policy/features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion)
+sends it.
+
+Distinct from: [mast velocity command](#mast-velocity-command), which asks for
+rates rather than a place.
+
+`In code:` `MastPositionActuatorCommand`.
 
 ---
 
@@ -2114,6 +2158,7 @@ for how a row is matched.
 | run record | job record |
 | record | name the kind: job record, experiment record, experiment result record, episode trace, policy observation record, training pair, evaluator record, runtime event |
 | command | actuator command |
+| jog / jogs / jogging / jogged | mast velocity command, held key, or joint motion — say which |
 | evidence | name what it is: job record, episode trace, policy qualification result, data-adequacy audit |
 | object | scene object, or name the thing: pane, door, obstacle |
 | agent | robot agent |

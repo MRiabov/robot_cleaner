@@ -373,7 +373,7 @@ class MuJoCoBackend:
     def execute_mast_velocity(
         self, actuator_command: MastVelocityActuatorCommand
     ) -> ActuatorCommandResult:
-        """Install a persistent bounded mast jog; advance no time."""
+        """Install a persistent bounded mast velocity command; advance no time."""
         if (
             abs(actuator_command.yaw_velocity_radps) > MAXIMUM_MAST_YAW_RADPS + 1.0e-9
             or abs(actuator_command.elevation_velocity_radps)
@@ -394,9 +394,10 @@ class MuJoCoBackend:
                 status=ActuatorCommandResultStatus.REJECTED,
                 failure_reason=failure.code,
             )
-        # A velocity jog steers the pose already commanded, not the measured one.
-        # Adopting the measured pose would let a zero-velocity hold track its own
-        # sag: the position servo would chase a target that follows gravity.
+        # A mast velocity command steers the pose already commanded, not the
+        # measured one. Adopting the measured pose would let a zero-velocity
+        # hold track its own sag: the position servo would chase a target that
+        # follows gravity.
         self._mast_velocity_target = (
             actuator_command.yaw_velocity_radps,
             actuator_command.elevation_velocity_radps,
@@ -633,7 +634,7 @@ class MuJoCoBackend:
         self._apply_mast_target()
         self._snapshot_cache = None
 
-    def brush_jog_velocity(
+    def brush_travel_rates(
         self, delta_m: tuple[float, float, float]
     ) -> tuple[float, float, float]:
         """Return mast axis rates that carry the brush by `delta_m` in one tick.

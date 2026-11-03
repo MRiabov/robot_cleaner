@@ -59,7 +59,7 @@ from robot_cleaner.simulation.models import (
 
 logger = structlog.get_logger(__name__)
 
-# Every key that jogs a mast axis, so one press cancels a walk to the home pose.
+# Every key that moves a mast axis, so one press cancels a walk to the home pose.
 MAST_KEY_NAMES = frozenset(
     {"w", "s", "a", "d", "j", "l", "i", "k", "u", "o", " ", "control"}
 )
@@ -71,7 +71,7 @@ MAST_KEY_NAMES = frozenset(
 # The brush is moved through space, not through the joints: a held key asks the
 # brush face to travel at this speed. Depth is slower because it is the
 # direction that presses the bristles into a pane.
-BRUSH_JOG_SPEED_MPS = 0.20
+BRUSH_TRAVEL_SPEED_MPS = 0.20
 BRUSH_PRESS_SPEED_MPS = 0.10
 
 SAFETY_REFUSALS = frozenset(
@@ -382,8 +382,8 @@ class ManualDriveLoop:
     def _send_mode_target(self, continuous: bool) -> None:
         """Send the one actuator command the current mode authorizes.
 
-        Mobility drives, mast operation jogs or walks to `home`, and every other
-        mode holds. `STABILIZING` is the mode a refused mast entry leaves the
+        Mobility drives, mast operation moves the mast or walks to `home`, and
+        every other mode holds. `STABILIZING` is the mode a refused mast entry leaves the
         machine in: the supports are deployed and the mast may not be commanded,
         so sending one is refused by the gate. That refusal is a safe outcome,
         not a loop failure, and the technician recovers with `m`.
@@ -399,7 +399,7 @@ class ManualDriveLoop:
             return
         if continuous:
             self._refresh_mast_target()
-        brush = self._brush_jog() if continuous else None
+        brush = self._brush_travel_rates() if continuous else None
         if brush is not None:
             self._require_mast_velocity(
                 MastVelocityTarget(
@@ -414,7 +414,7 @@ class ManualDriveLoop:
             return
         self._require_mast_velocity(self._mast_velocity_target)
 
-    def _brush_jog(self) -> tuple[float, float, float] | None:
+    def _brush_travel_rates(self) -> tuple[float, float, float] | None:
         """Return the mast rates that carry the brush through space, if it can.
 
         Mobility and mast operation are exclusive, so the drive keys carry the
@@ -423,8 +423,8 @@ class ManualDriveLoop:
         forward kinematics, so the loop names a direction; an adapter without
         that ability falls back to the joint keys, which are the letters.
         """
-        jog = getattr(self.machine, "brush_jog_velocity", None)
-        if jog is None:
+        rates = getattr(self.machine, "brush_travel_rates", None)
+        if rates is None:
             return None
         forward = ("w" in self._pressed) - ("s" in self._pressed)
         left = ("a" in self._pressed) - ("d" in self._pressed)
@@ -436,11 +436,11 @@ class ManualDriveLoop:
             return None
         step = self.machine.time_step_s
         try:
-            return jog(
+            return rates(
                 (
                     forward * BRUSH_PRESS_SPEED_MPS * step,
-                    left * BRUSH_JOG_SPEED_MPS * step,
-                    up * BRUSH_JOG_SPEED_MPS * step,
+                    left * BRUSH_TRAVEL_SPEED_MPS * step,
+                    up * BRUSH_TRAVEL_SPEED_MPS * step,
                 )
             )
         except ValueError:
@@ -663,7 +663,7 @@ class ManualDriveLoop:
         The mast shifts the centre of gravity and a pad can unload for a moment
         while it moves; the gate then refuses the next actuator command with a
         precondition reason. That is the machine saying "not now", so the loop
-        stops jogging, names the reason once, and returns the deployed supports
+        stops moving the mast, names the reason once, and returns the deployed supports
         to the mode that expects no mast motion. `M` retracts to mobility, and a
         second `M` retries the entry.
         """

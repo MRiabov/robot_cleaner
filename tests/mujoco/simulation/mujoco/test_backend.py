@@ -374,7 +374,7 @@ def test_the_lower_elevation_stop_holds_against_an_upright_moment() -> None:
 
 
 def test_a_zero_mast_velocity_holds_the_commanded_pose() -> None:
-    """A held jog keeps the commanded pose instead of following the sag."""
+    """A held mast velocity command keeps the commanded pose instead of following the sag."""
     backend = build_mujoco_backend(
         seed=801,
         spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),

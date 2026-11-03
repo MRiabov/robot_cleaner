@@ -7,7 +7,7 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
 )
 
 
-def test_the_letter_keys_jog_the_mast_axes() -> None:
+def test_the_letter_keys_move_the_mast_axes() -> None:
     assert MastVelocityTarget.from_pressed({"i"}).elevation_radps > 0.0
     assert MastVelocityTarget.from_pressed({"k"}).elevation_radps < 0.0
     assert MastVelocityTarget.from_pressed({"j"}).yaw_radps > 0.0

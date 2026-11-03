@@ -107,7 +107,7 @@ right, and `Space` and a control key raise and lower it. The adapter solves the
 joint rates from the brush's measured forward kinematics, so a key names a
 direction of travel rather than an actuator to turn, and the readout reports
 where the brush actually is. The letter keys (`J`/`L`, `I`/`K`, `U`/`O`) still
-jog the joints directly when a joint has to be looked at on its own. `Space`
+move one joint directly when that joint has to be looked at on its own. `Space`
 stops the machine everywhere else, and `X` stops in mast operation too. `0`
 walks the mast to its home pose and holds it there. `M` toggles between the
 two: it enters mast operation from mobility and returns to mobility from it. `C`

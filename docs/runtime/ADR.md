@@ -73,8 +73,8 @@ human operator and the autonomous operator drive the same machine.
 
 **Rejected:** a mechanism limit, or any other mechanism behaviour, that applies
 to one operator only. The case that raised this decision is a mast that winds up
-under a human operator's jogs because the anti-windup limit exists only in the
-autonomous operator's path.
+under a human operator's held keys because the anti-windup limit exists only in
+the autonomous operator's path.
 
 2026-11-03
 
@@ -87,12 +87,13 @@ autonomous operator's path.
 - [03](#03-human-and-autonomous-operators-drive-the-same-machine) says the
   machine behaves the same for every operator, but they still do not send the
   same actuator command types: a human operator's manual mast work sends
-  `MastVelocityCommand` jogs, and the
+  `MastVelocityActuatorCommand` mast velocity commands, and the
   [cleaning executor](../policy/features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion)
-  sends `MastPositionCommand` poses. A demonstration captured today therefore
-  carries actuator commands the autonomous operator never sends. Two answers are
-  open:
-  capture a demonstration as a sequence of `MastPositionCommand` poses so it
-  matches the executor, or keep the jog capture and convert it to poses during
-  training. The answer decides which data model a captured demonstration
-  carries.
+  sends `MastPositionActuatorCommand` mast pose commands. A demonstration
+  captured under today's commands would therefore carry actuator commands the
+  autonomous operator never sends. Two answers are open: capture a
+  demonstration as a sequence of mast pose commands so it matches the executor,
+  or keep the mast velocity commands and convert them to poses during training.
+  The answer decides which data model a captured demonstration carries. Nothing
+  captures a demonstration yet, so the question decides the first capture rather
+  than an existing one.

@@ -297,7 +297,7 @@ def test_the_manual_entry_anchors_the_base_and_brakes_the_wheels() -> None:
 def test_a_mast_command_refused_for_the_supports_holds_in_stabilizing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An unloaded pad mid-move stops the jog; it does not end the episode."""
+    """An unloaded pad mid-move stops the mast motion; it does not end the episode."""
     machine, runtime = _flat_machine()
     trace = _EntryTrace(runtime)
     loop = ManualDriveLoop(

@@ -377,11 +377,11 @@ is what measures whichever drive is in place.
   tick. The four extension joints are sequenced against their measured travel:
   a section below one that has not arrived at its own setpoint holds its last
   commanded travel, so a tip stopped by a blocker cannot spend the lower
-  strokes. A zero-velocity jog holds that setpoint; it never adopts the measured
-  pose, because the actuator does not back-drive. Each end of the working
-  elevation band is the linear actuator's stroke end: a block on the trunnion
-  meets a sphere on the boom at `0.18` and at `1.047 rad`, and the joint limit
-  is stiff as a backstop
+  strokes. A mast velocity command at zero holds that setpoint; it never adopts
+  the measured pose, because the actuator does not back-drive. Each end of the
+  working elevation band is the linear actuator's stroke end: a block on the
+  trunnion meets a sphere on the boom at `0.18` and at `1.047 rad`, and the
+  joint limit is stiff as a backstop
   ([hardware ADR 15](../hardware/ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band)).
   Both ends use a `2 ×` substep reference, so a faulted or unpowered axis rests
   on a unilateral support instead of following gravity past it. Measured at the
