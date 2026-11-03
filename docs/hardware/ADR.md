@@ -777,12 +777,12 @@ unindexed rotating housing, whose pointing direction is unknown.
 
 ### 26. The elevated camera's pointing follows the physical mode
 
-**Decided:** the camera gimbal is an actuator, so the physical mode says when it
-may move. It points only in `MOBILITY`, inside the swept envelope the
-narrow-passage rule validates. Every other mode holds it at a home direction.
-The one permitted exception is a bounded deviation during `MAST_OPERATION` that
-returns to home before the next mast movement, and that return needs a reference
-on each axis.
+**Decided:** the elevated camera's gimbal is an actuator, so the physical mode
+says when it may move. It points only in `MOBILITY`, inside the swept envelope
+the narrow-passage rule validates. Every other mode holds it at a home
+direction. The one permitted exception is a bounded deviation during
+`MAST_OPERATION` that returns to home before the next mast movement, and that
+return needs a reference on each axis.
 
 **Why:** the two phases ask opposite things of it. Moving through a corridor the
 machine needs to see where it is going, and the housing is one part of a fixed

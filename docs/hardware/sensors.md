@@ -59,6 +59,9 @@ calibration with it: every pan and tilt changes the transform between the lens
 and the base, and the pose channel measures that transform
 ([ADR 25](ADR.md#25-the-pose-channel-uses-a-camera-that-does-not-move)).
 
+It is the only camera of the five that turns. The front, rear, cleaning-head,
+and pose cameras are fixed to the part that carries them.
+
 **Cleaning-head.** Behind the cleaning head, on two rods fixed to the mast
 ([ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
 It serves fine alignment, the brush contact, the pane edges, and the

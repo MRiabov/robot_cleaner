@@ -1685,6 +1685,24 @@ It is positioned by the mast and does not move independently.
 
 ---
 
+#### Elevated camera
+
+The camera on the retractable mast above the chassis. It deploys upward for
+front-elevation context, window detection, pane selection, and the remote view,
+and it turns inside its semisphere housing to look around
+([hardware ADR 24](hardware/ADR.md#24-the-elevated-camera-turns-to-look-around)).
+
+It is the only camera of the five that turns; the front, rear, cleaning-head,
+and pose cameras are fixed to the part that carries them.
+
+`In code:` (not built to turn yet)
+
+Distinct from: [cleaning-head camera](#cleaning-head-camera), which is fixed and
+close to the brush, and [pose camera](#pose-camera), which is fixed and
+measures.
+
+---
+
 #### Cleaning-head camera
 
 The camera that watches the [brush contact](#brush-contact). It is fixed to the
