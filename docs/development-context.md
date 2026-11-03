@@ -25,6 +25,7 @@ policy is not started.
 | Evaluation | Built as contracts: job record, episode trace, the three readers, policy qualification and challenge sets, counted job attempts |
 | The articulated robot | **Built, not accepted.** The simulator builds the versioned URDF with four collidable wheels; the rear pair is driven through axle velocity actuators and the front pair is on passive swivels with a rounded tread contact. The mast, outriggers, brush, and cameras are built. The wheel-motion test passes; the articulation, brush, and passive-bending cases are not accepted |
 | MuJoCo backend | **Built, not accepted.** The package builds the URDF and a generated scene, resets settled, steps, observes, drives from the keyboard, and executes a whole-window plan. The mechanism, cleaning, and navigation cases are not accepted |
+| Brush pose channel | **Built as an ideal chain.** The calibrated camera and marker arrangement, the ray-plane shape, the constellation's planar pose, the named refusals, and the cleaning executor's use of it exist. The camera does not turn in the simulator, so the pointing bounds are modelled and not exercised. The marker bench is P2 |
 | Scene content | **Not accepted.** No batch of 3D scene objects has passed its review, and earlier schematic reviews are not scene measurements |
 | Policy-ready data handoff | **In progress, nothing accepted.** Scene validation, policy observation binding, reader separation, and raw episode recording exist as contracts behind the runtime contract |
 | Prediction-origin contracts | **Not started.** No prediction-origin contract has been accepted |
@@ -165,6 +166,10 @@ These claims are backed by a test or a measurement in this repository.
   OpenUSD stage, or sidecar is refused rather than repaired.
 - The policy qualification accounting keeps one outcome per counted job attempt,
   and a failed or missing attempt cannot be dropped.
+- The optical brush-pose channel reproduces the simulator's head position to
+  `0.001 mm` and its pivot-referenced deflection to `1.6 mm` on the `3.0 m`,
+  `0.8 rad` case, under the ideal detection chain. The cleaning run closes on
+  it and records `brush_pose_channel`; the test's bounds are `2 mm` and `20 mm`.
 
 ## What is measured, and what it was measured on
 
@@ -226,6 +231,7 @@ the output, and no such verdict exists.
 | House-to-road grade | near level to `30` degrees within `1.5 m` of elevation | A scene range derived from the typology research, not a survey |
 | Price and subscription | about `$4,000` and about `$2,500` per month | A business hypothesis |
 | Physical dynamics | simulator parameters | Not calibrated against hardware; transfer is P2 |
+| Brush pose detection chain | every marker found, an unbiased `0.1` pixel centroid, no false marker | The ideal chain the simulator and the estimator share; the marker bench and the real detection chain are P2 |
 
 ## Gaps and risks
 

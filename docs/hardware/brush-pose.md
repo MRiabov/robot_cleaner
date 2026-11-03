@@ -54,6 +54,33 @@ one optical measurement sees their sum
 ([cleaning ADR 06](../policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression)).
 The bristle tips are not a marker, and no arrangement of markers makes them one.
 
+## What the build carries
+
+The channel is built as the ideal chain below: the simulator places the markers,
+projects them through a calibrated `60` degree home view, and the estimator
+recovers the shape from the section-exit planes and the pose from the
+constellation's planar arrangement. It refuses by name - a missing marker, a
+modulation that does not match, a stale capture, an over-bound deflection, a
+degenerate solve - and the cleaning executor refuses the waypoint when a
+required channel is not available.
+
+The camera's home direction is calibrated once, at the nominal middle of the
+working elevation band and the telescope's travel, and held. The simulated
+housing is pinned to one direction, which is the mount action the
+[hardware todo](todo.md) still carries, so a bounded pointing deviation is
+modelled in
+[ADR 28](ADR.md#28-any-caller-may-point-the-camera-and-the-pose-pays) and not
+exercised here.
+
+The simulated chain samples at the contract's `30 Hz` and stamps the exposure
+`50 ms` before the read, so the consumer sees a held estimate between exposures
+rather than a value refreshed at the control tick.
+
+`In code:` `BrushPoseEstimator`, `IdealBrushPoseSensor`, `BrushPoseReader`,
+`policy/features/cleaning/brush_pose/`,
+`simulation/infrastructure/bindings/brush_pose_binding.py`,
+`simulation/mujoco/brush_pose.py`.
+
 ## Emission and reception
 
 The channel is one camera and two marker groups. Both groups are watched by the
@@ -74,7 +101,11 @@ chain and is the only viewpoint from which the deflection is observable
 The camera has no clean position either. The mast stands in the middle of the
 view at short range, and the view has to cover the `30` to `80` degree working
 elevation band. That is why it is held at home and calibrated there rather than
-tracking: a direction that changes is a transform that changes with it.
+tracking: a direction that changes is a transform that changes with it. The
+build calibrates the home direction from the camera to the middle of the
+working elevation band
+and holds it for the run; the mount that lets the housing reach that direction
+is the P2 action in [the hardware todo](todo.md).
 
 Held is not the same as trusted. The camera's direction is read from absolute
 feedback on each axis, at the output rather than the motor, so a return that
@@ -215,6 +246,11 @@ the channel state unknown, not a small calibration error. The channel is
 measured from a camera that can be elsewhere, so the camera's own direction is
 part of the measurement and is refused with it
 ([ADR 27](ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
+In the code the channel reports the policy observation's `ChannelState`, so
+`AVAILABLE` is the usable channel state and `STALE`, `MISSING`, and `FAILED`
+are the
+named ways it is not; the estimate's error bound is what separates a usable
+measurement from one that is over-bound.
 A permitted deviation spends the channel for the length of its pointing window
 and the return after it, which is the cost
 [ADR 28](ADR.md#28-any-caller-may-point-the-camera-and-the-pose-pays) puts a

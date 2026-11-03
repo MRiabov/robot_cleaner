@@ -23,10 +23,14 @@ from robot_cleaner.policy.features.cleaning.window.planning import TopFirstWindo
 from robot_cleaner.policy.features.cleaning.window.records import (
     ContactInputSource,
     PaneSurfaceSource,
+    ToolPoseSource,
     WindowCleaningResult,
 )
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
+)
+from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
+    ChannelState,
 )
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
     SafetyInputs,
@@ -111,6 +115,8 @@ def test_one_glass_stroke_writes_a_carrier_record_that_reads_back(
     assert WindowCleaningResult.model_validate_json(result.model_dump_json()) == result
     assert result.contact_input_source is ContactInputSource.CARRIER_CLEARANCE
     assert result.pane_surface_source is PaneSurfaceSource.DECLARED_JOB_SPECIFICATION
+    # The loop closed on the optical channel, not on the simulator's head pose.
+    assert result.tool_pose_source is ToolPoseSource.BRUSH_POSE_CHANNEL
     assert len(result.strokes) == 1
     assert len(result.reward_sequence) == 1
     recorded = result.strokes[0]
@@ -118,6 +124,8 @@ def test_one_glass_stroke_writes_a_carrier_record_that_reads_back(
     assert [waypoint.waypoint_index for waypoint in recorded.waypoints] == [0, 1]
     minimum_m = BrushParameters().minimum_carrier_clearance_m
     for waypoint in recorded.waypoints:
+        assert waypoint.pose_channel_state is ChannelState.AVAILABLE
+        assert waypoint.measured_deflection_m is not None
         assert waypoint.carrier_point is not None
         assert waypoint.carrier_gap_m is not None
         assert waypoint.commanded_pose is not None

@@ -1755,7 +1755,9 @@ It never reports the bristles' compression. One optical measurement sees mast
 bending, joint play, head compliance, and bristle deflection as one sum, and
 nothing in that sum identifies the bristles.
 
-`In code:` (not built yet)
+`In code:` `BrushPoseEstimate`, `BrushPoseEstimator`,
+`policy/features/cleaning/brush_pose/models.py`,
+`policy/features/cleaning/brush_pose/estimator.py`.
 
 Distinct from: [brush contact](#brush-contact) (the condition the contact bound
 is built on), [mast deflection](#mast-deflection) (the quantity it estimates).
@@ -1773,7 +1775,8 @@ sub-pixel at range and a monochrome sensor discards colour.
 A marker at a mast section exit reports the shape; three or four non-collinear
 markers on the cleaning head report the pose.
 
-`In code:` (not built yet)
+`In code:` `SectionMarkerSpec`, `CarrierMarkerSpec`,
+`policy/features/cleaning/brush_pose/models.py`.
 
 Distinct from: a scene light, which is content rather than a measurement.
 

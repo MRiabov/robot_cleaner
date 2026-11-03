@@ -97,6 +97,13 @@ class MuJoCoBinding:
     chassis_body_id: int
     cleaning_head_body_id: int
     mast_pivot_body_id: int
+    # The four telescopic section exits, in order from the boom tip outward, and
+    # the slide each one travels on. The optical station markers sit on these
+    # bodies, and the slides give the rigid axial position of each station.
+    mast_station_body_ids: tuple[int, ...]
+    mast_station_slide_qpos_addresses: tuple[int, ...]
+    mast_station_first_axial_m: float
+    elevated_camera_body_id: int
     beam_hinge_qpos_addresses: tuple[int, ...]
     beam_hinge_segment_lengths_m: tuple[float, ...]
 
@@ -206,6 +213,21 @@ class MuJoCoBinding:
             chassis_body_id=int(mechanism.body("chassis").id),
             cleaning_head_body_id=int(mechanism.body("cleaning_head").id),
             mast_pivot_body_id=_body_id(mechanism, "mast_elastic_y_0"),
+            mast_station_body_ids=tuple(
+                _body_id(mechanism, f"mast_elastic_y_{index}")
+                for index in range(1, len(MAST_EXTENSION_JOINTS) + 1)
+            ),
+            mast_station_slide_qpos_addresses=tuple(
+                int(mechanism.joint(name).qposadr[0])
+                for name in MAST_EXTENSION_JOINTS
+                if mechanism.joint(name) is not None
+            ),
+            mast_station_first_axial_m=(
+                float(mechanism.body("mast_elastic_y_1").pos[2])
+                if _body_id(mechanism, "mast_elastic_y_1") != -1
+                else 0.0
+            ),
+            elevated_camera_body_id=_body_id(mechanism, "elevated_camera"),
             beam_hinge_qpos_addresses=tuple(
                 int(joint.qposadr[0]) for joint in beam_joints
             ),

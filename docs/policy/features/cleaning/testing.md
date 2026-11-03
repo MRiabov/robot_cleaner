@@ -133,7 +133,7 @@ out; an e-stop preempts. Water is off and the fault carries its simulation time.
 
 ### The plan view draws the run's plan
 
-`tests/general/policy/features/cleaning/test_window_plan_view.py` and
+`tests/general/policy/features/cleaning/window/test_window_plan_view.py` and
 `tests/mujoco/simulation/mujoco/test_review_boxes.py`
 
 #### Setup
@@ -169,16 +169,43 @@ Prepare the support, then execute the one-stroke plan.
 
 #### Verify
 
-The result round-trips through JSON unchanged, names `carrier_clearance` and
-`declared_job_specification`, and carries one stroke with both waypoints in
-order. Every waypoint records its carrier point, its gap, and its commanded
-pose; every accepted one held the carrier at or above
+The result round-trips through JSON unchanged, names `carrier_clearance`,
+`declared_job_specification`, and `brush_pose_channel`, and carries one stroke
+with both waypoints in order. Every waypoint records its carrier point, its gap,
+its commanded pose, `AVAILABLE` for the optical channel, and a measured
+deflection; every accepted one held the carrier at or above
 `minimum_carrier_clearance_m` and carries an elevation effort residual.
 
 #### Fail
 
 A result that restates the plan instead of the carrier's measured pose, that
 drops a waypoint, or that lets an accepted carrier inside the bound fails.
+
+### The optical channel measures the built head and the loaded mast
+
+`tests/mujoco/policy/features/cleaning/test_brush_pose_channel.py::test_the_channel_measures_the_built_head_and_the_loaded_mast`
+
+#### Setup
+
+The MuJoCo backend on the flat ground at a `3.0 m` extension and a `0.8 rad`
+elevation, settled under its own weight.
+
+#### Exercise
+
+Read the optical channel's estimate and the simulator's own head pose.
+
+#### Verify
+
+The estimate is `AVAILABLE`; the head origin the channel reports, mapped into
+the scene frame, is within `2 mm` of the body the simulator moved; the loaded
+mast's measured deflection is reported within `20 mm` of the simulator's rigid
+tip; and the channel's carrier sector agrees with the simulator's to `2 mm` and
+one part in ten thousand of face direction.
+
+#### Fail
+
+An estimate that repeats the rigid pose, one that is unavailable under load, or
+one whose channel state claims `AVAILABLE` without the measurement fails.
 
 ## E2E
 

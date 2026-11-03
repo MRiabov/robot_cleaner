@@ -12,7 +12,11 @@ from robot_cleaner.simulation.hardware_definition.kinematics import (
     mast_extension_section_targets,
     sequence_mast_extension_sections,
 )
-from robot_cleaner.simulation.models import ActuatorId, yaw_from_quaternion
+from robot_cleaner.simulation.models import (
+    ActuatorId,
+    SimulationRuntimeStateSnapshot,
+    yaw_from_quaternion,
+)
 from robot_cleaner.simulation.mujoco.models import (
     MAST_EXTENSION_JOINTS,
     MAST_EXTENSION_PER_SECTION_MAX_M,
@@ -35,14 +39,7 @@ def measure_mast_kinematics(backend: Any) -> MastKinematics:
         data.xpos[backend.binding.cleaning_head_body_id], dtype=float
     ).copy()
     brush = np.asarray(backend.brush_center_world_frame(), dtype=float)
-    snapshot = backend.observe()
-    if snapshot.chassis_tilt is None:
-        raise ValueError("MAST_KINEMATICS_NEEDS_A_MEASURED_TILT")
-    rotation = _chassis_rotation(
-        yaw_rad=yaw_from_quaternion(snapshot.chassis_quaternion_wxyz),
-        pitch_rad=snapshot.chassis_tilt.pitch_rad,
-        roll_rad=snapshot.chassis_tilt.roll_rad,
-    )
+    rotation = measured_chassis_rotation(backend.observe())
     # [simulation hardware-definition ADR 12] The turret axis and the point it
     # passes through are part of the measured description, like the tilt: the
     # elevation pivot stands off that axis, so a yaw carries it around a circle.
@@ -65,6 +62,21 @@ def measure_mast_kinematics(backend: Any) -> MastKinematics:
         yaw_axis_point_world_frame=yaw_axis_point.copy(),
         yaw_axis_direction_world_frame=yaw_axis_direction.copy(),
         reference_yaw_rad=float(yaw),
+    )
+
+
+def measured_chassis_rotation(snapshot: SimulationRuntimeStateSnapshot) -> np.ndarray:
+    """Return the scene-from-chassis rotation the machine can measure.
+
+    The attitude comes from the IMU (hardware ADR 17) and the heading from the
+    measured yaw, because a gravity sensor measures no yaw.
+    """
+    if snapshot.chassis_tilt is None:
+        raise ValueError("MAST_KINEMATICS_NEEDS_A_MEASURED_TILT")
+    return _chassis_rotation(
+        yaw_rad=yaw_from_quaternion(snapshot.chassis_quaternion_wxyz),
+        pitch_rad=snapshot.chassis_tilt.pitch_rad,
+        roll_rad=snapshot.chassis_tilt.roll_rad,
     )
 
 

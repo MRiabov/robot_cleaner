@@ -7,13 +7,18 @@ only apply targets; time advances only when the caller asks for steps.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from math import copysign, isfinite, radians
+from math import copysign, isfinite
 from time import perf_counter
 from typing import Any
 
 import numpy as np
 import structlog
 
+from robot_cleaner.policy.features.cleaning.brush_pose.models import (
+    BrushPoseContract,
+    BrushPoseEstimate,
+    BrushPoseTiming,
+)
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
     DriveVelocityActuatorCommand,
     MastPositionActuatorCommand,
@@ -35,12 +40,16 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     MAXIMUM_MAST_YAW_RADPS,
 )
 from robot_cleaner.simulation.hardware_definition.brush import (
-    BED_HALF_LENGTH_M,
     BrushCapabilityMode,
     BrushParameters,
 )
 from robot_cleaner.simulation.hardware_definition.elastic_mast import (
     ElasticMastParameters,
+)
+from robot_cleaner.simulation.infrastructure.bindings.brush_pose_binding import (
+    BrushPoseReader,
+    build_brush_pose_reader,
+    carrier_pose_from_head,
 )
 from robot_cleaner.simulation.models import (
     ActuatorId,
@@ -58,6 +67,7 @@ from robot_cleaner.simulation.mujoco.kinematics import (
     extension_section_targets,
     limit_mast_hinges,
     measure_mast_kinematics,
+    measured_chassis_rotation,
     resolve_mast_stations,
     sequenced_extension_section_targets,
 )
@@ -187,7 +197,31 @@ class MuJoCoBackend:
         )
         self._last_head_time_s = 0.0
         self._head_speed_m_s: float | None = None
+        self._brush_pose_timing = BrushPoseTiming()
+        self._brush_pose_contract = BrushPoseContract()
+        self._brush_pose_reader: BrushPoseReader | None = None
         self._reset_data_to_spawn()
+        yaw_address = self.binding.joints.get(ActuatorId.MAST_YAW)
+        elevation_address = self.binding.joints.get(ActuatorId.MAST_ELEVATION)
+        self._brush_pose_reader = build_brush_pose_reader(
+            data=self._data,
+            chassis_rotation_scene=self._measured_chassis_rotation(),
+            timing=self._brush_pose_timing,
+            contract=self._brush_pose_contract,
+            section_body_ids=self.binding.mast_station_body_ids,
+            slide_qpos_addresses=self.binding.mast_station_slide_qpos_addresses,
+            first_station_axial_m=self.binding.mast_station_first_axial_m,
+            head_body_id=self.binding.cleaning_head_body_id,
+            camera_body_id=self.binding.elevated_camera_body_id,
+            chassis_body_id=self.binding.chassis_body_id,
+            pivot_body_id=self.binding.mast_pivot_body_id,
+            yaw_qpos_address=(
+                -1 if yaw_address is None else yaw_address.qpos_addresses[0]
+            ),
+            elevation_qpos_address=(
+                -1 if elevation_address is None else elevation_address.qpos_addresses[0]
+            ),
+        )
 
     @property
     def faults(self) -> tuple[SimulationFault, ...]:
@@ -548,7 +582,7 @@ class MuJoCoBackend:
         return (float(mean[0]), float(mean[1]), float(mean[2]))
 
     def brush_carrier_pose(self) -> BrushCarrierPose:
-        """Return the rigid carrier's sector in the world frame.
+        """Return the rigid carrier's sector from the simulator's head pose.
 
         The carrier is concentric with the tip envelope, whose axis lies along
         the head's lateral axis `tip_radius_m` behind the tip at the head face,
@@ -556,25 +590,46 @@ class MuJoCoBackend:
         """
         head = self.binding.cleaning_head_body_id
         rotation = np.asarray(self._data.xmat[head], dtype=float).reshape(3, 3)
-        origin = np.asarray(self._data.xpos[head], dtype=float)
-        parameters = self.brush_parameters
-        axis_point = origin + rotation @ np.array(
-            [parameters.brush_face_standoff_m - parameters.tip_radius_m, 0.0, 0.0]
+        return carrier_pose_from_head(
+            origin=np.asarray(self._data.xpos[head], dtype=float),
+            face=rotation[:, 0],
+            lateral=rotation[:, 1],
+            parameters=self.brush_parameters,
         )
-        axis = rotation[:, 1]
-        face = rotation[:, 0]
-        return BrushCarrierPose(
-            axis_point=(
-                float(axis_point[0]),
-                float(axis_point[1]),
-                float(axis_point[2]),
-            ),
-            axis_direction=(float(axis[0]), float(axis[1]), float(axis[2])),
-            face_direction=(float(face[0]), float(face[1]), float(face[2])),
-            root_radius_m=parameters.root_radius_m,
-            half_arc_rad=radians(parameters.carrier_arc_deg) / 2.0,
-            half_length_m=BED_HALF_LENGTH_M,
+
+    def brush_pose_estimate(self) -> BrushPoseEstimate | None:
+        """Return the optical channel's estimate for this step, if it is built."""
+        reader = self._brush_pose_reader
+        if reader is None:
+            return None
+        return reader.read(
+            data=self._data,
+            chassis_rotation_scene=self._measured_chassis_rotation(),
+            sequence_id=self._sequence_id,
+            now_s=self.clock.now_s,
         )
+
+    def brush_carrier_pose_from_channel(self) -> BrushCarrierPose | None:
+        """Return the carrier sector the optical channel measured, or `None`.
+
+        The estimate is in the robot frame; the cleaning executor works in the
+        scene frame, so the same measured chassis rotation the camera used maps
+        it back. `None` means the channel is not usable and the consumer must
+        choose its fallback.
+        """
+        estimate = self.brush_pose_estimate()
+        reader = self._brush_pose_reader
+        if estimate is None or reader is None:
+            return None
+        return reader.carrier_pose(
+            estimate=estimate,
+            snapshot=self.observe(),
+            chassis_rotation_scene=self._measured_chassis_rotation(),
+            parameters=self.brush_parameters,
+        )
+
+    def _measured_chassis_rotation(self) -> np.ndarray:
+        return measured_chassis_rotation(self.observe())
 
     def engaged_tip_count(self) -> int:
         """Return how many tips carry compression."""
