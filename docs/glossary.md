@@ -1555,6 +1555,87 @@ Distinct from: [policy observation](#policy-observation).
 
 ---
 
+#### Guardrail
+
+The limit on how much a given policy is allowed to proceed. It bounds the
+policy's action against the places the machine may not enter and the loads it
+may apply, and it can sit at any level: a policy proposal, a plan, a waypoint,
+an actuator command, or an applied step.
+
+Distinct from: [command authorization](#command-authorization), which answers
+whether an actuator command may run; a guardrail shapes how far an allowed
+action may go. Distinct from the safety envelope, which turns a policy proposal
+into an actuator command or a refusal.
+
+---
+
+#### Mast guardrail
+
+The guardrail for mast work: yaw, elevation, extension, the rigid head, and the
+bristle tips. It bounds the mast against the scene objects it may not enter and
+the contact force the brush may apply.
+
+Distinct from: the [mast](#mast) itself, which it bounds, and the
+[navigation guardrail](#navigation-guardrail), which bounds chassis drive. It
+can sit at more than one level; name the level when the distinction matters, as
+in the mast guardrail in the plan and the mast guardrail at the actuator update.
+
+---
+
+#### Navigation guardrail
+
+The guardrail for chassis drive and local navigation. It bounds the chassis and
+the mast's transport pose against the scene objects and the job site edge it may
+not cross.
+
+Distinct from: the [mast guardrail](#mast-guardrail), which bounds mast work. It
+is the chassis-drive counterpart, and it is not designed yet.
+
+---
+
+#### Mast guardrail keep-out volume
+
+One conservative box standing for one scene object the mast may not enter, with
+the clearance for its class and whether the bristle tips may enter it.
+
+Distinct from: the [scene object](#scene-object) itself; the box is the mast
+guardrail's conservative stand-in, not the scene object's exact shape.
+
+---
+
+#### Mast guardrail keep-out volume set
+
+The precomputed tuple of mast guardrail keep-out volumes the mast guardrail
+reads at one step. It carries no volumes before a work area is installed, and
+the mast guardrail then has no scene object to avoid.
+
+Distinct from: the target pane and its frame regions, which are the only mast
+guardrail keep-out volumes the bristle tips may enter.
+
+---
+
+#### Mast guardrail keep-out clearance
+
+The shortest perpendicular distance from one of the mast guardrail's bodies —
+the boom capsules, the rigid head box, or the bristle tip envelope — to a mast
+guardrail keep-out volume's face. A negative value means the body is inside the
+volume.
+
+Distinct from: the carrier clearance, which is the rigid carrier's distance to
+the pane surface, and the lane clearance, which is the plan's in-plane margin.
+
+---
+
+#### Mast guardrail press limit
+
+The maximum contact force the brush may apply to the pane or frame, with a soft
+value and a hard value.
+
+Distinct from: the deepest-tuft compression backstop, which is a depth, not a
+force, and the carrier clearance, which is a position.
+
+---
+
 #### Command authorization
 
 The check that answers whether an actuator command may run: operator, workflow

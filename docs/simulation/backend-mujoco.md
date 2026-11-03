@@ -398,7 +398,7 @@ is what measures whichever drive is in place.
   is reported in the readout and in the application log, and reporting it does
   not take control away, so the active operator can back off. The same blocked
   axis is driven at the declared effort bound in
-  [`MastGuardParameters`](hardware-definition/data-models.md#mastguardparameters),
+  [`MastGuardrailParameters`](hardware-definition/data-models.md#mastguardrailparameters),
   not at the actuator's own limit, so an obstruction stops the mast instead of
   bending it. The bound carries the brush contact a cleaning pass needs and
   stays below the force that damages the glass, seal, or frame, and it is one
@@ -441,19 +441,20 @@ is what measures whichever drive is in place.
   `0.094 rad` at `500 N·m`; at the bottom end: `0.004`, `0.020`, and `0.081 rad`
   for the same moments. The pairs do not touch anywhere in the working elevation
   band.
-- **The mast guardrail.** The adapter calls `MastGuard.evaluate` after the
-  applied pose is advanced and before the servo targets are written. The guard
-  reads the measured pose, the per-axis head step, the boom sweep, the head box,
-  the precomputed keep-out set, and the measured contact force, and it returns
-  the pose the adapter may apply. It tests the keep-out before the press,
-  applies the safe axis subset, holds the entering or pressing axes at the
-  measured joint, and reports the status and the named scene object. The
-  adapter supplies the body poses at the measured pose and after each axis
-  alone, so the guard needs no kinematics. The keep-out set is built when the
-  work area is installed; the step does not walk the scene graph. `PRESS_HARD`
-  maps to `BRUSH_CONTACT_FORCE_LIMIT`; the adapter's measured non-target contact
-  records `PROPERTY_CONTACT` as a warning; `KEEP_OUT` and `PRESS_SOFT` are
-  clamps reported to the executing layer. The flow is in
+- **The mast guardrail.** The adapter calls `MastGuardrail.evaluate` after the
+  applied pose is advanced and before the servo targets are written. The mast
+  guardrail reads the measured pose, the per-axis head step, the boom sweep, the
+  head box, the precomputed mast guardrail keep-out volume set, and the measured
+  contact force, and it returns the pose the adapter may apply. It tests the
+  mast guardrail keep-out check before the press, applies the safe axis subset,
+  holds the entering or pressing axes at the measured joint, and reports the
+  status and the named scene object. The adapter supplies the body poses at the
+  measured pose and after each axis alone, so the mast guardrail needs no
+  kinematics. The mast guardrail keep-out volume set is built when the work area
+  is installed; the step does not walk the scene graph. `PRESS_HARD` maps to
+  `BRUSH_CONTACT_FORCE_LIMIT`; the adapter's measured non-target contact records
+  `PROPERTY_CONTACT` as a warning; `KEEP_OUT` and `PRESS_SOFT` are clamps
+  reported to the executing layer. The flow is in
   [the mast guardrail architecture](../runtime/features/mast-guardrail/architecture.md).
 - **Simulation time.** Every `SimulationRuntimeStateSnapshot` carries the step
   index and the simulation timestamp, and every fault carries the simulation

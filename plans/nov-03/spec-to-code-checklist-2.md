@@ -66,14 +66,14 @@ matching each one against both checklists.
 
 ## Mast guardrail (documented 2026-11-03)
 
-[Runtime ADR 05](../../docs/runtime/ADR.md#05-the-mast-guardrail-bounds-the-press-and-the-keep-out-below-every-operator)
+[Runtime ADR 05](../../docs/runtime/ADR.md#05-the-mast-guardrail-bounds-the-press-and-keep-out-below-every-operator)
 and the feature at
 [docs/runtime/features/mast-guardrail/](../../docs/runtime/features/mast-guardrail/README.md)
 are a specification change only. The design is written; the code is not.
 
 | Decision | State | Evidence or gap |
 | --- | --- | --- |
-| Runtime ADR 05 and feature ADR 01 to 11: one mechanism guard below every operator; keep-out plus press bound; per-class clearances and the `10 N`/`20 N` provisional press pair | `DOC` | `src/robot_cleaner/runtime/features/` has `command_authorization`, `control_loop`, and `stability`, but no `mast_guardrail`; there is no `MastGuard`, `MastGuardParameters`, `MastKeepOutSet`, `MastGuardObservation`, or `MastGuardReport` in `src/` or `tests/`. |
+| Runtime ADR 05 and feature ADR 01 to 11: one mechanism guard below every operator; keep-out plus press bound; per-class clearances and the `10 N`/`20 N` provisional press pair | `DOC` | `src/robot_cleaner/runtime/features/` has `command_authorization`, `control_loop`, and `stability`, but no `mast_guardrail`; there is no `MastGuardrail`, `MastGuardrailParameters`, `MastGuardrailKeepOutVolumeSet`, `MastGuardrailObservation`, or `MastGuardrailReport` in `src/` or `tests/`. |
 | The feature's test contract | `DOC` | Every case in [testing.md](../../docs/runtime/features/mast-guardrail/testing.md) is marked "Planned at"; the module paths do not exist. The feature's `file-trees.md` lists the same paths under its owned tree; nothing exists yet. |
 | `MG-012`, `MG-015`, and feature ADR 09: a measured non-target contact is a `PROPERTY_CONTACT` warning, not a fault | `DOC` | No `PROPERTY_CONTACT` event in `src/` or `tests/`. `RuntimeFaultCode` correctly has no such value; the warning, the named scene object, and `critical_safety_failures` are still absent from the run record. |
 | `MG-018` and feature ADR 11: a measured pose inside a no-touch area is a retreat, not a pause | `DOC` | No guard report reaches the executor, and the executor has no escape step before re-observation or a "clearance restored" resume condition. Cleaning ADR 06's amendment and requirement 14 say the same and are also unbuilt. |
