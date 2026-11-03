@@ -1,10 +1,11 @@
 # Mast guardrail plan
 
-Status (2026-11-03): design reviewed; the press bounds and the per-class keep-out
-clearance are confirmed, and the feature specification is written at
-`docs/runtime/features/mast-guardrail/` and awaits review. Three decisions remain
-(the free-space baseline source, the `PROPERTY_CONTACT` fault code, and the
-no-target allow-list), and no code is written. This page is the design item the
+Status (2026-11-03): design reviewed; the press bounds, the per-class keep-out
+clearance, the press release latch, and the adapter warning are confirmed, and
+the feature specification is written at
+`docs/runtime/features/mast-guardrail/` and awaits review. Two decisions remain
+(the mast no-pressure effort estimate and the no-target allow-list), and no code
+is written. This page is the design item the
 owner scheduled on 2026-11-03 in
 [runtime todo](../../docs/runtime/todo.md). The first measured case is
 [the manual top-frame drag](manual-top-frame-drag.bug-report.md); the existing
@@ -357,7 +358,7 @@ same report.
 | `PRESS_SOFT` | holds the axes pressing; tangential and away steps allowed | reports the measured press and the bound; no fault; keeps control with the active operator |
 | `PRESS_HARD` | holds every axis that would increase the load | `BRUSH_CONTACT_FORCE_LIMIT`, halt, fault lockout |
 | `CHANNEL_UNAVAILABLE` | holds the axes into the target pane's face; allows the away step | refuses the next mast actuator command with the missing/stale safety-input reason |
-| measured non-target contact | halts the mast | new `PROPERTY_CONTACT` fault; the guard failed |
+| measured non-target contact | stops the stroke | `PROPERTY_CONTACT` warning; the stroke is refused, no lockout; the guard failed to predict |
 
 Backing away is always allowed: a step that increases the distance from the
 held box or reduces the measured press is applied even in `PRESS_HARD` before
@@ -449,7 +450,7 @@ In scope:
 
 Acceptance: `uv run --locked pre-commit run --all-files` passes, the confirmed
 bounds and clearances are recorded in the feature documents, and the
-`PROPERTY_CONTACT` fault code is confirmed.
+`PROPERTY_CONTACT` warning is recorded as a warning, not a fault.
 
 Out of scope: code.
 
@@ -522,9 +523,9 @@ open item the todo already names; it is deliberately not designed here.
 
 ## Order and handoff
 
-1. PR 1 (specification) merges first. The bounds and the per-class clearances
-   are already confirmed; the `PROPERTY_CONTACT` fault code is the last
-   specification decision. Do not implement against an unconfirmed fault code.
+1. PR 1 (specification) merges first. The bounds, the per-class clearances, and
+   the warning severity are already confirmed; the remaining decisions do not
+   change the mechanism guard.
 2. PR 2 (press) lands before PR 3 (keep-out). The press bound is the case that
    is measured; the keep-out is the stronger guarantee and needs the scene
    boxes passed to the backend.
@@ -539,6 +540,8 @@ The next implementing change must not:
 - treat a missing load channel as zero load;
 - turn `KEEP_OUT` or `PRESS_SOFT` into a fault; they are normal clamps and the
   active operator keeps control;
+- turn a measured non-target contact into a fault; it is a warning, the stroke
+  is refused, and the machine keeps running;
 - remove the executor's wall-return check; it remains the plan-side and credit
   rule and the witness that the guard failed.
 
@@ -567,9 +570,10 @@ Settled on 2026-11-03:
 - **The guard keeps the press release hysteresis.** It is the guard's only
   state, carried in `MastGuardLatch` and cleared by `reset()`. The keep-out has
   no hysteresis.
-- **A measured non-target contact is the adapter's witness.** The adapter owns
-  the geom-to-scene-object map and raises `PROPERTY_CONTACT`; the guard stays
-  predictive and force-based.
+- **A measured non-target contact is the adapter's witness, and it is a
+  warning.** The adapter owns the geom-to-scene-object map and records
+  `PROPERTY_CONTACT` without a lockout; the guard stays predictive and
+  force-based.
 
 Still open:
 

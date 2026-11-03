@@ -30,5 +30,5 @@ it is the only memory. The keep-out has no latch.
 - The no-pressure effort estimator. It is the guard's measurement, not a value
   a caller may substitute.
 - The measured-contact comparison. It belongs to the adapter, which owns the
-  geom-to-scene-object map and raises `PROPERTY_CONTACT`
+  geom-to-scene-object map and records `PROPERTY_CONTACT` as a warning
   ([ADR 09](ADR.md#09-a-measured-non-target-contact-is-the-adapters-witness)).

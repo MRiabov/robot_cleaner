@@ -38,7 +38,10 @@
 - `src/robot_cleaner/simulation/models.py` owns `ActuatorId`; the adapter maps
   it to `MastGuardAxis` at the call point.
 - `src/robot_cleaner/runtime/features/command_authorization/models/faults.py`
-  owns `RuntimeFaultCode`; this feature adds the `PROPERTY_CONTACT` value.
+  owns `RuntimeFaultCode`; this feature adds no value. `PROPERTY_CONTACT` is a
+  warning event and an evaluation counter.
+- `src/robot_cleaner/runtime/models.py` owns `EventName`; this feature adds
+  `PROPERTY_CONTACT` as the warning event.
 - `src/robot_cleaner/runtime/features/control_loop/models/policy_observation.py`
   carries the guard report in the measured robot sample the policy reads. The
   runtime state snapshot is the safety gate's minimum and is not what the policy

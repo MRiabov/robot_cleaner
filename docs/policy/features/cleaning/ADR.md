@@ -394,7 +394,8 @@ pass as well as the frame strokes; a required region that emits no lane is still
 `FRAME_REGION_UNREACHABLE`, and a top pass with no admissible line is withheld.
 A frame stroke is held to its lane centre rather than to its whole footprint,
 because the bed's centre deliberately sits over the glass beside an edge member.
-The executor fails a stroke on a measured wall contact and records the fault.
+The executor fails a stroke on a measured wall contact and records the warning,
+not a machine fault.
 It also reads the mast guardrail report each tick: a guard hold on an axis the
 step needed stops the stroke and re-observes, and the clamp is recorded, because
 a correct guard prevents the measured contact that used to be the only witness.

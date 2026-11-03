@@ -326,8 +326,9 @@ Drive the head into the reveal with the keep-out set deliberately emptied.
 
 #### Verify
 
-The adapter raises `PROPERTY_CONTACT` with `reveal.west`, and the guard report
-is not the fault source.
+The adapter records `PROPERTY_CONTACT` with `reveal.west`, the stroke is
+refused, and the machine does not enter fault lockout. The guard report is not
+the warning source.
 
 #### Mocked
 

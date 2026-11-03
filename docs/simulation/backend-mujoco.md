@@ -452,8 +452,8 @@ is what measures whichever drive is in place.
   alone, so the guard needs no kinematics. The keep-out set is built when the
   work area is installed; the step does not walk the scene graph. `PRESS_HARD`
   maps to `BRUSH_CONTACT_FORCE_LIMIT`; the adapter's measured non-target contact
-  maps to `PROPERTY_CONTACT`; `KEEP_OUT` and `PRESS_SOFT` are clamps reported to
-  the executing layer. The flow is in
+  records `PROPERTY_CONTACT` as a warning; `KEEP_OUT` and `PRESS_SOFT` are
+  clamps reported to the executing layer. The flow is in
   [the mast guardrail architecture](../runtime/features/mast-guardrail/architecture.md).
 - **Simulation time.** Every `SimulationRuntimeStateSnapshot` carries the step
   index and the simulation timestamp, and every fault carries the simulation

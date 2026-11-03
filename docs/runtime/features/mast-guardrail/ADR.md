@@ -85,7 +85,7 @@ unworkable or lets the general wall be approached too closely; exempting the
 target for the rigid head, which would let the carrier reach the glass.
 
 **Consequence:** `MastKeepOutVolume` carries `clearance_m` and `tips_exempt`,
-and the measured non-target contact is a `PROPERTY_CONTACT` fault.
+and the measured non-target contact is a `PROPERTY_CONTACT` warning.
 
 2026-11-03
 
@@ -137,8 +137,8 @@ per-tick cost is measured against the step-time budget.
 inertial unit may capture the first contact transient as a depth probe. The
 joint pose at the event seeds the pane-surface depth for the press plan. The
 event is not a force measurement and not a pane-surface identity; a contact with
-a non-target face is a `PROPERTY_CONTACT`, and the press bound stays on the
-force channel.
+a non-target face is a `PROPERTY_CONTACT` warning, and the press bound stays on
+the force channel.
 
 **Why:** the brush-pose channel's `5 mm` head-position error at `6.5 m` is the
 same order as the `6 mm` soft compression, so a camera pose is a poor pane-depth
@@ -227,14 +227,14 @@ named and cleared explicitly.
 ### 09. A measured non-target contact is the adapter's witness
 
 **Decided:** the adapter compares its measured contacts with the same allow-list
-on the same tick and raises `PROPERTY_CONTACT` for a contact with a scene object
-outside it. The guard does not evaluate a measured contact; its report carries
-the predictive hold and the named scene object. The geom-to-scene-object map is
-built with the keep-out set.
+on the same tick and records `PROPERTY_CONTACT` as a warning for a contact with
+a scene object outside it. The guard does not evaluate a measured contact; its
+report carries the predictive hold and the named scene object. The
+geom-to-scene-object map is built with the keep-out set.
 
 **Why:** a measured contact is a force with no scene-object identity, and the
 guard's inputs are force and geometry. Giving the guard a per-tick contact list
-would add a data model and a second contact read for a fault that cannot shape
+would add a data model and a second contact read for a warning that cannot shape
 the step — the physical contact already stopped it. The adapter already reads
 contacts and already owns the scene map, and
 [runtime ADR 02](../../ADR.md#02-one-simulator-neutral-port-sits-under-the-authority)
@@ -245,9 +245,11 @@ measured read; the guard inferring the scene object from the load direction,
 which is not an identity; treating the contact as a keep-out hold, which hides
 the failure.
 
-**Consequence:** `PROPERTY_CONTACT` is raised on the adapter-to-runtime path,
-like `BRUSH_CONTACT_FORCE_LIMIT` is raised from `PRESS_HARD`. `MastGuardState`
-has no `PROPERTY_CONTACT` value.
+**Consequence:** `PROPERTY_CONTACT` is a recorded warning on the
+adapter-to-runtime path, not a `RuntimeFaultCode`: the stroke is refused, the
+run continues, and the evaluation counts it in `critical_safety_failures` for
+`AUT-010`. `MastGuardState` has no `PROPERTY_CONTACT` value. The hard press
+bound remains the fault, through `BRUSH_CONTACT_FORCE_LIMIT`.
 
 2026-11-03
 

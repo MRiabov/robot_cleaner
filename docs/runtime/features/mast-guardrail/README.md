@@ -45,13 +45,13 @@ bounds what the keep-out cannot see.
   and the ground is known; it seeds the pane depth and is not a force
   channel.
 - The adapter's measured contact map. The adapter compares contacts with the
-  same allow-list and raises `PROPERTY_CONTACT`; the guard does not evaluate a
-  measured contact.
+  same allow-list and records `PROPERTY_CONTACT` as a warning; the guard does
+  not evaluate a measured contact.
 - `ActuatorId` from `simulation/models.py` at the adapter call point, mapped to
   `MastGuardAxis` there.
 - `RuntimeFaultCode` from
   [command authorization](../command-authorization/data-models.md) for the hard
-  bound and the measured property contact.
+  bound.
 - The policy observation's measured robot sample, which carries the report to
   the autonomous operator.
 

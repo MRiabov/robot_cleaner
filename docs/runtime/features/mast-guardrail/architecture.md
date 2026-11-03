@@ -82,9 +82,10 @@ has no waypoint at all.
    included. The report is a notification: it does not authorize the step, and
    clearing it does not release the clamp.
 6. The runtime maps `PRESS_HARD` to `BRUSH_CONTACT_FORCE_LIMIT`. The adapter's
-   measured contact map raises `PROPERTY_CONTACT` when a measured contact names
-   a scene object outside the allow-list. `KEEP_OUT` and `PRESS_SOFT` are normal
-   clamps: they do not take control away, and they are reported to the
+   measured contact map records `runtime.property_contact` when a measured
+   contact names a scene object outside the allow-list; the stroke is refused
+   and the run continues, without a lockout. `KEEP_OUT` and `PRESS_SOFT` are
+   normal clamps: they do not take control away, and they are reported to the
    executing layer so the stroke stops instead of settling.
 
 ## Failure behaviour
@@ -97,7 +98,7 @@ has no waypoint at all.
 | The force reaches the hard bound | holds every axis that increases the load, reports `PRESS_HARD` | `BRUSH_CONTACT_FORCE_LIMIT`, halt, fault lockout |
 | The load channel is missing, stale, or invalid | holds the axes into the target pane's face, allows the away step; holds every axis with no target, reports `CHANNEL_UNAVAILABLE` | refuses the next mast actuator command with the missing or stale safety-input reason |
 | The keep-out set is empty | holds every axis, reports `CHANNEL_UNAVAILABLE` with `KEEP_OUT_UNKNOWN` | refuses the next mast actuator command; the set is never clear |
-| The adapter measures a head or tuft contact outside the allow-list | the contact already stopped the step; the guard reports its last clamp | `PROPERTY_CONTACT`, halt, fault lockout |
+| The adapter measures a head or tuft contact outside the allow-list | the contact already stopped the step; the guard reports its last clamp | records `runtime.property_contact` with the named scene object; the stroke is refused, no lockout; the evaluation counts it |
 | The target pane and frame are the only exemption | the tips may touch them; the boom and head still may not | normal operation |
 | No target pane is declared and the keep-out set is known | the tips may touch nothing; unobstructed motion is allowed | reports `NO_TARGET` |
-| A first-contact event lands on a non-target face | stops the step and does not seed the pane depth | `PROPERTY_CONTACT`, halt, fault lockout |
+| A first-contact event lands on a non-target face | stops the step and does not seed the pane depth | records `runtime.property_contact`; the stroke is refused, no lockout |

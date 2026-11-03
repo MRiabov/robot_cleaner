@@ -146,9 +146,9 @@ clearance and a `0.010 m` window-return clearance. It bounds the contact force
 at `10 N` soft and `20 N` hard, with `0.006 m` and `0.012 m` deepest-tuft
 backstops. The soft bound holds the toward component and leaves tangential and
 away motion; the hard bound holds and the runtime raises
-`BRUSH_CONTACT_FORCE_LIMIT`. The adapter's measured non-target contact is
-`PROPERTY_CONTACT`. The force values are `PROVISIONAL` until the P2
-brush-stiffness and seal/frame-wear measurement.
+`BRUSH_CONTACT_FORCE_LIMIT`. The adapter's measured non-target contact is a
+`PROPERTY_CONTACT` warning, not a fault. The force values are `PROVISIONAL`
+until the P2 brush-stiffness and seal/frame-wear measurement.
 
 **Why:** a press develops between actuator commands, and a held key is a mast
 velocity command with no force readout. The measured case bottomed the tuft
