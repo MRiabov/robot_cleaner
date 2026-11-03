@@ -150,6 +150,13 @@ access-constrained area it cannot leave with the water it holds, and the flow
 measurement is what lets a pass use a conservation profile where cleaning
 quality allows ([architecture](architecture.md#water-system)).
 
+Which instrument carries it is deferred to P2 by the owner on 2026-11-03. Until
+then the reserve is computed from the commanded flow and the time the valve was
+open, and the simulator carries no water sensor at all: P0 and P1 are simulator
+suites, and no decision in either reads a water quantity. The instrument belongs
+to the built machine, where the filter loads, the supply pressure varies, and a
+computed reserve drifts away from the tank it describes.
+
 ## Candidates and upgrades
 
 These are recorded so a later reader does not propose them as new. Each is held,
@@ -186,7 +193,9 @@ with a reason rather than a zero.
   with the mount. Deferred by the owner on 2026-11-03 as P2.
 - Which water quantity is measured: flow, pressure, a low-flow switch, or the
   reserve estimate alone? The four answer different questions, and the reserve
-  warning depends on which one is carried.
+  warning depends on which one is carried. *Deferred by the owner on 2026-11-03
+  as P2:* no P0 or P1 decision reads a water quantity, and the computed reserve
+  stands until the built machine needs the instrument.
 
 ## Resolved questions
 
