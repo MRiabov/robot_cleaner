@@ -66,7 +66,7 @@ telescope read as a mast breaking into blocks at every joint.
 A part whose contact shape is the part itself carries one geom that both draws
 and collides. The group decides what is drawn and `contype` and `conaffinity`
 decide what collides, and one geom can do both. The mast, the cleaning head, the
-carrier the brush sits on, and the camera housing on the head are that case:
+carrier the brush sits on, and the camera housing on the mast are that case:
 rigid parts whose only detail is a material, so the build keeps one geom per
 part and gives it the visible material. Two contact boxes were not the part they
 stood for: the first telescope section's stopped `50 mm` short at each end and
@@ -75,7 +75,7 @@ already prevents. They are the part now, and the outrigger leg's contact box no
 longer stands `2.5 mm` proud on each side of the leg. A part draws a second geom
 only where the visible detail cannot be a contact shape. The lens is the
 example: it stands `9 mm` proud of the camera housing, so it is drawn without
-collision, and the housing behind it is what meets the pane. The head is the
+collision, and the housing behind it is what collides. The head is the
 other direction: its box is a conservative contact bound behind the brush, so it
 keeps the contact and no rendered group, and the bed and bristle clusters in
 front of it are what a reviewer sees. The visible detail
@@ -92,7 +92,7 @@ group `3`.
 
 **Verification.** `tests/mujoco/simulation/mujoco/test_review_frame_shells.py`
 requires no body to draw two geometries at one pose, requires the mast sections
-and the camera housing on the head to draw a geometry that collides,
+and the camera housing on the mast to draw a geometry that collides,
 requires every contact-only geometry to sit inside the drawn part it stands for,
 and requires each solver device — the tuft spheres and the elevation stop pair —
 to be group `3`. The build with the merge disabled carries `17` coincident drawn

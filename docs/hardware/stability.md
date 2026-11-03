@@ -82,7 +82,7 @@ For preliminary analysis the aerodynamic force on an area is
 coefficient, `A` is the projected area, and `v` is the relative wind speed.
 Force scales with the square of speed, so a gust matters far more than its mean.
 The calculation integrates distributed load and moment along the telescoping
-sections and adds concentrated drag from the brush, the head camera and
+sections and adds concentrated drag from the brush, the camera package and
 enclosure, the hose and cable, and any other projected area at the mast tip. It
 evaluates the wind vector against every edge of the support polygon, because
 lateral wind can make roll about a side edge the limiting case rather than

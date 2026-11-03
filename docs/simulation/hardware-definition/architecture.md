@@ -15,15 +15,18 @@ as such. Visual detail may be finer than the collision shape. The description
 carries both, and a rendered frame draws one geometry per part: a part whose
 contact shape is the part itself carries one geometry that both draws and
 collides, and the backend reads contact from the geometry it draws
-([the MuJoCo backend](../backend-mujoco.md)). The mast sections and the camera
-on the head are rigid parts at the property, so each carries the geometry it
-collides with; the camera housing, not its `9 mm` lens, is the shape that would
-meet the pane. The head is the exception: its box is a conservative contact
-bound behind the brush, so it keeps the contact and no rendered group, and the
-brush in front of it is what a reviewer sees. A part draws a second geometry
-only for visible detail that cannot be a contact shape. A collision shape that
-no part carries — a tuft's contact sphere, the elevation stop pair — is a solver
-device, and the backend keeps it out of every rendered frame.
+([the MuJoCo backend](../backend-mujoco.md)). The mast sections and the
+cleaning-head camera are rigid parts, so each carries the geometry it collides
+with; the camera housing, not its `9 mm` lens, is that geometry. The camera is
+set back from the mast's forward edge, so the brush and the head meet the
+property first
+([hardware ADR 19](../../hardware/ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
+The head is the exception: its box is a conservative contact bound behind the
+brush, so it keeps the contact and no rendered group, and the brush in front of
+it is what a reviewer sees. A part draws a second geometry only for visible
+detail that cannot be a contact shape. A collision shape that no part carries —
+a tuft's contact sphere, the elevation stop pair — is a solver device, and the
+backend keeps it out of every rendered frame.
 
 Coordinates are metres, seconds, radians, newtons, and kilograms. Robot `+X` is
 forward, `+Y` is left, and `+Z` is up; positive chassis yaw is counter-clockwise
@@ -110,20 +113,23 @@ is fixed on purpose: changing extension updates passive parameters, and it never
 rebuilds the scene, swaps robots, or assigns an elastic coordinate.
 
 **The cleaning head and the brush.** The head is a rigid link whose cleaning
-face and head camera point along the front-elevation normal. It carries a
-visible brush: the solid `0.0508 m` plastic quarter-cylinder carrier and one
+face points along the front-elevation normal. It carries a visible brush: the
+solid `0.0508 m` plastic quarter-cylinder carrier and one
 visible bristle lattice on each of the tufts, out to the `0.127 m` tip envelope.
 The tufts are one coarse compliant bed whose backing layer is attached to the
 head; each tuft has its own slide and its cluster moves with it, so the exposed
 bed compresses and recovers visibly. The carrier is a rigid part, so it carries
-the geometry it collides with, and so does the camera housing on the head. The
-tufts carry the compliant contact: their contact spheres are solver devices and
-no rendered frame draws them, and the bed envelope they lie on is the geometry a
-reviewer watches. Two capability modes are recorded with a
-run: `visual_only` creates no tuft bed and may carry navigation, and
-`soft_contact` creates it and is the only mode that can supply brush contact or
-pane cleaning. The carrier is drawn in both modes, because it is part of the
-head a reviewer is looking at.
+the geometry it collides with. The cleaning-head camera is fixed to the mast,
+set back from its forward edge, and looks over the head at the brush face
+([hardware ADR 19](../../hardware/ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge));
+its housing is the geometry it collides with, and the head no longer carries it.
+The tufts carry the compliant contact: their contact spheres are solver devices
+and no rendered frame draws them, and the bed envelope they lie on is the
+geometry a reviewer watches. Two capability modes are recorded with a run:
+`visual_only` creates no tuft bed and may carry navigation, and `soft_contact`
+creates it and is the only mode that can supply brush contact or pane cleaning.
+The carrier is drawn in both modes, because it is part of the head a reviewer is
+looking at.
 
 **The outriggers.** Two prismatic legs leave the chassis at `+0.30 m` forward,
 `±0.13 m` lateral, angled `0.305 rad` downward and `45` degrees outward, with
@@ -144,7 +150,10 @@ outer face, looks along the lens axis, and takes the housing's `+Z` as up, so a
 frame rendered from a modelled camera never contains that camera's own housing
 ([ADR 11](ADR.md#11-a-camera-is-the-lens-its-housing-draws)). The rear camera is
 rotated to face backwards; the elevated camera rides a `0.25 m` prismatic
-extension so it can see over the head.
+extension so it can see over the head. The `cleaning_head` camera's link is
+fixed to the mast, set back from its forward edge, and looks over the head at
+the brush face
+([hardware ADR 19](../../hardware/ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
 
 **Commands and measurement.** A bounded actuator command becomes persisted
 controller targets that survive across steps until they are replaced or halted.
