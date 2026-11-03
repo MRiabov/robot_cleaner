@@ -401,6 +401,11 @@ class MastPose:
     target: tuple[float, float, float]
     applied: tuple[float, float, float]
     velocity: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    # A mast velocity command is integrated into the target, and a mast pose
+    # actuator command names it. The distinction survives a full release so the
+    # released axes can restart from the measurement.
+    velocity_driven: bool = False
+    push: tuple[int, int, int] = (0, 0, 0)
     measured_previous: tuple[float, float, float] | None = None
     blocked_ticks: dict[ActuatorId, int] = field(
         default_factory=lambda: {axis: 0 for axis in MAST_AXES}
@@ -414,6 +419,8 @@ class MastPose:
     def reset(self, measured: tuple[float, float, float]) -> None:
         """Hold where the joints are and forget every actuator command and report."""
         self.velocity = (0.0, 0.0, 0.0)
+        self.velocity_driven = False
+        self.push = (0, 0, 0)
         self.target = measured
         self.applied = measured
         self.measured_previous = measured
@@ -421,11 +428,21 @@ class MastPose:
         self.blocked = ()
 
     def install_position(self, pose: tuple[float, float, float]) -> None:
+        self.velocity_driven = False
         self.velocity = (0.0, 0.0, 0.0)
         self.target = pose
 
     def install_velocity(self, velocity: tuple[float, float, float]) -> None:
+        """Install a mast velocity command, or release a velocity-driven axis.
+
+        A zero vector stops the axes a mast velocity command was pushing, but it
+        is not a mast pose command's release: a pose setpoint that is still
+        walking keeps the axis it was given until another mast pose command
+        replaces it.
+        """
         self.velocity = velocity
+        if self.velocity_driven or any(value != 0.0 for value in velocity):
+            self.velocity_driven = True
 
     def advance(
         self, measured: tuple[float, float, float]
@@ -435,8 +452,12 @@ class MastPose:
         A mast velocity command integrates into the target and moves the applied
         pose with it. A mast pose command walks the applied pose toward its
         setpoint at the axis rates. Neither may lead the measurement by more
-        than the bound, and neither is pulled back toward it.
+        than the bound, and neither is pulled back toward it while the push
+        continues. A released or reversed axis that had reached its lead is
+        re-based onto the measurement first, so the lead never outlives its
+        push and a reversal moves from the next tick.
         """
+        self._rebase_changed_push(measured)
         if any(value != 0.0 for value in self.velocity):
             previous = self.target
             moved = (
@@ -474,6 +495,49 @@ class MastPose:
             )
         return self.applied
 
+    def _rebase_changed_push(self, measured: tuple[float, float, float]) -> None:
+        """Drop a lead that a release or reversal has taken the push away from.
+
+        The lead is a prediction of where the arm would be, so it exists only
+        while the actuator command keeps pushing the axis in the same direction. A lead
+        that has not reached its bound is tracking lag, not a press, and the
+        ordinary ramp already returns it, so it is left alone; that keeps a path
+        that turns around mid-stroke on the contact its setpoint asks for.
+        Re-basing moves the applied pose toward the joints and asks for no
+        displacement, and a target integrated from a mast velocity command
+        restarts from the same place.
+        """
+        applied = list(self.applied)
+        target = list(self.target)
+        push = list(self.push)
+        for index in range(3):
+            direction = self._push_direction(index, measured)
+            if push[index] != 0 and direction != push[index]:
+                if self._at_lead(index, measured, push[index]):
+                    applied[index] = measured[index]
+                    if self.velocity_driven:
+                        target[index] = measured[index]
+            push[index] = direction
+        self.applied = (applied[0], applied[1], applied[2])
+        self.target = (target[0], target[1], target[2])
+        self.push = (push[0], push[1], push[2])
+
+    def _push_direction(self, index: int, measured: tuple[float, float, float]) -> int:
+        """Return which way the current actuator command asks one axis to travel."""
+        if self.velocity_driven:
+            return _sign(self.velocity[index])
+        asked = self.target[index] - measured[index]
+        if abs(asked) <= _TOLERANCES[index]:
+            return 0
+        return _sign(asked)
+
+    def _at_lead(
+        self, index: int, measured: tuple[float, float, float], direction: int
+    ) -> bool:
+        return direction * (self.applied[index] - measured[index]) >= (
+            _LEADS[index] - MAST_LEAD_EPSILON
+        )
+
     def update_blocked(
         self, measured: tuple[float, float, float], now_s: float
     ) -> tuple[ActuatorId, ...]:
@@ -488,23 +552,11 @@ class MastPose:
         previous = self.measured_previous or measured
         blocked: list[ActuatorId] = []
         for index, axis in enumerate(MAST_AXES):
-            push = (
-                self.velocity[index]
-                if self.velocity[index] != 0.0
-                else self.target[index] - self.applied[index]
-            )
-            forward = (
-                push > 0.0
-                and self.applied[index] - measured[index]
-                >= _LEADS[index] - MAST_LEAD_EPSILON
-            )
-            backward = (
-                push < 0.0
-                and measured[index] - self.applied[index]
-                >= _LEADS[index] - MAST_LEAD_EPSILON
+            pressed = self.push[index] != 0 and self._at_lead(
+                index, measured, self.push[index]
             )
             stalled = abs(measured[index] - previous[index]) <= MAST_BLOCKED_STALL_EPS
-            if (forward or backward) and stalled:
+            if pressed and stalled:
                 self.blocked_ticks[axis] += 1
             else:
                 self.blocked_ticks[axis] = 0
@@ -540,6 +592,10 @@ class MastPose:
                 axes=[axis.value for axis in previous],
                 simulation_time_s=now_s,
             )
+
+
+def _sign(value: float) -> int:
+    return 0 if value == 0.0 else (1 if value > 0.0 else -1)
 
 
 def _clamp(value: float, lower: float, upper: float) -> float:

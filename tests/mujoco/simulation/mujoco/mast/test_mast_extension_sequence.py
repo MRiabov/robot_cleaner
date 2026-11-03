@@ -178,7 +178,42 @@ def test_a_blocked_extension_stops_at_the_lead_and_reverses(
         else:
             pytest.fail("the brush did not reverse within 0.4 s")
         assert measured - after >= 0.001
-        assert ticks <= 30
+        assert ticks <= 3
         assert ActuatorId.MAST_EXTENSION not in backend.observe().blocked_mast_axes
+    finally:
+        backend.close()
+
+
+def test_a_released_blocked_extension_stops_pressing_in_one_tick(
+    scene_801: ResidentialSceneSpec,
+) -> None:
+    """Letting go of a held key drops the press instead of holding the lead."""
+    target = build_window_target(scene_801, WINDOW_ID)
+    backend = build_mujoco_backend(
+        scene=scene_801,
+        spawn=_spawn_for(target, scene_801, 0.0),
+        seed=SEED,
+    )
+    try:
+        _apply_mast_pose_and_settle(
+            backend, elevation_rad=ELEVATION_RAD, extension_m=0.0
+        )
+        _velocity(backend, MAXIMUM_MAST_EXTENSION_MPS, sequence_id=2)
+        backend.step(900)
+        blocked = backend.observe()
+        assert blocked.mast_applied_pose is not None
+        assert ActuatorId.MAST_EXTENSION in blocked.blocked_mast_axes
+        pressed = blocked.joint_positions[ActuatorId.MAST_EXTENSION]
+
+        _velocity(backend, 0.0, sequence_id=3)
+        released = backend.step(1)
+
+        applied = released.mast_applied_pose
+        measured = released.joint_positions[ActuatorId.MAST_EXTENSION]
+        assert applied is not None
+        # The yellow sphere returns to the brush and the press goes with it.
+        assert applied[2] - measured <= 1.0e-3
+        assert measured <= pressed + 1.0e-4
+        assert ActuatorId.MAST_EXTENSION not in released.blocked_mast_axes
     finally:
         backend.close()

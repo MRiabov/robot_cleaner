@@ -395,10 +395,12 @@ class MuJoCoBackend:
                 failure_reason=failure.code,
             )
         # A mast velocity command steers the pose already commanded, not the
-        # measured one. Adopting the measured pose would let a zero-velocity
-        # hold track its own sag: the position servo would chase a target that
-        # follows gravity. The applied pose is bounded against the measurement,
-        # so the actuator command cannot run away from the arm.
+        # measured one. Adopting the measured pose on every tick would let a
+        # zero-velocity hold track its own sag: the position servo would chase a
+        # target that follows gravity. `MastPose.advance` re-bases a released or
+        # reversed axis onto the measurement only when that axis had reached its
+        # lead, so the lead never outlives the push and the actuator command
+        # still cannot run away from the arm.
         self._mast_pose.install_velocity(
             (
                 actuator_command.yaw_velocity_radps,
@@ -885,8 +887,9 @@ class MuJoCoBackend:
 
         A position actuator command installs a target; this pose walks toward it
         at the axis rates, one control tick at a time, so it lags a new actuator
-        command, and it never leads the measured joints by more than the
-        actuator command lead.
+        command. A velocity actuator command is integrated into it. It never
+        leads the measured joints by more than the actuator command lead, and an
+        axis released or reversed at that lead is re-based onto the measurement.
         """
         return self._mast_pose.applied
 

@@ -119,7 +119,7 @@ bound the fixed `0.20 rad` limit let a bent section put its wall `73` to
 section's foot, the emerging tube's axis missed the exit point by `0.24` to
 `3.64 mm`; with the hinge at the exit it misses by `0.00 mm` at every extension.
 
-**Verification.** `tests/mujoco/simulation/mujoco/test_mast_hinge_limit.py`
+**Verification.** `tests/mujoco/simulation/mujoco/mast/test_mast_hinge_limit.py`
 requires the limit to be the clearance angle at six extensions, requires a
 stacked section to be stiffer than an extended one, and requires no section's
 wall to leave the tube below at the limit. A `0.20 rad` kink on the same
