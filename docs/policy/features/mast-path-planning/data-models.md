@@ -60,6 +60,31 @@ The planner's answer for one request.
 
 Exactly one of `path` and `refusal` is present.
 
+### The mast's bodies
+
+The search does not know the mast; it asks a `MastPathBodySource` where the
+bodies are at a layer of poses. `MastKinematicsBodySource` answers from the
+measured mechanism: the pose's yaw, elevation, and extension place four boxes,
+in the boom's own frame, as `(poses, bodies, 3)` arrays.
+
+| Body | Extent | What it is |
+| --- | --- | --- |
+| boom | the pivot to the boom top, across the outer tube and its collars | the fixed outer mast |
+| extension | the boom top to the head's origin, across the widest exposed section | the telescope that slides out |
+| head | the rigid carrier box behind the bristles | never exempt |
+| tips | the bed's arc at the tip radius, with the end-face tufts | exempt from a volume that carries `tips_exempt` |
+
+The boom is a capsule in the guardrail's language; the planner uses the box
+that circumscribes it. A circumscribed box can refuse a pose the capsule would
+clear, by at most `(sqrt(2) - 1) * radius` at a corner, and it never admits one
+the capsule would not — the direction a keep-out bound may err in.
+
+`MastPathBodies` carries `tips`, one flag per body. A tips-exempt volume is
+tested against the rigid bodies and skipped for the tip body; the tip body is
+tested against every other volume. The head and the tip boxes come from the
+brush parameters, so the bed's envelope has one definition rather than a second
+copy in the planner.
+
 ## Enums
 
 ### `MastPathRefusal`
@@ -84,6 +109,8 @@ outside the declared travel.
 - Every node keeps every body below the mast guardrail height ceiling.
 - When the first node is above that ceiling, the second node is lower and no
   later node rises above the node before it.
+- A tips-exempt volume never refuses the tip body and always refuses a rigid
+  body. The exemption is the target pane's, never the whole set's.
 - The planner carries the mast guardrail keep-out volume set; it never builds a
   volume, a clearance, or a scene-object name of its own.
 - All times are simulation time. Wall-clock time is never read.

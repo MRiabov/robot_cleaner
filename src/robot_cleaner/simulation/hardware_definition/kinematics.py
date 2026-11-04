@@ -26,6 +26,12 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     MAXIMUM_MAST_EXTENSION_MPS,
     MAXIMUM_MAST_YAW_RADPS,
 )
+from robot_cleaner.simulation.hardware_definition.mast_bodies import (
+    P0_MAST_BODY_GEOMETRY,
+    MastBodyGeometry,
+    boom_axis,
+    boom_side,
+)
 
 # A loaded position servo holds a little short of its setpoint. The gate opens
 # on the section above once it is inside this distance, so ordinary gravity load
@@ -140,12 +146,16 @@ def sequence_mast_extension_sections(
 
 @dataclass(frozen=True)
 class MastKinematics:
-    """A measured description of where the brush face is for one base pose.
+    """A measured description of where the mast's bodies are for one base pose.
 
     Every vector is a numpy array, and every pose method broadcasts: a scalar
     pose returns one `(3,)` point, `(N,)` arrays return `(N, 3)` points. The
     planner asks thousands of poses at once, so the batch is the primary form
     and a single pose is a batch of one.
+
+    The brush point is the bed's tip-envelope centre. `bodies` carries the
+    cross-sections and head offsets that turn the same pose into the boom, the
+    telescopes, the rigid head, and the tips.
     """
 
     pivot_world_frame: FloatArray
@@ -159,6 +169,7 @@ class MastKinematics:
     yaw_axis_point_world_frame: FloatArray
     yaw_axis_direction_world_frame: FloatArray
     reference_yaw_rad: float
+    bodies: MastBodyGeometry = P0_MAST_BODY_GEOMETRY
 
     def pivot_at(self, yaw: ArrayLike) -> FloatArray:
         """Return the elevation pivot after the turret has yawed (Rodrigues)."""
@@ -186,8 +197,8 @@ class MastKinematics:
         along = (along - self.reference_extension_m)[..., None]
         return (
             self.pivot_at(yaw)
-            + along * _boom_axis(self.chassis_rotation, yaw, elevation)
-            + self.side_offset_m * _boom_side(self.chassis_rotation, yaw, elevation)
+            + along * boom_axis(self.chassis_rotation, yaw, elevation)
+            + self.side_offset_m * boom_side(self.chassis_rotation, yaw, elevation)
         )
 
     def solve(
@@ -334,40 +345,6 @@ class MastKinematics:
                 np.stack([yaw, np.full_like(yaw, elevation), extension], axis=-1)
             )
         return np.stack(seeds, axis=1)
-
-
-def _boom_axis(
-    rotation: FloatArray, yaw: ArrayLike, elevation: ArrayLike
-) -> FloatArray:
-    yaw, elevation = np.broadcast_arrays(
-        np.asarray(yaw, dtype=float), np.asarray(elevation, dtype=float)
-    )
-    local = np.stack(
-        [
-            np.sin(elevation) * np.cos(yaw),
-            np.sin(elevation) * np.sin(yaw),
-            np.cos(elevation),
-        ],
-        axis=-1,
-    )
-    return local @ rotation.T
-
-
-def _boom_side(
-    rotation: FloatArray, yaw: ArrayLike, elevation: ArrayLike
-) -> FloatArray:
-    yaw, elevation = np.broadcast_arrays(
-        np.asarray(yaw, dtype=float), np.asarray(elevation, dtype=float)
-    )
-    local = np.stack(
-        [
-            np.cos(elevation) * np.cos(yaw),
-            np.cos(elevation) * np.sin(yaw),
-            -np.sin(elevation),
-        ],
-        axis=-1,
-    )
-    return local @ rotation.T
 
 
 _POSE_LOWER = np.array([MAST_YAW_MIN_RAD, MAST_ELEVATION_MIN_RAD, MAST_EXTENSION_MIN_M])

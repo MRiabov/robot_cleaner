@@ -10,6 +10,9 @@
   `MastPathPlanner`, which turns a request into a path or a refusal.
 - `src/robot_cleaner/policy/features/mast_path_planning/geometry.py`: the
   exact clearance between one body and one volume.
+- `src/robot_cleaner/policy/features/mast_path_planning/body_source.py`:
+  `MastKinematicsBodySource`, which dresses the measured mast as the boxes the
+  search measures.
 - `src/robot_cleaner/policy/features/mast_path_planning/__init__.py`: the
   published names.
 - `tests/general/policy/features/mast_path_planning/`: the simulator-neutral
@@ -34,8 +37,12 @@
   `MastGuardrailKeepOutVolumeSet`, `MastGuardrailKeepOutVolume`, and the
   clearance each volume carries. This feature reads them and never defines one.
 - `src/robot_cleaner/simulation/hardware_definition/kinematics.py` owns
-  `MastKinematics`, including the batched forward kinematics and the solve the
-  planner samples.
+  `MastKinematics`, including the batched forward kinematics, the solve the
+  planner samples, and the `bodies` geometry the source reads.
+- `src/robot_cleaner/simulation/hardware_definition/mast_bodies.py` owns the
+  mast's body geometry and `mast_bodies`, which places the boom, the
+  telescopes, the rigid head, and the tip envelope at a layer of poses. The
+  mast guardrail's own body models read the same placement later.
 - `src/robot_cleaner/policy/features/cleaning/window/executor.py` asks for the
   approach and the retreat and executes the returned sequence. It keeps the
   wall-return witness and the stroke plan.

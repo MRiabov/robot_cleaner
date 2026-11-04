@@ -30,17 +30,27 @@ _STEP = np.array([0.1, 0.1, 0.1], dtype=float)
 class _PoseBodies(MastPathBodySource):
     """One cube sitting at the pose: a synthetic mechanism description."""
 
-    def __init__(self, half_m: float = 0.05) -> None:
+    def __init__(self, half_m: float = 0.05, *, tips: bool = False) -> None:
         self._half = np.full(3, half_m)
+        self._tips = tips
 
     @override
     def bodies(self, poses: np.ndarray) -> MastPathBodies:
         array = np.asarray(poses, dtype=float)
         count = array.shape[0]
+        centres = array[:, None, :]
+        if self._tips:
+            # A tips body at the pose, and a rigid body standing well away, so
+            # an exempt volume can be tested against the tips alone.
+            centres = np.concatenate(
+                [centres + np.array([5.0, 0.0, 0.0]), centres], axis=1
+            )
+        body_count = centres.shape[1]
         return MastPathBodies(
-            centers_m=array[:, None, :],
-            rotations=np.broadcast_to(np.eye(3), (count, 1, 3, 3)),
-            half_extents_m=np.broadcast_to(self._half, (count, 1, 3)),
+            centers_m=centres,
+            rotations=np.broadcast_to(np.eye(3), (count, body_count, 3, 3)),
+            half_extents_m=np.broadcast_to(self._half, (count, body_count, 3)),
+            tips=np.array([False, True]) if self._tips else np.full(1, False),
         )
 
 
@@ -48,6 +58,8 @@ def _volume(
     scene_object_id: str,
     center: tuple[float, float, float],
     half: tuple[float, float, float],
+    *,
+    tips_exempt: bool = False,
 ) -> MastGuardrailKeepOutVolume:
     return MastGuardrailKeepOutVolume(
         scene_object_id=scene_object_id,
@@ -56,7 +68,7 @@ def _volume(
         orientation_wxyz=np.array([1.0, 0.0, 0.0, 0.0]),
         half_extents_m=np.asarray(half, dtype=float),
         clearance_m=0.0,
-        tips_exempt=False,
+        tips_exempt=tips_exempt,
     )
 
 
@@ -163,3 +175,33 @@ def test_the_same_request_returns_the_same_path() -> None:
     assert len(first.path.nodes) == len(second.path.nodes)
     for one, other in zip(first.path.nodes, second.path.nodes):
         assert np.array_equal(one.pose, other.pose)
+
+
+def test_a_tips_exempt_volume_lets_the_brush_face_touch_it() -> None:
+    planner = MastPathPlanner(
+        _PoseBodies(tips=True),
+        MastPathLimits(step=_STEP, maximum_expansions=5_000),
+        height_ceiling_margin_m=0.30,
+    )
+    request = _request(
+        (0.0, 0.0, -0.9),
+        (0.0, 0.0, 0.9),
+        (_volume("pane", (0.0, 0.0, 0.9), (0.3, 0.3, 0.3), tips_exempt=True),),
+    )
+
+    assert planner.plan(request).path is not None
+
+
+def test_a_volume_that_does_not_exempt_the_tips_still_refuses_them() -> None:
+    planner = MastPathPlanner(
+        _PoseBodies(tips=True),
+        MastPathLimits(step=_STEP, maximum_expansions=200),
+        height_ceiling_margin_m=0.30,
+    )
+    request = _request(
+        (0.0, 0.0, -0.9),
+        (0.0, 0.0, 0.9),
+        (_volume("pane", (0.0, 0.0, 0.9), (0.3, 0.3, 0.3)),),
+    )
+
+    assert planner.plan(request).refusal is MastPathRefusal.NO_PATH

@@ -107,7 +107,14 @@ def test_the_head_carries_no_flat_collision_primitive() -> None:
     """
     head = _link(_root(), "cleaning_head")
     assert head.find("collision") is None
-    assert head.find("visual") is None
+    visuals = head.findall("visual")
+    # The pose markers are visuals on the head, not a second carrier: they
+    # measure where the head is, and none of them draws the carrier or the bed.
+    assert [
+        visual
+        for visual in visuals
+        if not (visual.get("name") or "").startswith("pose_marker_")
+    ] == []
 
 
 def _cylinders(

@@ -33,6 +33,10 @@ today.
 ## Consumes
 
 - The measured mast pose, from the adapter.
+- The mast's bodies at each candidate pose — the boom, the telescopes, the rigid
+  head, and the tip envelope — from `MastKinematics` in
+  `simulation/hardware_definition/kinematics.py`, measured from the built
+  mechanism rather than copied from the description.
 - The mast guardrail keep-out volume set, from the map adapter:
   [mast guardrail](../../../runtime/features/mast-guardrail/README.md).
 - The target pose, from the cleaning plan or from a retreat.

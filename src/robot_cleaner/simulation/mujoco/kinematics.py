@@ -12,6 +12,9 @@ from robot_cleaner.simulation.hardware_definition.kinematics import (
     mast_extension_section_targets,
     sequence_mast_extension_sections,
 )
+from robot_cleaner.simulation.hardware_definition.mast_bodies import (
+    mast_body_geometry,
+)
 from robot_cleaner.simulation.models import (
     ActuatorId,
     SimulationRuntimeStateSnapshot,
@@ -53,6 +56,8 @@ def measure_mast_kinematics(backend: Any) -> MastKinematics:
     extension = joints.get(ActuatorId.MAST_EXTENSION, 0.0)
     axis = _boom_axis(rotation, yaw, elevation)
     side = _boom_side(rotation, yaw, elevation)
+    mechanism = backend.mechanism
+    boom_body_id = int(mechanism.body("mast_boom").id)
     return MastKinematics(
         pivot_world_frame=pivot,
         chassis_rotation=rotation,
@@ -62,6 +67,14 @@ def measure_mast_kinematics(backend: Any) -> MastKinematics:
         yaw_axis_point_world_frame=yaw_axis_point.copy(),
         yaw_axis_direction_world_frame=yaw_axis_direction.copy(),
         reference_yaw_rad=float(yaw),
+        bodies=mast_body_geometry(
+            backend.brush_parameters,
+            # The joint description treats the boom as one rigid reach, so the boom
+            # length is the measured reach at zero extension, not the nominal
+            # tube length: the difference is the mast's measured bend.
+            boom_length_m=float((head - pivot) @ axis) - float(extension),
+            boom_half_width_m=_body_cross_half_width(mechanism, boom_body_id),
+        ),
     )
 
 
@@ -181,6 +194,15 @@ def _tube_size(mechanism: Any, body_id: int) -> tuple[float, float, float]:
     )
     size = mechanism.geom_size[tube]
     return float(size[0]), float(size[1]), float(size[2])
+
+
+def _body_cross_half_width(mechanism: Any, body_id: int) -> float:
+    """The widest half-width any geom on a body presents across its axis."""
+    return max(
+        float(max(mechanism.geom_size[index][:2]))
+        for index in range(int(mechanism.ngeom))
+        if int(mechanism.geom_bodyid[index]) == body_id
+    )
 
 
 def limit_mast_hinges(

@@ -53,6 +53,7 @@ class MastPathVolumeArrays:
     rotations: np.ndarray
     half_extents_m: np.ndarray
     clearances_m: np.ndarray
+    tips_exempt: np.ndarray
     scene_object_ids: tuple[str, ...]
 
     @classmethod
@@ -65,6 +66,7 @@ class MastPathVolumeArrays:
             rotations=quaternion_to_matrix(arrays.orientations_wxyz),
             half_extents_m=arrays.half_extents_m,
             clearances_m=arrays.clearances_m,
+            tips_exempt=arrays.tips_exempt,
             scene_object_ids=tuple(
                 volume.scene_object_id for volume in keep_out.volumes
             ),
@@ -82,6 +84,7 @@ class MastPathBodies:
     centers_m: np.ndarray
     rotations: np.ndarray
     half_extents_m: np.ndarray
+    tips: np.ndarray
 
     def __post_init__(self) -> None:
         if self.centers_m.ndim != 3 or self.centers_m.shape[-1] != 3:
@@ -90,6 +93,8 @@ class MastPathBodies:
             raise ValueError("MAST_PATH_BODIES_ROTATIONS_MUST_MATCH_THE_CENTERS")
         if self.half_extents_m.shape != self.centers_m.shape:
             raise ValueError("MAST_PATH_BODIES_EXTENTS_MUST_MATCH_THE_CENTERS")
+        if self.tips.shape != (self.centers_m.shape[1],):
+            raise ValueError("MAST_PATH_BODIES_NEED_ONE_TIP_FLAG_PER_BODY")
 
 
 class MastPathBodySource:
@@ -106,25 +111,33 @@ def clearance_of_poses(
     """Return the smallest signed clearance at each pose, shaped `(P,)`.
 
     The smallest, not the mean: one body inside one volume is a contact even
-    when every other body is far from everything.
+    when every other body is far from everything. A volume that exempts the
+    tips is tested against the rigid bodies only, so the target pane cannot
+    refuse the brush face that has to touch it.
     """
     pose_count, body_count = bodies.centers_m.shape[:2]
-    result = np.empty(pose_count, dtype=float)
-    for pose_index in range(pose_count):
-        result[pose_index] = min(
-            float(
-                body_volume_clearance(
-                    bodies.centers_m[pose_index, body_index],
-                    bodies.rotations[pose_index, body_index],
-                    bodies.half_extents_m[pose_index, body_index],
-                    volumes.centers_m,
-                    volumes.rotations,
-                    volumes.half_extents_m,
-                    volumes.clearances_m,
-                ).min(initial=np.inf)
+    rigid_volumes = np.arange(volumes.count)
+    tip_volumes = np.flatnonzero(~volumes.tips_exempt)
+    result = np.full(pose_count, np.inf)
+    for body_index in range(body_count):
+        admitted = tip_volumes if bodies.tips[body_index] else rigid_volumes
+        if admitted.size == 0:
+            continue
+        for pose_index in range(pose_count):
+            result[pose_index] = min(
+                result[pose_index],
+                float(
+                    body_volume_clearance(
+                        bodies.centers_m[pose_index, body_index],
+                        bodies.rotations[pose_index, body_index],
+                        bodies.half_extents_m[pose_index, body_index],
+                        volumes.centers_m[admitted],
+                        volumes.rotations[admitted],
+                        volumes.half_extents_m[admitted],
+                        volumes.clearances_m[admitted],
+                    ).min()
+                ),
             )
-            for body_index in range(body_count)
-        )
     return result
 
 

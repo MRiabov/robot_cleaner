@@ -47,6 +47,24 @@ the clearance, a body swallowed by a volume, a diagonal corner gap, and a
 rotated volume. Then each returns the distance a reader can compute by hand,
 and the containment case is negative rather than clamped to zero.
 
+### The mast's bodies follow the pose
+
+`tests/general/simulation/hardware_definition/test_mast_bodies.py`
+
+At several yaw, elevation, and extension poses: the boom spans the pivot to the
+boom top, the extension fills the boom top to the head's origin, the tip
+envelope's forward face lands on the brush face standoff, and the brush point
+lies inside the tip envelope. Then the bodies are the measured mechanism's, not
+a second description of it.
+
+### The tips' exemption is tested per body
+
+`.../test_mast_path_planner.py::test_a_tips_exempt_volume_lets_the_brush_face_touch_it`
+
+A volume at the goal that carries `tips_exempt`. The tip body passes through
+it; the same volume without the exemption refuses the goal. The tips may touch
+the pane, and the rigid body may not.
+
 ### A path bends around a volume
 
 `tests/general/policy/features/mast_path_planning/test_mast_path_planner.py::test_a_path_bends_around_a_volume`
