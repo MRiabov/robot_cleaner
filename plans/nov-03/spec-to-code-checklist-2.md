@@ -24,6 +24,12 @@ code has outrun. None of the new specifications has implementing code except the
 mast lead and the batched search; the brush-pose numeric layer is derivation
 code, not the channel.
 
+Progress (2026-11-04, branch `fix/spec-to-code-drift-part-2`): suggested order
+item 1 is done. ADR 12's `ON_PLAN` gate, window-order ADR 02's `JobPane.reachable`
+and the start-time skip, and the three stale claims are closed; the mast path
+planning feature is being implemented on the parent branch and is not part of
+this pass.
+
 ## Where the order of work stands
 
 Part 1's group 1 (the machine and the review instrument) is done except step 15.
@@ -59,7 +65,7 @@ matching each one against both checklists.
 | Decision | State | Evidence or gap |
 | --- | --- | --- |
 | [Policy ADR 04](../../docs/policy/ADR.md#04-window-face-workability-is-a-policy-decision-on-the-estimated-map): one predicate, `assess_window_face_workability`, returns `WORKABLE`/`SKIP`/`DEFERRED` on the estimated map | `DOC` | Neither the predicate nor `WindowFaceWorkability` exists. Step 15 territory. |
-| [Window-order ADR 02](../../docs/policy/features/window-order/ADR.md#02-the-job-definition-carries-scene-intent-not-reachability): the job definition carries no reachability flag; `JobPane.reachable` is removed | `DRIFT` | `window_order/models.py:28` still declares `reachable: bool`, and `sequencing.py:41` skips on it. The scene's `PaneCleanability` still has `reachable` too (`simulation/scene/models.py:205`). |
+| [Window-order ADR 02](../../docs/policy/features/window-order/ADR.md#02-the-job-definition-carries-scene-intent-not-reachability): the job definition carries no reachability flag; `JobPane.reachable` is removed | `CODE+TEST` | Closed 2026-11-04: `JobPane` has no `reachable` field and `JobWorkflow.start` records no skip, so every pane starts `PENDING` and a skip is recorded only when a policy or runtime attempt reports one (`test_the_start_skips_no_pane_and_the_order_is_deterministic`). The scene's `SceneObject.reachable` stays: it is the compiled-scene intent behind `expected_manual_pane_count`, which policy ADR 04 allows. `assess_window_face_workability` and `JobPane.window_face_id` remain step 15. |
 | [Navigation ADR 05](../../docs/policy/features/navigation/ADR.md#05-a-working-position-requires-ground-that-carries-the-stance): feasible only on ground that carries the stance; no obstacle under a pad; slope inside the bound; per-edge margin at the pass's worst pose; stay/no-go as a filter | `DOC` | `WorkingPosition` has no limiting edge, margin, or stance slope (`working_position.py:34-43`). The search reads no support suitability, pad footprint, or no-go geometry. |
 | [Cleaning ADR 08](../../docs/policy/features/cleaning/ADR.md#08-pane-coverage-credits-the-compression-the-pass-holds): `0.005 m` design compression; credit at the held compression | `CODE+TEST` | Part 1 step 14. |
 | [Cleaning ADR 09](../../docs/policy/features/cleaning/ADR.md#09-every-plastic-member-on-the-glass-is-a-frame-region-and-the-sill-is-best-effort): every plastic member is a required frame region; `FRAME_REGION_UNREACHABLE` refuses the face; one `FrameRegionOutcome` per region | `CODE` + partial `TEST` | Region derivation is tested (`test_window_frame_regions.py`, 4 tests, including Georgian bars and the sill). `FrameRegionOutcome`, `frame_pass_complete`, `FRAME_TRANSOM`, and the `FRAME_REGION_UNREACHABLE` refusal have no test. |
@@ -110,7 +116,7 @@ consumer is built.
 | [ADR 10](../../docs/policy/features/cleaning/ADR.md#10-a-wall-return-is-never-touched-and-an-edge-member-is-swept-by-the-side): a wall return is never touched; an edge member is swept by the brush's side | `CODE+TEST` (plan), `CODE` (executor) | `wall_returns.py`, `WindowGeometry.wall_returns`, `WindowWallReturn`; the executor stops the stroke on `WaypointRefusal.WALL_RETURN_CONTACT` (`executor.py:525`). Plan-side tests in `test_top_first_window_planner.py` and `test_window_frame_regions.py`. No test drives a head into a return and asserts the stroke fails. |
 | ADR 10 consequence: frame credit is the union of footprints clipped to the member | `CODE` | Commit `ed0755f8`. No test names a side wipe on a member next to a return. |
 | [ADR 11](../../docs/policy/features/cleaning/ADR.md#11-a-cleaning-pass-goes-down-or-across-up-is-a-return): a cleaning pass goes down or across; up is an uncredited return | `DRIFT` (recorded exception) | `planning.py:176` still sweeps each pane column upward. The ADR calls this out of spec until the extension can retract under load. That needs a mechanism change, and the order of work does not schedule one. |
-| [ADR 12](../../docs/policy/features/cleaning/ADR.md#12-a-pass-covers-an-area-a-waypoint-is-one-sample-of-it): a pass is judged on its area; `ON_PLAN` reports, it does not fail | `DRIFT` | `StrokeCreditRule` still appends `ON_PLAN` to the failed predicates when a waypoint's `in_plane_error_m` exceeds `credit_margin_m` (`window/records.py:147-152`). Requirement 8 now says "reported as the distance from the planned footprint rather than as a gate on a single point." |
+| [ADR 12](../../docs/policy/features/cleaning/ADR.md#12-a-pass-covers-an-area-a-waypoint-is-one-sample-of-it): a pass is judged on its area; `ON_PLAN` reports, it does not fail | `CODE+TEST` | Closed 2026-11-04: `StrokeCreditRule.failed_predicates` no longer appends `ON_PLAN`; the distance stays on the waypoint's `in_plane_error_m`, and `test_an_off_plan_waypoint_reports_its_distance_without_failing_the_stroke` holds a `50 mm` offset stroke credited. The unused `credit_margin_m` went with the gate. |
 | [ADR 13](../../docs/policy/features/cleaning/ADR.md#13-the-brush-is-preloaded-and-the-press-rides-out-the-wobble): preload above the measured wobble, below the carrier bound; the run reports held gap, wobble, swing | `DOC` | No wobble measurement, no press floor, and no wobble or swing field on the result. The executor's opening pose (`5e43cc06`) is explicitly "not a support preload" and is not this. |
 | Requirement 14: no stroke touches a wall return | `CODE` | Same as ADR 10. |
 
@@ -136,10 +142,10 @@ in the tree is the scene's `WindowAssemblyInput`.
 | --- | --- | --- |
 | [Runtime ADR 03](../../docs/runtime/ADR.md#03-human-and-autonomous-operators-drive-the-same-machine): human and autonomous operators drive the same machine; a mechanism limit lives below the authority | `CODE` | The lead limit sits in the MuJoCo adapter (`simulation/mujoco/models.py`), not in an operator path. No test sends the same command under two authorities and compares the answers. |
 | [Runtime ADR 04](../../docs/runtime/ADR.md#04-an-actuator-command-is-answered-against-the-measured-machine): commands answered against measured joints; bounded per-axis lead; blocked axis reported; the lead belongs to the push | `CODE+TEST` | `MastPose.push` and `velocity_driven`; `_rebase_changed_push` drops a lead on release or reversal when the axis had reached it, and keeps a shorter lead as tracking lag. `test_mast_pose.py` has 7 tests: release, short lead, reversal, pose retarget, mid-stroke retarget, held pose, and zero velocity. `limit_mast_lead` and `MAST_LEAD_*` remain. |
-| `docs/simulation/todo.md` row "The mast command lead" | `DRIFT` (stale todo) | The row still asks for the lead, the blocked-axis report, the yellow sphere, and the `5 mm` arrival check that `8870d979` and `5eeed785` implemented. Close it, or reduce it to whatever part is still missing. |
+| `docs/simulation/todo.md` row "The mast command lead" | Closed 2026-11-04 | The row asked for the lead, the blocked-axis report, the yellow sphere, and the arrival tolerance that `8870d979` and `5eeed785` implemented. It is deleted; the remaining mast work is the pressing-force bound and the guardrail. |
 | [`ARM-014`](../../docs/prd.md) (P2): a held axis stops being driven; the pressing force stays inside a declared bound | `PARTIAL` | The blocked-axis detection exists (`MAST_BLOCKED_CONFIRM_TICKS`). The force bound is now specified provisionally at `10 N` soft and `20 N` hard by runtime ADR 05, but no guard code enforces it. The P2 measurement replaces the `PROVISIONAL` values. |
 | Runtime todo: guardrails on mast and drive actions | `DOC` | The 2026-11-03 deferral was overtaken: the mast-guardrail specification landed at `56b9afa2` and awaits review; the code does not exist. The row still asks to define the design and should shrink to the off-simulator map and the chassis-drive half when the specification PR merges. |
-| Vocabulary: human/autonomous operator, mast velocity/pose command, command lead, blocked mast axis; `jog` banned | `DOC` | Glossary only. Check code and the review panel for leftover `jog`/"control source" wording before closing. |
+| Vocabulary: human/autonomous operator, mast velocity/pose command, command lead, blocked mast axis; `jog` banned | Verified 2026-11-04 | The glossary holds the terms. A whole-tree scan finds `jog` and "control source" only in the glossary's Don't say table, so code and the review panel are clean. |
 | Command-authorization todo: one sequence counter per `CommandAuthority` (`RT-2`) | `DOC` | Not started. |
 
 ### Hardware and simulation
@@ -151,8 +157,8 @@ in the tree is the scene's `WindowAssemblyInput`.
 | [Simulation ADR 11](../../docs/simulation/hardware-definition/ADR.md#11-a-camera-is-the-lens-its-housing-draws), amended: every housing and support is a contact shape | `CODE+TEST` | Same tests as ADR 19. |
 | [Simulation ADR 12](../../docs/simulation/hardware-definition/ADR.md#12-the-kinematics-turn-the-pivot-with-the-turret): the pivot turns with the turret (`0.139 m` off-axis) | `CODE+TEST` | `kinematics.py:147-155`; `test_mast_pivot.py` (3 tests). |
 | Simulation todo: the manual drive's caster yaw transient on a quick reverse-turn | `DOC` | Recorded in `docs/simulation/experiments/2026-11-03-caster-yaw-transient.md`; the decision is open. |
-| Policy todo: working-position search cost | `DRIFT` | `efb6343d` batched the search (`MastKinematics.solve_many`, `MastStrokeEnvelope.permitted`, array frame transforms): `49.2 s` to `0.35 s` on seed `801`, identical `WorkingPosition`. `docs/development-context.md:184` and `docs/policy/todo.md:9` still say about `50 s`. The measured claim is stale; the open decision about the specified grid and solver remains. |
-| Simulation todo: the elevation actuator is a depiction | `DRIFT` (stale clause) | The URDF `mast_elevation` limit is `0.18` to `1.047 rad` (`p0_robot.urdf:222`), and a trunnion/sphere contact pair plus `test_the_lower_elevation_stop_holds_against_an_upright_moment` covers the bottom. The row still says the `0.18 rad` stop is not modeled. The decision whether to close the elevation loop as a prismatic actuator remains open. |
+| Policy todo: working-position search cost | Closed 2026-11-04 (claim) | `efb6343d` batched the search (`MastKinematics.solve_many`, `MastStrokeEnvelope.permitted`, array frame transforms): `49.2 s` to `0.35 s` on seed `801`, identical `WorkingPosition`. `docs/development-context.md` and `docs/policy/todo.md` now carry the batched number and the history. The open decision about the specified grid and solver remains. |
+| Simulation todo: the elevation actuator is a depiction | Closed 2026-11-04 (stale clause) | The URDF `mast_elevation` limit is `0.18` to `1.047 rad` (`p0_robot.urdf:222`), and a trunnion/sphere contact pair plus `test_the_lower_elevation_stop_holds_against_an_upright_moment` covers the bottom. The todo row no longer says the lower stop is unmodeled. The decision whether to close the elevation loop as a prismatic actuator remains open. |
 
 ### Review instrument
 
@@ -181,6 +187,7 @@ and drift 10 (`ROB-006` now says a compliant tuft bed).
    ADR 12's `ON_PLAN` as a report, window-order ADR 02's `JobPane.reachable`,
    and the three stale claims above (the mast-lead todo, the `50 s` search
    claim, and the lower-stop clause). None of these needs a new design.
+   *Done 2026-11-04 on `fix/spec-to-code-drift-part-2`.*
 2. Owner review of the mast guardrail specification. Merge the specification,
    then the press guard, then the keep-out guard. The press guard should land
    before 6b, because 6b sets the press the guard bounds; the keep-out guard
