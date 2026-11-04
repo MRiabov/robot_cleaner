@@ -178,7 +178,6 @@ def _scenario_job() -> CleaningJob:
             JobPane(
                 pane_id="pane.west",
                 window_id="window.west",
-                reachable=True,
                 priority=2,
                 travel_cost_m=2.0,
                 mast_reposition_cost=1.0,
@@ -189,7 +188,6 @@ def _scenario_job() -> CleaningJob:
             JobPane(
                 pane_id="pane.east",
                 window_id="window.east",
-                reachable=True,
                 priority=1,
                 travel_cost_m=5.0,
                 mast_reposition_cost=1.0,

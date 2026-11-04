@@ -201,8 +201,8 @@ One attempted stroke, judged on its own waypoints.
 | `contact_waypoint_count` | count, `>= 0` | Accepted waypoints that reported an engaged tip |
 | `minimum_held_compression_m`, `maximum_held_compression_m` | metres, or none | The range of `bristle_length_m - carrier_gap_m` over the accepted waypoints |
 | `first_refused_waypoint_index` | index, or none | The first waypoint the executor refused |
-| `failed_predicates` | `StrokePredicate` list | The predicates the stroke did not meet; empty when credited |
-| `credited` | boolean | All five predicates hold |
+| `failed_predicates` | `StrokePredicate` list | The gating predicates the stroke did not meet; empty when credited |
+| `credited` | boolean | Every gating predicate holds; `ON_PLAN` reports and does not gate |
 | `credited_pane_coverage_ratio` | ratio in `[0.0, 1.0]` | Fraction of the planned stroke's footprint its credited segments swept |
 | `segments` | ordered `CreditedSegment` list | The swept segments the stroke credited: two carrier points and the engaged width between them |
 
@@ -308,7 +308,7 @@ derived; `GLASS` is the pane-coverage class.
 
 ### `StrokePredicate`
 
-The five conditions a credited stroke meets.
+The five conditions a stroke records. Every one but `ON_PLAN` gates credit.
 
 | Value | Holds when |
 | --- | --- |
