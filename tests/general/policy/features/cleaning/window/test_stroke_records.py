@@ -7,11 +7,16 @@ from math import pi
 import pytest
 
 from robot_cleaner.policy.features.cleaning.models import PanePoint
+from robot_cleaner.policy.features.cleaning.window.models import (
+    CleaningStroke,
+    CleaningStrokePhase,
+)
 from robot_cleaner.policy.features.cleaning.window.records import (
     StrokeAttempt,
     StrokeCreditRule,
     StrokePredicate,
     WaypointRefusal,
+    WindowStrokeResult,
     WindowWaypointResult,
     next_uncredited_strokes,
     reward_sequence,
@@ -91,7 +96,6 @@ def test_a_stroke_held_at_the_design_gap_meets_all_five_predicates() -> None:
     [
         (_waypoint(3, gap_m=0.080), StrokePredicate.CARRIED),
         (_waypoint(3, tips=0), StrokePredicate.CARRIED),
-        (_waypoint(3, error_m=0.05), StrokePredicate.ON_PLAN),
         (_waypoint(3, residual_n_m=0.1), StrokePredicate.SEATED),
         (
             _waypoint(3, refusal=WaypointRefusal.OUTSIDE_STROKE_ENVELOPE),
@@ -105,6 +109,32 @@ def test_one_bad_waypoint_fails_its_predicate(
     waypoints = [_waypoint(index) for index in range(3)] + [waypoint]
 
     assert predicate in StrokeCreditRule().failed_predicates(waypoints)
+
+
+def test_an_off_plan_waypoint_reports_its_distance_without_failing_the_stroke() -> None:
+    """ON_PLAN reports; the footprint credits (cleaning ADR 12)."""
+    rule = StrokeCreditRule()
+    waypoints = [_waypoint(index) for index in range(3)] + [_waypoint(3, error_m=0.05)]
+    stroke = CleaningStroke(
+        stroke_index=0,
+        phase=CleaningStrokePhase.FRAME_PASS,
+        contact_region_id="window.test.frame.top",
+        start=PanePoint(x_m=0.0, y_m=1.0),
+        end=PanePoint(x_m=0.3, y_m=1.0),
+        nominal_scale_m=0.1,
+    )
+
+    result = WindowStrokeResult.judge(
+        stroke,
+        waypoints,
+        rule,
+        credit_ratio=1.0,
+        segments=rule.credited_segments(waypoints),
+    )
+
+    assert waypoints[-1].in_plane_error_m == pytest.approx(0.05)
+    assert StrokePredicate.ON_PLAN not in result.failed_predicates
+    assert result.credited
 
 
 def test_a_refused_waypoint_breaks_the_swept_segment() -> None:

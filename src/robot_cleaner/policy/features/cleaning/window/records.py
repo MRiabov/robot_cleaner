@@ -33,7 +33,7 @@ REWARD_WINDOW_SIZE = 5
 
 
 class StrokePredicate(StrEnum):
-    """The five conditions a credited stroke meets."""
+    """The five conditions a stroke records; every one but ON_PLAN gates credit."""
 
     CARRIED = "CARRIED"
     CONTINUOUS = "CONTINUOUS"
@@ -105,7 +105,7 @@ class WindowWaypointResult(BaseModel):
 
 
 class StrokeCreditRule(BaseModel):
-    """The thresholds the five predicates read a stroke's waypoints against."""
+    """The thresholds the gating predicates read a stroke's waypoints against."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -115,10 +115,6 @@ class StrokeCreditRule(BaseModel):
     maximum_compression_m: Annotated[float, Field(gt=0.0, lt=0.1)] = Field(
         default=0.020
     )
-    # How far a carrier point may sit from its planned point and still be the
-    # planned stroke. Provisional: the owner deferred the claim tolerance, so
-    # this is the executor's own tracking bound, not an acceptance number.
-    credit_margin_m: Annotated[float, Field(gt=0.0, lt=0.5)] = Field(default=0.020)
     # The elevation effort a seated head carries above its free-space baseline.
     # A few tufts at the design compression push back by a few newtons on a
     # boom metres long, so a real seat is several newton-metres; less is the
@@ -141,7 +137,11 @@ class StrokeCreditRule(BaseModel):
     def failed_predicates(
         self, waypoints: Sequence[WindowWaypointResult]
     ) -> tuple[StrokePredicate, ...]:
-        """Return the predicates a stroke's waypoints do not meet."""
+        """Return the gating predicates a stroke's waypoints do not meet.
+
+        ON_PLAN is not one of them: the in-plane error is reported per waypoint
+        and the stroke is credited by the footprint it swept (cleaning ADR 12).
+        """
         accepted = [waypoint for waypoint in waypoints if waypoint.accepted]
         failed: list[StrokePredicate] = []
         if not accepted or not all(
@@ -151,12 +151,6 @@ class StrokeCreditRule(BaseModel):
             failed.append(StrokePredicate.CARRIED)
         if not waypoints or not all(waypoint.accepted for waypoint in waypoints):
             failed.append(StrokePredicate.CONTINUOUS)
-        if not accepted or not all(
-            waypoint.in_plane_error_m is not None
-            and waypoint.in_plane_error_m <= self.credit_margin_m
-            for waypoint in accepted
-        ):
-            failed.append(StrokePredicate.ON_PLAN)
         if not accepted or not all(self._seated(waypoint) for waypoint in accepted):
             failed.append(StrokePredicate.SEATED)
         if not waypoints or not waypoints[-1].accepted:
