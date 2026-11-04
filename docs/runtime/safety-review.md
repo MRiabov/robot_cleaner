@@ -53,8 +53,10 @@ needs a reset from `FAULT`.
 Each event is written twice, from one typed event, so the two cannot disagree:
 
 - `<logs-dir>/application.jsonl`, one JSON entry per line, through the
-  structured logger the runtime configures at start-up. `--logs-dir` sets the
-  directory and defaults to `logs/`.
+  structured logger the runtime configures at start-up. A manual-verification
+  entry point names its own file there with `--logs-path`, defaulting to
+  `robot-cleaner-logs/` in the system temporary directory, or to the directory
+  `ROBOT_CLEANER_LOG_DIR` names.
 - The runtime event stream, one JSON entry per line, written by
   `EventLog.write_jsonl`. The `demo` subcommand defaults to
   `logs/runtime-events.jsonl`, each other subcommand names its own file in the

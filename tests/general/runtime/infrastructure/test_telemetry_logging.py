@@ -1,14 +1,38 @@
 """Tests for application logging of deterministic runtime events."""
 
 import json
+import tempfile
 from pathlib import Path
 
 import pytest
 import structlog
 from structlog.testing import capture_logs
 
-from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
+from robot_cleaner.runtime.infrastructure.telemetry.events import (
+    configure_logging,
+    default_log_path,
+)
 from robot_cleaner.runtime.models import EventLog, EventName
+
+
+def test_default_log_path_keeps_the_readout_outside_the_checkout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A chatty simulation writes to the temporary directory, not the checkout."""
+    monkeypatch.delenv("ROBOT_CLEANER_LOG_DIR", raising=False)
+
+    assert default_log_path("review-scene.jsonl") == (
+        Path(tempfile.gettempdir()) / "robot-cleaner-logs" / "review-scene.jsonl"
+    )
+
+
+def test_default_log_path_honours_the_configured_directory(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """ROBOT_CLEANER_LOG_DIR moves the readout of every entry point."""
+    monkeypatch.setenv("ROBOT_CLEANER_LOG_DIR", str(tmp_path))
+
+    assert default_log_path("scene-review.jsonl") == tmp_path / "scene-review.jsonl"
 
 
 def test_structlog_writes_jsonl_to_the_configured_persistent_file(

@@ -30,7 +30,10 @@ from typing import Any
 
 import structlog
 
-from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
+from robot_cleaner.runtime.infrastructure.telemetry.events import (
+    configure_logging,
+    default_log_path,
+)
 from robot_cleaner.shared.geometry.primitives.primitives import Vec3
 from robot_cleaner.simulation.mujoco.backend import add_lighting
 from robot_cleaner.simulation.mujoco.models import MuJoCoSceneStats
@@ -339,7 +342,9 @@ def _parser() -> ArgumentParser:
         help="write the run summary under this directory",
     )
     parser.add_argument(
-        "--logs-path", type=Path, default=Path("logs/scene-review.jsonl")
+        "--logs-path",
+        type=Path,
+        default=default_log_path("scene-review.jsonl"),
     )
     return parser
 

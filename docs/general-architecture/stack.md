@@ -113,11 +113,14 @@ hold a shape.
 ## Logging and runtime events
 
 `structlog` is the application logging interface; standard-library `logging` is
-not called directly by project code. Application logs are append-only JSONL
-under `logs/`, with the native JSON renderer and file writer, so routine logs
-never go to the terminal. Events carry stable names and structured fields, plus
-context-bound identifiers for the run, the scenario, the robot, the job, and the
-weight revision.
+not called directly by project code. Application logs are append-only JSONL,
+with the native JSON renderer and file writer, so routine logs never go to the
+terminal. A manual-verification entry point defaults its readout to
+`robot-cleaner-logs/` in the system temporary directory, because a readout is
+disposable and a simulation can emit it faster than a working checkout should
+absorb; `ROBOT_CLEANER_LOG_DIR` names the directory. Events carry stable names
+and structured fields, plus context-bound identifiers for the run, the
+scenario, the robot, the job, and the weight revision.
 
 The application log and the runtime event are different things: the log
 captures what the program did, and the runtime event is the reproducible entry

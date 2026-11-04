@@ -323,7 +323,10 @@ works.
 
 - Use `structlog`. Application code does not call `logging.getLogger(...)`
   directly.
-- Logs are append-only JSONL under `logs/`. Each run begins with
+- Logs are append-only JSONL. A manual-verification entry point writes its
+  readout under `robot-cleaner-logs/` in the system temporary directory, so a
+  chatty run cannot fill the checkout's filesystem; `ROBOT_CLEANER_LOG_DIR` and
+  the entry point's `--logs-path` name another location. Each run begins with
   `runtime.run_started`, which records the seed and the run start.
 - Bind context identifiers: run, scene, robot, job, request, and weight
   revision.

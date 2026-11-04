@@ -47,7 +47,10 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     DriveTarget,
     MastVelocityTarget,
 )
-from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
+from robot_cleaner.runtime.infrastructure.telemetry.events import (
+    configure_logging,
+    default_log_path,
+)
 from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
 from robot_cleaner.simulation.mujoco.backend import (
     MuJoCoBackend,
@@ -286,7 +289,9 @@ def _parser() -> ArgumentParser:
         help="write the run summary and recording under this directory",
     )
     parser.add_argument(
-        "--logs-path", type=Path, default=Path("logs/mujoco-drive.jsonl")
+        "--logs-path",
+        type=Path,
+        default=default_log_path("mujoco-drive.jsonl"),
     )
     return parser
 
