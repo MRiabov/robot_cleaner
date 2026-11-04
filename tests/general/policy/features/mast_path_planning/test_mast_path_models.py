@@ -23,7 +23,7 @@ _LIMITS = np.array([[-3.0, 3.0], [0.18, 1.047], [0.0, 5.0]], dtype=float)
 
 def _node(clearance: float) -> MastPathNode:
     return MastPathNode(
-        pose=(0.0, 0.4, 1.0),
+        pose=np.array([0.0, 0.4, 1.0]),
         minimum_clearance_m=clearance,
         nearest_scene_object_id=None,
     )
@@ -66,8 +66,8 @@ def test_a_path_inside_a_clearance_without_a_retreat_is_refused() -> None:
 def test_an_unordered_axis_limit_is_refused() -> None:
     with pytest.raises(ValidationError, match="LIMITS_NOT_ORDERED"):
         MastPathRequest(
-            measured_pose=(0.0, 0.4, 0.0),
-            target_pose=(0.0, 0.4, 1.0),
+            measured_pose=np.array([0.0, 0.4, 0.0]),
+            target_pose=np.array([0.0, 0.4, 1.0]),
             keep_out=MastGuardrailKeepOutVolumeSet(
                 source=MastGuardrailKeepOutSource.SCENE,
                 observed_at_s=0.0,

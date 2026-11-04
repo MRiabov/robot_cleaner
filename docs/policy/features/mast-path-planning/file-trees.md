@@ -8,6 +8,8 @@
   configuration grid, the lazy collision check, and the cost.
 - `src/robot_cleaner/policy/features/mast_path_planning/planner.py`:
   `MastPathPlanner`, which turns a request into a path or a refusal.
+- `src/robot_cleaner/policy/features/mast_path_planning/geometry.py`: the
+  exact clearance between one body and one volume.
 - `src/robot_cleaner/policy/features/mast_path_planning/__init__.py`: the
   published names.
 - `tests/general/policy/features/mast_path_planning/`: the simulator-neutral

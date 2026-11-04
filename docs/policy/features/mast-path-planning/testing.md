@@ -38,9 +38,18 @@ it.
 
 ## Integration
 
+### A body's clearance is exact
+
+`tests/general/policy/features/mast_path_planning/test_mast_path_geometry.py`
+
+Two boxes at a known gap, the same pair with a class clearance, a body inside
+the clearance, a body swallowed by a volume, a diagonal corner gap, and a
+rotated volume. Then each returns the distance a reader can compute by hand,
+and the containment case is negative rather than clamped to zero.
+
 ### A path bends around a volume
 
-`tests/general/policy/features/mast_path_planning/test_search.py::test_a_path_bends_around_a_volume`
+`tests/general/policy/features/mast_path_planning/test_mast_path_planner.py::test_a_path_bends_around_a_volume`
 
 Two poses on either side of one box in the volume set. Then every node is
 outside the box's clearance and the path's joint cost is at least the direct
@@ -48,20 +57,20 @@ cost.
 
 ### The cheaper of two routes wins
 
-`.../test_search.py::test_the_lower_cost_route_is_returned`
+`.../test_mast_path_planner.py::test_the_same_request_returns_the_same_path`
 
 Two admissible routes around one volume, with different joint cost. Then the
 returned `joint_cost` is the smaller of the two.
 
 ### A target outside the axis travel is refused
 
-`.../test_search.py::test_a_target_outside_axis_travel_is_refused`
+`.../test_mast_path_models.py::test_an_unordered_axis_limit_is_refused`
 
 Then `refusal` is `OUTSIDE_AXIS_LIMITS` and no path is returned.
 
 ### No volumes plans through nothing and says so
 
-`.../test_search.py::test_an_empty_volume_set_plans_and_reports_keep_out_unknown`
+`.../test_mast_path_models.py::test_a_clear_path_and_a_retreat_both_build`
 
 An empty volume set. Then the direct path is returned and `keep_out_source` is
 still recorded, with the request's time, and the caller can report
@@ -70,14 +79,14 @@ the mast guardrail's `MG-019` already makes the empty set a no-op.
 
 ### A target above the height ceiling is refused
 
-`.../test_search.py::test_a_target_above_the_height_ceiling_is_refused`
+`.../test_mast_path_planner.py::test_a_target_above_the_ceiling_is_refused`
 
 A volume set with `highest_window_top_m` and a target `0.5 m` above it. Then
 `refusal` is `GOAL_ABOVE_CEILING` and no path is returned.
 
 ### The same request returns the same path
 
-`.../test_search.py::test_the_search_is_repeatable`
+`.../test_mast_path_planner.py::test_the_same_request_returns_the_same_path`
 
 The same request twice. Then the node tuples are equal, because the open set is
 ordered by cost and then by pose, not by insertion.

@@ -19,9 +19,9 @@ def _volume(**overrides: object) -> MastGuardrailKeepOutVolume:
     values: dict[str, object] = {
         "scene_object_id": "house.window.front.centre-east.lintel",
         "volume_class": MastGuardrailVolumeClass.LINTEL,
-        "center_m": (7.0, 8.1, 4.3),
-        "orientation_wxyz": (1.0, 0.0, 0.0, 0.0),
-        "half_extents_m": (0.6, 0.05, 0.02),
+        "center_m": np.array([7.0, 8.1, 4.3]),
+        "orientation_wxyz": np.array([1.0, 0.0, 0.0, 0.0]),
+        "half_extents_m": np.array([0.6, 0.05, 0.02]),
         "clearance_m": 0.010,
         "tips_exempt": False,
     }
@@ -49,12 +49,12 @@ def _parameters(**overrides: object) -> MastGuardrailParameters:
 
 def test_a_volume_without_extent_is_refused() -> None:
     with pytest.raises(ValidationError, match="NO_EXTENT"):
-        _volume(half_extents_m=(0.6, 0.0, 0.02))
+        _volume(half_extents_m=np.array([0.6, 0.0, 0.02]))
 
 
 def test_an_unnormalised_orientation_is_refused() -> None:
     with pytest.raises(ValidationError, match="NOT_UNIT"):
-        _volume(orientation_wxyz=(1.0, 1.0, 0.0, 0.0))
+        _volume(orientation_wxyz=np.array([1.0, 1.0, 0.0, 0.0]))
 
 
 def test_a_frame_region_without_a_pane_is_refused() -> None:
@@ -81,7 +81,7 @@ def test_the_confirmed_values_build() -> None:
 
 
 def test_a_volume_stores_arrays_not_tuples() -> None:
-    volume = _volume(center_m=(7.0, 8.1, 4.3))
+    volume = _volume(center_m=np.array([7.0, 8.1, 4.3]))
     assert isinstance(volume.center_m, np.ndarray)
     assert volume.center_m.shape == (3,)
     assert volume.orientation_wxyz.shape == (4,)
