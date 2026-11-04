@@ -20,7 +20,6 @@ def job() -> CleaningJob:
         JobPane(
             pane_id="pane.a",
             window_id="window.a",
-            reachable=True,
             priority=2,
             travel_cost_m=3.0,
             mast_reposition_cost=2.0,
@@ -31,7 +30,6 @@ def job() -> CleaningJob:
         JobPane(
             pane_id="pane.b",
             window_id="window.a",
-            reachable=True,
             priority=2,
             travel_cost_m=1.0,
             mast_reposition_cost=3.0,
@@ -42,7 +40,6 @@ def job() -> CleaningJob:
         JobPane(
             pane_id="pane.c",
             window_id="window.b",
-            reachable=True,
             priority=1,
             travel_cost_m=1.0,
             mast_reposition_cost=1.0,
@@ -53,8 +50,7 @@ def job() -> CleaningJob:
         JobPane(
             pane_id="pane.d",
             window_id="window.c",
-            reachable=False,
-            priority=9,
+            priority=0,
             travel_cost_m=0.0,
             mast_reposition_cost=0.0,
             estimated_execution_s=9.0,
@@ -73,13 +69,16 @@ def job() -> CleaningJob:
     )
 
 
-def test_reachable_panes_sequence_deterministically_and_unreachable_panes_skip() -> (
-    None
-):
+def test_the_start_skips_no_pane_and_the_order_is_deterministic() -> None:
     workflow = JobWorkflow(job())
     workflow.start(1.0)
 
-    assert workflow.pane_statuses["pane.d"] is PaneJobStatus.SKIPPED
+    assert all(
+        status is PaneJobStatus.PENDING for status in workflow.pane_statuses.values()
+    )
+    assert [event.event_name for event in workflow.event_log.events] == [
+        EventName.JOB_STARTED
+    ]
     selected = workflow.next_pane(2.0)
     assert selected is not None and selected.pane_id == "pane.b"
     workflow.persist_result("pane.b", PaneJobStatus.COMPLETE, 3.0, "PANE_COVERAGE_MET")
@@ -90,6 +89,9 @@ def test_reachable_panes_sequence_deterministically_and_unreachable_panes_skip()
     assert selected is not None and selected.pane_id == "pane.c"
     workflow.persist_result("pane.c", PaneJobStatus.COMPLETE, 7.0, "PANE_COVERAGE_MET")
     selected = workflow.next_pane(8.0)
+    assert selected is not None and selected.pane_id == "pane.d"
+    workflow.persist_result("pane.d", PaneJobStatus.COMPLETE, 9.0, "PANE_COVERAGE_MET")
+    selected = workflow.next_pane(10.0)
     assert selected is not None and selected.pane_id == "pane.a"
 
 
@@ -124,6 +126,8 @@ def test_window_status_and_summary_include_second_pass_skip_intervention_and_est
     workflow.persist_result("pane.b", PaneJobStatus.COMPLETE, 2.0, "PANE_COVERAGE_MET")
     workflow.next_pane(3.0)
     workflow.persist_result("pane.a", PaneJobStatus.SECOND_PASS, 4.0, "VISUAL_REVIEW")
+    workflow.next_pane(5.0)
+    workflow.persist_result("pane.c", PaneJobStatus.SKIPPED, 6.0, "STANCE_UNSUPPORTED")
 
     summary = workflow.summary()
     assert summary.skipped_panes == 1
@@ -154,10 +158,10 @@ def test_job_writes_events_and_a_summary_that_replay_into_the_same_statuses(
     workflow.event_log.write_jsonl(events_path)
     workflow.write_summary(summary_path)
 
-    assert events_path.read_text(encoding="utf-8").count("job.pane_status") == 7
+    assert events_path.read_text(encoding="utf-8").count("job.pane_status") == 8
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
-    assert summary["completed_panes"] == 3
-    assert summary["skipped_panes"] == 1
+    assert summary["completed_panes"] == 4
+    assert summary["skipped_panes"] == 0
     replay = JobWorkflow.episode_replay(job(), tuple(workflow.event_log.events))
     assert replay.pane_statuses == workflow.pane_statuses
     assert replay.summary() == workflow.summary()
