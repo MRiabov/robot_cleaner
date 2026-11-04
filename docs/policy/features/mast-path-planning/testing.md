@@ -57,6 +57,12 @@ envelope's forward face lands on the brush face standoff, and the brush point
 lies inside the tip envelope. Then the bodies are the measured mechanism's, not
 a second description of it.
 
+`tests/mujoco/policy/features/mast_path_planning/test_mast_bodies.py` runs the
+same placement on the seed `801` stowed pose. The measured mean tip lies inside
+the tip envelope, and the rigid head box sits within `0.05 m` of the measured
+head, which is the joint description's bend at that pose rather than an
+independent shape.
+
 ### The tips' exemption is tested per body
 
 `.../test_mast_path_planner.py::test_a_tips_exempt_volume_lets_the_brush_face_touch_it`

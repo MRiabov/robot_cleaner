@@ -211,7 +211,7 @@ def mast_bodies(kinematics: "MastKinematics", poses: FloatArray) -> MastBodyPose
     yaw, elevation, extension = (array[:, index] for index in range(3))
     axis = boom_axis(kinematics.chassis_rotation, yaw, elevation)
     side = boom_side(kinematics.chassis_rotation, yaw, elevation)
-    lateral = np.cross(axis, side)
+    lateral = np.cross(side, axis)
     pivot = kinematics.pivot_at(yaw)
     along = kinematics.along_offset_m + extension - kinematics.reference_extension_m
     if bool(np.any(along < geometry.boom_length_m - MAXIMUM_BOOM_SHORTFALL_M)):
