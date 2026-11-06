@@ -65,22 +65,28 @@ telescope read as a mast breaking into blocks at every joint.
 
 A part whose contact shape is the part itself carries one geom that both draws
 and collides. The group decides what is drawn and `contype` and `conaffinity`
-decide what collides, and one geom can do both. The mast, the cleaning head, the
-carrier the brush sits on, and the camera housing on the mast are that case:
-rigid parts whose only detail is a material, so the build keeps one geom per
-part and gives it the visible material. Two contact boxes were not the part they
-stood for: the first telescope section's stopped `50 mm` short at each end and
-the trunnion's `50 mm` below its top, both to clear a self-contact the filter
-already prevents. They are the part now, and the outrigger leg's contact box no
-longer stands `2.5 mm` proud on each side of the leg. A part draws a second geom
-only where the visible detail cannot be a contact shape. The lens is the
-example: it stands `9 mm` proud of the camera housing, so it is drawn without
-collision, and the housing behind it is what collides. The head is the
-other direction: its box is a conservative contact bound behind the brush, so it
-keeps the contact and no rendered group, and the bed and bristle clusters in
-front of it are what a reviewer sees. The visible detail
-may overlap a scene member by that `9 mm`, and the mechanism review bounds the
-overlap.
+decide what collides, and one geom can do both. The mast, the cleaning head's
+carrier, and the camera housing on the mast are that case: rigid parts whose
+only detail is a material, so the build keeps one geom per part and gives it the
+visible material. The carrier is built by the backend rather than the
+description, and the mesh it builds is the one that both draws and collides. Two
+contact boxes were not the part they stood for: the first telescope section's
+stopped `50 mm` short at each end and the trunnion's `50 mm` below its top, both
+to clear a self-contact the filter already prevents. They are the part now, and
+the outrigger leg's contact box no longer stands `2.5 mm` proud on each side of
+the leg. A part draws a second geom only where the visible detail cannot be a
+contact shape. The lens is the example: it stands `9 mm` proud of the camera
+housing, so it is drawn without collision, and the housing behind it is what
+collides. The visible detail may overlap a scene member by that `9 mm`, and the
+mechanism review bounds the overlap.
+
+A hidden box standing in for a rigid part is the same defect as a coincident
+twin. The head used to carry the retired flat head's `0.11 × 0.42 × 0.14 m` box
+and a backing plate at `x = 0.075` in front of the `0.0508 m` carrier. Both
+reached past the carrier into the bristle bed, so at a window's head they met
+the proud frame before the tufts met the glass and the brush stopped short of
+the pane. The description now carries no head primitive; the drawn carrier is
+the contact.
 
 A collision shape that no product part carries is a solver device, and it
 belongs in group `3`, which the renderer skips by default, rather than group
@@ -91,12 +97,12 @@ The elevation stop block and sphere are the other two devices, and both are
 group `3`.
 
 **Verification.** `tests/mujoco/simulation/mujoco/test_review_frame_shells.py`
-requires no body to draw two geometries at one pose, requires the mast sections
-and the camera housing on the mast to draw a geometry that collides,
-requires every contact-only geometry to sit inside the drawn part it stands for,
-and requires each solver device — the tuft spheres and the elevation stop pair —
-to be group `3`. The build with the merge disabled carries `17` coincident drawn
-pairs, so the first check refuses that frame.
+requires no body to draw two geometries at one pose, requires the mast sections,
+the brush carrier, and the camera housing on the mast to draw a geometry that
+collides, requires every contact-only geometry to sit inside the drawn part it
+stands for, and requires each solver device — the tuft spheres and the elevation
+stop pair — to be group `3`. The build with the merge disabled carries `17`
+coincident drawn pairs, so the first check refuses that frame.
 
 **A telescope's bending limit is the clearance of its overlap.** The four upper
 passive stations sit at the exit of the tube below, so each station's hinge is

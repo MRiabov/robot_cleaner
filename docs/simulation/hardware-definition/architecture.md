@@ -21,12 +21,12 @@ with; the camera housing, not its `9 mm` lens, is that geometry. The camera is
 set back from the mast's forward edge, so the brush and the head meet the
 property first
 ([hardware ADR 19](../../hardware/ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
-The head is the exception: its box is a conservative contact bound behind the
-brush, so it keeps the contact and no rendered group, and the brush in front of
-it is what a reviewer sees. A part draws a second geometry only for visible
-detail that cannot be a contact shape. A collision shape that no part carries —
-a tuft's contact sphere, the elevation stop pair — is a solver device, and the
-backend keeps it out of every rendered frame.
+The head follows the same rule: the `0.0508 m` carrier the backend builds is the
+mesh a frame draws and the mesh the solver touches, and the tuft spheres in
+front of it are the compliant contact. A part draws a second geometry only for
+visible detail that cannot be a contact shape. A collision shape that no part
+carries — a tuft's contact sphere, the elevation stop pair — is a solver device,
+and the backend keeps it out of every rendered frame.
 
 Coordinates are metres, seconds, radians, newtons, and kilograms. Robot `+X` is
 forward, `+Y` is left, and `+Z` is up; positive chassis yaw is counter-clockwise

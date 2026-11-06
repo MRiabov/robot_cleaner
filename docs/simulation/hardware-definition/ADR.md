@@ -302,12 +302,14 @@ solid plastic carrier hardware ADR 12 describes — one `90` degree sector of
 radius `0.0508 m`, built from `BrushParameters` at MuJoCo build time and wound
 so its outward faces render — plus a visible bristle lattice on each
 spring-mounted tuft body, one mesh from the carrier to the `0.127 m` tip
-envelope. The lattice retracts with its tuft's measured slide, so
-the compression a reviewer sees is the compression the run reports. The forty
-tuft spheres are collision shapes in render group `3`. A URDF box or plate at
-the head would sit in front of the tips and make the brush read as a box, so the
-description carries neither. The recording reports the deepest tuft compression,
-and the run keeps the mean beside it.
+envelope. The lattice retracts with its tuft's measured slide, so the
+compression a reviewer sees is the compression the run reports. The forty tuft
+spheres are collision shapes in render group `3`. The description carries
+neither a box nor a plate at the head: the rigid carrier the backend builds is
+the one mesh that both draws and collides, and a flat stand-in would be a second
+description of that part that reaches past the carrier into the bristles. The
+recording reports the deepest tuft compression, and the run keeps the mean
+beside it.
 
 **Why:** measured on seed `801` `clean_window` against the centre-east pane. The
 `brush=` field is the mean of forty tufts, so it read `0.0007 m` at a pose where
@@ -319,11 +321,12 @@ was geometry the solver never touched. The tuft pair itself carried `5 kN/m`
 against position servos that can apply `200` to `400 N`, so a press resolved
 tens of millimetres as interpenetration instead of slide. With the tip pair
 near-rigid, actuator commands that put the bed `0`, `5`, `20`, and `100 mm` past
-the exterior pane face leave the tuft's outer face within `0.5 mm` of the pane
-surface and the slide at or below its `0.030 m` stop; the boom can no longer put
-the brush through the glass. The tuft is the only contact the mechanism has to
-declare because MuJoCo has no bristle description: the slide already is the
-compliance, so the tip only has to be hard.
+the exterior pane face leave the tuft's outer face on the pane and the slide at
+its `0.030 m` stop, with at most `1.3 mm` of stop penetration at the `100 mm`
+over-command; the boom can no longer put the brush through the glass. The tuft
+is the only contact the mechanism has to declare because MuJoCo has no bristle
+description: the slide already is the compliance, so the tip only has to be
+hard.
 
 **Rejected:** keeping the URDF flat visual and adding a curved collision volume
 behind it, which is two descriptions of one part and leaves the visible one
@@ -336,9 +339,8 @@ reporting the mean compression, which hides an edge-loaded bed.
 visible bristle lattice per tuft, so the compression a reviewer sees is the
 measured slide, and the recorded compression is the deepest tuft rather than a
 bed average. A scene material can no longer change how the robot collides with
-it. A brush mesh wound the other way is hidden by face culling and leaves the
-head box showing through, which is the box a reviewer saw before the winding
-was fixed.
+it. A brush mesh wound the other way is hidden by face culling and shows the
+mast end behind it, which is what a reviewer saw before the winding was fixed.
 
 2026-11-02
 
