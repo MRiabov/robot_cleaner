@@ -48,6 +48,47 @@ distinct from a policy skip.
 
 2026-11-02
 
+### 03. The job scope counts windows; the count is not an input
+
+**Decided:** a job names its scope — `FRONT_ELEVATION_ONLY`, or
+`FRONT_AND_BACKYARD` for the front and rear elevations. The robot counts every
+window inside the scope and the job site edge, and the window count is derived
+from the counted windows. A supplied count is not part of the job definition.
+
+**Why:** a supplied count lets the job stop after `N` windows and silently drop
+a window, and it lets the count and the membership disagree. Counting from the
+scope makes the set and the count one fact.
+
+**Rejected:** a separate window-count field; a target list that omits a window
+inside the scope; counting a neighbour's window because it is visible from the
+job site.
+
+**Consequence:** `CleaningJob.scope` is a `JobScope`, and `JobSummary` derives
+its window counts from `windows`.
+
+2026-11-02
+
+### 04. A discovered window joins the queue without preempting
+
+**Decided:** at P1 a window discovered after the job starts joins the queue
+once, with a stable identity, and is selected by the normal order. It does not
+preempt an authorized route. At P0 there is no exploration route, and the window
+set is counted at the start from the scene's oracle-backed positions.
+
+**Why:** the order is stable over an append-only job record
+([01](#01-the-window-order-is-a-stable-cost-ordering-over-an-append-only-job-record)).
+Letting a discovery preempt a route would make the sequence depend on when the
+window came into view, and would interrupt a route that navigation has already
+authorized.
+
+**Rejected:** selection by discovery time; preempting the current route; adding
+a discovered window more than once.
+
+**Consequence:** a discovered window is a queue entry, not a new job, and the
+job summary grows by the panes it carries.
+
+2026-11-02
+
 ## Open questions
 
 - The order is stable over an append-only job record

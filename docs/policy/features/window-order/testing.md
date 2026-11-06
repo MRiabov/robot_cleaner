@@ -47,6 +47,43 @@ Read the events back and rebuild the workflow from them.
 Every pane status matches. The rebuilt summary equals the recorded summary field
 for field, including the counts and the estimates.
 
+### The job counts every window inside its scope and no window outside it
+
+#### Setup
+
+A job site with front windows, rear windows, and a neighbouring window, a
+`FRONT_ELEVATION_ONLY` scope, and a second job with a `FRONT_AND_BACKYARD`
+scope.
+
+#### Exercise
+
+Build each job definition and its queue.
+
+#### Verify
+
+The front-only job contains every front window inside the job site edge and no
+rear or neighbour window. The front-and-backyard job contains the rear windows
+as well. Each window count equals the number of `windows`, no separate count is
+read, and a window outside the edge is absent from both.
+
+### A discovered window joins the queue without preempting an authorized route
+
+#### Setup
+
+A P1 job in progress with an authorized route, and a window inside the scope
+that becomes known after the job started.
+
+#### Exercise
+
+Add the window, then select panes until the route completes and the next pane is
+chosen.
+
+#### Verify
+
+The window joins the queue once, is not selected ahead of the authorized route,
+and is selected by the normal order once that route completes. A second policy
+observation of the same window creates no duplicate.
+
 ### A refused pane is recorded, counted, and the job continues
 
 #### Setup

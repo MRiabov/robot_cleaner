@@ -7,6 +7,10 @@ every window in it. The robot cleans the workable panes in a stable order, keeps
 going after a skip, and leaves a stream that replays to the same statuses and
 the same summary.
 
+The job names its scope — front elevation only, or the front and rear
+elevations — and counts every window inside it. The robot is not handed a
+separate window count to clean.
+
 ## Requirements
 
 | ID | Requirement |
@@ -36,6 +40,18 @@ The job definition and its job record must hold:
 7. A summary that counts the statuses, the interventions, and the estimated
    runtime, water, and battery use, and keeps a scene-declared manual pane
    distinct from a pane the policy skipped.
+8. A job scope that names the work: front elevation only, or the front and rear
+   elevations. The scope is an input. The robot counts every window inside it
+   and builds the queue from those windows; the number of windows is not a
+   separate input.
+9. The scope is also the exclusion. A window outside the scope — the rear
+   elevation of a front-only job, a neighbour's window, or a window outside the
+   job site edge — is not counted and is never queued. P0 is front elevation
+   only; the front-and-backyard job is P1.
+10. P0 counts its window set from the scene's oracle-backed positions before the
+    job starts; there is no exploration route. At P1 a window discovered after
+    the job starts joins the queue once and is selected by the normal order. It
+    does not preempt an authorized route.
 
 Missing, stale, or contradictory pane identifiers never produce a silent repair.
 The job definition is refused when the membership rules do not hold.
@@ -105,6 +121,30 @@ The job definition is refused when the membership rules do not hold.
 - Then the pane stays `SECOND_PASS` while any pane is still pending, is selected
   once none is, and its earlier pane cleaning result is still readable.
 
+### A front-elevation-only job counts only the front windows
+
+- Given a job site with front windows, rear windows, and a neighbour's window,
+  and a front-elevation-only scope.
+- When the job definition and its queue are built.
+- Then every front window inside the job site edge is counted, no rear or
+  neighbour window is counted, and the queue selects only panes of the counted
+  windows.
+
+### A front-and-backyard job counts the rear windows
+
+- Given a job whose scope is the front and rear elevations.
+- When the job definition and its queue are built.
+- Then the rear windows inside the job site edge are counted with the front
+  windows, and no neighbour's window is counted.
+
+### A window discovered after the job starts joins the queue
+
+- Given a P1 job in progress with an authorized route, and a window inside the
+  scope that becomes known after the job started.
+- When the window is added to the job.
+- Then it joins the queue once, is not selected ahead of the authorized route,
+  and is selected by the normal order once that route completes.
+
 ## Out of scope
 
 - Driving to a pane, positioning, aligning, or cleaning it. Navigation and
@@ -114,6 +154,21 @@ The job definition is refused when the membership rules do not hold.
   reports.
 - Deciding whether a pane is clean enough. The job records the outcome that
   another feature or a person decided.
+- Choosing the job scope for a property. The job specification or the field
+  technician supplies it; this feature counts the windows inside it.
 - Fleet scheduling, route planning between job sites, and quoting.
 - The policy qualification result. A job record is an input to
   [evaluation](../../../evaluation/README.md), not a result of it.
+
+## Resolved questions
+
+- Is a backyard job the front and rear elevations, or the rear elevation alone?
+  *Answered (owner, 2026-11-02):* the front and rear elevations, so the scope is
+  `FRONT_AND_BACKYARD`
+  ([03](ADR.md#03-the-job-scope-counts-windows-the-count-is-not-an-input)).
+- At P1, does a window discovered after the job starts join the queue, and may
+  it preempt the current route? *Answered (owner, 2026-11-02):* it joins the
+  queue once and is selected by the normal order; it does not preempt an
+  authorized route. P0 has no exploration route and counts its window set at the
+  start from oracle-backed positions
+  ([04](ADR.md#04-a-discovered-window-joins-the-queue-without-preempting)).

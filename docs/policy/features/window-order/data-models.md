@@ -4,13 +4,16 @@
 
 ### `CleaningJob`
 
-One cleaning assignment: the job identifier, the windows, and every pane it
-contains. It is fixed before the job starts and is never edited during one.
+One cleaning assignment: the scope, the windows, and every pane it contains.
+At P0 the scope and the counted windows are fixed before the job starts. At P1 a
+window discovered inside the scope joins the queue; the scope itself never
+changes.
 
 | Field | Type and unit | Meaning |
 | --- | --- | --- |
 | `job_id` | text, non-empty | Stable job identifier, unique in the run |
-| `windows` | ordered `JobWindow` list | The windows in the job |
+| `scope` | `JobScope` | The work the job names: front elevation only, or the front and rear elevations |
+| `windows` | ordered `JobWindow` list | Every window inside the scope and the job site edge |
 | `panes` | ordered `JobPane` list | Every pane the job contains |
 
 The producer rejects a definition whose pane identifiers repeat, whose window
@@ -77,6 +80,15 @@ The machine-readable account of a job at any point, written by `JobWorkflow` as
 
 ## Enums
 
+### `JobScope`
+
+| Value | Meaning |
+| --- | --- |
+| `FRONT_ELEVATION_ONLY` | The job counts the windows on the front elevation only |
+| `FRONT_AND_BACKYARD` | The job counts the windows on the front and rear elevations |
+
+Owned by `src/robot_cleaner/policy/features/window_order/models.py`.
+
 ### `PaneJobStatus`
 
 | Value | Meaning |
@@ -119,3 +131,12 @@ Owned by `src/robot_cleaner/policy/features/window_order/models.py`.
     `expected_manual_panes` and `out_of_scope_panes` count the definition's
     `MANUAL` and `NON_TARGET` panes. A `CLEANABLE` pane the policy skipped is
     counted in `skipped_panes` and never in either of the other two.
+11. The job's window set is every window inside `scope` and inside the job site
+    edge. A window outside either is not in the job, and a neighbour's window is
+    never in it. The window count is derived from `windows`; it is never a
+    separate field or input.
+12. `scope` is an input, not an inference from the window set. A job whose
+    counted windows disagree with its scope is refused rather than repaired.
+13. At P1 a discovered window is added once and is not selected ahead of an
+    authorized route. At P0 the window set is counted before the job starts and
+    does not grow.

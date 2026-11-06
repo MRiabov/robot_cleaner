@@ -7,12 +7,16 @@ windows are cleaned in, and the job record a finished job leaves. It answers
 which pane is next, what happened to the pane before, and whether the job is
 done.
 
-Three properties define it. The job definition is fixed before the job starts,
-and a pane belongs to exactly one window face of exactly one window. The order
-is a stable cost ordering over the panes that are still open, so the same job
-with the same costs always yields the same sequence. Every transition is
-appended to the job event stream with its simulation time, so the pane statuses
-and the summary can be rebuilt from the events alone.
+Four properties define it. The job names its scope — front elevation only, or
+the front and rear elevations — and the robot counts every window inside the
+scope and the job site edge; it is not handed a separate window count. At P0 the
+scope and counted windows are fixed before the job starts. At P1 a window
+discovered after the job starts joins the queue once and does not preempt an
+authorized route. A pane belongs to exactly one window face of exactly one
+window. The order is a stable cost ordering over the panes that are still open,
+so the same job with the same costs always yields the same sequence. Every
+transition is appended to the job event stream with its simulation time, so the
+pane statuses and the summary can be rebuilt from the events alone.
 
 A skip does not end the job. A pane the policy finds no workable window face for
 is marked skipped when the policy reports it, a pane the runtime refuses is
@@ -44,9 +48,9 @@ the job order records it and never reads a pre-run reachability flag
   `src/robot_cleaner/runtime/models.py`, owned by the runtime epic. The runtime
   event is the append-only log this feature reads back, and `EventLog` writes
   it.
-- The pane identifiers, window membership, window pane class, and required flag
-  that the scene's job specification defines, mapped into `CleaningJob` by the
-  caller.
+- The job scope, the pane identifiers, window membership, window pane class,
+  and required flag that the scene's job specification defines, mapped into
+  `CleaningJob` by the caller.
 - The `WindowFaceWorkability` result the policy reports for a `CLEANABLE` pane,
   and its reason. Window order records a `SKIP` as a `SKIPPED` transition; it
   never decides window face workability itself.

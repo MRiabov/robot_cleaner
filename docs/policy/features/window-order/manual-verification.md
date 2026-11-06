@@ -19,6 +19,9 @@ detail.
 | Replaying the events reproduces statuses and summary | Not run |
 | A pane claimed by two windows is refused | Not run |
 | A second-pass pane follows the pending panes | Not run |
+| A front-elevation-only job counts only the front windows | Not run |
+| A front-and-backyard job counts the rear windows | Not run |
+| A window discovered after the job starts joins the queue | Not run |
 
 ## Verdict
 
