@@ -231,6 +231,14 @@ def test_the_glossary_is_exempt_from_the_line_limit(tmp_path: Path) -> None:
     assert check_tree(docs) == ()
 
 
+def test_the_paper_draft_is_exempt_from_the_line_limit(tmp_path: Path) -> None:
+    docs = build_docs(tmp_path)
+    write(docs / "paper" / "paper.md", "x\n" * (FAILURE_LINES + 1))
+    link_all(docs)
+
+    assert check_tree(docs) == ()
+
+
 def test_a_long_document_warns_without_failing(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
