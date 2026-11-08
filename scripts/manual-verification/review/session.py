@@ -43,6 +43,7 @@ from review.window_pass import (
     WindowPassOptions,
     contact_depths,
     execute,
+    keep_out_for,
     nearest_window_id,
     plan_supported,
     window_ids_by_distance,
@@ -684,6 +685,7 @@ class ReviewSession:
             self.runtime,
             replanned,
             self.options,
+            keep_out=keep_out_for(self.scene, replanned.target, self.machine),
             on_step=self._on_executor_step,
             on_stroke=self._on_stroke,
         )

@@ -111,10 +111,20 @@ def mast_body_geometry(
     """
     axis_to_face = parameters.brush_face_standoff_m - parameters.tip_radius_m
     half_arc = radians(parameters.carrier_arc_deg) / 2.0
-    # The arc's lowest face coordinate: the end tufts lean out to the carrier
-    # radius, not to the tip radius.
-    tip_face_low = parameters.root_radius_m * cos(half_arc)
+    # The tip envelope is the tip arc, not the root-to-tip sector: the tips sit
+    # on `tip_radius_m`, so the arc's near and far faces are both tip-radius
+    # coordinates. A box built from the carrier root would be several centimetres
+    # taller than the bed and would refuse a lane the bed clears.
+    tip_face_low = parameters.tip_radius_m * cos(half_arc)
     tip_face_high = parameters.tip_radius_m
+    # The end-face tufts stand on the end faces and lean outward by the fan, so
+    # their tips sit past the last curved-face column by the fan's lateral
+    # component.
+    tip_half_length = BED_HALF_LENGTH_M
+    if parameters.end_face_tufts:
+        tip_half_length += parameters.bristle_length_m * sin(
+            radians(parameters.end_face_tuft_fan_deg)
+        )
     return MastBodyGeometry(
         boom_length_m=boom_length_m,
         boom_half_width_m=boom_half_width_m,
@@ -132,7 +142,7 @@ def mast_body_geometry(
         ),
         tip_half_extents_m=np.array(
             [
-                BED_HALF_LENGTH_M,
+                tip_half_length,
                 0.5 * (tip_face_high - tip_face_low),
                 parameters.tip_radius_m * sin(half_arc),
             ]

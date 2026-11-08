@@ -15,6 +15,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from review.keep_out import scene_keep_out
 from review.measure import mobility_runtime
 from robot_cleaner.policy.features.cleaning.window.cleaning import (
     WindowTargetSet,
@@ -44,6 +45,11 @@ from robot_cleaner.policy.features.navigation.planning.working_position import (
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )
+from robot_cleaner.runtime.features.mast_guardrail.models import (
+    P0_MAST_GUARDRAIL_PARAMETERS,
+    MastGuardrailKeepOutVolumeSet,
+)
+from robot_cleaner.simulation.hardware_definition.brush import BrushParameters
 from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
 from robot_cleaner.simulation.mujoco.backend import (
     MuJoCoBackend,
@@ -291,6 +297,7 @@ def execute(
     planned: PlannedWindowPass,
     options: WindowPassOptions,
     *,
+    keep_out: MastGuardrailKeepOutVolumeSet | None = None,
     on_step: Callable[[SimulationRuntimeStateSnapshot], None] | None = None,
     on_stroke: Callable[[WindowStrokeResult], None] | None = None,
 ) -> WindowCleaningResult:
@@ -305,7 +312,23 @@ def execute(
         region_depths=contact_depths(planned.target, options),
         waypoint_slot_s=options.waypoint_slot_s,
         waypoint_spacing_m=options.waypoint_spacing_m,
+        keep_out=keep_out,
         on_step=on_step,
         on_stroke=on_stroke,
     )
     return executor.execute(planned.plan.plan)
+
+
+def keep_out_for(
+    scene: ResidentialSceneSpec,
+    target: WindowTargetSet,
+    machine: MuJoCoBackend,
+) -> MastGuardrailKeepOutVolumeSet:
+    """Build the mast guardrail keep-out volume set the plan and run share."""
+    return scene_keep_out(
+        scene,
+        target,
+        parameters=P0_MAST_GUARDRAIL_PARAMETERS,
+        brush=BrushParameters(),
+        observed_at_s=machine.observe().simulation_time_s,
+    )

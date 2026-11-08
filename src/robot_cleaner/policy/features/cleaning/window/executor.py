@@ -33,6 +33,12 @@ from robot_cleaner.policy.features.cleaning.window.cleaning import (
     Vec3Tuple,
     WindowFrame,
 )
+from robot_cleaner.policy.features.cleaning.window.mast_entry import (
+    APPROACH_TICK_LIMIT_S,
+    DEFAULT_MAST_PATH_STEP,
+    MAST_AXIS_LIMITS,
+    mast_path_planner_for,
+)
 from robot_cleaner.policy.features.cleaning.window.models import (
     CleaningStroke,
     CreditedStrokeSweep,
@@ -58,6 +64,8 @@ from robot_cleaner.policy.features.cleaning.window.tracking import TrackedLane
 from robot_cleaner.policy.features.cleaning.window.wall_returns import (
     member_swept_fraction,
 )
+from robot_cleaner.policy.features.mast_path_planning.models import MastPathRequest
+from robot_cleaner.policy.features.mast_path_planning.planner import MastPathPlanner
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )
@@ -83,6 +91,9 @@ from robot_cleaner.runtime.features.control_loop.models.policy_observation impor
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
     SafetyInputs,
 )
+from robot_cleaner.runtime.features.mast_guardrail.models import (
+    MastGuardrailKeepOutVolumeSet,
+)
 from robot_cleaner.simulation.hardware_definition.brush import (
     BED_HALF_LENGTH_M,
     BrushParameters,
@@ -104,11 +115,6 @@ logger = structlog.get_logger(__name__)
 _MEMBER_COMPLETE_FRACTION = 0.99
 
 _MAST_AXES = (ActuatorId.MAST_YAW, ActuatorId.MAST_ELEVATION, ActuatorId.MAST_EXTENSION)
-# The pose a pass opens from: inside the working envelope, so the first stroke
-# starts from where the plan re-measures the mast. It is not a support preload;
-# the deployed stance carries the pad load.
-CLEANING_START_EXTENSION_M = 1.2
-CLEANING_START_ELEVATION_RAD = 0.35
 
 
 class MeasuredMastBackend(Protocol):
@@ -117,6 +123,8 @@ class MeasuredMastBackend(Protocol):
     time_step_s: float
 
     def observe(self) -> SimulationRuntimeStateSnapshot: ...
+
+    def observe_joint_positions(self) -> dict[ActuatorId, float]: ...
 
     def step(self, steps: int = 1) -> SimulationRuntimeStateSnapshot: ...
 
@@ -148,25 +156,22 @@ class MeasuredMastBackend(Protocol):
 def prepare_window_cleaning(
     machine: MeasuredMastBackend, runtime: RuntimeController
 ) -> None:
-    """Anchor the outriggers, open at the pass's starting pose, and enter mast operation.
+    """Anchor the outriggers, settle the base, and enter mast operation.
 
     The base must be anchored and settled *before* the mast kinematics are
     measured: a free base creeps under the mast's moment, and a calibration
-    taken at the unloaded spawn does not describe the parked robot. The starting
-    pose puts the mast inside the working envelope so the first stroke begins
-    from a pose the plan re-measures. It is not a pad preload: the support load
-    comes from the deployed stance, not from a mast pose chosen to make the
-    number.
+    taken at the unloaded spawn does not describe the parked robot.
+
+    The mast is left at the pose its joints report. The executor asks the mast
+    path planner for the move to the first cleaning waypoint; it no longer
+    installs a constant entry pose, because the joint-space ramp to that pose is
+    exactly what crossed the lintel on seed 801 ([mast path planning ADR
+    01](../../../../../docs/policy/features/mast-path-planning/ADR.md#01-the-masts-route-is-planned-on-the-estimated-map)).
     """
     machine.set_outrigger_anchor(True)
     machine.set_parking_brake(True)
     machine.set_stabilizers(0.3)
     _settle_base(machine, ticks=120)
-    machine.set_mast_pose(
-        extension_m=CLEANING_START_EXTENSION_M,
-        elevation_rad=CLEANING_START_ELEVATION_RAD,
-    )
-    _settle_base(machine, ticks=400)
     if runtime.physical_mode is PhysicalMode.TRANSPORT:
         runtime.update_safety_inputs(
             SafetyInputs(
@@ -338,6 +343,12 @@ class WindowCleaningExecutor:
     pose_channel_required: bool = True
     on_step: Callable[[SimulationRuntimeStateSnapshot], None] | None = None
     on_stroke: Callable[[WindowStrokeResult], None] | None = None
+    # The mast guardrail keep-out volume set the map adapter built for this
+    # window. With it the executor plans each stroke's entry with the mast path
+    # planner; without it the legacy lane tracking runs unchanged.
+    keep_out: MastGuardrailKeepOutVolumeSet | None = None
+    path_step: np.ndarray = field(default_factory=lambda: DEFAULT_MAST_PATH_STEP.copy())
+    approach_tick_limit_s: float = APPROACH_TICK_LIMIT_S
 
     _sequence_id: int = field(default=0, init=False)
     _ticks: int = field(default=0, init=False)
@@ -362,6 +373,10 @@ class WindowCleaningExecutor:
     _tool_pose_source: ToolPoseSource = field(
         default=ToolPoseSource.SIMULATOR_CARRIER_ORACLE_TRUTH, init=False
     )
+    _path_planner: MastPathPlanner | None = field(default=None, init=False)
+    # Set by a refused mast path; every later tick of the stroke sends nothing
+    # until the next stroke clears it.
+    _blocked: WaypointRefusal | None = field(default=None, init=False)
 
     def prepare(self) -> None:
         """Deploy the outriggers and enter mast operation through runtime."""
@@ -490,6 +505,7 @@ class WindowCleaningExecutor:
         )
         plane_point = self._point_world_frame(waypoints[0], pane_surface_depth_m, 0.0)
         order = tuple(range(len(waypoints) - 1, -1, -1))
+        self._blocked = None
         free_arrivals = self._track_lane(
             tuple(free[index] for index in order),
             plane_point=plane_point,
@@ -497,6 +513,7 @@ class WindowCleaningExecutor:
             slot_s=self.free_lane_slot_s,
             corrections=self.free_lane_corrections,
             compression_m=None,
+            plan_entry=True,
         )
         baselines = {
             order[position]: arrival.snapshot.joint_efforts
@@ -578,8 +595,15 @@ class WindowCleaningExecutor:
         slot_s: float,
         corrections: int,
         compression_m: float | None,
+        plan_entry: bool = False,
     ) -> tuple[_Arrival, ...]:
-        """Track every destination in order, holding at each before moving on."""
+        """Track every destination in order, holding at each before moving on.
+
+        `plan_entry` asks the mast path planner for the move from the measured
+        mast pose to the first destination before the reference is tracked.
+        """
+        if plan_entry and destinations:
+            self._plan_approach(destinations[0], plane_point)
         return tuple(
             self._follow(
                 self._reference_point(),
@@ -592,6 +616,102 @@ class WindowCleaningExecutor:
             )
             for destination in destinations
         )
+
+    def _plan_approach(self, destination: np.ndarray, plane_point: np.ndarray) -> None:
+        """Plan and execute the move from the measured mast pose to a lane entry.
+
+        The planner reads the mast guardrail keep-out volume set the map
+        adapter built for this window. It publishes mast poses, not actuator
+        commands; each pose still goes through the runtime's authority like a
+        waypoint. A refused path leaves the stroke stopped at the measured mast
+        pose and records why.
+        """
+        planner = self._mast_path_planner()
+        keep_out = self.keep_out
+        if planner is None or keep_out is None:
+            return
+        joints = self.machine.observe_joint_positions()
+        measured = np.array(
+            [
+                joints.get(ActuatorId.MAST_YAW, 0.0),
+                joints.get(ActuatorId.MAST_ELEVATION, 0.0),
+                joints.get(ActuatorId.MAST_EXTENSION, 0.0),
+            ],
+            dtype=float,
+        )
+        target = self.kinematics.solve(
+            self._vector(destination),
+            initial=(float(measured[0]), float(measured[1]), float(measured[2])),
+        )
+        if (
+            float(
+                np.linalg.norm(
+                    self.kinematics.brush_point(target[0], target[1], target[2])
+                    - destination
+                )
+            )
+            > self.reach_tolerance_m
+        ):
+            self._blocked = WaypointRefusal.OUTSIDE_JOINT_TRAVEL
+            return
+        if not self.envelope.permits(target[0], target[1], target[2]):
+            self._blocked = WaypointRefusal.OUTSIDE_STROKE_ENVELOPE
+            return
+        decision = planner.plan(
+            MastPathRequest(
+                measured_pose=measured,
+                target_pose=np.asarray(target, dtype=float),
+                keep_out=keep_out,
+                axis_limits=MAST_AXIS_LIMITS,
+                now_s=self.machine.observe().simulation_time_s,
+            )
+        )
+        logger.info(
+            "cleaning.mast_path",
+            window_id=self.geometry.window_id,
+            refusal=None if decision.refusal is None else decision.refusal.value,
+            blocking_scene_object_ids=decision.blocking_scene_object_ids,
+            expanded_nodes=decision.expanded_nodes,
+            nodes=0 if decision.path is None else len(decision.path.nodes),
+            joint_cost=0.0 if decision.path is None else decision.path.joint_cost,
+            minimum_clearance_m=(
+                None if decision.path is None else decision.path.minimum_clearance_m
+            ),
+        )
+        if decision.path is None:
+            self._blocked = WaypointRefusal.MAST_PATH_REFUSED
+            return
+        limit = ceil(self.approach_tick_limit_s / self.machine.time_step_s)
+        for node in decision.path.nodes[1:]:
+            pose = MastJointPose(
+                yaw_rad=float(node.pose[0]),
+                elevation_rad=float(node.pose[1]),
+                extension_m=float(node.pose[2]),
+            )
+            if not self._send_actuator_command(pose):
+                self._blocked = WaypointRefusal.MECHANISM_REJECTED
+                return
+            self._pose = pose
+            for _ in range(limit):
+                self._step()
+                if self.machine.wall_return_contacts(self.wall_return_ids):
+                    self._blocked = WaypointRefusal.WALL_RETURN_CONTACT
+                    return
+                if self.machine.mast_setpoint_reached():
+                    break
+        # The lane starts from the measured mast, not from the reference it
+        # held before the path moved it.
+        self._reference = None
+
+    def _mast_path_planner(self) -> MastPathPlanner | None:
+        """Return the planner for this run, or `None` when no keep-out is set."""
+        if self.keep_out is None:
+            return None
+        if self._path_planner is None:
+            self._path_planner = mast_path_planner_for(
+                self.kinematics, self.keep_out, self.path_step
+            )
+        return self._path_planner
 
     def _follow(
         self,
@@ -699,6 +819,10 @@ class WindowCleaningExecutor:
         waypoint starts where the last one ended instead of re-walking the same
         approach ramp.
         """
+        if self._blocked is not None:
+            # The stroke's entry path was refused; the machine stays where it
+            # is measured until the next stroke asks for its own path.
+            return _Sent(self._pose, self._blocked)
         if self.machine.wall_return_contacts(self.wall_return_ids):
             # The measured head is already in a wall return. A wall touch is a
             # failure, so no further motion is requested.

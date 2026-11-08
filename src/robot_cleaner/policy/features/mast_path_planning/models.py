@@ -55,7 +55,10 @@ class MastPathNode(BaseModel):
 
     @model_validator(mode="after")
     def require_finite_values(self) -> "MastPathNode":
-        if not np.isfinite(self.minimum_clearance_m):
+        # An empty keep-out set is not free space, but it has no distance: the
+        # path is returned with an unbounded clearance and the caller reports
+        # `KEEP_OUT_UNKNOWN` (MP-010). A NaN or a negative infinity is a defect.
+        if np.isnan(self.minimum_clearance_m) or self.minimum_clearance_m == -np.inf:
             raise ValueError("MAST_PATH_NODE_CLEARANCE_NOT_FINITE")
         return self
 
@@ -73,15 +76,16 @@ class MastPath(BaseModel):
 
     @model_validator(mode="after")
     def require_a_clear_or_improving_path(self) -> "MastPath":
-        clearances = np.array(
-            [node.minimum_clearance_m for node in self.nodes], dtype=float
-        )
-        if self.minimum_clearance_m > float(clearances.min()) + 1.0e-9:
+        clearances = [node.minimum_clearance_m for node in self.nodes]
+        if self.minimum_clearance_m > min(clearances) + 1.0e-9:
             raise ValueError("MAST_PATH_MINIMUM_CLEARANCE_NOT_THE_SMALLEST")
         if self.retreat:
-            if np.any(np.diff(clearances) < -1.0e-9):
+            if any(
+                later < earlier - 1.0e-9
+                for earlier, later in zip(clearances, clearances[1:])
+            ):
                 raise ValueError("MAST_PATH_RETREAT_REDUCES_CLEARANCE")
-        elif np.any(clearances < 0.0):
+        elif any(clearance < 0.0 for clearance in clearances):
             raise ValueError("MAST_PATH_ENTERS_A_CLEARANCE_WITHOUT_A_RETREAT")
         return self
 
