@@ -51,6 +51,9 @@ class WaypointRefusal(StrEnum):
     CARRIER_CLEARANCE_BOUND = "CARRIER_CLEARANCE_BOUND"
     WALL_RETURN_CONTACT = "WALL_RETURN_CONTACT"
     BRUSH_POSE_CHANNEL_UNAVAILABLE = "BRUSH_POSE_CHANNEL_UNAVAILABLE"
+    # The mast path planner had no admissible mast path to the lane's entry
+    # pose; the stroke stops at the measured mast pose.
+    MAST_PATH_REFUSED = "MAST_PATH_REFUSED"
 
 
 class ContactInputSource(StrEnum):

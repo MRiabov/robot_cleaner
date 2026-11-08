@@ -82,6 +82,27 @@ def test_a_clear_path_and_a_retreat_both_build() -> None:
     assert _path(-0.01, 0.02, 0.05, retreat=True).retreat is True
 
 
+def test_an_empty_keep_out_set_has_an_unbounded_clearance() -> None:
+    node = MastPathNode(
+        pose=np.array([0.0, 0.4, 1.0]),
+        minimum_clearance_m=float("inf"),
+        nearest_scene_object_id=None,
+    )
+    assert np.isinf(node.minimum_clearance_m)
+
+
+@pytest.mark.parametrize("clearance", [float("nan"), float("-inf")])
+def test_a_non_finite_clearance_other_than_unbounded_is_refused(
+    clearance: float,
+) -> None:
+    with pytest.raises(ValidationError, match="NOT_FINITE"):
+        MastPathNode(
+            pose=np.array([0.0, 0.4, 1.0]),
+            minimum_clearance_m=clearance,
+            nearest_scene_object_id=None,
+        )
+
+
 def test_the_request_stores_the_axis_limits_as_an_array() -> None:
     request = MastPathRequest(
         measured_pose=np.zeros(3),

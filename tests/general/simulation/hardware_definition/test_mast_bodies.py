@@ -7,10 +7,15 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from robot_cleaner.simulation.hardware_definition.brush import (
+    BED_HALF_LENGTH_M,
+    BrushParameters,
+)
 from robot_cleaner.simulation.hardware_definition.kinematics import MastKinematics
 from robot_cleaner.simulation.hardware_definition.mast_bodies import (
     MastBodyClass,
     mast_bodies,
+    mast_body_geometry,
 )
 
 
@@ -51,6 +56,37 @@ def test_the_tip_envelope_lands_on_the_declared_face_standoff() -> None:
 
     forward = float((bodies.centers_m[0, 3] - attach) @ side)
     assert forward + float(bodies.half_extents_m[0, 3, 1]) == pytest.approx(0.10)
+
+
+def test_the_tip_envelope_is_the_tip_arc_not_the_root_sector() -> None:
+    parameters = BrushParameters()
+    geometry = mast_body_geometry(parameters)
+    half_arc = np.radians(parameters.carrier_arc_deg) / 2.0
+    axis_to_face = parameters.brush_face_standoff_m - parameters.tip_radius_m
+
+    # The near face is the tip arc's chord, not the carrier root: a box built
+    # from `root_radius_m` reaches several centimetres behind the bed and
+    # refuses lanes the tips clear.
+    assert geometry.tip_offset_m[1] == pytest.approx(
+        axis_to_face + 0.5 * parameters.tip_radius_m * (1.0 + np.cos(half_arc))
+    )
+    assert geometry.tip_half_extents_m[1] == pytest.approx(
+        0.5 * parameters.tip_radius_m * (1.0 - np.cos(half_arc))
+    )
+    assert geometry.tip_half_extents_m[2] == pytest.approx(
+        parameters.tip_radius_m * np.sin(half_arc)
+    )
+
+
+def test_the_tip_envelope_covers_the_end_face_tufts() -> None:
+    parameters = BrushParameters()
+    geometry = mast_body_geometry(parameters)
+
+    assert geometry.tip_half_extents_m[0] == pytest.approx(
+        BED_HALF_LENGTH_M
+        + parameters.bristle_length_m
+        * np.sin(np.radians(parameters.end_face_tuft_fan_deg))
+    )
 
 
 def test_the_brush_point_sits_inside_the_tip_envelope() -> None:

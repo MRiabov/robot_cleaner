@@ -55,6 +55,7 @@ from review.window_pass import (  # noqa: E402
     WindowPassOptions,
     contact_depths,
     execute,
+    keep_out_for,
     plan_for,
     plan_supported,
     spawn_for,
@@ -470,6 +471,7 @@ def _run_clean(
             runtime,
             replanned,
             options,
+            keep_out=keep_out_for(scene, planned.target, machine),
             on_step=on_step if recorder is not None or viewer is not None else None,
             on_stroke=on_stroke,
         )

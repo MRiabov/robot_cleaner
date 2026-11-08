@@ -49,6 +49,9 @@ def test_the_stowed_mast_places_its_bodies_where_the_machine_is(
     head = np.asarray(
         backend.data.xpos[backend.binding.cleaning_head_body_id], dtype=float
     )
+    tuft_centers = np.array(
+        [position for position, _ in backend._tuft_samples()], dtype=float
+    )
     backend.close()
 
     assert bodies.tips.tolist() == [False, False, False, True]
@@ -56,6 +59,10 @@ def test_the_stowed_mast_places_its_bodies_where_the_machine_is(
     # The tip envelope is the bed: the measured mean tip is inside it.
     local = bodies.rotations[0, 3].T @ (brush - bodies.centers_m[0, 3])
     assert np.all(np.abs(local) <= bodies.half_extents_m[0, 3])
+    # Every tuft tip, not just the mean, is inside the envelope the planner
+    # searches. The end-face tufts lean past the last curved-face column.
+    tufts_local = (tuft_centers - bodies.centers_m[0, 3]) @ bodies.rotations[0, 3]
+    assert np.all(np.abs(tufts_local) <= bodies.half_extents_m[0, 3] + 1.0e-9)
     # The rigid head box follows the joint description, so a bent mast leaves a
     # measured offset; the stowed pose is nowhere near the loaded bend.
     assert float(np.linalg.norm(bodies.centers_m[0, 2] - head)) < 0.05

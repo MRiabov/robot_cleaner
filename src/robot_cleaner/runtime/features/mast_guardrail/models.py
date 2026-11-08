@@ -156,3 +156,22 @@ class MastGuardrailParameters(BaseModel):
         if self.compression_hysteresis_m >= self.soft_compression_m:
             raise ValueError("MAST_GUARDRAIL_COMPRESSION_HYSTERESIS_TOO_LARGE")
         return self
+
+
+# The versioned P0 values from the mechanism data models. The values are
+# documented in `docs/simulation/hardware-definition/data-models.md`; this is
+# their one code home until the P2 press measurement replaces the provisional
+# pair. The target's carrier clearance is `BrushParameters`, not a second number.
+P0_MAST_GUARDRAIL_PARAMETERS = MastGuardrailParameters(
+    soft_press_n=10.0,
+    hard_press_n=20.0,
+    soft_compression_m=0.006,
+    hard_compression_m=0.012,
+    general_wall_clearance_m=0.10,
+    window_return_clearance_m=0.010,
+    boom_clearance_m=0.06,
+    press_hysteresis_n=2.0,
+    compression_hysteresis_m=0.001,
+    maximum_channel_age_s=0.05,
+    height_ceiling_margin_m=0.30,
+)

@@ -204,4 +204,38 @@ def test_a_volume_that_does_not_exempt_the_tips_still_refuses_them() -> None:
         (_volume("pane", (0.0, 0.0, 0.9), (0.3, 0.3, 0.3)),),
     )
 
-    assert planner.plan(request).refusal is MastPathRefusal.NO_PATH
+    assert planner.plan(request).refusal is MastPathRefusal.GOAL_INSIDE_VOLUME
+
+
+def test_an_empty_volume_set_returns_the_path_and_no_nearest_object() -> None:
+    decision = _planner().plan(_request((0.0, 0.0, -0.9), (0.0, 0.0, 0.9), ()))
+
+    assert decision.path is not None
+    assert np.all(np.isinf([node.minimum_clearance_m for node in decision.path.nodes]))
+    assert all(node.nearest_scene_object_id is None for node in decision.path.nodes)
+
+
+def test_a_node_names_the_volume_it_clears() -> None:
+    decision = _planner().plan(
+        _request(
+            (0.0, 0.0, -0.9),
+            (0.0, 0.0, 0.9),
+            (_volume("box", (0.0, 0.0, 0.0), (0.3, 0.3, 0.3)),),
+        )
+    )
+
+    assert decision.path is not None
+    assert all(node.nearest_scene_object_id == "box" for node in decision.path.nodes)
+
+
+def test_a_measured_pose_above_the_ceiling_descends_first_and_never_rises() -> None:
+    decision = _planner().plan(
+        _request((0.0, 0.0, 0.5), (0.0, 0.0, 0.0), (), ceiling=0.0)
+    )
+
+    assert decision.path is not None
+    heights = [float(node.pose[2]) for node in decision.path.nodes]
+    assert heights[1] < heights[0]
+    assert all(
+        later <= earlier + 1.0e-9 for earlier, later in zip(heights, heights[1:])
+    )

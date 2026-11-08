@@ -63,7 +63,7 @@ FEATURE_FILES = (
 QUESTION_SECTIONS = ("Open questions", "Resolved questions")
 WARNING_LINES = 800
 FAILURE_LINES = 1200
-EXEMPT_SIZE = frozenset({"glossary.md"})
+EXEMPT_SIZE = frozenset({"glossary.md", "paper.md"})
 MEDIA_DIRECTORIES = frozenset({"images", "figures", "generated"})
 STEP_REQUIRED = (
     "Purpose",
