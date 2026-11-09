@@ -97,17 +97,16 @@ comments carry the source notes; see
 
 ## Abstract
 
-Progress in robotics is rapidly advancing, yet its applicability in trades
-remains limited. Existing robotics approaches using drones are becoming
-widespread, yet their applicability to domestic window cleaning such as in
-Ireland or UK remains limited due to environmental constraints such as narrow
-spaces and trees. We propose a robotic system capable of executing a real-world
-home service task -- window cleaning -- under human supervision. We evaluate the
-system in simulation on a realistic terrain with realistic deployment
-constraints. We achieve robust movement planning by combining 2d and 3d
-environment reconstruction and create a policy capable of: navigating around the
-job site without being stopped by complex terrain and autonomous window
-cleaning.
+Robotics is advancing rapidly, yet its applicability in the trades remains
+limited. Drone-based approaches are becoming widespread, but their use for
+domestic window cleaning, as in Ireland and the UK, remains constrained by the
+environment: narrow spaces and trees leave little room to fly. We propose a
+robotic system that executes a real-world home service task, window cleaning,
+under human supervision. We evaluate the system in simulation, on terrain that
+reproduces realistic deployment constraints. We achieve robust motion planning
+by combining 2D and 3D environment reconstruction, and we build a policy that
+navigates around the job site without being stopped by complex terrain and
+cleans windows autonomously.
 
 **Keywords:** field robotics; service robotics; window cleaning; water-fed
 pole; long-reach manipulation; contact cleaning; embodied AI;
@@ -115,60 +114,68 @@ vision-language-action models; simulation; evaluation protocol; reproducibility
 
 ## I. Introduction
 
-Autonomous driving has achieved 10 billion miles in Tesla cars, on-ground and
-aerial delivery drones are operating in multiple cities around the world.
-However, trades such as construction and home services are not as widely
-publicly demanded as general assistants, and as such receive less attention,
-even despite multiple companies already presenting commercially viable and used
-models. The importance is in cost: a window cleaner employee can only do 6-10
-jobs a day in a Irish/UK settings and 2-3 houses in US/Austrlia settings due to
-time it takes to clean a single house. It is desired to speed up the process so
-as to increase margins.
+Autonomous driving has covered 10 billion miles in Tesla cars, and ground and
+aerial delivery drones operate in cities around the world. Trades such as
+construction and home services, however, attract less attention than
+general-purpose assistants, even though several companies already offer
+commercial products in these areas.
+
+Window cleaning matters commercially because a window cleaner's efficiency
+determines the business's margin. In Irish and UK settings a window cleaner can
+complete only 6 to 10 jobs a day, and in US and Australian settings only 2 to 3
+houses, because of the time a single house takes to clean. Speeding up the
+process would therefore increase margins.
 
 We are introducing a design of a robot and a robotic policy proven in simulation
 capable of executing the challenging task - it is challenging due to cost
 constraints, rough terrain, wind, surrounding equipment such as cars, soft
 surface such as mud or grass, and visibility constraints.
 
-However, constructing a robot requires successfully solving a number of
-interrelated systems.
+Our main research question is: how to design a robot and a policy for it that
+would be capable of executing at least a half of the job without human
+assistance?
 
-Our main research question is: how to do a robot and a policy for it that would
-be capable of executing at least a half of the job without human assistance?
+Two secondary questions follow:
 
-Our secondary research questions are:
+- How should the policy command an elongated mast, given beam deflection and the
+  complexity of technique requiring so many steps of cleaning a single window
+  correctly?
+- How to keep the robot stable when it frequently operates on grass and other
+  uneven surfaces?
 
-- How to create such a policy that would successfully command a elongated mast,
-  which is challenging due to beam deflection and complexity of cleaning a
-  single window correctly?
-- How to keep stability in environments in which a robot would quite frequently
-  be on grass and other uneven surfaces?
+The work has five objectives:
 
-Our study limitations are:
+- Design such a embodiment that would be suitable for window cleaning as well as
+  being operable by modern machine learning policies,
+- Design such a policy that would be capable of operating it despite the
+  complexities of real-world environments as outlined in [environment] and being
+  capable of successfully and safely execute it.
 
-- We do not construct the robot or prove it in the real world, however we
-  address sim-to-real constraints [citation for sim to real transfer required]
-  as environmental adjustments as described by [source required].
-- Certain mechanical components are simplified away so as to focus on the
-  policy, however in practice, all realistic requirements of operating a robot
-  are met.
+Our study has two limitations:
 
-The report will be structured as follows:
+- We do not construct the robot or prove it in the real world. We do, however,
+  address sim-to-real constraints [citation required] as environmental
+  adjustments, as described by [source required].
+- Some mechanical components are simplified so that we can focus on the policy;
+  in practice, however, all realistic requirements of operating a robot are met.
 
-- Section Literature review ...
+The paper is organised as follows:
+
+- Section [Related work] reviews related work.
 - Section [Environment description] outlines the specific environment the domain
-  requires. It also outlines our assumptions when modeling the environment.
-- Section [Hardware design] briefly goes through the modelling of the robot and
-  the unique constraints introduced by reachability requirements. We describe
-  all [actuators] and all [sensors] of the robot. We describe why the sensors
-  are useful and placed as they are.
-- Section [Policy] outlines the way the robot is commanded and navigates the
-  environment. We describe [Environmental reconstruction], [Guardrails], when a
-  rule-based policy is preferred and when a ML-based is useful
-- Section [Evaluation] outlines how the evaluation of the policy is done,
-- Section [Results] presents results and our results in automation.
-- Section [Future work] presents the discussion and how such a design and a
-  policy that controls the design could be improved.
+  requires. It also states our assumptions when modelling the environment.
+- Section [Hardware design] describes the modelling of the robot and the unique
+  constraints introduced by the reachability requirements. We describe all
+  actuators and sensors, and why they are placed where they are.
+- Section [Policy] outlines how the robot is commanded and navigates the
+  environment. We describe environmental reconstruction and guardrails, and when
+  a rule-based policy is preferable to an ML-based one.
+- Section [Evaluation] outlines how the system is evaluated.
+- Section [Results] presents our results and the level of automation reached.
+- Section [Future work] discusses how the design and its control policy could be
+  improved.
+
+## Related work
 
 <!--
 ### The labour problem
