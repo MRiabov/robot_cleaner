@@ -3,79 +3,79 @@
   "rows": [
     {
       "elevation_deg": 30.0,
-      "stroke_m": 2.01,
-      "mast_length_m": 3.51,
-      "brush_height_m": 1.9949999999999997,
-      "horizontal_reach_m": 3.0397491672833796
+      "stroke_m": 3.92,
+      "mast_length_m": 5.42,
+      "brush_height_m": 2.9399999999999995,
+      "horizontal_reach_m": 4.693857688511658
     },
     {
       "elevation_deg": 35.0,
-      "stroke_m": 2.21,
-      "mast_length_m": 3.71,
-      "brush_height_m": 2.3679685788623805,
-      "horizontal_reach_m": 3.0390540843121596
+      "stroke_m": 4.07,
+      "mast_length_m": 5.57,
+      "brush_height_m": 3.4248207504753267,
+      "horizontal_reach_m": 4.562676886689685
     },
     {
       "elevation_deg": 40.0,
-      "stroke_m": 2.47,
-      "mast_length_m": 3.97,
-      "brush_height_m": 2.791866810455561,
-      "horizontal_reach_m": 3.0411964391823427
+      "stroke_m": 4.28,
+      "mast_length_m": 5.78,
+      "brush_height_m": 3.945312383988197,
+      "horizontal_reach_m": 4.427736881227693
     },
     {
       "elevation_deg": 45.0,
-      "stroke_m": 2.8,
-      "mast_length_m": 4.3,
-      "brush_height_m": 3.280559159102154,
-      "horizontal_reach_m": 3.0405591591021546
+      "stroke_m": 4.54,
+      "mast_length_m": 6.04,
+      "brush_height_m": 4.500924958366747,
+      "horizontal_reach_m": 4.270924958366748
     },
     {
       "elevation_deg": 50.0,
-      "stroke_m": 3.23,
-      "mast_length_m": 4.73,
-      "brush_height_m": 3.8633902159527667,
-      "horizontal_reach_m": 3.0403853938173313
+      "stroke_m": 4.88,
+      "mast_length_m": 6.38,
+      "brush_height_m": 5.11736354709908,
+      "horizontal_reach_m": 4.100984949800121
     },
     {
       "elevation_deg": 55.0,
-      "stroke_m": 3.8,
-      "mast_length_m": 5.3,
-      "brush_height_m": 4.581505834731656,
-      "horizontal_reach_m": 3.0399551126605444
+      "stroke_m": 5.0,
+      "mast_length_m": 6.5,
+      "brush_height_m": 5.554488287878447,
+      "horizontal_reach_m": 3.7282468362818
     },
     {
       "elevation_deg": 60.0,
-      "stroke_m": 4.58,
-      "mast_length_m": 6.08,
-      "brush_height_m": 5.505434455009387,
-      "horizontal_reach_m": 3.040000000000001
+      "stroke_m": 5.0,
+      "mast_length_m": 6.5,
+      "brush_height_m": 5.859165124598851,
+      "horizontal_reach_m": 3.250000000000001
     },
     {
       "elevation_deg": 65.0,
       "stroke_m": 5.0,
       "mast_length_m": 6.5,
-      "brush_height_m": 6.131000615738225,
+      "brush_height_m": 6.121000615738225,
       "horizontal_reach_m": 2.747018701314546
     },
     {
       "elevation_deg": 70.0,
       "stroke_m": 5.0,
       "mast_length_m": 6.5,
-      "brush_height_m": 6.348002035108404,
+      "brush_height_m": 6.3380020351084045,
       "horizontal_reach_m": 2.2231309316168475
     },
     {
       "elevation_deg": 75.0,
       "stroke_m": 5.0,
       "mast_length_m": 6.5,
-      "brush_height_m": 6.518517870878944,
+      "brush_height_m": 6.5085178708789435,
       "horizontal_reach_m": 1.6823237931663848
     },
     {
       "elevation_deg": 80.0,
       "stroke_m": 5.0,
       "mast_length_m": 6.5,
-      "brush_height_m": 6.641250394579353,
+      "brush_height_m": 6.631250394579352,
       "horizontal_reach_m": 1.1287131548350477
     }
   ]

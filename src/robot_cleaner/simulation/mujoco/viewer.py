@@ -15,18 +15,36 @@ from __future__ import annotations
 
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from enum import StrEnum
 from types import TracebackType
 from typing import Any
 
+import numpy as np
+
 from robot_cleaner.runtime.features.control_loop.models.manual import ManualInputEvent
-from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
+from robot_cleaner.simulation.models import (
+    ReviewBox,
+    ReviewMarker,
+    SimulationRuntimeStateSnapshot,
+)
+from robot_cleaner.simulation.mujoco.kinematics import measure_mast_kinematics
+from robot_cleaner.simulation.mujoco.models import MuJoCoCamera
 from robot_cleaner.simulation.mujoco.recording import follow_camera
 
 CONTROL_HZ = 100
 PRESENTATION_HZ = 30
 
 TickCallback = Callable[[int, SimulationRuntimeStateSnapshot], None]
+ReviewBoxSource = Callable[[], tuple[ReviewBox, ...]]
+MarkerSource = Callable[[], tuple[ReviewMarker, ...]]
+
+EXPECTED_MARKER_ID = "brush.expected"
+MEASURED_MARKER_ID = "brush.measured"
+EXPECTED_RADIUS_M = 0.02
+MEASURED_RADIUS_M = 0.012
+EXPECTED_RGBA = (1.0, 0.85, 0.10, 0.85)
+MEASURED_RGBA = (0.95, 0.15, 0.15, 0.85)
 
 # GLFW key codes are ASCII for the printable range and 256 upwards for the
 # named keys, so the vocabulary is mapped without importing GLFW for it.
@@ -36,26 +54,63 @@ _GLFW_KEY_9 = 57
 _GLFW_KEY_A = 65
 _GLFW_KEY_H = 72
 _GLFW_KEY_Z = 90
+_MAXIMUM_PAN_M = 30.0
 _GLFW_KEY_ESCAPE = 256
+_GLFW_KEY_LEFT_CONTROL = 341
+_GLFW_KEY_RIGHT_CONTROL = 345
 
 _ESCAPE = "\x1b"
+# Both control keys are one name: they do the same thing, and a keyboard does
+# not say which side the technician meant.
+_CONTROL = "control"
+
+# How the window frames the machine. `follow_camera` reads the azimuth offset as
+# the direction from the camera to its lookat, so a zero offset puts the camera
+# behind the heading; a half turn puts it in front, and at an approach pose that
+# is inside the house, looking at the interior instead of at the machine. The
+# distance keeps the whole machine legible while the window it faces stays in
+# frame, and the wheel zooms from there.
+FOLLOW_DISTANCE_M = 6.0
+FOLLOW_ELEVATION_DEG = -25.0
+FOLLOW_HEIGHT_M = 0.6
+FOLLOW_AZIMUTH_OFFSET_DEG = 0.0
 _MINIMUM_DISTANCE_M = 1.0
 _MAXIMUM_DISTANCE_M = 40.0
 _LEGEND_MARGIN_PX = 12
 
-# The controls legend, expanded and collapsed. `H` expands and hides it, so the
-# window says how to work the machine before anyone has read the script.
+# The controls legend, expanded and collapsed. `H` cycles it and then hides the
+# whole panel, so the window says how to work the machine before anyone has
+# read the script and can then get out of the way of the scene.
 LEGEND_EXPANDED: tuple[str, ...] = (
-    "CONTROLS   H hides this",
+    "CONTROLS   H cycles this, then hides the panel",
     "",
     "MOBILITY   W/S drive   A/D steer   C straighten",
-    "           Space/X stop   M mast mode",
-    "MAST       J/L yaw   I/K elevation   U/O extension",
-    "           0 home   V back to mobility",
-    "VIEW       left-drag orbit   wheel zoom",
+    "           Space/X stop   M mast mode (toggle)",
+    "MAST       W/S forward/back   A/D left/right",
+    "           Space up   Ctrl down",
+    "           0 home   M back to mobility   X stop",
+    "VIEW       left-drag orbit   right-drag pan",
+    "           wheel zoom   Z recentre",
     "GLOBAL     Q / Esc / close window   stop and quit",
 )
 LEGEND_COLLAPSED: tuple[str, ...] = ("H  controls",)
+
+
+class Panel(StrEnum):
+    """How much of the drawn interface a frame carries."""
+
+    EXPANDED = "EXPANDED"
+    COLLAPSED = "COLLAPSED"
+    HIDDEN = "HIDDEN"
+
+
+# One press of `H` walks this order: the readout stays while the controls
+# shrink, then the whole panel goes, then it comes back expanded.
+PANEL_CYCLE: tuple[Panel, ...] = (
+    Panel.COLLAPSED,
+    Panel.HIDDEN,
+    Panel.EXPANDED,
+)
 
 
 def legend_lines(expanded: bool) -> tuple[str, ...]:
@@ -84,6 +139,7 @@ def draw_legend(
     *,
     expanded: bool,
     advance_px: int,
+    lines: tuple[str, ...] | None = None,
 ) -> None:
     """Draw the controls legend in the bottom-left of one frame.
 
@@ -91,15 +147,16 @@ def draw_legend(
     the 3D projection and lands nowhere; only the former initialises the 2D
     projection. The per-line rect also positions the row.
     """
-    lines = legend_lines(expanded)
+    expanded_lines = legend_lines(True) if lines is None else lines
+    shown = expanded_lines if expanded else LEGEND_COLLAPSED
     line_height = (advance_px * 5) // 2
     padding = advance_px
-    width = max(len(line) for line in lines) * advance_px + 4 * padding
-    height = len(lines) * line_height + 2 * padding
+    width = max(len(line) for line in shown) * advance_px + 4 * padding
+    height = len(shown) * line_height + 2 * padding
     x = y = _LEGEND_MARGIN_PX
     mujoco.mjr_rectangle(mujoco.MjrRect(x, y, width, height), 0.02, 0.02, 0.03, 0.72)
     font = mujoco.mjtFont.mjFONT_SHADOW.value
-    for row, line in enumerate(lines):
+    for row, line in enumerate(shown):
         if not line:
             continue
         top_margin = padding + row * line_height
@@ -115,12 +172,47 @@ def draw_legend(
         )
 
 
+def draw_readout(
+    mujoco: Any,
+    context: Any,
+    viewport: Any,
+    lines: tuple[str, ...],
+    *,
+    advance_px: int,
+) -> None:
+    """Draw the measured readout in the top-left of one frame."""
+    if not lines:
+        return
+    line_height = (advance_px * 5) // 2
+    padding = advance_px
+    width = max(len(line) for line in lines) * advance_px + 4 * padding
+    height = len(lines) * line_height + 2 * padding
+    x = _LEGEND_MARGIN_PX
+    y = int(viewport.height) - height - _LEGEND_MARGIN_PX
+    mujoco.mjr_rectangle(mujoco.MjrRect(x, y, width, height), 0.02, 0.02, 0.03, 0.72)
+    font = mujoco.mjtFont.mjFONT_SHADOW.value
+    for row, line in enumerate(lines):
+        top_margin = padding + row * line_height
+        mujoco.mjr_overlay(
+            font,
+            mujoco.mjtGridPos.mjGRID_TOPLEFT.value,
+            mujoco.MjrRect(
+                x, y + height - top_margin - line_height, width, line_height
+            ),
+            line,
+            "",
+            context,
+        )
+
+
 def viewer_key_name(key: int) -> str | None:
     """Map one GLFW key code onto the manual key vocabulary, or ignore it."""
     if key == _GLFW_KEY_ESCAPE:
         return _ESCAPE
     if key == _GLFW_KEY_SPACE:
         return " "
+    if key in {_GLFW_KEY_LEFT_CONTROL, _GLFW_KEY_RIGHT_CONTROL}:
+        return _CONTROL
     if _GLFW_KEY_A <= key <= _GLFW_KEY_Z:
         return chr(key).lower()
     if _GLFW_KEY_0 <= key <= _GLFW_KEY_9:
@@ -216,20 +308,34 @@ class MuJoCoViewer:
         control_hz: int = CONTROL_HZ,
         presentation_hz: int = PRESENTATION_HZ,
         shadows: bool = False,
+        review_boxes: ReviewBoxSource | None = None,
+        legend: tuple[str, ...] | None = None,
+        readout: Callable[[], tuple[str, ...]] | None = None,
+        panel: Panel = Panel.EXPANDED,
+        markers: MarkerSource | None = None,
     ) -> None:
         self._machine = machine
         self._shadows = shadows
+        self._review_boxes = review_boxes
+        self._legend = legend
+        self._readout = readout
+        self._panel = panel
+        self._markers = markers
         self._title = title
         self._width = width
         self._height = height
         self._cadence = PresentationCadence(control_hz, presentation_hz)
         self._keys = ViewerKeyEdges()
         self._orbit_deg = 0.0
-        self._elevation_deg = -20.0
-        self._distance_m = 8.0
+        self._elevation_deg = FOLLOW_ELEVATION_DEG
+        self._distance_m = FOLLOW_DISTANCE_M
+        self._pan_offset_m = np.zeros(3, dtype=float)
+        self._camera_lookat_m: tuple[float, float, float] = (0.0, 0.0, 0.0)
+        self._camera_azimuth_deg = 90.0
+        self._camera_elevation_deg = FOLLOW_ELEVATION_DEG
         self._dragging = False
+        self._panning = False
         self._cursor: tuple[float, float] | None = None
-        self._legend_expanded = True
         self._advance_px = 10
         self._mj: Any | None = None
         self._mujoco: Any | None = None
@@ -240,6 +346,63 @@ class MuJoCoViewer:
         self._camera: Any | None = None
         self._options: Any | None = None
         self._perturbation: Any | None = None
+
+    @property
+    def pan_offset_m(self) -> tuple[float, float, float]:
+        """How far the view has been panned away from the machine."""
+        return (
+            float(self._pan_offset_m[0]),
+            float(self._pan_offset_m[1]),
+            float(self._pan_offset_m[2]),
+        )
+
+    @property
+    def camera(self) -> MuJoCoCamera:
+        """The free camera as the last drawn frame stood."""
+        return MuJoCoCamera(
+            lookat=self._camera_lookat_m,
+            distance_m=self._distance_m,
+            azimuth_deg=self._camera_azimuth_deg,
+            elevation_deg=self._camera_elevation_deg,
+        )
+
+    def orbit_camera(self, delta_x_px: float, delta_y_px: float) -> None:
+        """Turn the view around the machine."""
+        self._orbit_deg = (self._orbit_deg - delta_x_px * 0.4) % 360.0
+        self._elevation_deg = max(
+            -89.0, min(-1.0, self._elevation_deg - delta_y_px * 0.3)
+        )
+
+    def pan_camera(self, delta_x_px: float, delta_y_px: float) -> None:
+        """Move the lookat with the cursor, the way a modelling window does.
+
+        The scene follows the cursor: dragging right moves what is being looked
+        at to the left, so the picture moves with the hand. The step scales with
+        the zoom, so a pan at 30 m does not throw the machine off the frame.
+        """
+        azimuth = np.radians(self._camera_azimuth_deg)
+        elevation = np.radians(self._camera_elevation_deg)
+        right = np.array([np.sin(azimuth), -np.cos(azimuth), 0.0])
+        up = np.array(
+            [
+                -np.cos(azimuth) * np.sin(elevation),
+                -np.sin(azimuth) * np.sin(elevation),
+                np.cos(elevation),
+            ]
+        )
+        step = self._distance_m * 0.0012
+        self._pan_offset_m = (
+            self._pan_offset_m + (-right * delta_x_px + up * delta_y_px) * step
+        )
+        limit = _MAXIMUM_PAN_M
+        self._pan_offset_m = np.clip(self._pan_offset_m, -limit, limit)
+
+    def recentre_camera(self) -> None:
+        """Put the view back behind the machine, as it started."""
+        self._orbit_deg = 0.0
+        self._elevation_deg = FOLLOW_ELEVATION_DEG
+        self._distance_m = FOLLOW_DISTANCE_M
+        self._pan_offset_m = np.zeros(3, dtype=float)
 
     @property
     def presented(self) -> int:
@@ -263,12 +426,22 @@ class MuJoCoViewer:
     @property
     def legend_expanded(self) -> bool:
         """Whether the controls legend shows every key group."""
-        return self._legend_expanded
+        return self._panel is Panel.EXPANDED
+
+    @property
+    def panel(self) -> Panel:
+        """How much of the drawn interface the next frame carries."""
+        return self._panel
+
+    def cycle_panel(self) -> Panel:
+        """Walk the panel a press further; return what it now shows."""
+        index = PANEL_CYCLE.index(self._panel)
+        self._panel = PANEL_CYCLE[(index + 1) % len(PANEL_CYCLE)]
+        return self._panel
 
     def toggle_legend(self) -> bool:
-        """Expand or hide the controls legend; return whether it is expanded."""
-        self._legend_expanded = not self._legend_expanded
-        return self._legend_expanded
+        """Walk to the next panel and return whether the legend is expanded."""
+        return self.cycle_panel() is Panel.EXPANDED
 
     def open(self) -> "MuJoCoViewer":
         """Create the window on first use and do nothing when already open."""
@@ -302,6 +475,14 @@ class MuJoCoViewer:
         self._mujoco = mujoco
         self._window = window
         self._camera = camera
+        follow = self._follow(self._machine.observe())
+        self._camera_lookat_m = (
+            float(follow.lookat[0]),
+            float(follow.lookat[1]),
+            float(follow.lookat[2]),
+        )
+        self._camera_azimuth_deg = follow.azimuth_deg
+        self._camera_elevation_deg = follow.elevation_deg
         self._options = mujoco.MjvOption()
         self._perturbation = mujoco.MjvPerturb()
         self._scene = mujoco.MjvScene(mj, maxgeom=20000)
@@ -363,6 +544,16 @@ class MuJoCoViewer:
             self._keys.handle(_ESCAPE, True)
             self.close()
 
+    def _follow(self, measured: SimulationRuntimeStateSnapshot) -> MuJoCoCamera:
+        return follow_camera(
+            self._machine,
+            measured,
+            distance_m=self._distance_m,
+            azimuth_offset_deg=FOLLOW_AZIMUTH_OFFSET_DEG + self._orbit_deg,
+            elevation_deg=self._elevation_deg,
+            height_offset_m=FOLLOW_HEIGHT_M,
+        )
+
     def _draw(self, measured: SimulationRuntimeStateSnapshot) -> None:
         mujoco = self._mujoco
         mj = self._mj
@@ -384,15 +575,16 @@ class MuJoCoViewer:
             and options is not None
             and perturbation is not None
         )
-        follow = follow_camera(
-            self._machine,
-            measured,
-            distance_m=self._distance_m,
-            azimuth_offset_deg=180.0 + self._orbit_deg,
-            elevation_deg=self._elevation_deg,
-            height_offset_m=1.0,
+        follow = self._follow(measured)
+        lookat = np.asarray(follow.lookat, dtype=float) + self._pan_offset_m
+        camera.lookat[:] = lookat
+        self._camera_lookat_m = (
+            float(lookat[0]),
+            float(lookat[1]),
+            float(lookat[2]),
         )
-        camera.lookat[:] = follow.lookat
+        self._camera_azimuth_deg = follow.azimuth_deg
+        self._camera_elevation_deg = follow.elevation_deg
         camera.distance = follow.distance_m
         camera.azimuth = follow.azimuth_deg
         camera.elevation = follow.elevation_deg
@@ -405,16 +597,32 @@ class MuJoCoViewer:
             mujoco.mjtCatBit.mjCAT_ALL.value,
             scene,
         )
+        if self._review_boxes is not None:
+            append_review_boxes(mujoco, scene, self._review_boxes())
+        if self._markers is not None:
+            append_markers(mujoco, scene, self._markers())
         width, height = glfw.get_framebuffer_size(window)
         scene.flags[int(mujoco.mjtRndFlag.mjRND_SHADOW)] = 1 if self._shadows else 0
         mujoco.mjr_render(mujoco.MjrRect(0, 0, width, height), scene, context)
+        if self._panel is Panel.HIDDEN:
+            glfw.swap_buffers(window)
+            return
         draw_legend(
             mujoco,
             context,
             mujoco.MjrRect(0, 0, width, height),
-            expanded=self._legend_expanded,
+            expanded=self._panel is Panel.EXPANDED,
             advance_px=self._advance_px,
+            lines=self._legend,
         )
+        if self._readout is not None:
+            draw_readout(
+                mujoco,
+                context,
+                mujoco.MjrRect(0, 0, width, height),
+                self._readout(),
+                advance_px=self._advance_px,
+            )
         glfw.swap_buffers(window)
 
     def _on_key(
@@ -431,7 +639,11 @@ class MuJoCoViewer:
             return
         if key == _GLFW_KEY_H:
             if action == glfw.PRESS:
-                self.toggle_legend()
+                self.cycle_panel()
+            return
+        if key == _GLFW_KEY_Z:
+            if action == glfw.PRESS:
+                self.recentre_camera()
             return
         self._keys.handle(viewer_key_name(key), action == glfw.PRESS)
 
@@ -440,13 +652,16 @@ class MuJoCoViewer:
     ) -> None:
         glfw = self._glfw
         assert glfw is not None
-        if button != glfw.MOUSE_BUTTON_LEFT:
+        if button == glfw.MOUSE_BUTTON_LEFT:
+            self._dragging = action == glfw.PRESS
+        elif button == glfw.MOUSE_BUTTON_RIGHT:
+            self._panning = action == glfw.PRESS
+        else:
             return
-        self._dragging = action == glfw.PRESS
         self._cursor = None
 
     def _on_cursor(self, _window: Any, x: float, y: float) -> None:
-        if not self._dragging:
+        if not self._dragging and not self._panning:
             self._cursor = None
             return
         if self._cursor is None:
@@ -455,8 +670,10 @@ class MuJoCoViewer:
         delta_x = x - self._cursor[0]
         delta_y = y - self._cursor[1]
         self._cursor = (x, y)
-        self._orbit_deg = (self._orbit_deg - delta_x * 0.4) % 360.0
-        self._elevation_deg = max(-89.0, min(-1.0, self._elevation_deg - delta_y * 0.3))
+        if self._panning:
+            self.pan_camera(delta_x, delta_y)
+        else:
+            self.orbit_camera(delta_x, delta_y)
 
     def _on_scroll(self, _window: Any, _x_offset: float, y_offset: float) -> None:
         self._distance_m = max(
@@ -533,3 +750,103 @@ def presenting(
         viewer.present(tick, measured)
 
     return tick_callback
+
+
+def append_review_boxes(mujoco: Any, scene: Any, boxes: Sequence[ReviewBox]) -> int:
+    """Append review boxes to one view scene; return how many did not fit.
+
+    A box is appended after `mjv_updateScene` has filled the scene, so it is
+    rebuilt on the frame that shows it and follows a plan that changes while a
+    run progresses. It has no collision, no mass, and no effect on a step; the
+    compiled mechanism never carries one.
+    """
+    skipped = 0
+    for box in boxes:
+        if scene.ngeom >= scene.maxgeom:
+            skipped += 1
+            continue
+        geom = scene.geoms[scene.ngeom]
+        mujoco.mjv_initGeom(
+            geom,
+            mujoco.mjtGeom.mjGEOM_BOX,
+            np.asarray(box.half_size_m, dtype=np.float64),
+            np.asarray(box.centre_m, dtype=np.float64),
+            _rotation_matrix(mujoco, box.quaternion_wxyz),
+            np.asarray(box.rgba, dtype=np.float32),
+        )
+        scene.ngeom += 1
+    return skipped
+
+
+def brush_markers(machine: Any) -> tuple[ReviewMarker, ...]:
+    """Return the applied brush point and the measured one as two spheres.
+
+    `machine` is a built MuJoCo backend. The expected sphere is the rigid
+    kinematics' brush point at the applied pose, the pose the servos chase, so
+    the gap to the measured tuft tips is the actuator command lead plus the mast's
+    deflection. The measured sphere is the mean of the tuft tips the backend
+    already reports.
+    """
+    applied = machine.mast_setpoint()
+    kinematics = measure_mast_kinematics(machine)
+    expected = kinematics.brush_point(*applied)
+    return (
+        ReviewMarker(
+            marker_id=EXPECTED_MARKER_ID,
+            centre_m=(float(expected[0]), float(expected[1]), float(expected[2])),
+            radius_m=EXPECTED_RADIUS_M,
+            rgba=EXPECTED_RGBA,
+        ),
+        ReviewMarker(
+            marker_id=MEASURED_MARKER_ID,
+            centre_m=machine.brush_center_world_frame(),
+            radius_m=MEASURED_RADIUS_M,
+            rgba=MEASURED_RGBA,
+        ),
+    )
+
+
+def marker_gap_m(markers: tuple[ReviewMarker, ...]) -> float:
+    """Return the distance between the expected and the measured sphere."""
+    if len(markers) != 2:
+        return 0.0
+    gap = np.asarray(markers[0].centre_m, dtype=float) - np.asarray(
+        markers[1].centre_m, dtype=float
+    )
+    return float(np.linalg.norm(gap))
+
+
+def _rotation_matrix(
+    mujoco: Any, quaternion_wxyz: tuple[float, float, float, float]
+) -> np.ndarray:
+    """Return the row-major rotation matrix `mjv_initGeom` takes for a box."""
+    matrix = np.zeros(9, dtype=np.float64)
+    mujoco.mju_quat2Mat(matrix, np.asarray(quaternion_wxyz, dtype=np.float64))
+    return matrix
+
+
+def append_markers(mujoco: Any, scene: Any, markers: Sequence[ReviewMarker]) -> int:
+    """Append review spheres to one view scene; return how many did not fit.
+
+    A sphere is appended after `mjv_updateScene` has filled the scene, so it
+    follows a point that moves every frame. It has no collision, no mass, and no
+    effect on a step; the compiled mechanism never carries one.
+    """
+    skipped = 0
+    identity = np.eye(3, dtype=np.float64).reshape(9)
+    for marker in markers:
+        if scene.ngeom >= scene.maxgeom:
+            skipped += 1
+            continue
+        geom = scene.geoms[scene.ngeom]
+        radius = float(marker.radius_m)
+        mujoco.mjv_initGeom(
+            geom,
+            mujoco.mjtGeom.mjGEOM_SPHERE,
+            np.asarray((radius, radius, radius), dtype=np.float64),
+            np.asarray(marker.centre_m, dtype=np.float64),
+            identity,
+            np.asarray(marker.rgba, dtype=np.float32),
+        )
+        scene.ngeom += 1
+    return skipped

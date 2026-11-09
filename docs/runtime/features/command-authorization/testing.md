@@ -55,6 +55,30 @@ The drive request returns `DRIVE_PRECONDITION_FAILED` and the mast request
 request with a sufficient load is accepted, and the adapter receives exactly
 one mast-velocity request.
 
+### ROB-007: a missing, stale, or excessive measured tilt refuses mast operation
+
+`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_a_stale_missing_or_unsafe_tilt_refuses_mast_operation`
+
+#### Setup
+
+A runtime in `MAST_OPERATION` with the stationary, held, and loaded support
+preconditions satisfied and a current level tilt.
+
+#### Exercise
+
+Replace the safety input with a tilt observed `0.2 s` ago, then with no tilt
+sample, then with a `0.2 rad` roll; submit the same mast sequence each time.
+
+#### Verify
+
+The three requests return `STALE_TILT`, `MISSING_TILT`, and `UNSAFE_TILT`
+respectively, and none reaches the adapter.
+
+#### Fail
+
+A gate that defaulted to a level chassis, or that read the tilt without its
+freshness, would accept a stance the machine is not in.
+
 ### AUT-002: the emergency stop preempts every actuator path and workflow state
 
 `tests/general/runtime/features/command_authorization/test_safety_authority.py::test_e_stop_preempts_every_actuator_path_and_explicit_reset_is_required`
@@ -77,7 +101,7 @@ Each request returns `E_STOP_ACTIVE`, the adapter has halted at least once, the
 reset returns the workflow to `DISABLED`, and the stop reaches `E_STOP` from
 every starting workflow state.
 
-### Stale freshness and a lost control source leave the last motion stopped
+### Stale freshness and a lost operator leave the last motion stopped
 
 `tests/general/runtime/features/command_authorization/test_safety_authority.py::test_authority_and_stale_safety_inputs_fail_closed`
 
@@ -134,11 +158,11 @@ Submit a second actuator command that reuses the accepted sequence id.
 `SEQUENCE_OUT_OF_ORDER` comes back, the adapter holds exactly one actuator
 command, and the last accepted sequence is unchanged.
 
-### Local control takes the source and a handover stops motion
+### Local control takes over and a handover stops motion
 
-`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_local_override_and_remote_lockout_define_control_source_precedence`
+`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_local_override_and_remote_lockout_define_operator_precedence`
 
-`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_control_source_handoff_stops_existing_motion`
+`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_operator_handoff_stops_existing_motion`
 
 #### Setup
 
@@ -152,9 +176,9 @@ submit another remote request.
 
 #### Verify
 
-The local request stops the remote motion and leaves the local source active,
-the source handover stops motion before the new source can act, and the request
-after the lockout returns `UNAUTHORIZED_ACTOR`.
+The local request stops the remote motion and leaves the local operator active,
+the handover stops motion before the new operator can act, and the request after
+the lockout returns `UNAUTHORIZED_ACTOR`.
 
 ## Integration
 

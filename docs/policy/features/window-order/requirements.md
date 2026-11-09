@@ -3,9 +3,9 @@
 ## Outcome
 
 A job runs to a terminal job record that names the outcome of every pane and
-every window in it. The robot cleans the reachable panes in a stable order,
-keeps going after a skip, and leaves a stream that replays to the same statuses
-and the same summary.
+every window in it. The robot cleans the workable panes in a stable order, keeps
+going after a skip, and leaves a stream that replays to the same statuses and
+the same summary.
 
 ## Requirements
 
@@ -21,30 +21,61 @@ The job definition and its job record must hold:
 
 1. Stable, unique job, window, and pane identifiers. A pane belongs to exactly
    one window, and every pane in the job is listed by its window.
-2. One durable status per pane, from a closed set.
-3. A stable order over the panes that are still open: priority first, then
-   travel cost, then mast-reposition cost, then the pane identifier.
-4. A second-pass pane that returns to the open set after the pending panes, so a
+2. The scene's window pane class — `CLEANABLE`, `MANUAL`, or `NON_TARGET` — and
+   whether the pane is required. The definition carries no reachability flag;
+   the policy's window face workability result is an outcome, not an input.
+3. One durable status per pane, from a closed set.
+4. A stable order over the panes that are still open: priority first, then
+   travel cost, then mast-reposition cost, then the pane identifier. A pane
+   deferred on the current map revision is not in the open set.
+5. A second-pass pane that returns to the open set after the pending panes, so a
    first pass over the job is not interrupted, and without losing what the first
    pass recorded.
-5. An append-only event per transition, carrying the job id, the pane id, the
+6. An append-only event per transition, carrying the job id, the pane id, the
    previous status, the new status, a stable reason, and the simulation time.
-6. A summary that counts the statuses, the interventions, and the estimated
-   runtime, water, and battery use.
+7. A summary that counts the statuses, the interventions, and the estimated
+   runtime, water, and battery use, and keeps a scene-declared manual pane
+   distinct from a pane the policy skipped.
 
 Missing, stale, or contradictory pane identifiers never produce a silent repair.
 The job definition is refused when the membership rules do not hold.
 
 ## Acceptance
 
-### A job with unreachable panes skips them and continues
+### A job with panes the policy cannot work skips them and continues
 
-- Given a job whose definition marks two panes unreachable and four reachable.
-- When the workflow starts and selects panes until none are left.
-- Then the two unreachable panes are `SKIPPED` with `UNREACHABLE`, every
-  reachable pane reaches `IN_PROGRESS` and then a durable outcome, and the
-  summary counts two skipped and four completed panes rather than
-dropping the unreachable ones.
+- Given a job of six required panes, and a policy that reports two window faces
+  with no feasible working position.
+- When the workflow records the window face workability results and selects
+  panes until none are left.
+- Then the two panes are `SKIPPED` with the reason each window face workability
+  result carries, every workable pane reaches `IN_PROGRESS` and then a durable
+  outcome, and the summary counts two skipped and four completed panes rather
+  than dropping the skipped ones.
+
+### A scene-declared manual pane is not a policy skip
+
+- Given a job definition with one pane declared `MANUAL` and one required pane
+  the policy skips with `STANCE_UNSUPPORTED`.
+- When the job record is written.
+- Then the manual pane is recorded from the job specification and the skipped
+  pane carries the policy's reason, the two are counted separately, and the
+  manual pane does not make the required pane's skip complete.
+
+### The workable window face decision agrees with the owner
+
+- Given a fixed set of generated scenes covering ordinary windows, uneven or
+  soft ground, obstructed stances, projecting sills, and a window face that
+  needs a second position.
+- When the policy assesses every target window face and the owner reviews the
+  compiled scene.
+- Then every window face the owner judges cleanable is `WORKABLE` with a
+  position the executor can use, every window face the owner judges not
+  cleanable is `SKIP` with the matching reason, and a window face the owner
+  judges cleanable that the policy skips is a predicate failure rather than a
+  valid skip.
+- The review records the accepted and rejected window faces, their reasons, and
+  their positions before the predicate revision is frozen.
 
 ### A refused pane is recorded and the job continues
 
@@ -78,8 +109,11 @@ dropping the unreachable ones.
 
 - Driving to a pane, positioning, aligning, or cleaning it. Navigation and
   cleaning own those.
-- Deciding whether a pane is reachable, unsafe, or clean enough. The job records
-  the outcome that another feature or a person decided.
+- Deciding whether a window face is workable. The policy's window face
+  workability predicate owns that decision; the job records the outcome it
+  reports.
+- Deciding whether a pane is clean enough. The job records the outcome that
+  another feature or a person decided.
 - Fleet scheduling, route planning between job sites, and quoting.
 - The policy qualification result. A job record is an input to
   [evaluation](../../../evaluation/README.md), not a result of it.

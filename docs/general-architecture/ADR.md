@@ -225,6 +225,34 @@ and the clock as parameters, so the feature imports no other epic's
 
 2026-11-01
 
+### 09. Numerical work runs on NumPy arrays
+
+**Decided:** a numerical quantity with more than one element is held and
+computed as a `numpy` array, and an operation over its elements is one array
+expression, not a Python loop. Poses, points, samples, candidate positions,
+scene objects, and image pixels cross into a contiguous array once at the edge
+of the work, and the functions that consume them take and return arrays. Python
+keeps control flow, the interface, and arithmetic on one value; it does not walk
+a collection doing the arithmetic element by element. Pydantic remains the
+published interface type ([the stack](stack.md#typed-interfaces)); the caller
+converts to the array before the work starts.
+
+**Why:** a scalar loop is not an unoptimized version of the same code; it fixes
+the shape of every function that carries the values. The working-position search
+measured `49.2 s` for one window, `12,245` mast pose solves, and returned the
+identical `WorkingPosition` in `0.35 s` once the search became one batch of
+array operations (`efb6343d`, seed `801`). A loop that long also holds the
+simulation for its duration. The array form is what a later analytic Jacobian, a
+`scipy` routine, or a GPU port consumes, so leaving that step for later no
+longer costs a rewrite.
+
+**Rejected:** scalar Python first and vectorizing only the measured hot spot,
+which is the path that produced the `49.2 s` search and a second pass over every
+caller; iterating over the elements of an array inside a function that already
+holds it, which reads as array code and runs as Python.
+
+2026-11-03
+
 ## Open questions
 
 - [08](#08-the-composition-root-package-and-the-console-script-are-deleted)

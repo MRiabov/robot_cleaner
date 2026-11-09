@@ -145,6 +145,164 @@ proposal records the revision it was produced from. A later change does not
 invalidate every policy proposal, only the ones whose supporting input it
 affected.
 
+### The cleaning map is window faces and regions
+
+The estimate the cleaning policy plans on is a vector representation, not a
+raster. A window is an assembly of one or more window faces, each a plane with a
+normal, and each window face carries named regions — glass panels, frame
+regions, exterior members — plus a depth offset per region. A stroke is planned
+against that, and the stroke's region decides its behaviour: a glass stroke is
+credited to pane coverage and a frame stroke is not.
+
+A depth map is a producer of that estimate, never the estimate. It carries no
+region identity, so planning on one would mean segmenting every frame, and a
+segmentation error would land directly in the plan. It is also per-frame and
+noisy, where the representation has to stay stable across a slow pass.
+
+What perception supplies to it is narrow: window face normals, one reference
+depth per window face, and an uncertainty per region. Not more resolution.
+
+`2.5D` is not the word for this. In vision it means a depth map and in machining
+it means planar islands at different depths, so a reader takes it as the wrong
+one of the two.
+
+### The workable window face decision
+
+A window face is not workable because a scene says so. Whether the robot can
+clean it is a property of the estimated ground, the stance, the mechanism, and
+the pass, so the policy answers it in one place and every feature reads that
+answer
+([policy ADR 04](ADR.md#04-window-face-workability-is-a-policy-decision-on-the-estimated-map)).
+The decision has no feature directory yet; like perception, it is described here
+until its code exists. The predicate is `assess_window_face_workability`, and
+its result is `WindowFaceWorkability`.
+
+The predicate reads the window face's geometry and qualified approach pose, the
+estimated map (terrain height, normal, slope, roughness, and support suitability
+at wheel and pad scale; obstacles, protected scene objects, and the stay and
+no-go regions), the measured mechanism (mast kinematics, permitted stroke
+envelope, component mass list, support polygon, and per-edge requirements), and
+the window face's structural regions: glass panels, frame regions, and exterior
+members. It reads the job specification's window pane class, but the class is
+scene intent, not an input to the geometric answer. The result names the
+required and best-effort regions its chosen plan covers.
+
+A candidate working position is feasible only when every check holds:
+
+1. The chassis footprint and the deployed outrigger pads stand on terrain whose
+   support suitability carries the stance, and no obstacle or protected scene
+   object occupies either. A soft or obstructed patch is not a position.
+2. The position lies inside the stay region and outside the buffer of every
+   no-go region and of the job site edge.
+3. The terrain slope and cross-slope at the stance are inside the planning
+   bound. This is the plan's prior; the runtime gate re-checks the measured
+   tilt.
+4. The predicted per-edge tipping margin clears each edge's requirement at the
+   worst pose of the planned pass, not only at the parked pose.
+5. Every required stroke seats inside the permitted stroke at its elevation.
+6. The boom and brush envelope clear the front elevation and the projecting
+   members.
+7. The planned pass covers every required region from that one position. A
+   region the pass cannot reach is best-effort only when a rule names it, such
+   as the lowest `0.25 m` in [CLN-009](../prd.md#cleaning); an unnamed
+   required region that needs a second position is a P0 skip.
+
+The checks are ordered as above, safety before reach, so the same window face on
+the same map always returns the same first failure.
+
+The result is one of three outcomes:
+
+| Outcome | Meaning | Consequence |
+| --- | --- | --- |
+| `WORKABLE` | At least one feasible position exists | Carries the ordered positions, the required and best-effort regions, the limiting edge and margin, and the map and mechanism revisions |
+| `SKIP` | The window face cannot be attempted on the current scene and map | Carries one `WindowFaceWorkabilityReason` from the first failed check on the best candidate, and the candidates tried |
+| `DEFERRED` | The map, a safety-relevant channel, or the measured mechanism is missing, stale, future-dated, or below confidence | Carries the input reason and is not a skip; it triggers a re-observation or a bounded retry, then becomes `SKIP` when the budget is spent |
+
+`SKIP` and `DEFERRED` are different because a bad map is not proof that the
+window face cannot be cleaned. Turning a stale map into a skip would let a
+policy pass by not looking.
+
+At P0 one working position cleans one window face, and the search varies only
+the stand-off from the qualified approach pose. A window face whose required
+regions need a second position or a lateral move is `SKIP` with
+`SECOND_POSITION_REQUIRED`, not a partial pass; the wider search is P1. The
+lowest `0.25 m` and any other rule-named best-effort region may be left; the
+result records it and the pane can still complete. There is no separate partial
+outcome: a workable window face carries the regions it may leave best-effort,
+and a required region the plan cannot cover makes the window face a skip, not a
+partial pass.
+
+The predicate decides an attempt; it does not authorize one. The route gate
+checks the path to the chosen position, the stability gate re-checks the stance
+with measured tilt and support loads, and a measurement that disagrees with the
+planning prior beyond the bound re-plans. A `WORKABLE` window face the runtime
+later refuses is a refusal, not a window face workability failure.
+
+The predicate also does not decide which job attempts count. The job
+specification fixes the eligible, required, expected-manual, and out-of-scope
+panes from scene intent before the run. A required pane the policy skips is
+recorded with its reason and leaves the job unsolved; it does not become
+expected-manual. The evaluator may run the same predicate on the compiled scene
+as an audit of scene quality, but that audit never changes the counted set. A
+disagreement between the runtime assessment and the compiled-scene audit beyond
+the recorded tolerance is a defect in the predicate or the map, attributed to
+the policy; it is not a fact that the window face cannot be cleaned, and a
+required pane skipped by a defective assessment stays unsolved. The predicate
+revision is pinned with the policy qualification suite like any other
+job-specification change.
+
+#### `WindowFaceWorkability`
+
+The result of one assessment of one window face.
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `window_face_id` | text, non-empty | The window face assessed |
+| `geometry_revision` | text, non-empty | The window face geometry the assessment read |
+| `outcome` | `WindowFaceWorkabilityOutcome` | `WORKABLE`, `SKIP`, or `DEFERRED` |
+| `working_positions` | ordered `WorkingPosition` list | The feasible positions; empty for `SKIP` and `DEFERRED` |
+| `required_regions` | region id list | The regions the pass must cover |
+| `best_effort_regions` | region id list | The rule-named regions the pass may leave |
+| `worst_edge_margin_g` | ratio of `g`, `>= 0`, optional | The limiting predicted margin at the worst pass pose |
+| `limiting_support_edge` | support id pair, optional | The edge that set the limiting margin |
+| `reason` | `WindowFaceWorkabilityReason`, optional | The one reason, present exactly when the outcome is not `WORKABLE` |
+| `candidates_tried` | count, `>= 0` | Stand-off candidates the search evaluated |
+| `map_revision` | text, non-empty | The estimated map the assessment read |
+| `mechanism_revision` | text, non-empty | The measured mechanism the assessment read |
+| `assessed_at_s` | simulation seconds, `>= 0` | When the assessment was made |
+
+Invariants: a `WORKABLE` result has at least one position and no reason; a
+`SKIP` or `DEFERRED` result has no position and exactly one reason; the
+best-effort regions never include a required region; and the result never
+carries a scene or job-definition `reachable` flag.
+
+#### `WindowFaceWorkabilityOutcome`
+
+`WORKABLE`, `SKIP`, and `DEFERRED`. The outcome names what the policy will do
+with the window face, not whether the runtime will authorize the motion.
+
+#### `WindowFaceWorkabilityReason`
+
+One stable value per failed check, so a skip names the one condition that
+stopped it and a reviewer can recompute the answer.
+
+| Value | Outcome | Meaning |
+| --- | --- | --- |
+| `STANCE_UNSUPPORTED` | `SKIP` | The ground cannot carry the stance at wheel or pad scale |
+| `STANCE_OCCUPIED` | `SKIP` | An obstacle or protected scene object occupies the footprint or a pad |
+| `OUTSIDE_STAY_REGION` | `SKIP` | Every candidate is outside the stay region or inside a no-go buffer |
+| `UNSAFE_SLOPE` | `SKIP` | The planning slope or cross-slope is above the accepted bound |
+| `TIPPING_MARGIN_SHORT` | `SKIP` | The predicted per-edge margin is below an edge's requirement |
+| `STROKE_OUTSIDE_ENVELOPE` | `SKIP` | A required stroke is outside the permitted stroke at its elevation |
+| `BOOM_CLEARANCE` | `SKIP` | The boom or brush envelope meets the building or a projecting member |
+| `PANE_COVERAGE_SHORT` | `SKIP` | The required regions cannot be covered even by the feasible position set |
+| `SECOND_POSITION_REQUIRED` | `SKIP` | The required regions need a second position or a lateral move, which P0 does not use |
+| `APPROACH_POSE_MISSING` | `SKIP` | The window face has no qualified approach pose, so no position can be searched |
+| `MAP_MISSING` | `DEFERRED` | A part of the estimated map the answer needs is missing |
+| `MAP_STALE` | `DEFERRED` | The map or one of its safety-relevant channels is stale or future-dated |
+| `MAP_LOW_CONFIDENCE` | `DEFERRED` | The map or one of its channels is below its confidence floor |
+| `MECHANISM_UNMEASURED` | `DEFERRED` | The mechanism's reach, mass, or support geometry is not measured |
+
 ### Slow responsibility
 
 The slow responsibility reasons over a longer horizon. It decides whether and
@@ -171,6 +329,11 @@ policy proposal inside the validity window of its inputs. It owns driving, local
 navigation and obstacle response, the approach, and the mast clearance that
 lifts or turns the mast past an obstruction. It does not decide whether a window
 is cleaned, and it does not own the cleaning sweep.
+
+The policy observation carries the mast guardrail report, so a policy proposal
+can condition on a clamp: go around it, report an obstruction, or ask to stop.
+The policy proposal does not authorize or release the clamp; the guard holds
+whether or not the policy reads it.
 
 Its cadence is the measured rate at which one bounded policy proposal can be
 produced and accepted inside the validity window of its inputs, and the policy
@@ -211,14 +374,17 @@ mounted executor in [cleaning](features/cleaning/README.md) owns that motion.
 
 ### Fixed-rule layers
 
-The safety envelope, the cleaning sweep, and the pane coverage and job
-completion accounting are fixed rules. The envelope turns a model-backed policy
-proposal into a bounded actuator command or a refusal; the sweep owns contact,
-motion across the pane, water, and retraction; pane coverage and job completion
-are measured from the executed sweep, not judged by a model-backed predictor. A
-task that has a fixed-rule answer does not get a model-backed predictor, and a
-refusal to clean a window can come from the slow decision predictor, the safety
-envelope, or the job specification, at whatever layer first sees the reason.
+The safety envelope, the workable window face decision, the cleaning sweep, and
+the pane coverage and job completion accounting are fixed rules. The envelope
+turns a model-backed policy proposal into a bounded actuator command or a
+refusal; the workable window face decision says whether a window face can be
+attempted; the sweep owns contact, motion across the pane, water, and
+retraction; pane coverage and job completion are measured from the executed
+sweep, not judged by a model-backed predictor. A task that has a fixed-rule
+answer does not get a model-backed predictor, and a refusal to clean a window
+can come from the slow decision predictor, the workable window face decision,
+the safety envelope, or the job specification, at whatever layer first sees the
+reason.
 
 ### The prediction request
 
@@ -287,9 +453,10 @@ policy proposals that were derived from them.
 A changing scene object follows the same path. A gate, vehicle, bin, person,
 hose, or piece of clutter that moves keeps its identity where association still
 holds, records the change and its simulation time, invalidates the affected
-route, base, visibility, reachability, support, collision, or pane-completion
-conclusion, and triggers a stop, a re-observation, a replan, a skip, or a
-request for a remote supervisor. A change never widens the job site edge.
+route, base, visibility, window face workability, support, collision, or
+pane-completion conclusion, and triggers a stop, a re-observation, a replan, a
+skip, or a request for a remote supervisor. A change never widens the job site
+edge.
 
 ### Replanning
 
@@ -337,9 +504,9 @@ The outcome is hierarchical, and each level needs its own result:
   reaches its safe in-region terminal pose, or safely fails to.
 
 `COMPLETE`, `SKIPPED`, `MANUAL_CLEANED`, and `FAILED` stay distinct all the way
-into the job record. A [skipped window](../glossary.md#skipped-window) or an
-unreachable pane does not disappear from the accounting; the job specification
-and the job record keep it.
+into the job record. A [skipped window](../glossary.md#skipped-window) or a pane
+with no [workable window face](../glossary.md#workable-window-face) does not
+disappear from the accounting; the job specification and the job record keep it.
 
 ## Failure behaviour
 

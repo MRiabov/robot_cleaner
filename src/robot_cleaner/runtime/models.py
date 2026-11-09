@@ -27,7 +27,7 @@ class EventName(StrEnum):
     E_STOP = "runtime.e_stop"
     FRESHNESS_BOUND_TIMEOUT = "runtime.freshness_bound_timeout"
     SAFETY_INPUT_LOSS = "runtime.safety_input_loss"
-    CONTROL_SOURCE_INTERVENTION = "runtime.control_source_intervention"
+    OPERATOR_ACTION = "runtime.operator_action"
     ABORT = "runtime.abort"
     CLEANING_PHASE = "cleaning.phase_transition"
     CLEANING_FAULT = "cleaning.fault"

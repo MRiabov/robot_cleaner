@@ -13,7 +13,7 @@ targets at the same time.
 | --- | --- | --- |
 | 1 | The check answers with acceptance or with one `CommandRejectionReason`, and it stops at the first failed check. | — |
 | 2 | An active emergency stop rejects every actuator command from every workflow state. | AUT-002 |
-| 3 | An actuator command whose actor is not the active control source is rejected. | — |
+| 3 | An actuator command whose operator is not the active one is rejected. | — |
 | 4 | An actuator command older than 0.5 s of simulation time, or dated in the future, is rejected. | — |
 | 5 | An actuator command whose sequence is not above the last accepted one is rejected, and acceptance remembers the sequence. | — |
 | 6 | Drive is rejected outside `MOBILITY`, with the mast not contracted in its travel pose, with the cleaning head not parked, or with either outrigger not retracted. | MOB-009 |
@@ -21,6 +21,7 @@ targets at the same time.
 | 8 | Water may be enabled only while the workflow state is `CLEANING`. | CLN-005 |
 | 9 | The physical mode exposes mobility, stabilizing, mast operation, controlled recovery, and fault lockout, and a transition that skips its interlock is refused. | MOB-010 |
 | 10 | A refusal leaves the machine's current motion unchanged and never reaches the adapter. | AUT-010 |
+| 11 | Mast operation is not entered without an installed work area that carries at least one mast guardrail keep-out volume; the transition is refused with `MAST_PRECONDITIONS_NOT_MET`. | — |
 
 The two precondition sets are the exclusion. Drive requires the mast parked and
 the outriggers retracted; mast operation requires the outriggers deployed and
@@ -66,9 +67,9 @@ the mast works.
 - When another actuator command arrives with sequence 7.
 - Then it returns `SEQUENCE_OUT_OF_ORDER`.
 
-### A remote actor without the source is refused
+### A remote operator without control is refused
 
-- Given the active control source is local.
+- Given the active operator is local.
 - When an actuator command labelled `REMOTE` arrives.
 - Then it returns `UNAUTHORIZED_ACTOR`.
 
@@ -82,7 +83,7 @@ the mast works.
 ## Out of scope
 
 - Accounts, credentials, and remote session security, which are P2 supervision
-  concerns. Local, remote, and autonomy are source labels with precedence.
+  concerns. Local, remote, and autonomy are authority labels with precedence.
 - The physical firmware interlocks and the motor controllers. P0 represents the
   measured parked-assembly check inside the adapter.
 - Whether a pose the check accepts is physically stable; that is

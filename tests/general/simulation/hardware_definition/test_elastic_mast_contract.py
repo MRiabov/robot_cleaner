@@ -26,6 +26,13 @@ def test_five_nested_tubes_preserve_contracted_and_full_reach_geometry() -> None
     assert parameters.active_stages_at(0.75, 0.0) == (0, 1, 2, 3, 4)
     assert parameters.active_stages_at(1.40, 5.0) == (0, 1)
     assert parameters.active_stages_at(6.40, 5.0) == (4,)
+    # ADR 11: the tip tube takes the first stroke, so at mid stroke the two
+    # outer tubes are still nested at the root.
+    assert parameters.tube_start_positions_m(2.5) == pytest.approx(
+        (0.0, 0.0, 0.0, 1.25, 2.50)
+    )
+    assert parameters.active_stages_at(0.75, 2.5) == (0, 1, 2)
+    assert parameters.active_stages_at(2.00, 2.5) == (3,)
     assert parameters.physical_tube_mass_kg == pytest.approx(1.35127754)
 
 
@@ -48,7 +55,7 @@ def test_independent_beam_reference_reflects_overlap_and_extension() -> None:
     full = analytical_tip_deflection_m(parameters, extension_m=5.0, tip_load_n=5.0)
 
     assert contracted == pytest.approx(0.000391, abs=2.0e-6)
-    assert intermediate == pytest.approx(0.01699, rel=2.0e-3)
+    assert intermediate == pytest.approx(0.02579, rel=2.0e-3)
     assert full == pytest.approx(0.11266, rel=2.0e-3)
     assert contracted < intermediate < full
 
@@ -113,12 +120,12 @@ def test_r5e_condensation_has_finite_damping_at_contracted_reach() -> None:
 def test_r5e_powered_case_keeps_distributed_cable_mechanism_mass() -> None:
     parameters = RuntimeElasticMastParameters()
 
-    assert parameters.beam.mast_assembly_mass_kg == 5.0
-    assert parameters.tube_masses_kg == (2.5, 0.8, 0.7, 0.6, 0.4)
+    assert parameters.beam.mast_assembly_mass_kg == 4.5
+    assert parameters.tube_masses_kg == (2.25, 0.72, 0.63, 0.54, 0.36)
     assert {
         openusd_stage.wall_thickness_m for openusd_stage in parameters.beam.stages
     } == {0.002}
     assert parameters.beam.physical_tube_mass_kg == pytest.approx(2.62951305)
     assert (
         sum(parameters.tube_masses_kg) - parameters.beam.physical_tube_mass_kg
-    ) == pytest.approx(2.37048695)
+    ) == pytest.approx(1.87048695)

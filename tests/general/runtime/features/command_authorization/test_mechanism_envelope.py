@@ -73,6 +73,9 @@ def test_mast_elevation_above_the_mechanism_limit_is_rejected() -> None:
             front_stabilizers_deployed=True,
             left_support_load_n=60.0,
             right_support_load_n=60.0,
+            tilt_roll_rad=0.0,
+            tilt_pitch_rad=0.0,
+            tilt_observed_at_s=1.0,
         ),
         ActuatorCommandAuthority.LOCAL,
     )

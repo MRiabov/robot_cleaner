@@ -38,7 +38,9 @@
     },
     "mujoco": {
       "reason": "The simulator's compiled mechanism handle and its viewer overlay call.",
-      "names": [],
+      "names": [
+        "user_scn"
+      ],
       "attributes": [
         "MjModel",
         "mjr_overlay"

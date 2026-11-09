@@ -20,10 +20,30 @@ job is doing.
 | --- | --- | --- |
 | `TRANSPORT` | no powered movement | mast detached or contracted and mechanically secured; disabled for vehicle transport |
 | `MOBILITY` | chassis drive only | mast fully contracted and held at its validated elevated travel pose, head parked, yaw and elevation inhibited, support legs fully retracted, water off |
-| `STABILIZING` | support-leg deployment and preload only | chassis stopped, drive hold engaged, mast still in its mobility configuration |
+| `STABILIZING` | support-leg deployment and the measured pad preload only | chassis stopped, drive hold engaged, mast still in its mobility configuration |
 | `MAST_OPERATION` | yaw, elevation, extension, and head motion | chassis drive inhibited, both front legs deployed, ground contact confirmed, required preload measured |
 | `CONTROLLED_RECOVERY` | only the bounded movements selected for the active fault | chassis drive stays inhibited unless a specific recovery procedure allows it |
 | `FAULT_LOCKOUT` | no powered movement except the separately validated emergency response | fault reason latched until the local reset and readiness checks pass |
+
+### The elevated camera's pointing
+
+The elevated camera's pan and tilt are actuators, and the physical mode decides
+what pointing costs rather than whether it is allowed
+([ADR 28](ADR.md#28-any-caller-may-point-the-camera-and-the-pose-pays)).
+The camera turns inside its semisphere shell, and the shell is what the swept
+envelope contains, so a turn inside it adds no volume. While the chassis moves
+the camera points anywhere inside the envelope the narrow-passage rule already
+validates.
+
+Beside a pane the camera is held at home, because the
+[brush pose](brush-pose.md) channel reads the markers from there. A deviation is
+permitted under two bounds: a pointing window of about `1 s` that closes on its
+own, and a threshold of half a horizontal field below which a turn would mostly
+repeat the view and the pan and tilt do not move at all. The channel state is
+unknown from the moment the window opens until the return is verified, and the
+return completes before the next mast movement. With the mast extended the
+machine stands close to the property, so the window bounds how long the
+measurement is missing rather than granting a sweep.
 
 Chassis driving and mast operation are mutually exclusive. The low-level
 controller rejects a drive actuator command whenever any of these is true:
@@ -82,7 +102,7 @@ For preliminary analysis the aerodynamic force on an area is
 coefficient, `A` is the projected area, and `v` is the relative wind speed.
 Force scales with the square of speed, so a gust matters far more than its mean.
 The calculation integrates distributed load and moment along the telescoping
-sections and adds concentrated drag from the brush, the head camera and
+sections and adds concentrated drag from the brush, the camera package and
 enclosure, the hose and cable, and any other projected area at the mast tip. It
 evaluates the wind vector against every edge of the support polygon, because
 lateral wind can make roll about a side edge the limiting case rather than
@@ -163,9 +183,14 @@ site.
 They deploy fast, land on simple foot pads, confirm position positively, measure
 support load directly, hold a measured preload before mast operation is enabled,
 and keep detecting leg unloading or ground settlement. They are mechanically
-robust on paving, grass, and gravel. Mast operation cannot start unless both are
-deployed and carrying the required load; chassis drive cannot start unless all
-legs are fully retracted.
+robust on paving, grass, and gravel. A deployed leg locks: the screw is
+self-locking and a spring-applied brake holds it, so the mast's support load
+passes through the lock into the chassis rather than through the deployment
+motor ([ADR 14](ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load)).
+The motor's force ceiling is a deployment ceiling, and the foot's measured load
+remains what the runtime and the stability evaluator read. Mast operation cannot
+start unless both are deployed and carrying the required load; chassis drive
+cannot start unless all legs are fully retracted.
 
 The staged approach is: measure the wheels-only envelope on a restrained rig for
 calculation calibration and limited bench work; validate mast operation with the
@@ -178,7 +203,78 @@ do not steady roll. If passage width, property obstacles, or leg kinematics
 prevent enough lateral spread, the answer is constrained yaw and reach, or added
 rear and side support, rather than a leg that cannot deploy.
 
+### The deployed stance
+
+Four wheels hold the chassis height and attitude. The legs are extra contacts
+that must conform to that plane, so deploying them leaves the stance where it
+is: it reinforces the stance the wheels already hold. The leg axis is pitched
+`17.5°` below horizontal. Before the mount raise, reaching the `0.285 m` support
+pose at the `0.497 m` front edge dragged the pad `60.4 mm` below the wheel
+plane; the built mount now carries `50.4 mm` of that as mount height, so the
+support pose leaves only the pad spring's `10.0 mm` preload compression. The
+over-travel is absorbed by the mount and the pad spring, never by lifting the
+chassis:
+
+| Quantity | Value |
+| --- | --- |
+| First pad contact, corrected mount | `0.252 m` of extension |
+| First pad contact, before the mount raise | `0.084 m` of extension |
+| Pad drop below the wheel plane, before the mount raise | `60.4 mm` |
+| Pad drop at the support pose, corrected mount | `10.0 mm` |
+| Pad compression that carries the gate's `50 N` minimum | `10.0 mm` |
+| Mount height above the built geometry | `50.4 mm` |
+| Chassis rise, built mount, at the support pose | `17.2 mm` |
+| Chassis rise, corrected mount, at the support pose | `2.1 mm` |
+| Pitch, built mount, at the support pose | `4.75°` |
+| Pitch, corrected mount, at the support pose | `0.54°` |
+
+The residue at the corrected mount is the unlocked deployment servo yielding
+under the pad load
+([ADR 14](ADR.md#14-a-deployed-outrigger-locks-and-carries-its-own-load)); the
+deployed lock holds the pose and removes it, leaving the pad spring's own
+compression.
+
+That measurement retired the declared support load the cleaning path used to
+feed the interlock. At the support pose the corrected mount carries `61.6 N` per
+pad against the gate's `50 N` front minimum, and with the lock carrying the
+load the runtime reads the measured load rather than a stand-in, which is what
+[ADR 09](../simulation/hardware-definition/ADR.md#09-the-simulated-outrigger-locks-when-deployed)
+requires.
+
+The numbers above come from
+[the stance derivation](../../scripts/numeric-derivation/hardware/stability/derive.py),
+which measures them on the machine's component list, refuses to run if the
+built mechanism does not add up to it, and checks that the built legs carry
+ADR 16's mount raise. Rerun it when the leg geometry, the pad spring, the mount
+height, or a component mass changes.
+
+They are the **stub's** numbers. The leg in the mechanism is a `0.3 m` stroke
+at `17.5°` with a cylinder foot and an `80 × 80 × 60 mm` compliant pad, chosen
+when the MuJoCo backend was built; its material, section, stroke, angle, foot,
+and compliance are open, and carbon fibre is preferred over steel because the
+leg does not need mass. The stance acceptance and the `50 N` preload survive a
+redesign; the mount correction, the drop, and the first-contact distance do not.
+The leg is an owner action in [the hardware todo](todo.md).
+
+Anchoring the chassis changes the failure, not the geometry. With a weld from
+the chassis to the world frame the over-travel cannot lift it, so the same
+`60.4 mm` becomes pad contact force instead: `548 N` across the two pads at the
+support pose in this measurement, about `1.4` times the machine's own weight.
+That number is a property of the anchor and the rigid pad, not of the support
+the machine needs.
+
 ## Stability sensing
+
+The chassis tilt is decided rather than candidate: a six-axis inertial sensor
+reports the gravity direction in the chassis frame within `0.1 s`
+([ADR 17](ADR.md#17-the-machine-measures-its-own-tilt)). It is the first
+measurement the gate needs, because every margin below is a function of which
+way gravity points in the chassis frame, and assuming level is a claim about a
+stance the machine has no way to check. The plan uses the measured attitude to
+solve a target in the world frame into joint angles and to place the stroke; the
+terrain
+slope stays the prior for choosing the working position, before the legs are on
+the ground.
 
 A multi-axis force and torque sensor directly under the mast fits a test rig and
 is not assumed to fit the production turret. The candidate measurements, in the
@@ -218,8 +314,10 @@ It represents:
   arrangement;
 - component mass and centre of mass, with the telescoping mast sections tracked
   separately;
-- the `1.5 kg`, `5 kg`, and `8 kg` mast cases, each with its own
-  extension-dependent mass distribution rather than a single point mass;
+- the `1.5 kg` unpowered reference and the `4.5 kg` design mast, each with its
+  own extension-dependent mass distribution rather than a single point mass, and
+  each extending its lightest section first
+  ([ADR 11](ADR.md#11-the-mast-extends-sequentially));
 - the brush at `350 g` nominal and `500 g` conservative until measured, the head
   camera package as a separate tip parameter, and the remaining head mass from
   compliance hardware, fittings, sensors, local hose and cable, and retained
@@ -248,24 +346,29 @@ keep the margin positive: losing contact is a safe load case.
 
 The permitted stroke falls as the mast comes down, because the forward offset of
 the mast grows as `cos θ` while the support line does not. The criterion is a
-required centre-of-mass clearance inside the front support line, not an absolute
-moment: `20 N·m` at about `40 kg` is `5 cm` of travel, which allows full stroke
-at `50°` where the centre of mass is `6 cm` inside the line. With a `0.15 m`
-clearance the machine allows full stroke only from about `60°`, falling to about
-`2.5 m` of the `5 m` at the bottom of the working elevation band.
-[The reach study](research/mast-reach-limits/README.md) holds the table, and
-[the hardware decisions](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band)
-set out the rule.
+tipping margin per support edge, quoted as the horizontal acceleration the pose
+can absorb, `g·d/h`, and the front edge's requirement is `0.10 g`
+([ADR 13](ADR.md#13-the-stability-gate-is-a-tipping-margin-per-support-edge)).
+`0.15 m` inside the front line is that requirement's form at full stroke. On the
+machine's component list the full `5 m` is available from about `55°` above the
+ground, falling to `3.92 m` at the bottom of the working elevation band
+([ADR 08](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-working-elevation-band)).
+The curve is regenerated from the same parameters the gate reads, so the stroke
+a pose may use and the margin that pose is refused on describe one machine. The
+reach study's table is the earlier arithmetic on the study's `21.8 kg` chassis:
+it is `0.31 m` more permissive at `30°`, which is the tank centre and a trim the
+study draws with the legs stowed. [The reach
+study](research/mast-reach-limits/README.md) keeps both columns.
 
-The base packaging study seeds the mass and centre-of-mass side of this
-calculation. Its recommended arrangement reaches `26.8 kg` at half tank with the
-centre of mass `7 mm` behind the axle midpoint and `31.8 kg` at full tank with
-the centre of mass `23 mm` ahead of it, and rises to `232 mm` with the retracted
-`5 kg` mast and head fitted. Those are static point-mass results: they exclude
-suspension, acceleration, slope, hose drag, wind, slosh transients, brush
-contact, structural deflection, and measured support reactions. The complete
-assumption set and the reproducible outputs are in
-[the study](research/base-internal-mass-layout/README.md).
+The mass and centre-of-mass side of this calculation is one list of components
+([ADR 18](ADR.md#18-one-component-list-carries-the-machines-mass)): the study's
+twenty-seven parts plus the swivels, the elevated camera, and the stabilizer
+build the study does not describe, `22.773 kg` dry at `(-7, 0, -11) mm` in the
+chassis frame with the legs deployed, and `32.753 kg` at full tank. It is static
+point-mass arithmetic: it excludes suspension, acceleration, slope, hose drag,
+wind, slosh transients, brush contact, structural deflection, and measured
+support reactions. The complete assumption set and the reproducible outputs are
+in [the study](research/base-internal-mass-layout/README.md).
 
 ## Mast-tip thrust
 

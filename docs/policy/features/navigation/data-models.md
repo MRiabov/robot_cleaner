@@ -56,6 +56,58 @@ The inspectable result of one check: `authorized`, and `reason` as a
 `NavigationRejectionReason`. An authorized result carries no reason, and a
 refusal carries exactly one.
 
+### `WorkingPosition`
+
+Where a window face is worked from, and what that position can reach.
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `standoff_m` | metres, signed | Distance from the qualified approach pose along the approach heading; positive is closer to the wall |
+| `reachable_lower_y_m` | metres, `>= 0` | Lowest pane point a planned stroke can seat on |
+| `reachable_upper_y_m` | metres, `> lower` | Highest point the brush can seat on, sampled above the glass for the top-frame pass |
+| `reachable_pane_coverage_ratio` | ratio in `[0.0, 1.0]` | Pane the planned strokes can cover from here |
+| `meets_minimum_pane_coverage` | boolean | Whether the ratio clears the configured minimum |
+| `worst_edge_margin_g` | ratio of `g`, `>= 0` | The limiting predicted margin at the worst pose of the pass |
+| `limiting_support_edge` | support id pair, optional | The edge that set the limiting margin |
+| `stance_slope_rad` | radians, `>= 0` | The planning slope at the chosen stance |
+
+The stand-off is a distance from a pose that already carries the position and
+the heading, not a pose of its own. A returned position is feasible: the stance
+stands on support-suitable ground, it lies in the stay region, the planning
+slope and the per-edge margin hold across the pass, every required stroke is
+inside the permitted stroke, the boom and brush envelope clear the building, and
+the required regions are covered. A candidate that fails any one is refused,
+not clamped
+([ADR 05](ADR.md#05-a-working-position-requires-ground-that-carries-the-stance)).
+
+### `WorkingPositionRejection`
+
+The best candidate that failed, and the condition it failed first.
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `standoff_m` | metres, signed | The candidate's stand-off |
+| `reason` | [`WindowFaceWorkabilityReason`](../../architecture.md#windowfaceworkabilityreason) | The first failed check, in the fixed priority |
+| `worst_edge_margin_g` | ratio of `g`, `>= 0`, optional | The candidate's limiting margin, when it got that far |
+| `limiting_support_edge` | support id pair, optional | The edge that set the limiting margin |
+| `reachable_pane_coverage_ratio` | ratio in `[0.0, 1.0]` | Pane the candidate's strokes can cover |
+
+### `WorkingPositionSearch`
+
+The search result for one window face.
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `positions` | ordered `WorkingPosition` list | Feasible positions, best first; empty when none is feasible |
+| `rejection` | `WorkingPositionRejection`, optional | The best failed candidate; present exactly when `positions` is empty |
+| `map_revision` | text, non-empty | The estimated map the search read |
+| `mechanism_revision` | text, non-empty | The measured mechanism the search read |
+
+`plan_working_position` returns this search. The
+[`WindowFaceWorkability`](../../architecture.md#windowfaceworkability) result
+composes it with the window face's structural regions and the freshness of the
+map and the mechanism.
+
 ## Enums
 
 ### `NavigationRejectionReason`

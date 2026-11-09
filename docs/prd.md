@@ -171,6 +171,7 @@ iteration is software-only and proves the same job in simulation:
 | ARM-011 | P2 | The robot shall reject mast operation until chassis speed is zero, drive hold is engaged, and both outriggers are deployed with sufficient measured support load. |
 | ARM-012 | P0 | Accepted mast motion shall show yaw, elevation, and extension progressing over simulation time under bounded control, with stop and fault behaviour. Setting the final joint value may initialize a fixture and shall not satisfy alignment or cleaning. |
 | ARM-013 | P0 | Before extended-mast stability, alignment, or brush contact is qualified, the simulator shall represent load-dependent elastic bending and damped recovery of the mast under versioned gravity, head, contact, hose, and lateral loads. The representation needs its own mechanics decision and shall not be inferred from the rigid visual geometry. |
+| ARM-014 | P2 | The robot shall not press an obstruction with the mast's full actuator force. Whichever operator holds the controls, an axis that an obstruction holds shall stop being driven further, and its pressing force shall stay inside a declared bound that carries the brush contact a cleaning pass needs and stays below the force that bends the mast or damages the glass, seal, or frame. |
 
 ### Cleaning
 
@@ -242,7 +243,7 @@ iteration is software-only and proves the same job in simulation:
 | PHY-007 | P2 | The robot shall have handles, lifting points, tie-down points, or fixtures for vehicle transport and field handling. |
 | PHY-008 | P2 | Stability checks shall account for tank fill, water mass distribution, and the separately tracked mast mass. |
 | PHY-009 | P2 | Chassis, folded outriggers, parked cleaning head, cameras, guards, and the attached mast shall stay inside a documented narrow-passage envelope during constrained mobility. |
-| PHY-010 | P2 | Stability and mobility validation shall cover the quoted `5 kg` mast and the pessimistic `8 kg` case, with the `1.5 kg` unpowered carbon-fibre mast kept as the reference architecture. |
+| PHY-010 | P2 | Stability and mobility validation shall cover the quoted `4.5 kg` design mast, with the `1.5 kg` unpowered carbon-fibre mast kept as the reference architecture. |
 | PHY-011 | P2 | Stability validation shall treat lateral wind and gusts as field-trial-blocking cases across mast extension, yaw, elevation, tank level, slope, and support. |
 | PHY-012 | P2 | The two outriggers shall be evaluated as a symmetric forward-outward pair at about `30` to `45` degrees from the forward axis, with the final angle chosen from the support polygon and the clearance at the job site. |
 
@@ -270,7 +271,7 @@ Irish housing, and simulated success does not prove physical readiness.
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| ENV-001 | P0 | Every accepted scene shall carry a [job specification](glossary.md#job-specification) that defines the start pose, the safe end pose, the target windows and panes, the work region, the routes and cleaning-base candidates, the protected scene objects, the water supply mode, the expected reachable, manual, and skip outcomes, and the geometry that supports each outcome. |
+| ENV-001 | P0 | Every accepted scene shall carry a [job specification](glossary.md#job-specification) that defines the start pose, the safe end pose, the target windows and panes, the work region, the routes and cleaning-base candidates, the protected scene objects, the water supply mode, the expected manual and out-of-scope window pane classes, and the geometry that supports each class. |
 | ENV-002 | P0 | A nominal business job shall contain at least two target windows and four cleanable panes, an in-region route to at least two cleaning-base poses, and a safe in-region route to that pose. A multi-storey property shall exercise more than one target height band unless its profile is declared single-storey. |
 | ENV-003 | P0 | An exception scene shall keep a safe retreat or declare a no-turnaround recovery contract, and shall explain every unreachable, blocked, unsupported, or manual-review target with a stable reason code based on access, collision, terrain and support, outrigger, mast workspace, pane, water, or job site edge. |
 | ENV-004 | P0 | The job specification shall define the counted job attempts for eligible panes, required panes, expected manual panes, geometric pane coverage, and job completion, so an impossible or out-of-scope pane cannot distort a result silently. |
@@ -292,12 +293,13 @@ calibrated dynamics, or physical readiness.
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| ROB-001 | P0 | The simulator backend shall create one versioned articulated 3D robot with the chassis, four wheels, tyres, and hubs, a mast yaw base, a trunnion and elevation mechanism, nested telescopic stages, a cleaning head with a brush, two front outriggers with feet, and front, rear, elevated, and cleaning-head camera roles. A box chassis with fixed decorative wheels, invisible support proxies, or semantic names without geometry shall not satisfy this requirement. |
+| ROB-001 | P0 | The simulator backend shall create one versioned articulated 3D robot with the chassis, four wheels, tyres, and hubs, a mast yaw base, a trunnion and elevation mechanism, nested telescopic stages, a cleaning head with a brush, two front outriggers with feet, a chassis tilt sensor, and front, rear, elevated, and cleaning-head camera roles. A box chassis with fixed decorative wheels, invisible support proxies, or semantic names without geometry shall not satisfy this requirement. |
 | ROB-002 | P0 | Every robot part that propels, supports, contacts, collides with, or constrains the robot shall have an inspectable collision representation and the joint and inertia data the claim needs. Visual detail may use separate low-polygon meshes; a purely visual part shall be identified and shall not supply collision, clearance, support, or motion result. |
 | ROB-003 | P0 | Accepted chassis motion shall be caused by bounded wheel-joint actuation through wheel-ground contact after reset. Forward, reverse, curved left and right travel, stopping, wheel contact, body attitude, and collision outcome shall be measured from the simulator. A free-base pose or velocity write, or a hidden driven body, shall not satisfy motion. |
 | ROB-004 | P0 | Outrigger deployment and mast yaw, elevation, extension, and retraction shall visibly progress over many simulator steps under bounded joint control while the assembly stays connected, collision-coherent, and stable. Setting the final joint value may initialize a fixture and shall not satisfy articulation. |
 | ROB-005 | P0 | Every accepted robot description or controller revision shall receive a simulator visual review of the created geometry and motion: canonical exterior views, known scale, semantic and collision views, minimum, middle, and maximum articulation poses, and start, intermediate, and stop frames. A file inspection, a pixel count on a still image, an accepted actuator command, a final coordinate, a diagram, or a fake localization shall not substitute for it. A relevant revision change invalidates the earlier review. |
-| ROB-006 | P0 | The cleaning head shall contain a visible brush, not a solid placeholder block. P0 shall represent dense bristles with a low-polygon tufted brush and one bounded low-resolution compliant contact volume attached to the rigid head; it shall not simulate thousands of individual bristles. The brush shall show measurable compression and recovery while staying inside a declared particle, step-time, and memory budget. A rigid or visual-only brush may support navigation episodes and shall not supply brush-contact or cleaning-contact results. |
+| ROB-006 | P0 | The cleaning head shall contain a visible brush, not a solid placeholder block. P0 shall represent dense bristles with a low-polygon tufted brush and one bounded compliant tuft bed attached to the rigid head, with its tips on a `90` degree convex bed, not a flat face; it shall not simulate thousands of individual bristles. The brush shall show measurable compression and recovery while staying inside a declared tuft, step-time, and memory budget. A rigid or visual-only brush may support navigation episodes and shall not supply brush-contact or cleaning-contact results. |
+| ROB-007 | P0 | The robot shall measure its own tilt about two axes within a declared freshness bound, and shall plan mast motion and decide stability from that measurement rather than from an assumed level chassis. A measurement older than the bound, or a tilt beyond the accepted slope, shall refuse mast operation with a stable reason. A tilt derived from an assumed geometry, or a pose planned on an assumed level base, shall not satisfy this requirement. |
 
 ## Acceptance
 
@@ -365,12 +367,12 @@ The remaining rules apply at every tier:
 - A claimed scene condition is accepted only when it is derived from the
   compiled scene and the job specification. A profile name, a requested tag, or
   a successful render does not prove that a business-relevant condition exists.
-- A fixed business-job set supplies unambiguous counted job attempts and
-  expected reachable, manual, skip, recovery, water, terrain, and
-  protected-object outcomes. Reliability improvement uses kept development and
-  validation sets; the policy qualification run uses a separate set and
-  publishes job completion, unfinished panes, safety and property contact,
-  terrain, intervention, water, latency, and simulated job time.
+- A fixed business-job set supplies unambiguous counted job attempts, the
+  expected outcome for every pane from scene intent, and the recovery, water,
+  terrain, and protected-object outcomes. Reliability improvement uses kept
+  development and validation sets; the policy qualification run uses a separate
+  set and publishes job completion, unfinished panes, safety and property
+  contact, terrain, intervention, water, latency, and simulated job time.
 
 ### P2 controlled physical field trial acceptance
 
@@ -450,8 +452,8 @@ The product is acceptable for a controlled physical field trial when:
 - Is the onboard tank filled only from the company vehicle's purified supply,
   and what contamination and filtering rules keep it streak-free?
 - What sub-system mass budget proves or refuses the sub-`10 kg` dry chassis?
-- What is inside the quoted `5 kg` mast, and what is its centre of mass and
-  its mass at each extension step? Which assumptions produce the `8 kg` case?
+- What is inside the quoted `4.5 kg` mast, and what is its centre of mass and
+  its mass at each extension step?
 - What is the complete cleaning-head mass with the `350` to `500 g` brush, the
   camera and enclosure, the mount, the cabling, the compliance mechanism, the
   fittings, the local hose, and the retained water?

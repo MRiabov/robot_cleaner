@@ -14,6 +14,7 @@ from robot_cleaner.runtime.features.stability.evaluator import (
 from robot_cleaner.runtime.features.stability.models import (
     MastMassApproximation,
     MastMassCase,
+    MastSectionMass,
     Point3D,
     StabilityInput,
     StabilityParameters,
@@ -23,22 +24,42 @@ from robot_cleaner.runtime.features.stability.models import (
     WindProfile,
     WindProfileType,
 )
+from robot_cleaner.simulation.hardware_definition.mass_components import (
+    ComponentShape,
+    MassComponent,
+)
+
+
+def _mast(mass_kg: float) -> MastMassApproximation:
+    """One section per case: these tests set the stroke, not the sequencing."""
+    return MastMassApproximation(
+        mass_kg=mass_kg,
+        sections=(MastSectionMass(stroke_m=5.0, mass_kg=mass_kg),),
+    )
 
 
 def parameters() -> StabilityParameters:
     """A symmetric, hand-calculable support configuration for policy tests."""
     return StabilityParameters(
         revision="test-stability-v1",
-        chassis_mass_kg=10.0,
-        chassis_com_m=Point3D(x_m=0.0, y_m=0.0, z_m=0.5),
+        components=(
+            MassComponent(
+                id="chassis",
+                body="chassis",
+                mass_kg=10.0,
+                center_m=(0.0, 0.0, 0.5),
+                shape=ComponentShape.POINT,
+                size_m=(0.0, 0.0, 0.0),
+            ),
+        ),
+        chassis_height_m=0.155,
         tank_capacity_kg=0.0,
         tank_com_m=Point3D(x_m=0.0, y_m=0.0, z_m=0.2),
         mast_base_m=Point3D(x_m=0.0, y_m=0.0, z_m=0.5),
         mast_retracted_length_m=0.0,
         mast_cases={
-            MastMassCase.LIGHT: MastMassApproximation(mass_kg=1.5),
-            MastMassCase.NOMINAL: MastMassApproximation(mass_kg=5.0),
-            MastMassCase.HEAVY: MastMassApproximation(mass_kg=8.0),
+            MastMassCase.LIGHT: _mast(1.5),
+            MastMassCase.DESIGN: _mast(4.5),
         },
         cleaning_head_mass_kg=0.5,
         support_points=(
@@ -47,7 +68,7 @@ def parameters() -> StabilityParameters:
             SupportPoint(support_id="front_left", x_m=1.0, y_m=1.0),
             SupportPoint(support_id="front_right", x_m=1.0, y_m=-1.0),
         ),
-        minimum_margin_nm=20.0,
+        minimum_tipping_acceleration_g=0.10,
         minimum_support_load_n=10.0,
         maximum_extension_m=6.0,
         maximum_yaw_rad=pi / 2,
@@ -68,6 +89,7 @@ def stability_input(
         yaw_rad=0.0,
         elevation_rad=0.0,
         tank_fill_fraction=0.0,
+        tilt_observed_at_s=now_s,
         support_observed_at_s=now_s,
         support_loads=tuple(
             SupportLoad(support_id=name, load_n=100.0)
@@ -84,13 +106,41 @@ def stability_input(
 
 
 def test_hand_calculated_symmetric_fixture_matches_signed_edge_margin() -> None:
-    """12 kg at the centre of a 2 m square yields 117.72 Nm per edge."""
+    """12 kg at the centre of a 2 m square yields 1.5267 g per edge."""
     result = StabilityEvaluator(parameters()).evaluate(stability_input())
 
     assert result.stable_now
-    assert result.stability_margin_nm == pytest.approx(97.72)
+    assert result.stability_margin_g == pytest.approx(1.4267, rel=1.0e-4)
     assert result.limiting_support_edge is not None
     assert result.reasons == ()
+    assert len(result.support_edge_accelerations) == 4
+    for edge in result.support_edge_accelerations:
+        assert edge.available_acceleration_g == pytest.approx(1.5267, rel=1.0e-4)
+        assert edge.required_acceleration_g == pytest.approx(0.10)
+        assert edge.margin_g == pytest.approx(result.stability_margin_g)
+
+
+def test_the_front_edge_limits_a_pose_that_reaches_forward() -> None:
+    """A forward mast makes the front edge the one the pose is refused on."""
+    evaluator = StabilityEvaluator(parameters())
+    inputs = stability_input().model_copy(
+        update={"extension_m": 5.0, "elevation_rad": 0.0}
+    )
+
+    result = evaluator.evaluate(inputs)
+    com = evaluator.center_of_mass(inputs)
+
+    front = next(
+        edge
+        for edge in result.support_edge_accelerations
+        if set(edge.support_edge) == {"front_left", "front_right"}
+    )
+    assert result.limiting_support_edge is not None
+    assert set(result.limiting_support_edge) == {"front_left", "front_right"}
+    assert front.margin_g == pytest.approx(result.stability_margin_g)
+    assert front.available_acceleration_g == pytest.approx(
+        (1.0 - com.x_m) / com.z_m, rel=1.0e-6
+    )
 
 
 @pytest.mark.parametrize(
@@ -147,7 +197,56 @@ def _unloaded_front_support(item: StabilityInput) -> StabilityInput:
 
 
 def _unsafe_slope(item: StabilityInput) -> StabilityInput:
-    return item.model_copy(update={"slope_roll_rad": 0.2})
+    return item.model_copy(update={"tilt_roll_rad": 0.2})
+
+
+def _stale_tilt(item: StabilityInput) -> StabilityInput:
+    return item.model_copy(update={"tilt_observed_at_s": item.evaluated_at_s - 1.0})
+
+
+def test_stale_or_excessive_tilt_fails_closed() -> None:
+    """ROB-007: the measured tilt is the gravity input, current within 0.1 s."""
+    evaluator = StabilityEvaluator(parameters())
+    baseline = stability_input()
+
+    stale = evaluator.evaluate(
+        baseline.model_copy(
+            update={"tilt_observed_at_s": baseline.evaluated_at_s - 0.5}
+        )
+    )
+    excessive_pitch = evaluator.evaluate(
+        baseline.model_copy(update={"tilt_pitch_rad": 0.2})
+    )
+    excessive_roll = evaluator.evaluate(
+        baseline.model_copy(update={"tilt_roll_rad": 0.2})
+    )
+    for assessment in (stale, excessive_pitch, excessive_roll):
+        assert not assessment.stable_now
+        assert not assessment.safe_to_clean
+        assert assessment.maximum_extension_m == 0.0
+    assert stale.reasons == (StabilityReason.STALE_TILT,)
+    assert StabilityReason.UNSAFE_SLOPE in excessive_pitch.reasons
+    assert StabilityReason.UNSAFE_SLOPE in excessive_roll.reasons
+
+    full_extension = baseline.model_copy(update={"extension_m": 5.0})
+    level = evaluator.evaluate(full_extension)
+    tilted = evaluator.evaluate(
+        full_extension.model_copy(update={"tilt_pitch_rad": 0.11})
+    )
+    assert tilted.stable_now
+    assert tilted.stability_margin_g != level.stability_margin_g
+
+
+def test_a_measured_forward_tilt_makes_the_front_edge_limiting() -> None:
+    """The gate's gravity vector is the measured tilt, not a level default."""
+    evaluator = StabilityEvaluator(parameters())
+    level = evaluator.evaluate(stability_input())
+    tilted = evaluator.evaluate(
+        stability_input().model_copy(update={"tilt_pitch_rad": 0.05})
+    )
+
+    assert tilted.stability_margin_g < level.stability_margin_g
+    assert tilted.limiting_support_edge == ("front_right", "front_left")
 
 
 @pytest.mark.parametrize(
@@ -236,8 +335,8 @@ def test_increasing_adverse_lateral_force_cannot_improve_margin(
     )
 
     assert (
-        evaluator.evaluate(increased).stability_margin_nm
-        <= evaluator.evaluate(initial).stability_margin_nm + 1e-9
+        evaluator.evaluate(increased).stability_margin_g
+        <= evaluator.evaluate(initial).stability_margin_g + 1e-9
     )
 
 
@@ -287,7 +386,7 @@ def test_generated_pose_ranges_return_bounded_interpretable_outputs(
             "yaw_rad": yaw_rad,
             "elevation_rad": elevation_rad,
             "tank_fill_fraction": tank_fill,
-            "slope_roll_rad": slope_rad,
+            "tilt_roll_rad": slope_rad,
         }
     )
     result = StabilityEvaluator(parameters()).evaluate(inputs)
@@ -337,3 +436,23 @@ def test_generated_support_geometry_and_wind_ranges_are_evaluable(
 
     assert 0.0 <= result.maximum_extension_m <= varied.maximum_extension_m
     assert result.parameter_revision == varied.revision
+
+
+def test_the_mast_mass_centre_is_the_first_moment_of_its_sections() -> None:
+    """PHY-010: the lightest section extends first, so the mass stays low."""
+    mast = MastMassApproximation(
+        mass_kg=4.5,
+        sections=(
+            MastSectionMass(stroke_m=1.25, mass_kg=0.72),
+            MastSectionMass(stroke_m=1.25, mass_kg=1.08),
+            MastSectionMass(stroke_m=1.25, mass_kg=1.26),
+            MastSectionMass(stroke_m=1.25, mass_kg=1.44),
+        ),
+    )
+
+    # One section out: only the topmost, lightest section has moved.
+    assert mast.center_offset_m(1.25, 1.5) == pytest.approx(0.95)
+    # 2.8 m out: the top two are at their stops and the third is part-way.
+    assert mast.center_offset_m(2.8, 1.5) == pytest.approx(1.654)
+    # The sequential centre sits below one point mass at half the length.
+    assert mast.center_offset_m(2.8, 1.5) < (1.5 + 2.8) / 2.0

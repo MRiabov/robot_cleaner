@@ -128,6 +128,11 @@ a class name as much as it harms a sentence.
 - The qualified forms are the Domain and Internal terms of this file, so the
   file already contains the escape. The table only says which bare word is not
   one of them.
+- **A qualified name is added here first; that entry is the allowlist.** The
+  checker permits a phrase because a heading in this file or a Say cell spells
+  it. When a sentence needs a narrower name that no entry carries, add the term
+  under Domain or Internal; that is the sanctioned exception, not a reason to
+  widen a row or edit the checker.
 - **A ban matches every word segment.** An identifier is split at its camelCase,
   snake_case, kebab-case, and dot boundaries, and every segment is matched on
   its own: `RecordStore` carries the bare `record`, which no permitted phrase
@@ -181,8 +186,29 @@ windows, and a window is more than its glass: the frame and the sill are part of
 it. The [pane](#pane) is only the glass. The terms below name its parts and the
 ways it is built.
 
+A window may carry more than one [window face](#window-face). An ordinary window
+has one; a canted bay has three; a bow bay has several. A job counts windows,
+not window faces.
+
 Distinct from: [pane](#pane) (one sheet of glass), [opening](#opening) (the hole
 in the wall).
+
+---
+
+#### Window face
+
+One plane of a [window](#window) that carries panes: a normal, a plane, and the
+panes and frame regions on it. An ordinary window has one window face, a canted
+bay has a front and two cheeks, and a bow bay has several.
+
+Each window face is cleaned from its own [working position](#working-position).
+A cheek turned `45` degrees to the front cannot be reached square-on from the
+position that reaches the front, so the window face, not the window, is what a
+working position reaches.
+
+`In code:` `WindowTargetSet`, `WindowFrame`, `WindowGeometry`.
+
+Distinct from: [pane](#pane) (one sheet of glass on a window face).
 
 ---
 
@@ -197,13 +223,38 @@ Distinct from: [window](#window) (the whole assembly),
 
 ---
 
+#### Window pane cleanability
+
+The scene's intent for one [pane](#pane): `CLEANABLE` when the job expects the
+robot to attempt it, `MANUAL` when a person is expected to clean it, and
+`NON_TARGET` when it lies outside the job. It is fixed with the scene and says
+nothing about whether a working position exists; the policy decides that from
+the [estimated map](#estimated-map)
+([policy ADR 04](policy/ADR.md#04-window-face-workability-is-a-policy-decision-on-the-estimated-map)).
+
+`In code:` `PaneCleanability`.
+
+Distinct from: [workable window face](#workable-window-face), which is the
+policy's answer for one window face on the current map.
+
+---
+
 #### Frame
 
-The members that hold the glass in a window: head, jambs, sill, and any
+The members that hold the glass in a window: top rail, stiles, sill, and any
 subdividing bars.
 
 Distinct from: [coordinate frame](#coordinate-frame) — a different concept that
 happens to share the word, always qualified.
+
+---
+
+#### Top rail
+
+The horizontal frame member across the top of the glass.
+
+Distinct from: [cleaning head](#cleaning-head) — the brush assembly the mast
+carries, never the window member.
 
 ---
 
@@ -336,9 +387,13 @@ left on the glass).
 
 #### Skipped window
 
-A window the job intentionally does not clean: blocked, unsafe, unreachable, or
-out of scope. A skip is a normal outcome that keeps the rest of the job going,
-not a failure.
+A window the job intentionally does not clean. The reason is one stable code:
+the policy found no [workable window face](#workable-window-face), the runtime
+refused the motion, or the job specification declared the pane manual or out of
+scope. A skip is a normal outcome that keeps the rest of the job going, not a
+failure; a required pane skipped at run time still leaves the job unsolved. A
+skip the compiled-scene audit contradicts is a predicate defect, not a normal
+skip.
 
 ---
 
@@ -377,8 +432,39 @@ are here; the mechanism names are under Internal, robot mechanism.
 #### Brush
 
 The compliant cleaning element that presses against the pane and does the work:
-the tuft array, its backing layer, and its brush contact parameters. The brush
-is a soft body, not a rigid tool.
+the tuft array, its backing layer, and its brush contact parameters. Its tips
+lie on a convex bed, so the load stays normal to a pane across the working
+elevation band. The brush is a compliant contact bed, not a rigid tool
+([hardware ADR 12](hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
+
+---
+
+#### Tuft
+
+One cluster of bristles on the brush. The brush carries many, and each sits on a
+short slide of its own, so a tuft reports its own compression and the load is
+shared across the bed rather than applied at a single point. A tuft is *engaged*
+when it carries compression. Engagement is how the bed's contact is described;
+no sensor observes an individual tuft, so a pass is credited on the carrier's
+pose and the [engaged width](#engaged-width) the bed's curvature gives there.
+
+`In code:` `BrushParameters`, `engaged_tip_count`, `brush_tuft_qpos_addresses`.
+
+Distinct from: [brush](#brush) (the whole compliant element),
+[pane coverage](#pane-coverage) (the glass a pass swept).
+
+---
+
+#### Engaged width
+
+The width of pane the convex brush bed touches at a compression `δ`: the chord
+`2√(2Rδ)` of the tip arc of radius `R` within `δ` of the pane. It is the swath
+a pass may credit, `0.045 m` at the `0.002 m` compression floor and `0.101 m`
+at the `0.010 m` working compression, and it is a length, not a numeric range.
+
+`In code:` `engaged_width_m`.
+
+Distinct from: the carrier's nominal footprint, which never touches as a whole.
 
 ---
 
@@ -423,8 +509,23 @@ supervises the job, handles exceptions, and can take manual control.
 #### Remote supervisor
 
 The person who monitors one or more robots from elsewhere, reviews alerts, and
-can intervene or approve. A remote supervisor can never authorize leaving the
-job site.
+can intervene, approve, or take the controls when something goes wrong. A remote
+supervisor can never authorize leaving the job site.
+
+---
+
+#### Human operator
+
+The person who holds the controls: the field technician at the local control
+panel, or the remote supervisor once they take over. A human operator controls
+the machine only by sending [actuator commands](#actuator-command), and never
+touches it.
+
+Distinct from: [autonomous operator](#autonomous-operator), which is the
+software policy; a [field technician](#field-technician) who switches a mast or
+assists the robot is not acting as a human operator.
+
+`In code:` `ActuatorCommandAuthority.LOCAL`, `ActuatorCommandAuthority.REMOTE`.
 
 ---
 
@@ -848,9 +949,9 @@ detached house with a front garden. Plain words: how far back the house sits.
 
 #### Front elevation
 
-The face of the house that meets the street: the wall, its finish, its openings,
+The side of the house that meets the street: the wall, its finish, its openings,
 and the ground in front of it. It is what the property owner means by the front
-of the house, and the face most jobs are sold on.
+of the house, and the side most jobs are sold on.
 
 Distinct from: [frontage](#frontage) (the street edge of the property, not the
 building), [rear elevation](#rear-elevation), mast elevation (the angle of the
@@ -860,7 +961,7 @@ mast above horizontal).
 
 #### Rear elevation
 
-The face of the house that meets the backyard. It is usually reached through
+The side of the house that meets the backyard. It is usually reached through
 [side access](#side-access), and it is where the reach and the water run are
 hardest.
 
@@ -920,7 +1021,8 @@ apertures. It is a strip of wall, not a numeric range.
 
 A window volume that projects out from the wall, with its own roof, cheeks, and
 glazing. A canted bay projects on angled cheeks, a box bay projects square, and
-a bow bay projects on a curve.
+a bow bay projects on a curve. A canted bay is one window with three
+[window faces](#window-face): a front and two cheeks at `45` degrees.
 
 ---
 
@@ -983,6 +1085,19 @@ to work around.
 
 ### Policy
 
+#### Autonomous operator
+
+The software policy, and only the software policy. An autonomous operator
+controls the machine by sending [actuator commands](#actuator-command), and
+never touches it.
+
+Distinct from: [human operator](#human-operator), a person who holds the
+controls.
+
+`In code:` `ActuatorCommandAuthority.AUTONOMY`.
+
+---
+
 #### Pane target
 
 A pane selected for cleaning, with the geometry and the start and retraction
@@ -1001,9 +1116,9 @@ the motion, not a claim about the result: a pane can be covered and still dirty.
 
 #### Pane coverage band
 
-One horizontal pane coverage band of a pane that a set of cleaning strokes
-crosses, ordered from the top of the window down. A window taller than the
-named three emits more pane coverage bands and repeats `LOWER_BOX`.
+A horizontal strip of a pane that a set of cleaning strokes crosses, ordered
+from the top of the window down. A window taller than the named three emits
+more pane coverage bands and repeats `LOWER_BOX`.
 
 `In code:` `pane_coverage_band_index`.
 
@@ -1014,6 +1129,94 @@ named three emits more pane coverage bands and repeats `LOWER_BOX`.
 The judgement that one pane is done: the pass finished, the pane coverage is
 what was planned, and the remaining dirt does not call for another pass. It is
 one input to job completion, never the whole of it.
+
+---
+
+#### Working position
+
+Where a [window face](#window-face) is worked from: the chassis position and
+heading the robot stops at before it raises the mast, expressed as a stand-off
+from the window's qualified approach pose. It is searched, not fixed, because
+the stand-off that reaches a pane and the stand-off that leaves the mast upright
+are different at different heights.
+
+One working position reaches one **zone**: the part of a window face it can
+clean without the chassis moving. A narrow window face is one zone; a window
+face wider than one position's reach is several, each worked from its own
+position, and the reposition between them is a support cycle. A zone cleaned end
+to end from one position is a **static pass**. At P0 one position cleans one
+window face.
+
+`In code:` `WorkingPosition`, `plan_working_position`.
+
+---
+
+#### Feasible working position
+
+A [working position](#working-position) that stands on ground which carries the
+stance, lies inside the stay region, keeps the planning slope and the predicted
+per-edge tipping margin across the whole pass, seats every required stroke in
+the permitted stroke, clears the building with the boom and brush, and covers
+the required regions. The conditions are
+[the workable window face decision](policy/architecture.md#the-workable-window-face-decision).
+A candidate that fails any one is refused with that condition named, never
+clamped into a usable position.
+
+Distinct from: [working position](#working-position), which is the pose and what
+it reaches, whether or not it is feasible.
+
+---
+
+#### Workable window face
+
+A [window face](#window-face) the policy will attempt because at least one
+[feasible working position](#feasible-working-position) exists on the current
+estimated map. The policy answers it once per window face with
+[the workable window face decision](policy/architecture.md#the-workable-window-face-decision);
+window order, navigation, and cleaning read that answer rather than deciding
+again.
+
+Distinct from: [window pane cleanability](#window-pane-cleanability), which is
+the scene's intent and says nothing about whether a position exists.
+
+---
+
+#### Working stand-off
+
+The signed distance from a window face's qualified approach pose to its
+[working position](#working-position), along the approach heading. Positive is
+closer to the wall.
+
+---
+
+#### Mast path planning
+
+Deciding how the mast travels from the pose its joints report to the pose the
+plan wants, on the estimated map, so the boom, the rigid head, and the tips stay
+outside every scene object's clearance. It is the plan-side half of the
+[mast guardrail](#mast-guardrail): the guardrail clamps each applied step, and
+this is the route that clamp is applied to.
+
+Distinct from: the mast guardrail in the plan, which is the lane and the working
+position the cleaning plan holds; mast path planning is the move between two
+poses, including the ones the plan does not name.
+
+---
+
+#### Mast path
+
+The ordered mast poses a [mast path planner](#mast-path-planner) returns, with
+the clearance each one keeps. It is a sequence of poses, never a velocity and
+never an [actuator command](#actuator-command).
+
+---
+
+#### Mast path planner
+
+The component that answers one mast path request with a [mast path](#mast-path)
+or with a refusal naming the scene objects in the way. It reads the
+[mast guardrail](#mast-guardrail) keep-out volume set and defines no clearance
+of its own.
 
 ---
 
@@ -1247,7 +1450,10 @@ recorded human expert.
 The scene's own definition of what the job is: which panes are targets, which
 are expected to be manual or out of scope, and therefore what job completion
 means for that scene. Which job attempts count is derived from it, and it is
-created with the scene rather than chosen by the policy.
+created with the scene rather than chosen by the policy. The classes are scene
+intent, and the specification carries no reachability flag; the policy decides
+whether a target window face is [workable](#workable-window-face) from the
+[estimated map](#estimated-map).
 
 Distinct from: [oracle truth](#oracle-truth), which is the evaluator's
 privileged view of the same thing plus the exact simulated pose.
@@ -1282,12 +1488,87 @@ Distinct from: firmware telemetry, which is what the board measures and reports.
 
 #### Actuator command
 
-A bounded request to change one actuator's target, with an actor, a sequence, a
-timestamp, and an age limit. It is accepted, rejected with a reason code, or
-dropped for being stale; there is no fourth outcome.
+A bounded request to change one actuator's target, with a sending operator, a
+sequence, a timestamp, and an age limit. It is accepted, rejected with a reason
+code, or dropped for being stale; there is no fourth outcome.
 
 `In code:` `DriveVelocityActuatorCommand`, `MastPositionActuatorCommand`,
-`MastVelocityActuatorCommand`, `WaterSetCommand`, `CommandResult`.
+`MastVelocityActuatorCommand`, `WaterSetActuatorCommand`,
+`ActuatorCommandResult`.
+
+---
+
+#### Actuator command kind
+
+What an actuator command asks for, independent of the actor that sends it: a
+rate ([mast velocity command](#mast-velocity-command)), a place
+([mast pose command](#mast-pose-command)), or a switch. The `authority` label
+names the actor; the actuator command kind names the request the adapter
+answers. The two are independent, so one actuator command kind can carry any
+authority.
+
+---
+
+#### Mast velocity command
+
+The actuator command that names a mast rate for each axis and holds those rates
+until the next one arrives, including an explicit stop at zero. A person at the
+local control panel sends it from held keys; the policy never sends it.
+
+Distinct from: [mast pose command](#mast-pose-command), which names where the
+mast should be rather than how fast it moves.
+
+`In code:` `MastVelocityActuatorCommand`.
+
+---
+
+#### Mast pose command
+
+The actuator command that names the mast's yaw, elevation, and extension and
+leaves the rates to the adapter. The
+[cleaning executor](policy/features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion)
+sends it.
+
+Distinct from: [mast velocity command](#mast-velocity-command), which asks for
+rates rather than a place.
+
+`In code:` `MastPositionActuatorCommand`.
+
+---
+
+#### Mast command lead
+
+How far the mast pose the servos are being driven to runs ahead of the mast pose
+the joints report, measured per axis. It is a joint-space distance, so it needs
+no estimate of where the brush is: the same actuator command can lead by the
+same amount at any extension. A [mast velocity command](#mast-velocity-command)
+grows it; a [mast pose command](#mast-pose-command) may ask for a setpoint
+farther away, while the applied pose advances toward that setpoint at the axis
+rates and stops at the bound until the arm catches up. The lead belongs to the
+push: an axis that is released or reversed at its lead is re-based onto the
+measurement of that step, so a lead exists only while an actuator command keeps
+pushing in the same direction. A lead short of the bound is tracking lag, and
+the ramp already returns it
+([runtime ADR 04](runtime/ADR.md#04-an-actuator-command-is-answered-against-the-measured-machine)).
+
+Distinct from: [mast deflection](#mast-deflection), which is the gap between the
+joint pose and the brush tip.
+
+`In code:` `mast_setpoint()`.
+
+---
+
+#### Blocked mast axis
+
+A mast axis — one of yaw, elevation, and extension, not a direction in space —
+whose applied pose has reached its lead and stopped advancing, because the joint
+is not following it. A diagonal key press is solved into rates on more than one
+axis, and each is blocked and reported on its own. Blocking is reported, not
+raised as a fault: the active operator keeps control and can back off, and an
+autonomous move is refused rather than counted as reached. The report clears
+when the push ends, and a released or reversed axis holds where it measures.
+
+`In code:` `SimulationRuntimeStateSnapshot.blocked_mast_axes`.
 
 ---
 
@@ -1305,9 +1586,90 @@ Distinct from: [policy observation](#policy-observation).
 
 ---
 
+#### Guardrail
+
+The limit on how much a given policy is allowed to proceed. It bounds the
+policy's action against the places the machine may not enter and the loads it
+may apply, and it can sit at any level: a policy proposal, a plan, a waypoint,
+an actuator command, or an applied step.
+
+Distinct from: [command authorization](#command-authorization), which answers
+whether an actuator command may run; a guardrail shapes how far an allowed
+action may go. Distinct from the safety envelope, which turns a policy proposal
+into an actuator command or a refusal.
+
+---
+
+#### Mast guardrail
+
+The guardrail for mast work: yaw, elevation, extension, the rigid head, and the
+bristle tips. It bounds the mast against the scene objects it may not enter and
+the contact force the brush may apply.
+
+Distinct from: the [mast](#mast) itself, which it bounds, and the
+[navigation guardrail](#navigation-guardrail), which bounds chassis drive. It
+can sit at more than one level; name the level when the distinction matters, as
+in the mast guardrail in the plan and the mast guardrail at the actuator update.
+
+---
+
+#### Navigation guardrail
+
+The guardrail for chassis drive and local navigation. It bounds the chassis and
+the mast's transport pose against the scene objects and the job site edge it may
+not cross.
+
+Distinct from: the [mast guardrail](#mast-guardrail), which bounds mast work. It
+is the chassis-drive counterpart, and it is not designed yet.
+
+---
+
+#### Mast guardrail keep-out volume
+
+One conservative box standing for one scene object the mast may not enter, with
+the clearance for its class and whether the bristle tips may enter it.
+
+Distinct from: the [scene object](#scene-object) itself; the box is the mast
+guardrail's conservative stand-in, not the scene object's exact shape.
+
+---
+
+#### Mast guardrail keep-out volume set
+
+The precomputed tuple of mast guardrail keep-out volumes the mast guardrail
+reads at one step. It carries no volumes before a work area is installed, and
+the mast guardrail then has no scene object to avoid.
+
+Distinct from: the target pane and its frame regions, which are the only mast
+guardrail keep-out volumes the bristle tips may enter.
+
+---
+
+#### Mast guardrail keep-out clearance
+
+The shortest perpendicular distance from one of the mast guardrail's bodies —
+the boom capsules, the rigid head box, or the bristle tip envelope — to a mast
+guardrail keep-out volume's face. A negative value means the body is inside the
+volume.
+
+Distinct from: the carrier clearance, which is the rigid carrier's distance to
+the pane surface, and the lane clearance, which is the plan's in-plane margin.
+
+---
+
+#### Mast guardrail press limit
+
+The maximum contact force the brush may apply to the pane or frame, with a soft
+value and a hard value.
+
+Distinct from: the deepest-tuft compression backstop, which is a depth, not a
+force, and the carrier clearance, which is a position.
+
+---
+
 #### Command authorization
 
-The check that answers whether an actuator command may run: actor, workflow
+The check that answers whether an actuator command may run: operator, workflow
 state, physical mode, freshness, sequence, and safety input. It runs before the
 actuator command reaches an adapter, and its negative answer is a
 `CommandRejectionReason`.
@@ -1411,6 +1773,28 @@ cleaning head (what the mast carries).
 
 ---
 
+#### Mast deflection
+
+The displacement of the cleaning head from the pose the rigid kinematic
+description predicts, caused by the loads the boom carries. Two loads dominate:
+the weight of the mast and head, which acts vertically, and the contact
+reaction, which acts along the pane normal. Both bend the boom about its own
+axis, so the deflection is a vector whose magnitude grows with extension and
+whose direction rotates with elevation. It is not a downward drop, and it has no
+single direction.
+
+The consequence is that the commanded pose and the achieved pose differ: a gap
+commanded against a pane is not the gap achieved, and the error is the
+deflection's component along the pane normal.
+
+`In code:` `elastic_mast_deflection_m`, `elastic_mast_deflection_magnitude_m`,
+`maximum_head_deflection_m`.
+
+Distinct from: [tuft](#tuft) compression, which is the brush's own compliance
+and acts the other way.
+
+---
+
 #### Working elevation band
 
 The mast elevation range the brush may work in: `30` to `80` degrees above the
@@ -1421,20 +1805,128 @@ the machine refuses the pose, and each end is a structural stop.
 
 #### Cleaning head
 
-The assembly at the top of the mast: the brush, its backing, the rinse jets, and
-the camera that watches the [brush contact](#brush-contact). It is positioned by
-the mast and does not move independently.
+The assembly at the top of the mast: the brush, its backing, and the rinse jets.
+It is positioned by the mast and does not move independently.
+
+---
+
+#### Elevated camera
+
+The camera on the retractable mast above the chassis. It deploys upward for
+front-elevation context, window detection, pane selection, and the remote view,
+and it turns inside its semisphere housing to look around
+([hardware ADR 24](hardware/ADR.md#24-the-elevated-camera-turns-to-look-around)).
+
+It is the only camera that turns; the front, rear, and cleaning-head cameras are
+fixed to the part that carries them. It is also the measuring camera: it is held
+at a [home direction](#home-direction) while the mast operates and provides the
+[brush pose](#brush-pose) from there, and a deviation from home is bounded by a
+[pointing window](#pointing-window) that costs the pose until the return is
+verified
+([hardware ADR 28](hardware/ADR.md#28-any-caller-may-point-the-camera-and-the-pose-pays)).
+
+`In code:` (not built to turn yet)
+
+Distinct from: [cleaning-head camera](#cleaning-head-camera), which is fixed,
+close to the brush, and never measures the mast.
+
+---
+
+#### Home direction
+
+The pointing angle the elevated camera is held at while it measures. Its two
+axes carry absolute feedback at the output, so the angle is read rather than
+assumed from the position the mechanism was sent to, and a return that lands off
+home is a measured angle rather than an unknown one
+([hardware ADR 27](hardware/ADR.md#27-the-elevated-camera-provides-the-brush-pose-while-it-is-held-at-home)).
+
+---
+
+#### Pointing window
+
+The interval, about `1 s`, during which the elevated camera may be pointed away
+from its [home direction](#home-direction) while the mast operates. It opens
+only for a turn of at least half a horizontal field from home, about `30`
+degrees for the `60` degree lens, it closes on its own, and the
+[brush pose](#brush-pose) is unknown from the moment it opens until the return
+is verified
+([hardware ADR 28](hardware/ADR.md#28-any-caller-may-point-the-camera-and-the-pose-pays)).
+
+---
+
+#### Cleaning-head camera
+
+The camera that watches the [brush contact](#brush-contact). It is fixed to the
+mast on two rods behind the cleaning head, at the head's bottom edge, and set
+back from the mast's forward edge. It sits outside the brush's contact envelope
+and does not move with a brush swivel or a head change. Its name is the view it
+provides, not a mount on the cleaning head.
+
+---
+
+#### Brush pose
+
+The measured position of the cleaning head and the measured shape of the mast
+that carries it, reported together with the head orientation the inertial units
+supply, as one estimate in the robot frame. It is the estimate that stands
+against [mast deflection](#mast-deflection): the deflection is the error, and
+the brush pose is the measurement of where the head actually is.
+
+The orientation in the estimate is an input, not a camera measurement: the
+camera solves a translation, and the head inertial unit supplies the rotation.
+It never reports the bristles' compression. One optical measurement sees mast
+bending, joint play, head compliance, and bristle deflection as one sum, and
+nothing in that sum identifies the bristles.
+
+`In code:` `BrushPoseEstimate`, `BrushPoseEstimator`,
+`policy/features/cleaning/brush_pose/models.py`,
+`policy/features/cleaning/brush_pose/estimator.py`.
+
+Distinct from: [brush contact](#brush-contact) (the condition the contact bound
+is built on), [mast deflection](#mast-deflection) (the quantity it estimates).
+
+---
+
+#### Pose marker
+
+A light source fixed to the machine at a known point, whose position the
+[elevated camera](#elevated-camera) localises in an image from the camera's
+measured direction. Its identity comes from the
+modulation it emits, never from its size or its colour, because size is
+sub-pixel at range and a monochrome sensor discards colour.
+
+A marker at a mast section exit reports the shape; three or four coplanar
+markers on the cleaning head report the head position. The markers do not
+report the orientation; the head inertial unit does.
+
+`In code:` `SectionMarkerSpec`, `CarrierMarkerSpec`,
+`policy/features/cleaning/brush_pose/models.py`.
+
+Distinct from: a scene light, which is content rather than a measurement.
 
 ---
 
 #### Outrigger
 
 One of the two front outriggers the robot deploys before mast operation: a
-jacking leg that widens the support base and carries measured load. Mast
-operation depends on that load, so an outrigger without ground contact is a
+jacking leg that widens the support base and carries measured load. A deployed
+leg locks, and the lock, not the deployment motor, carries the support load.
+Mast operation depends on that load, so an outrigger without ground contact is a
 rejected actuator command rather than a warning.
 
 `In code:` `STABILIZER_LEFT`, `STABILIZER_RIGHT`, `front_stabilizers_deployed`.
+
+---
+
+#### Deployed stance
+
+The footprint the machine stands on with its legs down: the four wheels and the
+two front outrigger pads, each on the ground under it. The support polygon is
+taken over these contacts, and the terrain under each one is what the support
+and stability checks read.
+
+Distinct from: [working position](#working-position), which is where the chassis
+is; the deployed stance also includes the outrigger pads.
 
 ### Evaluation
 
@@ -1909,6 +2401,7 @@ for how a row is matched.
 | run record | job record |
 | record | name the kind: job record, experiment record, experiment result record, episode trace, policy observation record, training pair, evaluator record, runtime event |
 | command | actuator command |
+| jog / jogs / jogging / jogged | mast velocity command, held key, or joint motion — say which |
 | evidence | name what it is: job record, episode trace, policy qualification result, data-adequacy audit |
 | object | scene object, or name the thing: pane, door, obstacle |
 | agent | robot agent |
@@ -1943,7 +2436,9 @@ for how a row is matched.
 | provider | model provider, or prediction origin |
 | knob / knobs | option, or the field or variable that holds it |
 | kind | name the kind of what |
-| user / operator | name the role: cleaning company, field technician, remote supervisor, property owner |
+| user | name the role: cleaning company, field technician, remote supervisor, property owner |
+| control source | the active operator, or the authority label |
+| the operator, an operator | human operator, or autonomous operator |
 | customer | property owner, or the cleaning company — say which |
 | homeowner | property owner |
 | blueprint / skeleton | the actual thing |
@@ -1961,7 +2456,6 @@ for how a row is matched.
 | pipeline | scene assembly stage, or policy qualification |
 | stage | OpenUSD stage, or the named scene stage — say which |
 | handler / service / manager / engine / util | name what it does |
-| config | configuration, and name the setting |
 | sub-part | nested epic |
 | spike / spikes | force transient, brush contact force limit, or height discontinuity — say which |
 
@@ -1973,3 +2467,14 @@ moves to its section, with or without code.
 - **job site topology** — the lot polygon, the terrain footprint, the stay
   region, the no-go regions, and the job site frame. Internal; today it is
   `ResidentialSiteTopology` and `site.local`.
+- **chassis inertial unit** — the six-axis unit rigid to the chassis that
+  measures the vehicle's orientation. Internal.
+- **camera inertial unit** — the six-axis unit rigid to the elevated camera's
+  housing that measures the camera's own orientation. Internal.
+- **head inertial unit** — the six-axis unit at the mast tip that measures the
+  head's orientation and the wobble the preload is sized against. Internal.
+- **translation solve** — the optical solve that recovers the head origin from
+  the marker bearings once the inertial units supply the rotation. Internal.
+- **mast guardrail height ceiling** — the plane above the highest window top in
+  the job, plus the margin, that no part of the boom, the head, or the tips may
+  cross. Internal; it is specified and not implemented.

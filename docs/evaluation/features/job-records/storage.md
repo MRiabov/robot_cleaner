@@ -44,3 +44,9 @@ module.
 - Production retention periods, encryption, filesystem principals, and remote
   storage are P2 work. The local store proves the separation and the failure
   behaviour, not production access control.
+- The partial progress of a paused pane is not a stored result: the cleaning
+  workflow holds it in memory for the run, and `JobWorkflow` writes it into
+  `job-summary.json` at the pause. The job record carries it when the attempt
+  is evaluated. P0 and P1 do not persist it across a process restart, and
+  PostgreSQL or SQLite is a P2 option that is not planned. They are the job
+  record of the attempt, not a resume source.

@@ -89,6 +89,7 @@ search-path = [
     "src/robot_cleaner/simulation/infrastructure/rendering",
     "scripts/benchmarks/mujoco",
     "scripts/numeric-derivation",
+    "scripts/manual-verification",
 ]
 min-severity = "warn"
 
@@ -129,10 +130,24 @@ replace-imports-with-any = [
 
 # The OpenUSD tests read the exported stage through `pxr` and the EXR passes
 # through `OpenImageIO`; neither publishes types. The MuJoCo tests also import
-# the untyped GLFW package.
+# the untyped GLFW package, and the plan-view test imports SciPy's rotation
+# module.
 [[tool.pyrefly.sub-config]]
 matches = "tests/**"
-replace-imports-with-any = ["glfw", "glfw.*", "pxr", "pxr.*", "OpenImageIO"]
+replace-imports-with-any = [
+    "glfw",
+    "glfw.*",
+    "pxr",
+    "pxr.*",
+    "OpenImageIO",
+    "scipy.spatial.transform",
+]
+
+# The cleaning review draws plan boxes from a SciPy rotation, which has no
+# stubs. The boxes are presentation and carry no simulated result.
+[[tool.pyrefly.sub-config]]
+matches = "src/robot_cleaner/policy/features/cleaning/window/**"
+replace-imports-with-any = ["scipy.spatial.transform"]
 
 [tool.ruff]
 target-version = "py312"
@@ -145,6 +160,10 @@ select = ["E4", "E7", "E9", "F", "I", "ANN"]
 # The MuJoCo API is available only as an untyped module object at run time; its
 # `Any` is the lazy-import boundary, not loose code.
 "src/robot_cleaner/simulation/mujoco/**/*.py" = ["ANN401"]
+# A derivation that measures the simulator meets the same untyped boundary.
+"scripts/numeric-derivation/**/derive.py" = ["ANN401"]
+# The plan view drives MuJoCo's own untyped Simulate window and GLFW module.
+"scripts/manual-verification/review/plan_view.py" = ["ANN401"]
 "tests/general/simulation/scene/infrastructure/test_environment_session_port.py" = ["ANN001", "ANN201", "ANN202"]
 
 [tool.rumdl.global]

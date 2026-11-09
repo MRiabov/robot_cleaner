@@ -119,6 +119,11 @@ occupancy, the semantic stay and no-go regions, and the uncertainty each policy
 observation supports. It is what navigation plans against and what the
 localization estimate corrects to.
 
+For cleaning the estimate has a different shape: window faces and named regions
+with a depth per region, where a depth map only produces it and planning never
+reads it directly
+([the cleaning map](architecture.md#the-cleaning-map-is-window-faces-and-regions)).
+
 Localization answers where the robot is in the job site frame, with a confidence
 and a capture time. Initialization, relocalization after a view is lost, drift,
 and map consistency are part of the same responsibility.
@@ -221,8 +226,8 @@ fields; the configured supply mode and the measured level stay separate fields,
 and the evaluator's supply truth is never a policy input.
 
 The responsibility a model-backed origin must own is the inferred hose and water
-field. Software owns the reachability consequence, the water budget, and the
-refusal when the supply cannot cover the next pass.
+field. Software owns the window face workability consequence, the water budget,
+and the refusal when the supply cannot cover the next pass.
 
 The job outcome it changes is whether a pane in reach is attempted, whether the
 robot reroutes, and whether exhaustion becomes a skipped window or an
@@ -243,6 +248,13 @@ autonomous-incomplete job.
 | Wind | Scenario wind only | The disturbance estimate and its uncertainty | Supporting | Whether mast operation continues, pauses, or retracts |
 | Brush contact | Measured force only | The contact judgement | Supporting | Whether a pass continues, repeats, or faults |
 | Hose and water | Configured supply mode | The inferred anchor, reach, drag, snag, level, and flow | Supporting | Whether a pane is attempted, rerouted, or skipped |
+
+The target decision's fixed-rule part includes
+[the workable window face decision](architecture.md#the-workable-window-face-decision):
+it says whether a window face can be attempted on the estimated map. The slow
+decision predictor then decides whether and which window to clean inside that
+answer, so a model-backed target decision never has to judge reach, stance, or
+support.
 
 The target decision and the driving row are the only ones that have to be
 model-backed before the P2 bar counts. Its capability result, the downstream

@@ -126,7 +126,7 @@ def audit_oracle_truth(unit_id: str, scene: ResidentialSceneSpec) -> M8OracleTru
             for pane_id in target_panes
         )
         if max(target_heights) - min(target_heights) < 1.0:
-            failures.append("ORACLE_TRUTH_NOMINAL_TARGET_HEIGHT_BAND_MISSING")
+            failures.append("ORACLE_TRUTH_NOMINAL_TARGET_HEIGHT_BANDS_MISSING")
     oracle_truth_fields = {
         "access_plan": access.model_dump(mode="json"),
         "safe_job_completion_pose": scene.safe_job_completion_pose.model_dump(

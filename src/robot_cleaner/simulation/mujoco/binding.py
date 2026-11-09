@@ -7,8 +7,10 @@ contract.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from types import ModuleType
+from typing import Any
 
 from robot_cleaner.simulation.models import ActuatorId, SensorId
 from robot_cleaner.simulation.mujoco.models import (
@@ -27,6 +29,11 @@ _CONTACT_BODIES: dict[SensorId, str] = {
     SensorId.WHEEL_REAR_LEFT_CONTACT: "wheel_rear_left",
     SensorId.WHEEL_REAR_RIGHT_CONTACT: "wheel_rear_right",
     SensorId.CHASSIS_CONTACT: "chassis",
+}
+
+_IMU_SENSORS: dict[SensorId, str] = {
+    SensorId.CHASSIS_IMU_ACCELEROMETER: "chassis_imu_accelerometer",
+    SensorId.CHASSIS_IMU_GYROSCOPE: "chassis_imu_gyroscope",
 }
 
 _CAMERA_BODIES: dict[SensorId, str] = {
@@ -65,6 +72,20 @@ def _body_id(mechanism: ModuleType, name: str) -> int:
     return -1 if body is None else int(body.id)
 
 
+def _geom_id(mechanism: ModuleType, name: str) -> int:
+    """Return a geom id, or -1 when the optional geom is absent."""
+    geom = mechanism.geom(name)
+    return -1 if geom is None else int(geom.id)
+
+
+def _geom_local_position(
+    mechanism: ModuleType, geom_id: int
+) -> tuple[float, float, float]:
+    """Return a geom's position in its body frame."""
+    position = mechanism.geom(geom_id).pos
+    return (float(position[0]), float(position[1]), float(position[2]))
+
+
 @dataclass(frozen=True)
 class JointAddress:
     """Every qpos address one semantic actuator reads."""
@@ -83,12 +104,29 @@ class MuJoCoBinding:
     joints: dict[ActuatorId, JointAddress]
     contact_geom_ids: dict[SensorId, frozenset[int]]
     camera_ids: dict[SensorId, int]
+    imu_sensor_addresses: dict[SensorId, int]
     wheel_dof_addresses: dict[str, int]
     brush_tuft_qpos_addresses: tuple[int, ...]
     brush_tuft_ranges: tuple[float, ...]
     chassis_body_id: int
     cleaning_head_body_id: int
     mast_pivot_body_id: int
+    # The four telescopic section exits, in order from the boom tip outward, and
+    # the slide each one travels on. The optical station markers sit on these
+    # bodies, and the slides give the rigid axial position of each station.
+    mast_station_body_ids: tuple[int, ...]
+    mast_station_slide_qpos_addresses: tuple[int, ...]
+    mast_station_first_axial_m: float
+    # The optical station markers are geoms pinned to those bodies. Their local
+    # position is the mount offset the estimator subtracts, so the reported
+    # station offset is the bend and not the mount.
+    mast_station_marker_geom_ids: tuple[int, ...]
+    mast_station_mount_offsets_m: tuple[tuple[float, float, float], ...]
+    # The head constellation is four geoms pinned to the cleaning head. Their
+    # local positions are the marker offsets the translation solve uses.
+    head_marker_geom_ids: tuple[int, ...]
+    head_marker_positions_m: tuple[tuple[float, float, float], ...]
+    elevated_camera_body_id: int
     beam_hinge_qpos_addresses: tuple[int, ...]
     beam_hinge_segment_lengths_m: tuple[float, ...]
 
@@ -178,12 +216,41 @@ class MuJoCoBinding:
             for index in range(mechanism.njnt)
             if (mechanism.joint(index).name or "").startswith("beam_")
         ]
+        mast_station_body_ids = tuple(
+            _body_id(mechanism, f"mast_elastic_y_{index}")
+            for index in range(1, len(MAST_EXTENSION_JOINTS) + 1)
+        )
+        mast_station_marker_geom_ids = tuple(
+            _geom_id(mechanism, f"pose_marker_mast_{index + 1}")
+            for index in range(len(mast_station_body_ids))
+        )
+        cleaning_head_body_id = int(mechanism.body("cleaning_head").id)
+        head_marker_geom_ids = tuple(
+            _geom_id(mechanism, f"pose_marker_head_{index + 1}") for index in range(4)
+        )
+        # A marker that has drifted onto another body would be read from the
+        # wrong frame, so ownership is checked once at compile time.
+        for body_id, geom_id in zip(
+            mast_station_body_ids, mast_station_marker_geom_ids, strict=True
+        ):
+            if geom_id >= 0 and int(mechanism.geom_bodyid[geom_id]) != body_id:
+                raise ValueError(f"MUJOCO_POSE_MARKER_BODY_MISMATCH:{geom_id}")
+        for geom_id in head_marker_geom_ids:
+            if (
+                geom_id >= 0
+                and int(mechanism.geom_bodyid[geom_id]) != cleaning_head_body_id
+            ):
+                raise ValueError(f"MUJOCO_POSE_MARKER_BODY_MISMATCH:{geom_id}")
         return cls(
             base_qpos_address=base_qpos,
             base_dof_address=base_dof,
             joints=joints,
             contact_geom_ids=contact_geom_ids,
             camera_ids=camera_ids,
+            imu_sensor_addresses={
+                sensor_id: int(mechanism.sensor(name).adr[0])
+                for sensor_id, name in _IMU_SENSORS.items()
+            },
             wheel_dof_addresses=wheel_dof_addresses,
             brush_tuft_qpos_addresses=tuple(
                 int(joint.qposadr[0]) for joint in tuft_joints
@@ -192,8 +259,34 @@ class MuJoCoBinding:
                 float(joint.range[0]) for joint in tuft_joints if bool(joint.limited[0])
             ),
             chassis_body_id=int(mechanism.body("chassis").id),
-            cleaning_head_body_id=int(mechanism.body("cleaning_head").id),
+            cleaning_head_body_id=cleaning_head_body_id,
             mast_pivot_body_id=_body_id(mechanism, "mast_elastic_y_0"),
+            mast_station_body_ids=mast_station_body_ids,
+            mast_station_slide_qpos_addresses=tuple(
+                int(mechanism.joint(name).qposadr[0])
+                for name in MAST_EXTENSION_JOINTS
+                if mechanism.joint(name) is not None
+            ),
+            mast_station_first_axial_m=(
+                float(mechanism.body("mast_elastic_y_1").pos[2])
+                if _body_id(mechanism, "mast_elastic_y_1") != -1
+                else 0.0
+            ),
+            mast_station_marker_geom_ids=mast_station_marker_geom_ids,
+            mast_station_mount_offsets_m=tuple(
+                (0.0, 0.0, 0.0)
+                if geom_id < 0
+                else _geom_local_position(mechanism, geom_id)
+                for geom_id in mast_station_marker_geom_ids
+            ),
+            head_marker_geom_ids=head_marker_geom_ids,
+            head_marker_positions_m=tuple(
+                (0.0, 0.0, 0.0)
+                if geom_id < 0
+                else _geom_local_position(mechanism, geom_id)
+                for geom_id in head_marker_geom_ids
+            ),
+            elevated_camera_body_id=_body_id(mechanism, "elevated_camera"),
             beam_hinge_qpos_addresses=tuple(
                 int(joint.qposadr[0]) for joint in beam_joints
             ),
@@ -203,3 +296,30 @@ class MuJoCoBinding:
                 if _body_id(mechanism, f"beam_{index}") != -1
             ),
         )
+
+    @staticmethod
+    def wall_return_contacts(
+        mechanism: Any, data: Any, wall_return_ids: Sequence[str]
+    ) -> tuple[str, ...]:
+        """Return the named scene geoms touching the head or a tuft.
+
+        `wall_return_ids` are the scene object ids a caller treats as wall returns.
+        Only the head's box and the tuft spheres are reported, so a contact with
+        another robot part is not mistaken for a cleaning contact.
+        """
+        wanted = set(wall_return_ids)
+        touched: set[str] = set()
+        for index in range(int(data.ncon)):
+            contact = data.contact[index]
+            for geom, other in (
+                (contact.geom1, contact.geom2),
+                (contact.geom2, contact.geom1),
+            ):
+                name = mechanism.geom(int(geom)).name
+                if name not in wanted:
+                    continue
+                body = int(mechanism.geom_bodyid[int(other)])
+                body_name = mechanism.body(body).name or ""
+                if body_name.startswith(("cleaning_head", "tuft_")):
+                    touched.add(name)
+        return tuple(sorted(touched))

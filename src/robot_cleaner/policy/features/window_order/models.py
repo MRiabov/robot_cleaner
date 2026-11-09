@@ -25,7 +25,6 @@ class JobPane(BaseModel):
 
     pane_id: Annotated[str, Field(min_length=1)]
     window_id: Annotated[str, Field(min_length=1)]
-    reachable: bool
     priority: int = 0
     travel_cost_m: Annotated[float, Field(ge=0.0)]
     mast_reposition_cost: Annotated[float, Field(ge=0.0)]

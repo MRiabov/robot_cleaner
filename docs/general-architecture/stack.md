@@ -44,8 +44,9 @@ Heavy capabilities are extras, and a checkout installs only what it imports:
 | `ml` | `torch==2.15.0` (CPU wheel index), `huggingface-hub>=2.4.0` | model-backed work; nothing in `src/` imports it yet |
 
 `numpy>=2.5.4` is a direct dependency: it carries the structure-of-arrays
-bounds, collision, terrain, image, and batch-evaluation kernels. Pydantic is the
-interface type, never the hot-loop representation.
+bounds, collision, terrain, image, and batch-evaluation kernels. Numerical work
+is array work ([ADR 09](ADR.md#09-numerical-work-runs-on-numpy-arrays)).
+Pydantic is the interface type, never the hot-loop representation.
 
 A dependency refresh raises every direct requirement to its current release and
 runs `uv lock --upgrade`, so the lock moves with the floors. `pygltflib==1.16.0`

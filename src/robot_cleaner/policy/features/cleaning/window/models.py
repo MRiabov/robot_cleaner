@@ -72,8 +72,10 @@ class CleaningStrokeRegion(StrEnum):
     """The window region one planned stroke contacts."""
 
     FRAME_TOP = "FRAME_TOP"
+    FRAME_BOTTOM = "FRAME_BOTTOM"
     FRAME_STILE = "FRAME_STILE"
     FRAME_MULLION = "FRAME_MULLION"
+    FRAME_TRANSOM = "FRAME_TRANSOM"
     REVEAL = "REVEAL"
     LINTEL = "LINTEL"
     GLASS = "GLASS"
@@ -90,6 +92,7 @@ class FrameRegion(BaseModel):
     upper_x_m: float
     lower_y_m: float
     upper_y_m: float
+    proud_of_glass_m: Annotated[float, Field(ge=0.0, le=0.5)] = 0.0
 
     @model_validator(mode="after")
     def validate_bounds(self) -> "FrameRegion":
@@ -112,6 +115,35 @@ class FrameRegion(BaseModel):
         return self.height_m >= self.width_m
 
 
+class WindowWallReturn(BaseModel):
+    """One wall return the window owns, projected onto the window face.
+
+    A reveal or a lintel is an `ELEVATION_WALL` box, not a plastic member: it
+    stands in front of the frame and no part of the head may enter it.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    return_id: Annotated[str, Field(min_length=1)]
+    lower_x_m: float
+    upper_x_m: float
+    lower_y_m: float
+    upper_y_m: float
+    exterior_depth_m: float
+
+    @model_validator(mode="after")
+    def validate_bounds(self) -> "WindowWallReturn":
+        if self.upper_x_m <= self.lower_x_m or self.upper_y_m <= self.lower_y_m:
+            raise ValueError("WALL_RETURN_BOUNDS_DEGENERATE")
+        return self
+
+    def overlaps(
+        self, lower_m: float, upper_m: float, other: tuple[float, float]
+    ) -> bool:
+        """Whether this return overlaps a rectangle on the window face."""
+        return max(lower_m, other[0]) < min(upper_m, other[1])
+
+
 class WindowGeometry(BaseModel):
     """Cleanable glass panels and exterior members for one window assembly."""
 
@@ -124,6 +156,7 @@ class WindowGeometry(BaseModel):
     panels: Annotated[tuple[WindowPanelGeometry, ...], Field(min_length=1)]
     exterior_members: tuple["ExteriorMemberInterval", ...] = ()
     frame_regions: tuple[FrameRegion, ...] = ()
+    wall_returns: tuple[WindowWallReturn, ...] = ()
     top_frame_contact_y_m: Annotated[float | None, Field(gt=0.0)] = None
 
     @model_validator(mode="after")
@@ -187,17 +220,31 @@ class RegionContactDepths(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    glass_compression_m: Annotated[float, Field(gt=0.0, le=0.05)] = 0.010
-    frame_compression_m: Annotated[float, Field(gt=0.0, le=0.05)] = 0.010
+    # Cleaning ADR 08: the plan presses 0.005 m, inside the accepted range.
+    glass_compression_m: Annotated[float, Field(gt=0.0, le=0.05)] = 0.005
+    frame_compression_m: Annotated[float, Field(gt=0.0, le=0.05)] = 0.005
     proud_of_glass_m: Annotated[
         Mapping[CleaningStrokeRegion, Annotated[float, Field(ge=0.0, le=0.5)]],
         Field(default_factory=dict),
     ]
 
     def for_region(self, pane_surface: CleaningStrokeRegion) -> float:
+        """Return the tip depth behind the glass that presses this region."""
+        return self.compression_m(pane_surface) - self.pane_surface_offset_m(
+            pane_surface
+        )
+
+    def compression_m(self, pane_surface: CleaningStrokeRegion) -> float:
+        """Return the design compression a stroke on this region holds."""
         if pane_surface is CleaningStrokeRegion.GLASS:
             return self.glass_compression_m
-        return self.frame_compression_m - self.proud_of_glass_m.get(pane_surface, 0.0)
+        return self.frame_compression_m
+
+    def pane_surface_offset_m(self, pane_surface: CleaningStrokeRegion) -> float:
+        """Return how far this region stands proud of the glass."""
+        if pane_surface is CleaningStrokeRegion.GLASS:
+            return 0.0
+        return self.proud_of_glass_m.get(pane_surface, 0.0)
 
 
 class CleaningStroke(BaseModel):
@@ -213,9 +260,42 @@ class CleaningStroke(BaseModel):
     nominal_scale_m: Annotated[float, Field(gt=0.0)]
     pane_coverage_credit: bool = True
     contact_region: CleaningStrokeRegion = CleaningStrokeRegion.GLASS
+    # How far the contacted region stands proud of the glass. The executor
+    # presses at `glass_depth_m + proud_of_glass_m`, so a frame stroke and a
+    # glass stroke never share one plane.
+    proud_of_glass_m: Annotated[float, Field(ge=0.0, le=0.5)] = 0.0
     pane_coverage_band_index: Annotated[int, Field(ge=0)] = 0
     intersected_member_ids: tuple[str, ...] = ()
     pane_edge_anchor_ids: tuple[str, ...] = ()
+
+
+class CreditedSegment(BaseModel):
+    """A swept segment between two consecutive accepted waypoints of one stroke.
+
+    The ends are the carrier's closest points to the pane, projected onto it,
+    and the swath is the engaged width the bed puts on the pane at the
+    compression the carrier held, the narrower of the two ends.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    start: PanePoint
+    end: PanePoint
+    engaged_width_m: Annotated[float, Field(ge=0.0, le=0.5)]
+
+
+class CreditedStrokeSweep(BaseModel):
+    """One planned stroke and the segments its run credited.
+
+    Credit is per stroke: a segment never joins two strokes, and the credit is
+    clipped to the planned stroke's footprint, so contact elsewhere on the pane
+    is not pane coverage of this stroke.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    stroke: CleaningStroke
+    segments: tuple[CreditedSegment, ...] = Field(default=())
 
 
 class PaneCoverage(BaseModel):
@@ -232,7 +312,7 @@ class PaneCoverage(BaseModel):
 
 
 class WindowPaneCoverageBreakdown(BaseModel):
-    """Per-panel, per-pane-coverage-band swept pane coverage for one window.
+    """Per-panel swept pane coverage, split by pane coverage band, for one window.
 
     A window-level mean does not show that any particular region was cleaned:
     one panel can be carried by its sibling. Acceptance is judged on the weakest

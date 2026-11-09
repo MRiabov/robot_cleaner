@@ -6,6 +6,21 @@ to replace. The audit base is commit `b3bb8d85`; the tree moved once during the
 audit (the "evaluation harness" rename) and the area reports were re-read
 against the new commit.
 
+Status (2026-11-01): re-read against `6ca74ee9`. Eight of the 90 open questions
+are closed by work that landed after the audit base (`GA-1`, `GA-3`, `GA-12`,
+`SIM-1`, `SIM-9`, `SIM-11`, `EVAL-1`, `HDL-14`), eight record partial progress
+(`HDL-12`, `REF-4`, `REF-6`, `X-2`, `SCN-6`, `SCN-10`, `SCX-8`, `SIM-13`), and
+two are tracked in issues rather than awaiting a decision here (`ROOT-2` in
+#299, `HDL-5` in #297/#300 with implementation sequenced in #298). Two are
+decided and need implementation work (`ROOT-1`, `RT-3`), and eight qualification
+questions are deferred until a policy solves one EASY case (`ROOT-6`, `X-3`,
+`EVAL-2`, `EVAL-4`, `EVAL-6`, `EVAL-11`, `EVAL-15`, `POL-8`). The remaining 61
+are ordered for decision at the top of
+[open-questions.md](open-questions.md#priority-for-the-owner-2026-11-01).
+The area reports remain the 2026-10-31 snapshot; the live status of every entry
+is in `open-questions.md`. The 70 mechanical bugs in [bugs.md](bugs.md) were not
+re-audited in this pass.
+
 Scope: all 229 canonical documents under `docs/`, the 19 feature document sets,
 the router, the glossary, the todo ledgers, and the claims those documents make
 about code, tests, scripts, config, and data.

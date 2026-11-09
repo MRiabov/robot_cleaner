@@ -40,7 +40,11 @@ production CAD parity, calibrated dynamics, or sim-to-real transfer.
 ## Owns
 
 - `p0_robot.urdf`: the single hand-maintained description of the robot, its link
-  and joint inventory, its visual and collision geometry, and its inertias.
+  and joint inventory, and its visual and collision geometry. The mass and
+  inertia come from `config/hardware/mass-components.json`, one row per part, so
+  a part's mass is edited in one place and the mechanism and the gate both read
+  it
+  ([hardware ADR 18](../../hardware/ADR.md#18-one-component-list-carries-the-machines-mass)).
 - The versioned mechanism parameter sets for the wheel drive, the yaw,
   elevation, extension, and outrigger controllers, the compliant brush, and the
   passive mast bending.

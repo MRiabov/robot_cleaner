@@ -12,7 +12,9 @@ detail.
 
 | Case | Status |
 | --- | --- |
-| A job with unreachable panes skips them and continues | Not run |
+| A job with panes the policy cannot work skips them and continues | Not run |
+| A scene-declared manual pane is not a policy skip | Not run |
+| The workable window face decision agrees with the owner | Not run |
 | A refused pane is recorded and the job continues | Not run |
 | Replaying the events reproduces statuses and summary | Not run |
 | A pane claimed by two windows is refused | Not run |

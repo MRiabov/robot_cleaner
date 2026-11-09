@@ -36,6 +36,9 @@ from robot_cleaner.runtime.features.stability.models import (  # noqa: E402
     StabilityParameters,
     SupportPoint,
 )
+from robot_cleaner.simulation.hardware_definition.mass_components import (  # noqa: E402
+    MassComponent,
+)
 from runtime.features.stability.models import (  # noqa: E402
     Setting,
     SettingScope,
@@ -62,6 +65,40 @@ def study_base_m(results: MassResults) -> Point3D:
     return as_point(results.mast_base_m)
 
 
+def component_mass_kg(parameters: StabilityParameters) -> float:
+    """Return the dry base mass the gate carries."""
+    return sum(component.mass_kg for component in parameters.components)
+
+
+# The packaging study's zero is the shell's floor, and its shell is 0.18 m tall,
+# so its heights are 0.09 m below the chassis frame's own origin.
+STUDY_TO_CHASSIS_M = 0.09
+
+
+def lifted(center: tuple[float, float, float]) -> Point3D:
+    """Return a chassis-frame centre in the frame the study measures in."""
+    x_m, y_m, z_m = center
+    return Point3D(x_m=x_m, y_m=y_m, z_m=z_m + STUDY_TO_CHASSIS_M)
+
+
+def _center(components: list[MassComponent]) -> tuple[float, float, float]:
+    """Return a set of components' mass centre in the chassis frame."""
+    mass = sum(component.mass_kg for component in components)
+    return (
+        sum(component.mass_kg * component.center_m[0] for component in components)
+        / mass,
+        sum(component.mass_kg * component.center_m[1] for component in components)
+        / mass,
+        sum(component.mass_kg * component.center_m[2] for component in components)
+        / mass,
+    )
+
+
+def _lift_point(point: Point3D) -> Point3D:
+    """Return one chassis-frame point in the frame the study measures in."""
+    return Point3D(x_m=point.x_m, y_m=point.y_m, z_m=point.z_m + STUDY_TO_CHASSIS_M)
+
+
 def support_line(points: tuple[SupportPoint, ...]) -> str:
     """Summarise the front and rear support lines as x and half-track."""
     front = [p for p in points if p.x_m > 0.0]
@@ -83,20 +120,38 @@ def physical_settings(
 ) -> tuple[Setting, ...]:
     """Return the settings the packaging study can answer."""
     retracted_m = results.travel_length_m
+    chassis_center = _center(
+        [
+            component
+            for component in parameters.components
+            if component.body == "chassis"
+        ]
+    )
+    base_center = _center(list(parameters.components))
     return (
         Setting(
             scope=SettingScope.PHYSICAL,
-            name="chassis mass",
-            declared=f"{parameters.chassis_mass_kg:.3f} kg",
+            name="base mass",
+            declared=f"{component_mass_kg(parameters):.3f} kg",
             study=f"{results.base_mass_kg:.3f} kg",
-            origin="P0 placeholder; the study differs; docs/hardware/todo.md HW-2",
+            origin=(
+                "the study's components plus the two front-wheel swivels, the "
+                "elevated camera mast, and the stabilizer build"
+            ),
         ),
         Setting(
             scope=SettingScope.PHYSICAL,
-            name="chassis centre",
-            declared=mm(parameters.chassis_com_m),
+            name="base centre",
+            declared=mm(lifted(base_center)),
             study=mm(as_point(results.base_center_m)),
-            origin="P0 placeholder; the study differs; docs/hardware/todo.md HW-2",
+            origin="the study draws the legs stowed; the gate counts them deployed",
+        ),
+        Setting(
+            scope=SettingScope.PHYSICAL,
+            name="chassis-rigid centre",
+            declared=mm(lifted(chassis_center)),
+            study=mm(as_point(results.base_center_m)),
+            origin="the study's components without wheels and stabilizers",
         ),
         Setting(
             scope=SettingScope.PHYSICAL,
@@ -108,14 +163,14 @@ def physical_settings(
         Setting(
             scope=SettingScope.PHYSICAL,
             name="tank centre",
-            declared=mm(parameters.tank_com_m),
+            declared=mm(_lift_point(parameters.tank_com_m)),
             study=mm(as_point(results.tank_center_m)),
             origin="the study: tank_shell position",
         ),
         Setting(
             scope=SettingScope.PHYSICAL,
             name="mast base",
-            declared=mm(parameters.mast_base_m),
+            declared=mm(_lift_point(parameters.mast_base_m)),
             study=mm(study_base_m(results)),
             origin="the study: travel mast base",
         ),
@@ -162,10 +217,10 @@ def declared_settings(parameters: StabilityParameters) -> tuple[Setting, ...]:
     return (
         Setting(
             scope=SettingScope.DECLARED,
-            name="stability margin",
-            declared=f"{parameters.minimum_margin_nm:.1f} N·m",
+            name="tipping acceleration",
+            declared=f"{parameters.minimum_tipping_acceleration_g:.2f} g",
             study="no study value",
-            origin="reach study: 20 N·m at about 40 kg is 5 cm of travel",
+            origin="hardware ADR 13: the front edge's 0.10 g requirement",
         ),
         Setting(
             scope=SettingScope.DECLARED,

@@ -29,7 +29,11 @@ class JobWorkflow:
         }
 
     def start(self, simulation_time_s: float) -> None:
-        """Start once and skip panes that cannot be reached without aborting the job."""
+        """Start once, recording the job and skipping no pane.
+
+        Reachability is the policy's answer on the estimated map, not a property
+        of the definition, so the start has no pane to skip (window-order ADR 02).
+        """
         if self.started_at_s is not None:
             raise ValueError("job has already started")
         self.started_at_s = simulation_time_s
@@ -37,23 +41,14 @@ class JobWorkflow:
         self._emit(
             EventName.JOB_STARTED, simulation_time_s, {"job_id": self.definition.job_id}
         )
-        for pane in self.definition.panes:
-            if not pane.reachable:
-                self._transition(
-                    pane.pane_id,
-                    PaneJobStatus.SKIPPED,
-                    simulation_time_s,
-                    "UNREACHABLE",
-                )
 
     def next_pane(self, simulation_time_s: float) -> JobPane | None:
-        """Select the next reachable pane via a stable, inspectable cost ordering."""
+        """Select the next open pane via a stable, inspectable cost ordering."""
         self._require_started()
         candidates = [
             pane
             for pane in self.definition.panes
-            if pane.reachable
-            and self.pane_statuses[pane.pane_id]
+            if self.pane_statuses[pane.pane_id]
             in {PaneJobStatus.PENDING, PaneJobStatus.SECOND_PASS}
         ]
         if not candidates:

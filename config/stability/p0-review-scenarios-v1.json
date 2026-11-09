@@ -6,13 +6,11 @@
       "seed": 101,
       "inputs": {
         "evaluated_at_s": 1.0,
-        "mast_case": "mast_5kg",
+        "mast_case": "mast_4_5kg",
         "extension_m": 1.0,
         "yaw_rad": 0.0,
         "elevation_rad": 0.9,
         "tank_fill_fraction": 0.5,
-        "slope_roll_rad": 0.0,
-        "slope_pitch_rad": 0.0,
         "support_observed_at_s": 1.0,
         "support_loads": [
           {
@@ -42,7 +40,10 @@
           "ramp_duration_s": 1.0,
           "period_s": 1.0,
           "uncertainty_n": 2.0
-        }
+        },
+        "tilt_roll_rad": 0.0,
+        "tilt_pitch_rad": 0.0,
+        "tilt_observed_at_s": 1.0
       }
     },
     {
@@ -50,13 +51,11 @@
       "seed": 102,
       "inputs": {
         "evaluated_at_s": 1.0,
-        "mast_case": "mast_8kg",
+        "mast_case": "mast_4_5kg",
         "extension_m": 3.0,
         "yaw_rad": 0.4,
         "elevation_rad": 0.9,
         "tank_fill_fraction": 0.0,
-        "slope_roll_rad": 0.04,
-        "slope_pitch_rad": 0.0,
         "support_observed_at_s": 1.0,
         "support_loads": [
           {
@@ -86,7 +85,10 @@
           "ramp_duration_s": 0.5,
           "period_s": 1.0,
           "uncertainty_n": 2.0
-        }
+        },
+        "tilt_roll_rad": 0.04,
+        "tilt_pitch_rad": 0.0,
+        "tilt_observed_at_s": 1.0
       }
     },
     {
@@ -94,13 +96,11 @@
       "seed": 103,
       "inputs": {
         "evaluated_at_s": 1.0,
-        "mast_case": "mast_5kg",
+        "mast_case": "mast_4_5kg",
         "extension_m": 1.0,
         "yaw_rad": 0.0,
         "elevation_rad": 0.9,
         "tank_fill_fraction": 0.5,
-        "slope_roll_rad": 0.0,
-        "slope_pitch_rad": 0.0,
         "support_observed_at_s": 0.0,
         "support_loads": [
           {
@@ -130,7 +130,10 @@
           "ramp_duration_s": 1.0,
           "period_s": 1.0,
           "uncertainty_n": 2.0
-        }
+        },
+        "tilt_roll_rad": 0.0,
+        "tilt_pitch_rad": 0.0,
+        "tilt_observed_at_s": 1.0
       }
     }
   ]

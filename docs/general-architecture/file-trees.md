@@ -51,8 +51,8 @@ rule](../docs-conventions.md#epics-and-features) says what a file there does.
 | Epic | What it owns | Its `infrastructure/` | Its features |
 | --- | --- | --- | --- |
 | `simulation/` | building and running a scene | MuJoCo backend, bindings, assets, rendering, OpenUSD export | `scene/` (nested epic), `hardware-definition/` |
-| `policy/` | what to clean and where next | window-order plumbing, plan structures, policy proposal plumbing | `window-order`, `cleaning`, `navigation`; perception and policy proposal when their code exists |
-| `runtime/` | whether and how an actuator command runs | telemetry logging | `control-loop`, `command-authorization`, `stability` |
+| `policy/` | what to clean and where next | window-order plumbing, plan structures, policy proposal plumbing | `window-order`, `cleaning`, `navigation`, `mast-path-planning`; perception and policy proposal when their code exists |
+| `runtime/` | whether and how an actuator command runs | telemetry logging | `control-loop`, `command-authorization`, `stability`, `mast-guardrail` |
 | `evaluation/` | whether a job attempt counted and succeeded | job record store, corpus tooling | `policy-qualification`, `job-records` |
 | `shared/` | geometry primitives, units, seeds, step index | none | none |
 
@@ -136,7 +136,7 @@ The list is short on purpose. Adding a directory needs a reason, not a heading.
 `verification/`, and `ci-cd.md`.
 `infrastructure/` holds `README.md`, `ADR.md`, `compute.md`, `assets.md`, and
 `rendering.md`. `hardware/` holds `README.md`, `ADR.md`, `architecture.md`,
-`mechanism.md`, `stability.md`, `images/`, and
+`mechanism.md`, `brush-pose.md`, `sensors.md`, `stability.md`, `images/`, and
 `research/base-internal-mass-layout/`. `todo/` holds `README.md` and `ADR.md`;
 the feature actions live beside their features. `paper/` holds `README.md`, the
 LaTeX source, and `figures/`, the directory its LaTeX source names.

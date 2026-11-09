@@ -1,34 +1,30 @@
 {
   "revision": "p0-feasibility-v1",
-  "chassis_mass_kg": 10.0,
-  "chassis_com_m": {
-    "x_m": 0.0,
-    "y_m": 0.0,
-    "z_m": 0.2
-  },
-  "tank_capacity_kg": 10.0,
-  "tank_com_m": {
-    "x_m": 0.0,
-    "y_m": 0.0,
-    "z_m": 0.12
-  },
   "mast_base_m": {
     "x_m": -0.15,
     "y_m": 0.0,
-    "z_m": 0.24
+    "z_m": 0.075
   },
   "mast_retracted_length_m": 1.5,
   "mast_cases": {
     "mast_1_5kg": {
       "mass_kg": 1.5,
+      "sections": [
+        { "stroke_m": 1.25, "mass_kg": 0.24 },
+        { "stroke_m": 1.25, "mass_kg": 0.36 },
+        { "stroke_m": 1.25, "mass_kg": 0.42 },
+        { "stroke_m": 1.25, "mass_kg": 0.48 }
+      ],
       "center_fraction": 0.5
     },
-    "mast_5kg": {
-      "mass_kg": 5.0,
-      "center_fraction": 0.5
-    },
-    "mast_8kg": {
-      "mass_kg": 8.0,
+    "mast_4_5kg": {
+      "mass_kg": 4.5,
+      "sections": [
+        { "stroke_m": 1.25, "mass_kg": 0.72 },
+        { "stroke_m": 1.25, "mass_kg": 1.08 },
+        { "stroke_m": 1.25, "mass_kg": 1.26 },
+        { "stroke_m": 1.25, "mass_kg": 1.44 }
+      ],
       "center_fraction": 0.5
     }
   },
@@ -59,9 +55,9 @@
       "minimum_load_n": 50.0
     }
   ],
-  "minimum_margin_nm": 20.0,
+  "minimum_tipping_acceleration_g": 0.10,
   "minimum_support_load_n": 10.0,
-  "maximum_extension_m": 6.0,
+  "maximum_extension_m": 5.0,
   "maximum_yaw_rad": 1.57,
   "maximum_elevation_rad": 1.57,
   "mobility_max_extension_m": 0.05,

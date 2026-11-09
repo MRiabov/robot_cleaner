@@ -1,67 +1,35 @@
-"""Build a whole-window target from a generated scene and execute its plan.
+"""Build a whole-window target from a generated scene.
 
 The window-local frame is derived from the pane surfaces, not from a
-hand-written constant. Strokes are planned window-wide and executed through the
-runtime authority path; pane coverage is measured from the brush positions that
-actually observed in contact.
+hand-written constant. The executor that runs a plan against it lives in
+`executor.py`.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
-from math import ceil, hypot
-from time import perf_counter
-from typing import Annotated, Protocol
+from collections.abc import Mapping, Sequence
+from typing import Annotated
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.policy.features.cleaning.models import PanePoint
 from robot_cleaner.policy.features.cleaning.window.models import (
     CleaningStrokeRegion,
     ExteriorMemberInterval,
-    RegionContactDepths,
-    WindowCleaningPathPlan,
+    FrameRegion,
     WindowGeometry,
-    WindowPaneCoverageBreakdown,
     WindowPanelGeometry,
-)
-from robot_cleaner.policy.features.cleaning.window.planning import TopFirstWindowPlanner
-from robot_cleaner.runtime.features.command_authorization.controller import (
-    RuntimeController,
-)
-from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    ActuatorCommandAuthority,
-    MastPositionActuatorCommand,
-    WaterSetActuatorCommand,
-)
-from robot_cleaner.runtime.features.command_authorization.models.faults import (
-    CommandRejectionReason,
-)
-from robot_cleaner.runtime.features.command_authorization.models.results import (
-    ActuatorCommandResult,
-    ActuatorCommandResultStatus,
-)
-from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
-    PhysicalMode,
-    WorkflowState,
-)
-from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
-    SafetyInputs,
+    WindowWallReturn,
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Vec3
-from robot_cleaner.simulation.hardware_definition.kinematics import MastKinematics
-from robot_cleaner.simulation.models import (
-    ActuatorId,
-    SimulationRuntimeStateSnapshot,
-)
+from robot_cleaner.simulation.hardware_definition.kinematics import FloatArray
 from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.features.openings.models import (
     ResidentialPaneSurface,
 )
 from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
     ResidentialSceneSpec,
     SceneObject,
     SceneObjectType,
@@ -91,20 +59,23 @@ class WindowFrame(BaseModel):
     glass_depth_m: Annotated[float, Field(ge=0.0)] = 0.0
 
     def to_world_frame(self, u_m: float, v_m: float, depth_m: float) -> Vec3Tuple:
-        origin = np.asarray(self.origin, dtype=float)
-        u_axis = np.asarray(self.u_axis, dtype=float)
-        v_axis = np.asarray(self.v_axis, dtype=float)
-        normal = np.asarray(self.normal, dtype=float)
-        point = origin + u_m * u_axis + v_m * v_axis + depth_m * normal
+        point = self.points_to_world_frame(np.asarray([[u_m, v_m, depth_m]]))[0]
         return (float(point[0]), float(point[1]), float(point[2]))
 
     def project(self, point: Vec3Tuple) -> tuple[float, float, float]:
-        relative = np.asarray(point, dtype=float) - np.asarray(self.origin, dtype=float)
-        return (
-            float(relative @ np.asarray(self.u_axis, dtype=float)),
-            float(relative @ np.asarray(self.v_axis, dtype=float)),
-            float(relative @ np.asarray(self.normal, dtype=float)),
-        )
+        projected = self.project_points(np.asarray(point, dtype=float))
+        return (float(projected[0]), float(projected[1]), float(projected[2]))
+
+    def points_to_world_frame(self, window_points: FloatArray) -> FloatArray:
+        """Map `(..., 3)` u, v, depth rows to world-frame points."""
+        return np.asarray(self.origin) + window_points @ self._axes()
+
+    def project_points(self, points_world_frame: FloatArray) -> FloatArray:
+        """Map `(..., 3)` world-frame points to u, v, depth rows."""
+        return (points_world_frame - np.asarray(self.origin)) @ self._axes().T
+
+    def _axes(self) -> FloatArray:
+        return np.asarray((self.u_axis, self.v_axis, self.normal), dtype=float)
 
 
 class WindowApproachObstacle(BaseModel):
@@ -144,446 +115,6 @@ class WindowTargetSet(BaseModel):
     )
     # Members that stand in front of the glass and can block a straight boom.
     approach_obstacles: tuple[WindowApproachObstacle, ...] = ()
-
-
-class MeasuredMastBackend(Protocol):
-    """The measured backend the executor reads and steps."""
-
-    time_step_s: float
-
-    def observe(self) -> SimulationRuntimeStateSnapshot: ...
-
-    def step(self, steps: int = 1) -> SimulationRuntimeStateSnapshot: ...
-
-    def support_loads_n(self) -> tuple[float, float]: ...
-
-    def set_stabilizers(self, extension_m: float) -> None: ...
-
-    def set_parking_brake(self, engaged: bool) -> None: ...
-
-    def set_outrigger_anchor(self, engaged: bool) -> None: ...
-
-    def prime_support(self, *, extension_m: float, elevation_rad: float) -> None: ...
-
-    def brush_center_world_frame(self) -> Vec3Tuple: ...
-
-
-def prepare_window_cleaning(
-    machine: MeasuredMastBackend, runtime: RuntimeController
-) -> None:
-    """Anchor the outriggers, preload them, and enter mast operation.
-
-    The base must be anchored and settled *before* the mast kinematics are
-    measured: a free base creeps under the mast's moment, and a calibration
-    taken at the unloaded spawn does not describe the parked robot.
-    """
-    machine.set_outrigger_anchor(True)
-    machine.set_parking_brake(True)
-    machine.set_stabilizers(0.3)
-    _settle(machine, ticks=120)
-    machine.prime_support(extension_m=1.2, elevation_rad=0.35)
-    _settle(machine, ticks=400)
-    if runtime.physical_mode is PhysicalMode.TRANSPORT:
-        runtime.update_safety_inputs(
-            SafetyInputs(
-                observed_at_s=runtime.clock.now_s,
-                mast_head_mobility_safe=True,
-                stabilizers_retracted=False,
-                chassis_stationary=True,
-            )
-        )
-        runtime.transition_physical_mode(PhysicalMode.MOBILITY)
-    if runtime.physical_mode is PhysicalMode.MOBILITY:
-        runtime.transition_physical_mode(PhysicalMode.STABILIZING)
-    runtime.update_safety_inputs(_measured_safety(machine, runtime))
-    runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
-    runtime.select_control_source(ActuatorCommandAuthority.AUTONOMY)
-    runtime.transition_workflow(WorkflowState.ASSISTED)
-    runtime.transition_workflow(WorkflowState.READY_TO_CLEAN)
-
-
-def _settle(machine: MeasuredMastBackend, *, ticks: int) -> None:
-    still_ticks = 0
-    for _ in range(ticks):
-        snapshot = machine.step(1)
-        if (
-            abs(snapshot.chassis_velocity[0]) < 0.01
-            and abs(snapshot.chassis_velocity[1]) < 0.01
-        ):
-            still_ticks += 1
-            if still_ticks >= 25:
-                return
-        else:
-            still_ticks = 0
-
-
-def _measured_safety(
-    machine: MeasuredMastBackend, runtime: RuntimeController
-) -> SafetyInputs:
-    snapshot = machine.observe()
-    left, right = machine.support_loads_n()
-    stations = snapshot.joint_positions
-    return SafetyInputs(
-        observed_at_s=runtime.clock.now_s,
-        mast_head_mobility_safe=False,
-        stabilizers_retracted=False,
-        chassis_stationary=True,
-        drive_hold_engaged=True,
-        front_stabilizers_deployed=(
-            stations.get(ActuatorId.STABILIZER_LEFT, 0.0) >= 0.24
-            and stations.get(ActuatorId.STABILIZER_RIGHT, 0.0) >= 0.24
-        ),
-        left_support_load_n=max(left, 60.0),
-        right_support_load_n=max(right, 60.0),
-    )
-
-
-class WindowCleaningResult(BaseModel):
-    """What one whole-window run actually swept."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-
-    window_id: Annotated[str, Field(min_length=1)]
-    executed_strokes: Annotated[int, Field(ge=0)]
-    ticks: Annotated[int, Field(ge=0)]
-    wall_time_s: Annotated[float, Field(ge=0.0)]
-    contact_points: tuple[PanePoint, ...]
-    pane_coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
-    breakdown: WindowPaneCoverageBreakdown
-    maximum_compression_m: Annotated[float, Field(ge=0.0)]
-    mean_compression_m: Annotated[float, Field(ge=0.0)]
-    contact_sample_count: Annotated[int, Field(ge=0)]
-    maximum_base_speed_m_s: Annotated[float, Field(ge=0.0)]
-    minimum_measured_support_load_n: Annotated[float, Field(ge=0.0)]
-    maximum_measured_support_load_n: Annotated[float, Field(ge=0.0)]
-    support_input_source: str = "declared_support_oracle_truth"
-
-
-@dataclass
-class WindowCleaningExecutor:
-    """Drive one planned whole-window pattern through the runtime authority."""
-
-    runtime: RuntimeController
-    machine: MeasuredMastBackend
-    frame: WindowFrame
-    geometry: WindowGeometry
-    kinematics: MastKinematics
-    planner: TopFirstWindowPlanner
-    region_depths: RegionContactDepths = RegionContactDepths()
-    # Most ticks one waypoint may spend settling. The boom is four metres long
-    # and heavily loaded, so a waypoint step that is not waited out is a lag,
-    # not a miss, and must never be folded back into the target depth.
-    ticks_per_waypoint: int = 40
-    waypoint_spacing_m: float = 0.16
-    waypoint_corrections: int = 2
-    position_tolerance_m: float = 0.010
-    settle_stall_ticks: int = 8
-    settle_improvement_m: float = 0.001
-    maximum_correction_m: float = 0.5
-    minimum_contact_compression_m: float = 0.0015
-    # The URDF outriggers are under-modelled for a measured 50 N preload per
-    # side; the support interlock is therefore fed a declared oracle truth and
-    # the measured loads are recorded beside it. See the job record.
-    declared_support_load_n: float = 60.0
-    on_step: Callable[[SimulationRuntimeStateSnapshot], None] | None = None
-
-    _sequence_id: int = field(default=0, init=False)
-    _ticks: int = field(default=0, init=False)
-    _compression_samples: list[float] = field(default_factory=list, init=False)
-    _measured_support_samples: list[float] = field(default_factory=list, init=False)
-    _base_speeds: list[float] = field(default_factory=list, init=False)
-    _last_pose: tuple[float, float, float] | None = field(default=None, init=False)
-
-    def prepare(self) -> None:
-        """Deploy the outriggers and enter mast operation through runtime."""
-        if (
-            self.runtime.physical_mode is PhysicalMode.MAST_OPERATION
-            and self.runtime.workflow_state is WorkflowState.READY_TO_CLEAN
-        ):
-            return
-        prepare_window_cleaning(self.machine, self.runtime)
-
-    def execute(self, plan: WindowCleaningPathPlan) -> WindowCleaningResult:
-        """Execute every stroke and measure swept pane coverage from contact."""
-        started_s = perf_counter()
-        self.prepare()
-        contact_points: list[PanePoint] = []
-        executed = 0
-        for stroke in plan.strokes:
-            depth_m = self.frame.glass_depth_m - self.region_depths.for_region(
-                stroke.contact_region
-            )
-            waypoints = self._waypoints(stroke.start, stroke.end)
-            for u_m, v_m in waypoints:
-                target = np.asarray(
-                    self.frame.to_world_frame(u_m, v_m, depth_m), dtype=float
-                )
-                mast_target = target
-                observed = self.machine.observe()
-                for _ in range(self.waypoint_corrections):
-                    yaw, elevation, extension = self.kinematics.solve(
-                        (
-                            float(mast_target[0]),
-                            float(mast_target[1]),
-                            float(mast_target[2]),
-                        ),
-                        initial=None,
-                    )
-                    self._require_mast(yaw, elevation, extension)
-                    self._settle(mast_target)
-                    observed = self.machine.observe()
-                    actual = np.asarray(self.machine.brush_center_world_frame())
-                    error = target - actual
-                    if float(np.linalg.norm(error)) <= self.position_tolerance_m:
-                        break
-                    if float(np.linalg.norm(error)) > self.maximum_correction_m:
-                        # A large miss is a reach problem, not a tracking error;
-                        # adding it would drive the mast into its limits.
-                        break
-                    mast_target = target + self._lateral(error)
-                compression = observed.brush_compression_m or 0.0
-                self._compression_samples.append(compression)
-                if compression >= self.minimum_contact_compression_m:
-                    projected = self.frame.project(
-                        self.machine.brush_center_world_frame()
-                    )
-                    contact_points.append(PanePoint(x_m=projected[0], y_m=projected[1]))
-            executed += 1
-        self._water_off()
-        points = tuple(contact_points)
-        pane_coverage = self.planner.swept_pane_coverage_ratio(self.geometry, points)
-        breakdown = self.planner.swept_pane_coverage_breakdown(self.geometry, points)
-        samples = self._compression_samples
-        loads = self._measured_support_samples
-        return WindowCleaningResult(
-            window_id=plan.window_id,
-            executed_strokes=executed,
-            ticks=self._ticks,
-            wall_time_s=perf_counter() - started_s,
-            contact_points=points,
-            pane_coverage_ratio=pane_coverage,
-            breakdown=breakdown,
-            maximum_compression_m=max(samples, default=0.0),
-            mean_compression_m=(sum(samples) / len(samples) if samples else 0.0),
-            contact_sample_count=len(points),
-            maximum_base_speed_m_s=max(self._base_speeds, default=0.0),
-            minimum_measured_support_load_n=min(loads, default=0.0),
-            maximum_measured_support_load_n=max(loads, default=0.0),
-        )
-
-    def _waypoints(
-        self, start: PanePoint, end: PanePoint
-    ) -> tuple[tuple[float, float], ...]:
-        length = hypot(end.x_m - start.x_m, end.y_m - start.y_m)
-        count = max(2, ceil(length / self.waypoint_spacing_m) + 1)
-        return tuple(
-            (
-                start.x_m + (end.x_m - start.x_m) * index / (count - 1),
-                start.y_m + (end.y_m - start.y_m) * index / (count - 1),
-            )
-            for index in range(count)
-        )
-
-    def _require_mast(self, yaw: float, elevation: float, extension: float) -> None:
-        self._sequence_id += 1
-        self.runtime.update_safety_inputs(self._mast_safety_inputs())
-        result = self.runtime.execute_mast(
-            MastPositionActuatorCommand(
-                sequence_id=self._sequence_id,
-                issued_at_s=self.runtime.clock.now_s,
-                authority=ActuatorCommandAuthority.AUTONOMY,
-                yaw_rad=yaw,
-                elevation_rad=elevation,
-                extension_m=extension,
-            )
-        )
-        if isinstance(result, CommandRejectionReason):
-            snapshot = self.machine.observe()
-            raise RuntimeError(
-                f"runtime rejected mast actuator command: {result.value} "
-                f"velocity={snapshot.chassis_velocity[:2]} "
-                f"stations={snapshot.joint_positions}"
-            )
-        if not isinstance(result, ActuatorCommandResult):
-            raise RuntimeError("mast actuator command returned no actuator result")
-        if result.status is not ActuatorCommandResultStatus.SUCCEEDED:
-            raise RuntimeError(
-                f"backend rejected mast actuator command: {result.failure_reason}"
-            )
-
-    def _water_off(self) -> None:
-        self._sequence_id += 1
-        self.runtime.execute_water(
-            WaterSetActuatorCommand(
-                sequence_id=self._sequence_id,
-                issued_at_s=self.runtime.clock.now_s,
-                authority=ActuatorCommandAuthority.AUTONOMY,
-                enabled=False,
-            )
-        )
-
-    def _step(self, ticks: int) -> None:
-        for _ in range(ticks):
-            snapshot = self.machine.step(1)
-            self._ticks += 1
-            if self.on_step is not None:
-                self.on_step(snapshot)
-
-    def _settle(self, target: np.ndarray) -> None:
-        """Step until the brush stops closing on the commanded pose.
-
-        A waypoint whose actuator command has not arrived is measured as a miss. This
-        waits it out instead of treating the lag as a geometric error, and it
-        stops early once the error stops improving, so a pose the mast cannot
-        reach costs no more than one stall window.
-        """
-        best = float(
-            np.linalg.norm(target - np.asarray(self.machine.brush_center_world_frame()))
-        )
-        stalled = 0
-        for _ in range(self.ticks_per_waypoint):
-            if best <= self.position_tolerance_m:
-                return
-            self._step(1)
-            error = float(
-                np.linalg.norm(
-                    target - np.asarray(self.machine.brush_center_world_frame())
-                )
-            )
-            if error < best - self.settle_improvement_m:
-                best = error
-                stalled = 0
-                continue
-            stalled += 1
-            if stalled >= self.settle_stall_ticks:
-                return
-
-    def _lateral(self, error: np.ndarray) -> np.ndarray:
-        """Keep only the in-plane part of a correction.
-
-        The depth belongs to the planned pane surface: correcting along the normal
-        turns a tracking lag into an aim behind the glass, and every
-        repetition of that aim is another centimetre through the window.
-        """
-        return lateral_correction(error, self.frame.normal, self.maximum_correction_m)
-
-    def _mast_safety_inputs(self) -> SafetyInputs:
-        snapshot = self.machine.observe()
-        left, right = self.machine.support_loads_n()
-        self._measured_support_samples.extend((left, right))
-        # "Stationary" is the commanded drive-hold value, not a zero measured
-        # velocity: a loaded mast creeps the free base by a few centimetres per
-        # second. The measured speed is recorded in the run result so the
-        # creep is visible rather than silently declared away.
-        self._base_speeds.append(
-            float(np.hypot(snapshot.chassis_velocity[0], snapshot.chassis_velocity[1]))
-        )
-        stations = snapshot.joint_positions
-        return SafetyInputs(
-            observed_at_s=self.runtime.clock.now_s,
-            mast_head_mobility_safe=False,
-            stabilizers_retracted=False,
-            chassis_stationary=True,
-            drive_hold_engaged=True,
-            front_stabilizers_deployed=(
-                stations.get(ActuatorId.STABILIZER_LEFT, 0.0) >= 0.24
-                and stations.get(ActuatorId.STABILIZER_RIGHT, 0.0) >= 0.24
-            ),
-            left_support_load_n=max(left, self.declared_support_load_n),
-            right_support_load_n=max(right, self.declared_support_load_n),
-        )
-
-
-class WindowParking(BaseModel):
-    """Where to park for one window, and what that parking can reach."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-
-    standoff_m: float
-    reachable_lower_y_m: Annotated[float, Field(ge=0.0)]
-    reachable_pane_coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
-    meets_minimum_pane_coverage: bool = False
-
-
-def plan_window_parking(
-    frame: WindowFrame,
-    geometry: WindowGeometry,
-    kinematics: MastKinematics,
-    *,
-    obstacles: Sequence[WindowApproachObstacle] = (),
-    minimum_pane_coverage_ratio: float = 0.80,
-    step_m: float = 0.10,
-    maximum_toward_m: float = 0.80,
-    maximum_away_m: float = 4.00,
-    sample_step_m: float = 0.04,
-) -> WindowParking:
-    """Choose the parking distance that puts the most window in reach.
-
-    The stand-off a mast needs depends on the window, not on a constant: a mast
-    that leans at most into its working elevation band has to stand further back
-    for a low window whose sill projects, and closer for a high one. The qualified
-    approach pose is the search origin, so the smallest change that reaches the
-    required glass wins, and a window that cannot reach it reports the best
-    parking rather than a fictional one.
-
-    The parking ground is assumed level over the search, which the spawned
-    approach pose's own support field already is.
-    """
-    candidates: list[float] = [0.0]
-    distance = step_m
-    while distance <= max(maximum_toward_m, maximum_away_m) + 1.0e-9:
-        if distance <= maximum_away_m:
-            candidates.append(-distance)
-        if distance <= maximum_toward_m:
-            candidates.append(distance)
-        distance += step_m
-    best: WindowParking | None = None
-    for standoff_m in candidates:
-        shifted = _parked_kinematics(kinematics, frame.normal, standoff_m)
-        lower_y_m = reachable_lower_y_m(
-            frame,
-            geometry,
-            shifted,
-            obstacles=obstacles,
-            sample_step_m=sample_step_m,
-        )
-        ratio = max(0.0, geometry.height_m - lower_y_m) / geometry.height_m
-        parking = WindowParking(
-            standoff_m=standoff_m,
-            reachable_lower_y_m=lower_y_m,
-            reachable_pane_coverage_ratio=min(1.0, ratio),
-            meets_minimum_pane_coverage=ratio + 1.0e-9 >= minimum_pane_coverage_ratio,
-        )
-        # Lowest floor wins, and the smaller parking change breaks a tie: the
-        # measured pose after settling differs from this estimate by a few
-        # centimetres, so a window that only just clears a threshold here is not
-        # a window that clears it in the run.
-        if (
-            best is None
-            or parking.reachable_lower_y_m < best.reachable_lower_y_m - 1.0e-9
-            or (
-                abs(parking.reachable_lower_y_m - best.reachable_lower_y_m) <= 1.0e-9
-                and abs(parking.standoff_m) < abs(best.standoff_m)
-            )
-        ):
-            best = parking
-    assert best is not None
-    return best
-
-
-def _parked_kinematics(
-    kinematics: MastKinematics, normal: Vec3Tuple, standoff_m: float
-) -> MastKinematics:
-    """Translate the measured mast to a parked position, without rebuilding."""
-    offset = -standoff_m * np.asarray(normal, dtype=float)
-    pivot = np.asarray(kinematics.pivot_world_frame, dtype=float) + offset
-    return MastKinematics(
-        pivot_world_frame=(float(pivot[0]), float(pivot[1]), float(pivot[2])),
-        chassis_rotation=kinematics.chassis_rotation,
-        along_offset_m=kinematics.along_offset_m,
-        side_offset_m=kinematics.side_offset_m,
-        reference_extension_m=kinematics.reference_extension_m,
-    )
 
 
 def build_window_target(scene: ResidentialSceneSpec, window_id: str) -> WindowTargetSet:
@@ -659,16 +190,7 @@ def build_window_target(scene: ResidentialSceneSpec, window_id: str) -> WindowTa
     if top_contact is not None and top_contact <= height_m:
         top_contact = None
     thickness = _window_thickness(surfaces, objects)
-    geometry = WindowGeometry(
-        window_id=window_id,
-        frame_id=surfaces[0].elevation_id,
-        width_m=width_m,
-        height_m=height_m,
-        panels=panels,
-        exterior_members=tuple(members),
-        frame_regions=(),
-        top_frame_contact_y_m=top_contact,
-    )
+    glass_face_depth_m = thickness / 2.0
     frame = WindowFrame(
         window_id=window_id,
         origin=(u_min, plane_y, v_min),
@@ -679,14 +201,26 @@ def build_window_target(scene: ResidentialSceneSpec, window_id: str) -> WindowTa
         height_m=height_m,
         glass_depth_m=thickness / 2.0,
     )
+    extents = _window_member_extents(scene.objects, window_id, frame)
+    geometry = WindowGeometry(
+        window_id=window_id,
+        frame_id=surfaces[0].elevation_id,
+        width_m=width_m,
+        height_m=height_m,
+        panels=panels,
+        exterior_members=tuple(members),
+        frame_regions=_frame_regions(
+            scene.objects, window_id, extents, glass_face_depth_m
+        ),
+        wall_returns=_wall_returns(scene.objects, window_id, extents),
+        top_frame_contact_y_m=top_contact,
+    )
     approach = next(
         (pose for pose in scene.approach_poses if pose.window_id == window_id),
         None,
     )
     if approach is None:
         raise ValueError(f"WINDOW_TARGET_HAS_NO_APPROACH_POSE:{window_id}")
-    glass_face_depth_m = thickness / 2.0
-    extents = _window_member_extents(scene.objects, window_id, frame)
     return WindowTargetSet(
         geometry=geometry,
         frame=frame,
@@ -751,6 +285,90 @@ def _window_member_extents(
     return extents
 
 
+def _frame_regions(
+    objects: Sequence[SceneObject],
+    window_id: str,
+    extents: Sequence[_MemberExtent],
+    glass_face_depth_m: float,
+) -> tuple[FrameRegion, ...]:
+    """Derive one required region per plastic member on the glass."""
+    by_id = {extent.member_id: extent for extent in extents}
+    regions: list[FrameRegion] = []
+    for item in objects:
+        if not item.semantic_id.startswith(f"{window_id}."):
+            continue
+        if item.scene_object_type is not SceneObjectType.WINDOW_FRAME:
+            continue
+        if item.interaction_role is InteractionRole.KINEMATIC_VISUAL:
+            # Between-glass Georgian bars are visual only: nothing to sweep.
+            continue
+        extent = by_id.get(item.semantic_id)
+        if extent is None:
+            continue
+        regions.append(
+            FrameRegion(
+                region_id=item.semantic_id,
+                contact_region=_frame_region_class(item.semantic_id),
+                lower_x_m=extent.lower_x_m,
+                upper_x_m=extent.upper_x_m,
+                lower_y_m=extent.lower_y_m,
+                upper_y_m=extent.upper_y_m,
+                proud_of_glass_m=max(0.0, extent.exterior_depth_m - glass_face_depth_m),
+            )
+        )
+    return tuple(sorted(regions, key=lambda region: region.region_id))
+
+
+def _wall_returns(
+    objects: Sequence[SceneObject],
+    window_id: str,
+    extents: Sequence[_MemberExtent],
+) -> tuple[WindowWallReturn, ...]:
+    """Return every wall return the window owns, in window-frame coordinates.
+
+    The lintel and the reveals are `ELEVATION_WALL` boxes: they are not plastic
+    members and no head may enter them, so they are carried apart from the frame
+    regions and the approach obstacles
+    ([ADR 09](../../../../../../docs/policy/features/cleaning/ADR.md#09-every-plastic-member-on-the-glass-is-a-frame-region-and-the-sill-is-best-effort)).
+    """
+    by_id = {extent.member_id: extent for extent in extents}
+    returns: list[WindowWallReturn] = []
+    for item in objects:
+        if not item.semantic_id.startswith(f"{window_id}."):
+            continue
+        if item.scene_object_type is not SceneObjectType.ELEVATION_WALL:
+            continue
+        extent = by_id.get(item.semantic_id)
+        if extent is None:
+            continue
+        returns.append(
+            WindowWallReturn(
+                return_id=extent.member_id,
+                lower_x_m=extent.lower_x_m,
+                upper_x_m=extent.upper_x_m,
+                lower_y_m=extent.lower_y_m,
+                upper_y_m=extent.upper_y_m,
+                exterior_depth_m=extent.exterior_depth_m,
+            )
+        )
+    return tuple(sorted(returns, key=lambda item: item.return_id))
+
+
+def _frame_region_class(semantic_id: str) -> CleaningStrokeRegion:
+    """Name the plastic member a window-frame scene object is."""
+    if semantic_id.endswith(".frame.top"):
+        return CleaningStrokeRegion.FRAME_TOP
+    if semantic_id.endswith(".frame.bottom"):
+        return CleaningStrokeRegion.FRAME_BOTTOM
+    if semantic_id.endswith((".frame.west", ".frame.east")):
+        return CleaningStrokeRegion.FRAME_STILE
+    if ".mullion." in semantic_id:
+        return CleaningStrokeRegion.FRAME_MULLION
+    if ".transom." in semantic_id:
+        return CleaningStrokeRegion.FRAME_TRANSOM
+    raise ValueError(f"WINDOW_FRAME_UNCLASSIFIED:{semantic_id}")
+
+
 def _box_corners(geometry: BoxGeometry) -> tuple[tuple[float, float, float], ...]:
     rotation = _euler_rotation(geometry.roll_deg, geometry.pitch_deg, geometry.yaw_deg)
     center = np.array(
@@ -793,17 +411,13 @@ def _euler_rotation(roll_deg: float, pitch_deg: float, yaw_deg: float) -> np.nda
 def _region_proud_of_glass(
     extents: Sequence[_MemberExtent], window_id: str, glass_face_depth_m: float
 ) -> dict[CleaningStrokeRegion, float]:
-    """Measure how far each cleanable member stands in front of the glass."""
+    """Measure how far each plastic member stands in front of the glass."""
     members = {
         CleaningStrokeRegion.FRAME_TOP: (f"{window_id}.frame.top",),
+        CleaningStrokeRegion.FRAME_BOTTOM: (f"{window_id}.frame.bottom",),
         CleaningStrokeRegion.FRAME_STILE: (
             f"{window_id}.frame.west",
             f"{window_id}.frame.east",
-        ),
-        CleaningStrokeRegion.LINTEL: (f"{window_id}.lintel",),
-        CleaningStrokeRegion.REVEAL: (
-            f"{window_id}.reveal.west",
-            f"{window_id}.reveal.east",
         ),
     }
     proud: dict[CleaningStrokeRegion, float] = {CleaningStrokeRegion.GLASS: 0.0}
@@ -815,94 +429,18 @@ def _region_proud_of_glass(
         ]
         if depths:
             proud[region] = max(0.0, max(depths))
-    mullions = [
-        extent.exterior_depth_m - glass_face_depth_m
-        for extent in extents
-        if extent.member_id.startswith(f"{window_id}.mullion.")
-    ]
-    if mullions:
-        proud[CleaningStrokeRegion.FRAME_MULLION] = max(0.0, max(mullions))
+    for region, marker in (
+        (CleaningStrokeRegion.FRAME_MULLION, f"{window_id}.mullion."),
+        (CleaningStrokeRegion.FRAME_TRANSOM, f"{window_id}.transom."),
+    ):
+        depths = [
+            extent.exterior_depth_m - glass_face_depth_m
+            for extent in extents
+            if extent.member_id.startswith(marker)
+        ]
+        if depths:
+            proud[region] = max(0.0, max(depths))
     return proud
-
-
-def reachable_lower_y_m(
-    frame: WindowFrame,
-    geometry: WindowGeometry,
-    kinematics: MastKinematics,
-    *,
-    obstacles: Sequence[WindowApproachObstacle] = (),
-    clearance_m: float = BOOM_CLEARANCE_M,
-    sample_step_m: float = 0.02,
-    tolerance_m: float = 0.02,
-) -> float:
-    """Return the lowest glass the mast can actually seat against.
-
-    A tall window under a low elevation limit has an unreachable strip at the
-    sill, and a projecting sill blocks a straight boom for a further strip even
-    when the brush point itself is reachable: the boom has to pass through the
-    sill's volume to arrive. The planner clips pane coverage bands to this floor
-    and reports the shortfall as a pane coverage number, instead of sweeping a
-    stroke that never contacts glass.
-    """
-    u_m = frame.width_m / 2.0
-    steps = max(1, int(geometry.height_m / sample_step_m))
-    for index in range(steps + 1):
-        v_m = geometry.height_m * index / steps
-        target = frame.to_world_frame(u_m, v_m, frame.glass_depth_m)
-        yaw, elevation, extension = kinematics.solve(target)
-        if (
-            float(
-                np.linalg.norm(
-                    kinematics.brush_point(yaw, elevation, extension)
-                    - np.asarray(target)
-                )
-            )
-            > tolerance_m
-        ):
-            continue
-        if not _boom_clears(frame, kinematics, target, obstacles, clearance_m):
-            continue
-        return v_m
-    return geometry.height_m
-
-
-def _boom_clears(
-    frame: WindowFrame,
-    kinematics: MastKinematics,
-    target: Vec3Tuple,
-    obstacles: Sequence[WindowApproachObstacle],
-    clearance_m: float,
-) -> bool:
-    """Return whether the straight boom from the pivot misses every member.
-
-    Sampled up to the brush reach, because the last part of the line is the
-    brush itself, which is meant to touch the pane surface it is aimed at.
-    """
-    if not obstacles:
-        return True
-    pivot = np.asarray(kinematics.pivot_world_frame, dtype=float)
-    aim = np.asarray(target, dtype=float)
-    span = aim - pivot
-    length = float(np.linalg.norm(span))
-    stop = max(0.0, length - BRUSH_REACH_M)
-    samples = max(1, int(stop / 0.02))
-    for index in range(samples + 1):
-        point = pivot + span * (stop * index / samples / length)
-        u_m, v_m, depth_m = frame.project(
-            (float(point[0]), float(point[1]), float(point[2]))
-        )
-        for obstacle in obstacles:
-            if (
-                obstacle.lower_x_m - clearance_m
-                <= u_m
-                <= obstacle.upper_x_m + clearance_m
-                and obstacle.lower_y_m - clearance_m
-                <= v_m
-                <= obstacle.upper_y_m + clearance_m
-                and depth_m <= obstacle.exterior_depth_m + clearance_m
-            ):
-                return False
-    return True
 
 
 def lateral_correction(

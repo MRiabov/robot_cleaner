@@ -86,24 +86,27 @@ uneven ground.
 ## Which Machine This Describes
 
 The limits are computed on the packaging study's machine, because that is the
-only mass budget with a component breakdown:
+only mass budget with a component breakdown. The machine now carries that
+breakdown as one component list, and the gate reads the same list:
 
 | Input | Value | Source |
 | --- | --- | --- |
-| Chassis, empty | `21.8 kg` | [the packaging study](../base-internal-mass-layout/README.md) |
-| Tank at full | `10.0 kg` | [the packaging study](../base-internal-mass-layout/README.md) |
-| Mast, pessimistic case | `8.0 kg` | `PHY-010` |
-| Cleaning head | `0.75 kg` | brush `0.5 kg` plus camera and compliance |
-| Mast pivot height | `0.24 m` | `config/stability/p0-feasibility-v1.json` |
+| Chassis, empty | `22.773 kg` | the machine's component list ([ADR 18](../../ADR.md#18-one-component-list-carries-the-machines-mass)); the study is `21.813 kg` |
+| Tank at full | `9.98 kg` | [the packaging study](../base-internal-mass-layout/README.md) |
+| Mast, design case | `4.5 kg` | `PHY-010` |
+| Cleaning head | `0.5 kg` | the gate's head mass |
+| Mast pivot height | `0.23 m` above the support plane | the chassis frame's `0.075 m` plus its `0.155 m` height |
 | Pivot behind the chassis front | `0.525 m` | `0.75 m` chassis, pivot `0.15 m` behind centre |
 | Support feet | front `(0.492, ±0.322) m`, rear `(-0.30, ±0.275) m` | `p0_robot.urdf` |
 | Required centre-of-mass clearance | `0.15 m` inside the front support line | proposed here |
 
-The shipped stability parameter set uses a `10 kg` chassis and no water, so it
-reports smaller reach than this table for the same pose. Which mass the gate
-describes is not settled; it is in the open questions.
+The shipped stability parameter set carries the same components and the same
+tank, so it reports the same reach as the recomputed column below. The study's
+own table is kept as the earlier arithmetic on `21.8 kg`; the machine is
+`0.96 kg` heavier because of the parts the study does not describe
+([ADR 18](../../ADR.md#18-one-component-list-carries-the-machines-mass)).
 
-## The Two Ends Of The working elevation band
+## The Two Ends Of The Working Elevation Band
 
 **The bottom is `30°`.** It is a mechanism choice, not a glass requirement. A
 ground-floor pane is worked with the mast contracted, so the brush is `1.5 m`
@@ -161,17 +164,16 @@ envelope, and it is the pose the mobility interlock validates.
 The permitted stroke falls as the mast comes down, because the forward offset of
 the mast grows as `cos θ` while the support line does not. The criterion is a
 required centre-of-mass clearance inside the front support line, not an absolute
-moment: `20 N·m` at about `40 kg` is `5 cm` of travel, which allows full stroke
-at `50°` where the centre of mass is `6 cm` inside the line.
+moment.
 
 | Elevation | Allowed stroke | Mast length | Brush height | Horizontal reach |
 | --- | --- | --- | --- | --- |
-| `30°` | `2.46 m` | `3.96 m` | `2.22 m` | `3.43 m` |
-| `35°` | `2.68 m` | `4.18 m` | `2.64 m` | `3.42 m` |
-| `40°` | `2.97 m` | `4.47 m` | `3.11 m` | `3.42 m` |
-| `45°` | `3.35 m` | `4.85 m` | `3.67 m` | `3.43 m` |
-| `50°` | `3.83 m` | `5.33 m` | `4.32 m` | `3.43 m` |
-| `55°` | `4.47 m` | `5.97 m` | `5.13 m` | `3.42 m` |
+| `30°` | `4.23 m` | `5.73 m` | `3.10 m` | `4.96 m` |
+| `35°` | `4.41 m` | `5.91 m` | `3.63 m` | `4.84 m` |
+| `40°` | `4.65 m` | `6.15 m` | `4.19 m` | `4.71 m` |
+| `45°` | `4.95 m` | `6.45 m` | `4.80 m` | `4.56 m` |
+| `50°` | `5.00 m` | `6.50 m` | `5.22 m` | `4.18 m` |
+| `55°` | `5.00 m` | `6.50 m` | `5.56 m` | `3.73 m` |
 | `60°` | `5.00 m` | `6.50 m` | `5.87 m` | `3.25 m` |
 | `65°` | `5.00 m` | `6.50 m` | `6.13 m` | `2.75 m` |
 | `70°` | `5.00 m` | `6.50 m` | `6.35 m` | `2.22 m` |
@@ -180,8 +182,22 @@ at `50°` where the centre of mass is `6 cm` inside the line.
 
 The machine is `1.5 m` contracted, so the stroke column is the `5 m` semantic
 extension and the mast length is `1.5 m` plus it. Full stroke is available from
-about `60°`; below that the stroke must shrink, to `2.5 m` at the bottom of the
-working elevation band.
+about `46°`; below that the stroke falls slowly, to about `4.2 m` at the bottom
+of the working elevation band.
+
+The table uses the packaging study's `21.8 kg` chassis, a full tank, and the
+`4.5 kg` sequential design mast
+([ADR 11](../../ADR.md#11-the-mast-extends-sequentially)) at the required
+`0.15 m` clearance. Its four sections are `0.72`, `1.08`, `1.26`, and `1.44 kg`
+from the top down, the URDF tube proportion scaled to `4.5 kg`.
+
+Recomputed on the machine's component list, the same criterion allows less:
+`3.92 m` at `30°`, `4.07` at `35°`, `4.28` at `40°`, `4.54` at `45°`, `4.88` at
+`50°`, and the full `5 m` from `55°`. The difference is `0.31 m` at the bottom
+and closes to zero by `55°`; it is the tank's centre, the trim the study draws
+with the legs stowed, and the parts the study does not describe. The shipped
+`p0-mast-stroke-v1` curve carries the recomputed column, because that is the
+machine the gate refuses a pose on.
 
 ## Reach At Each Clearance
 
@@ -234,8 +250,8 @@ not at the bottom.
 | Best-effort strip `0.15 m` instead of `0.25 m` | `0.09 m` of glass falls outside it |
 | Best-effort strip `0.30 m` | the whole gap is inside it |
 | Closest clearance `1.0 m` instead of `0.6 m` | top of the working elevation band falls to `76°` |
-| Required clearance `0.10 m` | full stroke from `54°` instead of `59°` |
-| Required clearance `0.20 m` | full stroke from `63°` |
+| Required clearance `0.10 m` | full stroke from `38°` instead of `46°` |
+| Required clearance `0.20 m` | full stroke from `53°` |
 | Heavier base | more stroke at every angle, because the restoring moment grows |
 | Reach `7.2 m` instead of `6.5 m` | covers a `7.1 m` raised-basement head; adds mast mass, wind area, and stiffness cost |
 
@@ -263,8 +279,8 @@ study = study.model_copy(update={
 evaluator = StabilityEvaluator(study)
 ```
 
-Evaluate `MastMassCase.HEAVY` at full tank, zero wind, and zero slope; raise the
-extension in `1 cm` steps and keep the largest one whose
+Evaluate `MastMassCase.DESIGN` at full tank, zero wind, and zero slope; raise
+the extension in `1 cm` steps and keep the largest one whose
 `projected_center_of_mass(...).x_m` stays `0.15 m` inside `x = 0.492 m`.
 
 ## Open questions
@@ -276,12 +292,17 @@ extension in `1 cm` steps and keep the largest one whose
   travel and a fixed mount covers about `20°`. If it does not, the low half is
   unreachable and the working elevation band must be narrowed to what the head
   does.
-- Which mass does the stability gate use? This table uses the packaging study;
-  `p0-feasibility-v1` uses a `10 kg` chassis and no water.
 - Is `0.15 m` the required centre-of-mass clearance? `0.10 m` allows full stroke
-  from `54°`, `0.20 m` from `63°`.
+  from `38°`, `0.20 m` from `53°`.
 - Are garden-level windows at `0.45 m` in scope? They are excluded today, and
   including them pushes the bottom of the working elevation band to about `8°`.
 - What lateral wind is the working elevation band expected to work in? At full
   stroke the lateral limit is about `10 m/s`, so the top of the working
   elevation band is a calm-weather pose.
+
+## Resolved questions
+
+- Which mass does the stability gate use? *Answered (owner, 2026-11-02):* the
+  packaging study's `21.8 kg` chassis plus its `10 kg` tank, which is the P0 and
+  P1 machine. The `10 kg` chassis is a P2/P3 target; `p0-feasibility-v1` must be
+  corrected to the packaging-study mass.

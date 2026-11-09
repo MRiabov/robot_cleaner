@@ -7,6 +7,12 @@ that has been checked against the job site edge, the no-go regions, the stop
 buffer, the localization confidence, and the freshness of the geometry. When it
 cannot prove a route safe, it stops where it is and names the reason.
 
+The position a window face is worked from is searched, not fixed. A position
+that cannot stand on the ground it finds, reach the required glass, clear the
+building, or hold the per-edge margin is refused with that condition named, and
+a window face with no feasible position is not attempted
+([the workable window face decision](../../architecture.md#the-workable-window-face-decision)).
+
 ## Requirements
 
 | ID | Requirement |
@@ -17,6 +23,7 @@ cannot prove a route safe, it stops where it is and names the reason.
 | [MOB-016](../../../prd.md#mobility) | Movement outside the current work region requires local manual transit, a runtime event that records the manual transit, and a rebuilt and validated work region before autonomy resumes. |
 | [AUT-008](../../../prd.md#autonomy) | The robot navigates between windows and avoids obstacles under supervision. |
 | [MOB-017](../../../prd.md#mobility) | Accepted motion is measured from the chassis: forward and reverse displacement, left and right heading change, stopping, and bounded attitude and support. |
+| [ARM-005](../../../prd.md#mast-and-reach) | The window is worked from a searched position, not a constant stand-off: the working position stands on ground that carries the stance and lies inside the stay region, every planned stroke is inside the permitted stroke at its elevation, the boom and brush envelope clear the front elevation, and the pose keeps the per-edge tipping margin across the pass ([ADR 03](ADR.md#03-the-working-position-is-derived-not-a-constant), [05](ADR.md#05-a-working-position-requires-ground-that-carries-the-stance)). |
 
 The feature must hold:
 
@@ -36,6 +43,20 @@ The feature must hold:
 6. A stable reason for every refusal, and an event for every decision.
 7. The same check for an autonomous request and a remote-assisted request. A
    remote request is not a second authority.
+
+### The working position clears the building and stands on the ground
+
+- Given a chosen window, its qualified approach pose, the estimated map, and the
+  measured mechanism.
+- When the working position is searched.
+- Then the chosen stand-off keeps the chassis and the deployed outrigger pads on
+  support-suitable ground, with the stance inside the stay region, every planned
+  stroke inside the permitted stroke, the boom and the brush envelope outside
+  the front elevation and the projecting members, and the predicted per-edge
+  tipping margin at or above its requirement across the whole pass; a candidate
+  that fails any condition is refused with that condition named.
+- A window with no such position is reported as not workable with its reason
+  rather than swept from a position that fails a condition.
 
 ## Acceptance
 
@@ -91,8 +112,9 @@ The feature must hold:
 - Local manual transit and a physical move, which are a field technician action.
 - Semantic inference of the job site edge from an image. Perception owns the
   estimate; this feature owns the enforcement.
-- The stability and support decision during chassis motion, which the runtime
-  owns.
+- The stability and support authorization during chassis motion and at a working
+  position, which the runtime owns. The search reads the planning prior and
+  predicts the margin; the runtime gate re-checks the measured stance.
 - Global positioning, mapping between job sites, and route planning between one
   property and the next.
 - Narrow-passage mobility and its speed and clearance profile, which are P1.

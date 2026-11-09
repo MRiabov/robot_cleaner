@@ -17,13 +17,13 @@ section is visibly open without leaving a second pane underneath it.
 | A multi-plane assembly closes its own joints: panes are sized from the members that carry them, a pitched roof starts on its eave member and stops at its ridge member, and no pane edge is left short of a member. | `ENV-010` |
 | Glass that names no material is drawn translucent, so a glazed roof or wall carries framing that reads at every camera; a pane with no member against it is indistinguishable from an opening. | `ENV-006` |
 | A canted bay is aligned to an existing aperture, is contained by the front elevation with a `0.5` to `0.7 m` corner reveal, has exact `45`-degree return walls, and is closed by a flat cap on a grounded base. The ordinary window at its backing aperture is replaced, not hidden. | `ENV-010` |
-| A one-storey bay has three window faces; a two-storey bay repeats the three faces at the upper level for six panes. A zero, over-height, or above-house storey count is refused. | `ENV-005` |
+| A one-storey bay has three window faces; a two-storey bay repeats the three window faces at the upper level for six panes. A zero, over-height, or above-house storey count is refused. | `ENV-005` |
 | A fixed section and an open casement, awning, or vertical sash keep one stable pane id: the open section replaces the closed pane and is never drawn as a second panel over intact glass. | `ENV-010` |
 | Hinged sections stay within their declared mechanism limit and a hard `90`-degree ceiling; a vertical sash keeps upward travel in metres and no rotation. | `ENV-004` |
 | Hinged sections sit on an outward track wholly ahead of the fixed frame, with a four-sided rebate showing where the section seats when closed. | `ENV-010` |
 | Every open section carries at least two attached hardware members, and a missing hardware reference is refused. | `ENV-010` |
 | A window assembly containing an open section leaves the cleaning target set and is labelled `do-not-clean`. | `ENV-004` |
-| An exterior member that projects past the glass is physical and splits the cleanable region after the cleaning-head clearance; a residual region too narrow for the head produces a stable skip or manual-review outcome. | `ENV-004` |
+| An exterior member that projects past the glass is physical and splits the cleanable region after the cleaning-head clearance; a residual region too narrow for the head is a scene-declared manual region or a rule-named best-effort region; the policy's window face workability predicate, not the scene, decides whether the window face is attempted. | `ENV-004` |
 | A bar applied to the outside of the pane is physical and splits the pane. Bars between the glass sheets and printed grids are visual-only members that never create a pane or an obstacle. | `ENV-004` |
 | An unsupported or unsafe combination is refused with a stable reason; it is never simplified to a rectangle. | `ENV-008` |
 
@@ -33,7 +33,7 @@ specification. | `ENV-006` |
 
 ## Acceptance
 
-### A canted bay keeps three exact faces
+### A canted bay keeps three exact window faces
 
 - Given a profile with a one-storey canted bay,
 - when the bay is compiled and rendered,

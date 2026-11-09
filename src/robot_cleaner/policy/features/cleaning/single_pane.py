@@ -6,7 +6,6 @@ another epic's infrastructure.
 """
 
 from dataclasses import dataclass
-from pathlib import Path
 
 from robot_cleaner.policy.features.cleaning.models import (
     MastTargetPose,
@@ -50,6 +49,12 @@ from robot_cleaner.runtime.features.stability.models import (
     WindProfileType,
 )
 from robot_cleaner.runtime.models import RuntimeEvent
+from robot_cleaner.shared.machine_parameters import (
+    stability_parameters_path,
+)
+from robot_cleaner.simulation.hardware_definition.brush import (
+    BrushParameters,
+)
 
 
 @dataclass(frozen=True)
@@ -64,7 +69,7 @@ def run_single_pane_scenario(
     seed: int, *, simulator_backend: RuntimeSimulatorBackend, clock: SimulationClock
 ) -> SinglePaneScenarioRun:
     """Complete one pane using only simulation time and the stability gate."""
-    parameters = load_stability_parameters(stability_parameter_path())
+    parameters = load_stability_parameters(stability_parameters_path())
     planner = _planner()
     target = _target()
     runtime = RuntimeController(
@@ -82,6 +87,7 @@ def run_single_pane_scenario(
             stability_input_source=SinglePaneStabilityInputSource(parameters),
         ),
         planner=planner,
+        safety_input_source=lambda: _scenario_safety_inputs(clock),
     )
     workflow.start(target.geometry.pane_id)
     for _ in range(20):
@@ -103,7 +109,7 @@ class SinglePaneStabilityInputSource:
     """Exact scenario inputs supplied to M4; M5 never derives stability itself."""
 
     parameters: StabilityParameters
-    mast_case: MastMassCase = MastMassCase.NOMINAL
+    mast_case: MastMassCase = MastMassCase.DESIGN
 
     def stability_input_for(
         self,
@@ -120,6 +126,12 @@ class SinglePaneStabilityInputSource:
             yaw_rad=target_pose.yaw_rad,
             elevation_rad=target_pose.elevation_rad,
             tank_fill_fraction=0.5,
+            # This fixed workflow case supplies a level, fresh tilt as its
+            # scenario input. A real run reads the chassis IMU; this scenario
+            # exists to exercise the workflow, not to qualify a stance.
+            tilt_roll_rad=0.0,
+            tilt_pitch_rad=0.0,
+            tilt_observed_at_s=simulation_time_s,
             support_observed_at_s=simulation_time_s,
             support_loads=tuple(
                 SupportLoad(
@@ -141,9 +153,26 @@ class SinglePaneStabilityInputSource:
         )
 
 
-def stability_parameter_path() -> Path:
-    """Return the checked-in feasibility configuration without CWD dependence."""
-    return Path(__file__).parents[5] / "config/stability/p0-feasibility-v1.json"
+def _scenario_safety_inputs(clock: SimulationClock) -> SafetyInputs:
+    """The fixed scenario's current safety input, with a fresh level tilt.
+
+    This workflow case has no chassis IMU, so it supplies a level measurement at
+    the current simulation time. It exercises the workflow and the tilt's
+    freshness bound; it does not assess a stance or the sensor.
+    """
+    return SafetyInputs(
+        observed_at_s=clock.now_s,
+        mast_head_mobility_safe=False,
+        stabilizers_retracted=False,
+        chassis_stationary=True,
+        drive_hold_engaged=True,
+        front_stabilizers_deployed=True,
+        left_support_load_n=60.0,
+        right_support_load_n=60.0,
+        tilt_roll_rad=0.0,
+        tilt_pitch_rad=0.0,
+        tilt_observed_at_s=clock.now_s,
+    )
 
 
 def _prepare_for_stabilized_autonomy(
@@ -153,18 +182,7 @@ def _prepare_for_stabilized_autonomy(
     runtime.enable_manual()
     runtime.enter_mobility()
     runtime.transition_physical_mode(PhysicalMode.STABILIZING)
-    runtime.update_safety_inputs(
-        SafetyInputs(
-            observed_at_s=clock.now_s,
-            mast_head_mobility_safe=False,
-            stabilizers_retracted=False,
-            chassis_stationary=True,
-            drive_hold_engaged=True,
-            front_stabilizers_deployed=True,
-            left_support_load_n=60.0,
-            right_support_load_n=60.0,
-        )
-    )
+    runtime.update_safety_inputs(_scenario_safety_inputs(clock))
     runtime.transition_workflow(WorkflowState.ASSISTED)
 
 
@@ -186,7 +204,7 @@ def _target() -> PaneTarget:
 def _planner() -> VerticalPassPlanner:
     """Keep the recorded scenario planner configuration in one inspectable place."""
     return VerticalPassPlanner(
-        brush_width_m=0.3,
+        brush_width_m=BrushParameters().design_swath_width_m,
         overlap_ratio=0.2,
         include_edge_or_rinse_pass=True,
     )

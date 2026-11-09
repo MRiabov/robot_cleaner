@@ -23,8 +23,9 @@ represent, and which product requirement each row answers.
 | Every part that propels, supports, contacts, collides with, or constrains the robot has an inspectable collision representation and the joint and inertia data its claim needs. A purely visual part is identified as such and supplies no collision, clearance, support, or motion result. | `ROB-002` |
 | Accepted chassis motion is caused by bounded wheel-joint actuation through wheel-ground contact after reset. Forward and reverse travel, curved left and right travel, stopping, wheel contact, body attitude, and collision outcome are measured from the simulator. | `ROB-003`, `MOB-017` |
 | Outrigger deployment and mast yaw, elevation, extension, and retraction progress over many simulator steps under bounded joint control, while the assembly stays connected, collision-coherent, and stable. Setting the final joint value initializes a fixture and demonstrates nothing. | `ROB-004`, `ARM-012` |
+| A deployed outrigger holds the mast's support load through a lock, not through its actuator: a load above the actuator's force ceiling leaves the joint at its applied support pose, the foot still reports the load, and the `0.24 m` deployment interlock stays satisfied. | `ROB-004`, `ARM-012` |
 | An extended mast bends passively and measurably under versioned gravity, head, brush-contact, hose, and lateral loads, and recovers with damped behaviour. The representation has its own mechanics decision and a recorded load envelope. | `ARM-013` |
-| The cleaning head contains a visible brush and exactly one bounded compliant contact volume attached to the rigid head, with measurable compression and recovery inside a declared particle, step-time, and memory budget. Individual bristles are not simulated. | `ROB-006` |
+| The cleaning head contains a visible brush and exactly one bounded compliant contact bed attached to the rigid head, with measurable compression, an engaged width, and recovery inside a declared tuft, step-time, and memory budget. The tips lie on a convex bed, so the load stays normal to a pane across the working elevation band; individual bristles are not simulated and one compliant cluster stands for a tuft. | `ROB-006` |
 | The description exposes four camera roles as named frames — `front_drive`, `rear_drive`, `elevated_context`, and `cleaning_head` — each attached to a named robot link with a modelled lens position. | `ROB-001` |
 | Every accepted description or controller revision receives a review of the created geometry and of its motion: exterior views at known scale, semantic and collision passes, minimum, middle, and maximum articulation poses, and start, intermediate, and stop frames. A revision change invalidates the earlier review. | `ROB-005` |
 | The published interface is stable semantic identifiers for actuators, sensors, links, joints, and cameras. A backend index, tensor, or class never crosses it. | none; simulation contract |
@@ -77,7 +78,9 @@ Given the chassis stopped and both outriggers deployed, when yaw, elevation, and
 extension are commanded, then each axis produces at least 20 monotonically
 progressing non-terminal samples before it reaches its target, lands within
 `0.01 rad` or `0.01 m`, stays inside its joint limit, and settles below its
-declared residual speed.
+declared residual speed. Extension spends the topmost joint's `1.25 m` before
+the next joint moves, and no section passes its own stop
+([ADR 07](ADR.md#07-the-simulated-mast-spends-the-tip-section-first)).
 
 Through that sequence roll and pitch stay within `5` degrees and base drift
 stays below `0.02 m`. These are controller checks, not a physical stability
@@ -88,10 +91,15 @@ Proves `ROB-004` and `ARM-012`.
 ### Brush contact
 
 Given the cleaning head approaching a fixed pane along the pane normal, when it
-presses in, holds, and retreats, then the brush compresses between `0.002 m` and
-`0.020 m`, the rigid carrier keeps at least `0.002 m` clearance, no part passes
-through the pane, the hold stays attached and finite, and the exposed face
-returns within `0.002 m` of its rest position within `1.0 s`.
+presses in, holds, and retreats, then the engaged tips compress between
+`0.002 m` and `0.020 m` along the local bed normal, the rigid carrier keeps at
+least `0.002 m` clearance, no part passes through the pane, the hold stays
+attached and finite, and the exposed bed returns within `0.002 m` of its rest
+position within `1.0 s`. A run reports the engaged width beside the compression:
+`2√(2Rδ)`, which is `0.045` to `0.143 m` across the acceptance range at the
+`0.127 m` tip radius. The compression of a tuft is its own slide displacement,
+so a bed that touches on an edge reports edge compression rather than a
+whole-face average.
 
 Proves `ROB-006`.
 

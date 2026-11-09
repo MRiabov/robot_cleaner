@@ -18,10 +18,10 @@ This document owns the machine's arrangements and its physical constraints.
 | Yaw base | powered turntable carrying the mast assembly | [mechanism](mechanism.md) |
 | Elevation | two swivels, a nut-and-bolt actuator, and a structural stop at each end | [mechanism](mechanism.md) |
 | Extension | telescopic carbon mast, `6.5 m` reach target | [mechanism](mechanism.md) |
-| Cleaning head | brush, rinse jets, compliance, head camera | [mechanism](mechanism.md) |
+| Cleaning head | brush, rinse jets, compliance | [mechanism](mechanism.md) |
 | Support legs | two front outriggers with load-sensed feet | [stability](stability.md) |
 | Water | vehicle hose inlet, `10 L` reserve tank, pump, valves, filter | this document |
-| Sensing hardware | four cameras, an inertial unit, support and actuator load sensing | this document, [stability](stability.md) |
+| Sensing hardware | cameras, inertial units, pose markers, support and actuator load sensing, water | [sensors](sensors.md), [stability](stability.md) |
 | Compute and electronics | single-board computer, low-level controller, radios | this document |
 | Power | one installed battery cartridge at a time, `24 V` prototype bus | this document |
 
@@ -79,9 +79,9 @@ thresholds, and protrusions decide whether the route exists.
 
 The attached-mast case adds four rules. The mast travels contracted and held at
 its validated elevated pose. Yaw, elevation, and extension are inhibited while
-the chassis moves. The brush, head camera, mast overhang, cables, and hose are
-part of the swept envelope. And entry and exit are straight and slow, because a
-narrow corridor does not allow a turn in place with the mast attached.
+the chassis moves. The brush, the camera package, the mast overhang, cables, and
+hose are part of the swept envelope. And entry and exit are straight and slow,
+because a narrow corridor does not allow a turn in place with the mast attached.
 
 Where the attached sweep cannot pass, the mast detaches, the base drives through
 in its smaller envelope, and the mast is carried and refitted by hand. That
@@ -125,29 +125,36 @@ a whole job.
 
 ## Cameras and sensing hardware
 
-Four cameras cover navigation and cleaning.
-
-| Camera | Mounting | Purpose |
-| --- | --- | --- |
-| Front | low and wide on the chassis | supervised driving, approach, obstacle awareness |
-| Rear | rear or rear-side on the chassis | reversing, hose and cable awareness |
-| Elevated | retractable mast or slide above the chassis | front elevation context, window detection, pane selection, remote view |
-| Head | watertight, on the cleaning head | fine alignment, brush contact, pane edges, cleaning-path input |
+The machine carries four cameras, three inertial units, pose markers, support
+and actuator load sensing, and one water measurement. [Sensors](sensors.md) owns
+that inventory: what each device measures, and which part of the machine spends
+the value. This section keeps the two mounting decisions the packaging imposes.
 
 The elevated camera deploys upward and retracts for transport and narrow
 passages. A simple telescopic mast, manual at first, is the prototype path;
 powered retraction waits until the view proves it earns its mass and failure
-modes. The head camera is the hardest mounting: spray on the lens, vibration,
-impact, cable routing through telescoping sections, and its own mass at the
-mast tip. The mitigations are a lens hood, a hydrophobic or replaceable
-transparent shield, cable strain relief, and a low-cost replaceable module.
+modes. The cleaning-head camera is the hardest mounting: it watches the brush
+contact from behind the mast's forward edge, on two rods at the head's bottom
+edge, so its lens must be wide enough to cover the contact face, and its mass
+sits at the mast tip. Spray and the water film from the brush still reach the
+lens. The mitigations are a lens hood, a hydrophobic or replaceable transparent
+shield, cable strain relief, and a low-cost replaceable module.
 
-Beyond cameras the machine needs an inertial unit for tilt and fall detection,
-support-load sensing at the legs and wheels, actuator position and current
-feedback, and water flow or level measurement. [Stability](stability.md) owns
-how those signals are combined and which of them the safety decision needs;
-[mechanism](mechanism.md) owns the separate question of where the brush
-actually is.
+The head camera has no unobstructed position. A lower lens sits in the water
+film and the debris the brush leaves, so it fouls quickly. A higher lens is the
+first part to meet a soffit, a deep reveal, or a low overhang above the pane, so
+the brush cannot reach the top of the window. A lens in front meets the pane or
+the frame before the brush does. A lens behind the head sees the back of the
+brush, and moving it farther back trades the obstruction for a wide,
+low-resolution view of the head. No position satisfies all four, so the
+baseline is the compromise: behind the head at its bottom edge on two rods,
+with a fisheye lens and a shield. The bottom edge clears the soffit; the dirty
+lens and the mast in the centre of the view remain the gaps
+([ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)).
+
+[Stability](stability.md) owns how the support, tilt, and wind signals are
+combined and which of them the safety decision needs; [mechanism](mechanism.md)
+owns the separate question of where the brush actually is.
 
 ## Computing and electronics
 
@@ -202,17 +209,21 @@ latches, and readiness checks pass.
 | Chassis dry mass | under `10 kg`, mast excluded | `PHY-001` |
 | Chassis operating mass | about `20 kg` with water, mast excluded | `PHY-002` |
 | Mast mass | tracked separately from the chassis | `PHY-003` |
-| Mast cases for validation | `1.5 kg` unpowered reference, `5 kg` quoted, `8 kg` pessimistic | `PHY-010` |
+| Mast cases for validation | `1.5 kg` unpowered reference, `4.5 kg` design | `PHY-010` |
 | Transport | one person unloads, carries or rolls, and sets up | `PHY-005` |
 | Handling | handles, lifting points, tie-down points, or fixtures | `PHY-007` |
 | Travel envelope | chassis, folded legs, parked head, cameras, guards, and attached mast inside a documented narrow-passage envelope | `PHY-009` |
 
-The packaging study does not meet the dry target and says so. Its recommended
-arrangement is deliberately rear-heavy when dry and close to neutral with the
-tank full: `21.8 kg` empty, `26.8 kg` half full, `31.8 kg` full, with the centre
-of mass moving from `51 mm` behind the axle midpoint to `23 mm` ahead of it.
-With the retracted `5 kg` mast and head the mass is `37.5 kg` and the centre of
-mass rises to `232 mm`. The `<10 kg` dry target therefore remains unmet, and
+The packaging study does not meet the dry target and says so, and the machine
+now carries its component list rather than a lump: `22.773 kg` dry, `32.753 kg`
+at full tank
+([ADR 18](ADR.md#18-one-component-list-carries-the-machines-mass)). The study's
+own arrangement is deliberately rear-heavy when dry and close to neutral with
+the tank full: `21.8 kg` empty, `26.8 kg` half full, `31.8 kg` full, with the
+centre of mass moving from `51 mm` behind the axle midpoint to `23 mm` ahead of
+it.
+With the retracted `4.5 kg` mast and head the mass is `37.0 kg` and the centre
+of mass rises to `232 mm`. The `<10 kg` dry target therefore remains unmet, and
 closing it is a product-level choice among a removable tank, the cartridge
 exchange workflow, less reserve water, a heavier base with a defined handling
 method, lower average power, or different actuators. The near-term
@@ -231,7 +242,7 @@ on it.
 
 1. **Rebaseline the existing design.** Collect old CAD, quotes, actuator
    datasheets, and supplier links. Establish what the chassis quote includes,
-   what the `5 kg` mast quote includes, and build the first subsystem mass
+   what the `4.5 kg` mast quote includes, and build the first subsystem mass
    budget and mass and stability calculation from `750 mm` by `400 mm`, measured
    mass properties, mast cases, and support geometry.
 2. **Chassis and drive.** Validate wheeled movement on paving, concrete, grass
@@ -253,8 +264,8 @@ on it.
    hose and cable routing and head stability, and measure stability at empty,
    half, and full tank.
 6. **Cameras.** Add the chassis cameras, the retractable elevated camera, and
-   the head camera, then validate field of view, water exposure, vibration, and
-   cable routing.
+   the cleaning-head camera, then validate field of view, water exposure,
+   vibration, and cable routing.
 7. **Support and recovery.** Measure the restrained wheels-only envelope,
    validate mast operation on the two front legs with direct load sensing, add
    wider or four-leg support only if the two-leg envelope is insufficient, test

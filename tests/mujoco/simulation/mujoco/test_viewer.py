@@ -6,7 +6,13 @@ here, and the window itself stays an owner-run review step.
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+from typing import Any
+
 import glfw
+import mujoco
+import numpy as np
 import pytest
 
 from robot_cleaner.runtime.features.control_loop.models.manual import (
@@ -15,10 +21,24 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     DriveTarget,
     ManualInputEvent,
 )
+from robot_cleaner.simulation.mujoco import viewer as viewer_module
+from robot_cleaner.simulation.mujoco.backend import (
+    MuJoCoSpawn,
+    build_mujoco_backend,
+)
+from robot_cleaner.simulation.mujoco.recording import follow_camera
 from robot_cleaner.simulation.mujoco.viewer import (
+    FOLLOW_AZIMUTH_OFFSET_DEG,
+    FOLLOW_DISTANCE_M,
+    FOLLOW_ELEVATION_DEG,
+    FOLLOW_HEIGHT_M,
+    LEGEND_EXPANDED,
     MuJoCoViewer,
+    Panel,
     PresentationCadence,
     ViewerKeyEdges,
+    draw_legend,
+    draw_readout,
     legend_lines,
     review_key_callback,
     viewer_key_name,
@@ -45,6 +65,8 @@ def test_key_codes_map_onto_the_manual_vocabulary() -> None:
     assert viewer_key_name(glfw.KEY_V) == "v"
     assert viewer_key_name(glfw.KEY_0) == "0"
     assert viewer_key_name(glfw.KEY_SPACE) == " "
+    assert viewer_key_name(glfw.KEY_LEFT_CONTROL) == "control"
+    assert viewer_key_name(glfw.KEY_RIGHT_CONTROL) == "control"
     assert viewer_key_name(glfw.KEY_ESCAPE) == "\x1b"
     assert viewer_key_name(glfw.KEY_LEFT_SHIFT) is None
 
@@ -91,8 +113,16 @@ def test_legend_lists_every_key_group() -> None:
     text = "\n".join(legend_lines(expanded=True))
     for group in ("MOBILITY", "MAST", "VIEW", "GLOBAL"):
         assert group in text
-    for key in ("W/S", "A/D", "J/L", "I/K", "U/O", "V", "Q", "H"):
+    for key in ("W/S", "A/D", "Space", "Ctrl", "M", "Q", "H"):
         assert key in text
+
+
+def test_the_mast_shares_the_drive_keys() -> None:
+    """Mobility and mast operation are exclusive, so WASD means the mast too."""
+    text = "\n".join(legend_lines(expanded=True))
+    mast_line = next(line for line in text.splitlines() if line.startswith("MAST"))
+    assert "W/S" in mast_line
+    assert "A/D" in mast_line
 
 
 def test_collapsed_legend_is_shorter_and_says_how_to_expand() -> None:
@@ -107,13 +137,15 @@ def test_shadows_are_off_unless_asked_for() -> None:
     assert MuJoCoViewer(machine=None, shadows=True).shadows is True
 
 
-def test_the_legend_starts_expanded_and_toggles() -> None:
+def test_the_panel_starts_expanded_and_cycles_through_collapsed_and_hidden() -> None:
     viewer = MuJoCoViewer(machine=None)
-    assert viewer.legend_expanded
-    assert viewer.toggle_legend() is False
-    assert not viewer.legend_expanded
-    assert viewer.toggle_legend() is True
-    assert viewer.legend_expanded
+    assert viewer.panel is Panel.EXPANDED
+    collapsed = viewer.cycle_panel()
+    assert collapsed is Panel.COLLAPSED
+    hidden = viewer.cycle_panel()
+    assert hidden is Panel.HIDDEN
+    expanded = viewer.cycle_panel()
+    assert expanded is Panel.EXPANDED
 
 
 class _FakeWindow:
@@ -165,3 +197,146 @@ def test_a_review_window_without_a_report_ignores_the_copy_key() -> None:
     callback = review_key_callback(_FakeGlfw, lambda: fake)
     callback(_FakeGlfw.KEY_C)
     assert fake.closed == 0
+
+
+def test_every_mujoco_name_the_viewer_calls_exists() -> None:
+    """A renamed local word must not rename a MuJoCo entry point.
+
+    Rendering is not in the gate, so a mistyped `mjr_` call is only ever caught
+    in front of a person at the window. Every name the module reaches through
+    `mujoco.` is checked against the module itself instead.
+    """
+    source = Path(viewer_module.__file__).read_text(encoding="utf-8")
+    names = set(re.findall(r"(?<![\w.])mujoco\.([A-Za-z_]\w*)", source))
+    assert names
+    missing = sorted(name for name in names if not hasattr(mujoco, name))
+    assert missing == []
+
+
+def test_the_panels_reach_the_frame_without_a_drawing_error() -> None:
+    """The one part of the window that a person sees is drawn, not assumed."""
+    # The rendering entry points are reached through `Any` for the same reason
+    # the viewer does it: the type information for the drawing API is thin.
+    rendering: Any = mujoco
+    machine = build_mujoco_backend(seed=801)
+    renderer = None
+    try:
+        mechanism = machine.mechanism
+        width, height = 320, 180
+        renderer = rendering.Renderer(mechanism, height, width)
+        context = rendering.MjrContext(
+            mechanism, rendering.mjtFontScale.mjFONTSCALE_150.value
+        )
+        viewport = rendering.MjrRect(0, 0, width, height)
+        scene = rendering.MjvScene(mechanism, maxgeom=2000)
+        camera = rendering.MjvCamera()
+        rendering.mjv_defaultFreeCamera(mechanism, camera)
+        rendering.mjv_updateScene(
+            mechanism,
+            machine.data,
+            rendering.MjvOption(),
+            rendering.MjvPerturb(),
+            camera,
+            rendering.mjtCatBit.mjCAT_ALL.value,
+            scene,
+        )
+        rendering.mjr_render(viewport, scene, context)
+        before = np.zeros((height, width, 3), dtype=np.uint8)
+        rendering.mjr_readPixels(before, None, viewport, context)
+
+        draw_legend(
+            rendering,
+            context,
+            viewport,
+            expanded=True,
+            advance_px=10,
+            lines=LEGEND_EXPANDED,
+        )
+        draw_readout(
+            rendering,
+            context,
+            viewport,
+            ("REVIEW  measured tilt", "R reset   Q quit"),
+            advance_px=10,
+        )
+        after = np.zeros((height, width, 3), dtype=np.uint8)
+        rendering.mjr_readPixels(after, None, viewport, context)
+
+        assert int((after != before).any(axis=2).sum()) > 2000
+    finally:
+        if renderer is not None:
+            renderer.close()
+        machine.close()
+
+
+def test_the_window_frames_the_machine_from_behind() -> None:
+    """A half-turned camera looks at the machine's face, and through its house.
+
+    `follow_camera` reads the azimuth offset as the direction from the camera to
+    its lookat, so the offset that puts the camera behind the heading is zero.
+    This asks MuJoCo where the camera actually ended up instead of trusting the
+    sign of an angle.
+    """
+    rendering: Any = mujoco
+    machine = build_mujoco_backend(
+        seed=801, spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, yaw_rad=np.pi / 2.0)
+    )
+    try:
+        snapshot = machine.observe()
+        camera = follow_camera(
+            machine,
+            snapshot,
+            distance_m=FOLLOW_DISTANCE_M,
+            azimuth_offset_deg=FOLLOW_AZIMUTH_OFFSET_DEG,
+            elevation_deg=FOLLOW_ELEVATION_DEG,
+            height_offset_m=FOLLOW_HEIGHT_M,
+        )
+        free = rendering.MjvCamera()
+        free.lookat[:] = camera.lookat
+        free.distance = camera.distance_m
+        free.azimuth = camera.azimuth_deg
+        free.elevation = camera.elevation_deg
+        scene = rendering.MjvScene(machine.mechanism, maxgeom=2000)
+        rendering.mjv_updateScene(
+            machine.mechanism,
+            machine.data,
+            rendering.MjvOption(),
+            rendering.MjvPerturb(),
+            free,
+            rendering.mjtCatBit.mjCAT_ALL.value,
+            scene,
+        )
+
+        position = np.array(scene.camera[0].pos, dtype=float)
+        chassis = np.array(snapshot.chassis_position_m, dtype=float)
+        w, x, y, z = snapshot.chassis_quaternion_wxyz
+        yaw = np.arctan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+        heading = np.array([np.cos(yaw), np.sin(yaw)])
+
+        assert float((position[:2] - chassis[:2]) @ heading) < -1.0
+        assert position[2] > chassis[2]
+    finally:
+        machine.close()
+
+
+def test_the_right_button_pans_the_view_and_z_recentres() -> None:
+    """A pan moves the scene with the cursor; Z puts the view back behind."""
+    viewer = MuJoCoViewer(machine=None)
+    assert viewer.pan_offset_m == (0.0, 0.0, 0.0)
+
+    viewer.pan_camera(10.0, 0.0)
+
+    x, y, _ = viewer.pan_offset_m
+    assert x < 0.0, "a right drag moves the lookat left, so the scene moves right"
+    assert abs(y) < 1.0e-9
+
+    viewer.recentre_camera()
+    assert viewer.pan_offset_m == (0.0, 0.0, 0.0)
+
+    viewer.pan_camera(0.0, -10.0)
+
+    _, _, z = viewer.pan_offset_m
+    assert z < 0.0, "an upward drag moves the lookat down, so the scene moves up"
+
+    viewer.recentre_camera()
+    assert viewer.pan_offset_m == (0.0, 0.0, 0.0)

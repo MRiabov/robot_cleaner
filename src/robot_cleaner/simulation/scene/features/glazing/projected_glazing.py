@@ -108,7 +108,7 @@ def _add_canted_bay_plane(
             continue
         objects.append(
             _scene_object(
-                f"{prefix}.{plane_id}.wall.band.{wall_band_index}",
+                f"{prefix}.{plane_id}.wall-band.{wall_band_index}",
                 SceneObjectType.BAY,
                 centre_x_m,
                 centre_y_m,

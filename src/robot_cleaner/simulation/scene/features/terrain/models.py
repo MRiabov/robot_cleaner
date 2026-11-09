@@ -190,8 +190,8 @@ class ResidentialTerrainProfile(BaseModel):
     generation_seed: Annotated[int, Field(ge=0)]
     support_intent: Annotated[str, Field(min_length=1)]
     frontage_grade_case: Annotated[str, Field(min_length=1)]
-    # Requested frontage grade band. Positive values raise the house
-    # above the road and negative values lower it. For steep frontages the
+    # Requested signed frontage grade in degrees. Positive values raise the
+    # house above the road and negative values lower it. For steep frontages the
     # realized house-to-road elevation is capped in magnitude; the manifest keeps
     # the resulting signed macro grade separately from this request.
     frontage_grade_deg: Annotated[float, Field(ge=-30.0, le=30.0)]

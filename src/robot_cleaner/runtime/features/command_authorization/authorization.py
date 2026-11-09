@@ -42,6 +42,10 @@ class RuntimeSafetyGate:
 
     maximum_actuator_command_age_s: float = 0.5
     maximum_safety_input_age_s: float = 0.5
+    # Hardware ADR 17: the tilt is current within 0.1 s, and a tilt beyond the
+    # accepted slope refuses mast operation.
+    maximum_tilt_age_s: float = 0.1
+    maximum_slope_rad: float = 0.12
     minimum_support_load_n: float = 50.0
     last_accepted_sequence_id: int = 0
 
@@ -93,7 +97,12 @@ class RuntimeSafetyGate:
             return CommandRejectionReason.INVALID_WORKFLOW_STATE
         if safety is None:
             return CommandRejectionReason.MISSING_SAFETY_INPUTS
-        if not self.mast_preconditions_met(safety):
+        tilt_rejection = self.tilt_rejection(safety, runtime_snapshot.simulation_time_s)
+        if tilt_rejection is not None:
+            return tilt_rejection
+        if not self.mast_preconditions_met(
+            safety, simulation_time_s=runtime_snapshot.simulation_time_s
+        ):
             return CommandRejectionReason.MAST_PRECONDITION_FAILED
         if not self._mast_envelope_permits(actuator_command):
             return CommandRejectionReason.ACTUATOR_COMMAND_EXCEEDS_MECHANISM
@@ -123,7 +132,12 @@ class RuntimeSafetyGate:
             return CommandRejectionReason.INVALID_WORKFLOW_STATE
         if safety is None:
             return CommandRejectionReason.MISSING_SAFETY_INPUTS
-        if not self.mast_preconditions_met(safety):
+        tilt_rejection = self.tilt_rejection(safety, runtime_snapshot.simulation_time_s)
+        if tilt_rejection is not None:
+            return tilt_rejection
+        if not self.mast_preconditions_met(
+            safety, simulation_time_s=runtime_snapshot.simulation_time_s
+        ):
             return CommandRejectionReason.MAST_PRECONDITION_FAILED
         return self._accept_sequence(actuator_command)
 
@@ -152,15 +166,34 @@ class RuntimeSafetyGate:
             <= MAXIMUM_MAST_EXTENSION_MPS + 1.0e-9
         )
 
-    def mast_preconditions_met(self, safety: SafetyInputs) -> bool:
-        """Check the mandatory stationary, drive-hold, support, and load inputs."""
+    def mast_preconditions_met(
+        self, safety: SafetyInputs, *, simulation_time_s: float
+    ) -> bool:
+        """Check the stationary, hold, support, load, and measured-tilt inputs."""
         return (
             safety.chassis_stationary
             and safety.drive_hold_engaged
             and safety.front_stabilizers_deployed
             and safety.left_support_load_n >= self.minimum_support_load_n
             and safety.right_support_load_n >= self.minimum_support_load_n
+            and self.tilt_rejection(safety, simulation_time_s) is None
         )
+
+    def tilt_rejection(
+        self, safety: SafetyInputs, simulation_time_s: float
+    ) -> CommandRejectionReason | None:
+        """Return why the measured tilt cannot support mast operation, if it cannot."""
+        if safety.tilt_observed_at_s is None:
+            return CommandRejectionReason.MISSING_TILT
+        age_s = simulation_time_s - safety.tilt_observed_at_s
+        if age_s < 0.0 or age_s > self.maximum_tilt_age_s:
+            return CommandRejectionReason.STALE_TILT
+        if (
+            max(abs(safety.tilt_roll_rad), abs(safety.tilt_pitch_rad))
+            > self.maximum_slope_rad
+        ):
+            return CommandRejectionReason.UNSAFE_TILT
+        return None
 
     def mobility_preconditions_met(self, safety: SafetyInputs) -> bool:
         """Check the mast/head park and retracted-stabilizer interlock."""

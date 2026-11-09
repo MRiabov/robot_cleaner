@@ -26,6 +26,13 @@ Evaluation sits at the end of the attempt and asks two questions.
    preregistered simulation-time, water, and battery budget, and a safe
    in-region terminal pose.
 
+The policy's
+[window face workability predicate](../policy/architecture.md#the-workable-window-face-decision)
+does not set eligibility. The job specification fixes the counted panes from
+scene intent, and a required pane the policy skips leaves the attempt unsolved.
+The evaluator may run the predicate on the compiled scene as a scene-quality
+audit, but that audit never changes the counted set.
+
 Three readers keep the answer away from the policy
 ([the three readers](../general-architecture/record-readers.md)). The policy
 reads what it is given at one step. Training reads paired inputs and answers.
@@ -118,6 +125,48 @@ qualification suite: the three things a measured epic cannot decide for itself.
 The loop is the point. Step 7 is not a report; it is the instruction that sends
 work back to the epic that can fix it, and the loop repeats until the candidate
 meets the bar or the product scope changes deliberately.
+
+## The measurement is not the policy's claim
+
+An attempt produces a number about itself: the policy's pane coverage. That
+number is a claim, and this epic never reads it as the measurement. The
+evaluator measures from the episode trace, whose samples carry the carrier's
+pose and the gap it held, in the world frame, and the claim is kept beside it.
+
+1. **Independent truth.** Pane coverage is recomputed from the carrier's pose: a
+   cell of the pane counts as swept when the carrier, held inside the accepted
+   gap range, passed over it. The swath credited at each pose is the engaged
+   width the bed's curvature gives at that gap, `2√(2Rδ)`, which follows from
+   the bed and the gap rather than from any bristle reading. The computation
+   reads the episode replay, not the executor's credited points, joins, or
+   projections.
+2. **A disagreement invalidates the attempt.** When the claim and the
+   independent measurement differ beyond the recorded tolerance, the attempt is
+   unmeasured, not worse. It is attributed to its earliest owner — the
+   projection, the join rule, the base of the ratio, or the frame — and repaired
+   there. This is not hypothetical: a July 2026 attempt reported `37` of `37`
+   strokes and `0.827` pane coverage against a recording that showed about half
+   the window, biased to one side.
+3. **Both bases are named.** Pane coverage over the whole pane and pane coverage
+   over the reachable pane are separate numbers, reported separately. A base
+   that shrinks with reach is not allowed to become the headline.
+4. **A ratio is not a result.** Every reported pane coverage carries its panel,
+   pane coverage band, and column profile, because one ratio cannot show a
+   gradient. A strongly one-sided profile is a defect even when the ratio looks
+   healthy.
+5. **The trace must carry what the measurement needs.** It carries the
+   carrier's pose and the gap at every sample. A trace that can only reproduce
+   the measurement with the policy's help is a defect in the trace, not a reason
+   to trust the policy.
+
+A person must be able to check the number in minutes: the evaluator draws the
+credited cells over a frame from the recording, and the person compares the
+drawing with the recording. A drawing that cannot be read against the recording
+is a defect in the evaluator.
+
+The scorer is not the mover. Pane coverage that decides an outcome is computed
+in this epic; a planner may compute a figure for its own control, and that
+figure is not the one reported.
 
 ## Failure behaviour
 

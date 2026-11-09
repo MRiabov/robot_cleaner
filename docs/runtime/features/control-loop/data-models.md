@@ -29,6 +29,8 @@ The measured safety input the adapter supplies each step.
 | `front_stabilizers_deployed` | bool | — | both front outriggers are deployed |
 | `left_support_load_n` | float, `>= 0` | N | measured load on the left front outrigger |
 | `right_support_load_n` | float, `>= 0` | N | measured load on the right front outrigger |
+| `tilt_roll_rad`, `tilt_pitch_rad` | float, `-pi/2` to `pi/2` | rad | measured chassis attitude from the IMU ([hardware ADR 17](../../../hardware/ADR.md#17-the-machine-measures-its-own-tilt)) |
+| `tilt_observed_at_s` | float, `>= 0` or absent | s | simulation time of the tilt sample; absent means there is no measurement and mast operation is refused |
 
 ### `ObservationIdentity`
 
@@ -60,8 +62,13 @@ the same optional reference and timestamp, and an optional reason code.
 ### `MeasuredRobotState`
 
 Chassis linear and angular velocity in m/s and rad/s, measured joint positions
-in rad and m keyed by actuator identifier, and measured contacts keyed by sensor
-identifier. It carries no chassis transform.
+in rad and m keyed by actuator identifier, measured contacts keyed by sensor
+identifier, the blocked mast axes, and the last
+[mast guardrail report](../mast-guardrail/data-models.md#mastguardrailreport).
+It carries no chassis transform. The mast guardrail report is published every
+step, `FREE` included, and a missing report is `UNKNOWN`, never `FREE`. It is a
+notification: a policy may condition on it, but it does not authorize the step
+and clearing it does not release the clamp.
 
 ### `PolicyObservation`
 

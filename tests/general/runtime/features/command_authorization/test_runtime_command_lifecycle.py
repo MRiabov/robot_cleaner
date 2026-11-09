@@ -84,6 +84,9 @@ def enter_mast_operation(
             front_stabilizers_deployed=True,
             left_support_load_n=60.0,
             right_support_load_n=60.0,
+            tilt_roll_rad=0.0,
+            tilt_pitch_rad=0.0,
+            tilt_observed_at_s=0.0,
         )
     )
     runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)

@@ -143,8 +143,8 @@ slice from its requirements through its code and tests.
 
 1. it has its own scene-object family or semantic-id prefix, or its own
    published data models and reason codes;
-2. it has its own pre-proof: a `scripts/manual-verification/<feature>/` entry
-   point, or a named end-to-end test in its `testing.md`;
+2. it can name its own pre-proof: a `scripts/manual-verification/<feature>/`
+   entry point, or a named end-to-end test in its `testing.md`;
 3. it has at least one numbered decision in its own `ADR.md`;
 4. it has enough content that one document set would exceed the line cap.
 

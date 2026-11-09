@@ -17,6 +17,7 @@ from scipy.spatial.transform import Rotation
 from robot_cleaner.simulation.infrastructure.rendering.appearance import (
     appearance_rgba,
 )
+from robot_cleaner.simulation.models import ReviewBox
 from robot_cleaner.simulation.mujoco.models import MuJoCoSceneStats
 from robot_cleaner.simulation.mujoco.native import native_mujoco
 from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
@@ -50,6 +51,9 @@ STATIC_CONAFFINITY = 1 | 4
 DYNAMIC_CONTYPE = 4
 DYNAMIC_CONAFFINITY = 1 | 2 | 4
 VISUAL_GROUP = 2
+# The visual group a review box is compiled into. The viewer's Rendering panel
+# toggles this group, so a reviewer shows and hides the plan there.
+REVIEW_GEOM_GROUP = 3
 
 
 @dataclass(frozen=True)
@@ -287,7 +291,7 @@ def _add_static_geom(
         rgba=rgba,
         contype=STATIC_CONTYPE,
         conaffinity=STATIC_CONAFFINITY,
-        **_contact_kwargs(material),
+        **_friction_kwargs(material),
     )
 
 
@@ -326,7 +330,7 @@ def _add_dynamic_body(
         rgba=rgba,
         contype=DYNAMIC_CONTYPE,
         conaffinity=DYNAMIC_CONAFFINITY,
-        **_contact_kwargs(material),
+        **_friction_kwargs(material),
         **geom_kwargs,
     )
     return body
@@ -350,6 +354,25 @@ def _add_visual_geom(
     )
 
 
+def add_review_boxes(spec: ModuleType, boxes: tuple[ReviewBox, ...]) -> None:
+    """Compile review boxes into the scene as non-colliding visual geoms."""
+    if not boxes:
+        return
+    mujoco = native_mujoco()
+    for box in boxes:
+        spec.worldbody.add_geom(
+            name=box.box_id,
+            type=mujoco.mjtGeom.mjGEOM_BOX,
+            pos=list(box.centre_m),
+            quat=list(box.quaternion_wxyz),
+            size=list(box.half_size_m),
+            rgba=list(box.rgba),
+            contype=0,
+            conaffinity=0,
+            group=REVIEW_GEOM_GROUP,
+        )
+
+
 def _geom_kwargs(shape: _GeomShape) -> dict[str, object]:
     mujoco = native_mujoco()
     kwargs: dict[str, object] = {
@@ -365,12 +388,9 @@ def _geom_kwargs(shape: _GeomShape) -> dict[str, object]:
     return kwargs
 
 
-def _contact_kwargs(material: MaterialPhysics) -> dict[str, object]:
-    return {
-        "friction": list(material.friction),
-        "solref": list(material.contact_solref),
-        "solimp": list(material.contact_solimp),
-    }
+def _friction_kwargs(material: MaterialPhysics) -> dict[str, object]:
+    """Carry the material's friction and leave contact softness to the solver."""
+    return {"friction": list(material.friction)}
 
 
 def _quat(

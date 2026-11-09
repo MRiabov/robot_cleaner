@@ -1,5 +1,6 @@
 """Repeatable support-polygon and overturning-moment feasibility gate."""
 
+import json
 from dataclasses import dataclass
 from math import cos, pi, sin
 from pathlib import Path
@@ -11,9 +12,14 @@ from robot_cleaner.runtime.features.stability.models import (
     StabilityInput,
     StabilityParameters,
     StabilityReason,
+    SupportEdgeAcceleration,
     SupportPoint,
     WindProfile,
     WindProfileType,
+)
+from robot_cleaner.shared.machine_parameters import mass_components_path
+from robot_cleaner.simulation.hardware_definition.mass_components import (
+    load_mass_components,
 )
 
 
@@ -27,8 +33,9 @@ class StabilityEvaluator:
         """Return a stability decision that refuses with a reason for one simulation timestamp."""
         wind_x_n, wind_y_n = sample_wind(inputs.wind, inputs.evaluated_at_s)
         reasons = self._input_rejections(inputs)
-        margin_nm, edge = self._margin(inputs, wind_x_n, wind_y_n)
-        if margin_nm < self.parameters.minimum_margin_nm:
+        edge_accelerations = self._edge_accelerations(inputs, wind_x_n, wind_y_n)
+        margin_g, edge = _limiting_margin(edge_accelerations)
+        if margin_g < 0.0:
             reasons.append(StabilityReason.NEGATIVE_MARGIN)
         stable = not reasons
         maximums = self._maximums(inputs, wind_x_n, wind_y_n, stable)
@@ -41,16 +48,21 @@ class StabilityEvaluator:
             maximum_extension_m=maximums[0],
             maximum_yaw_rad=maximums[1],
             maximum_elevation_rad=maximums[2],
-            stability_margin_nm=margin_nm - self.parameters.minimum_margin_nm,
+            stability_margin_g=margin_g,
+            support_edge_accelerations=edge_accelerations,
             limiting_support_edge=edge,
             wind_force_x_n=wind_x_n,
             wind_force_y_n=wind_y_n,
             reasons=tuple(reasons),
         )
 
+    def center_of_mass(self, inputs: StabilityInput) -> Point3D:
+        """Return the current centre of mass in the ground frame."""
+        return _weighted_center(self._mass_components(inputs))
+
     def projected_center_of_mass(self, inputs: StabilityInput) -> Point2D:
         """Return the current centre-of-mass ground projection in robot metres."""
-        com = _weighted_center(self._mass_components(inputs))
+        com = self.center_of_mass(inputs)
         return Point2D(x_m=com.x_m, y_m=com.y_m)
 
     def support_polygon(self) -> tuple[SupportPoint, ...]:
@@ -71,10 +83,16 @@ class StabilityEvaluator:
             self.parameters.wind_freshness_s,
         ):
             reasons.append(StabilityReason.STALE_WIND)
+        if _is_stale(
+            inputs.evaluated_at_s,
+            inputs.tilt_observed_at_s,
+            self.parameters.tilt_freshness_s,
+        ):
+            reasons.append(StabilityReason.STALE_TILT)
         if inputs.wind.uncertainty_n > self.parameters.maximum_wind_uncertainty_n:
             reasons.append(StabilityReason.EXCESSIVE_WIND_UNCERTAINTY)
         if (
-            max(abs(inputs.slope_roll_rad), abs(inputs.slope_pitch_rad))
+            max(abs(inputs.tilt_roll_rad), abs(inputs.tilt_pitch_rad))
             > self.parameters.maximum_slope_rad
         ):
             reasons.append(StabilityReason.UNSAFE_SLOPE)
@@ -89,29 +107,39 @@ class StabilityEvaluator:
                 _append_once(reasons, StabilityReason.INSUFFICIENT_SUPPORT_LOAD)
         return reasons
 
-    def _margin(
+    def _edge_accelerations(
         self, inputs: StabilityInput, wind_x_n: float, wind_y_n: float
-    ) -> tuple[float, tuple[str, str] | None]:
+    ) -> tuple[SupportEdgeAcceleration, ...]:
+        """Return the horizontal acceleration each support edge can absorb.
+
+        The restoring moment about an edge is the gravity moment the pose still
+        has, less the wind moment it loses. Dividing that by the mass and the
+        centre-of-mass height gives the horizontal acceleration the edge can
+        take before the centre of mass crosses it; the required acceleration is
+        subtracted for the signed margin.
+        """
         polygon = _convex_hull(self.parameters.support_points)
         if len(polygon) < 3:
-            return -float("inf"), None
+            return ()
         components = self._mass_components(inputs)
         total_mass = sum(mass for mass, _ in components)
         gravity = self.parameters.gravity_mps2
         force = Point3D(
-            x_m=total_mass * gravity * sin(inputs.slope_pitch_rad),
+            x_m=total_mass * gravity * sin(inputs.tilt_pitch_rad),
             y_m=-total_mass
             * gravity
-            * sin(inputs.slope_roll_rad)
-            * cos(inputs.slope_pitch_rad),
+            * sin(inputs.tilt_roll_rad)
+            * cos(inputs.tilt_pitch_rad),
             z_m=-total_mass
             * gravity
-            * cos(inputs.slope_roll_rad)
-            * cos(inputs.slope_pitch_rad),
+            * cos(inputs.tilt_roll_rad)
+            * cos(inputs.tilt_pitch_rad),
         )
         com = _weighted_center(components)
+        height_m = max(com.z_m, 1.0e-9)
         wind_position = self._wind_application_point(inputs)
-        edge_margins: list[tuple[float, tuple[str, str]]] = []
+        required_g = self.parameters.minimum_tipping_acceleration_g
+        edges: list[SupportEdgeAcceleration] = []
         for start, end in _polygon_edges(polygon):
             edge_x = end.x_m - start.x_m
             edge_y = end.y_m - start.y_m
@@ -124,39 +152,57 @@ class StabilityEvaluator:
                 edge_x,
                 edge_y,
             )
-            edge_margins.append(
-                (
-                    -(gravity_torque + wind_torque) / length,
-                    (start.support_id, end.support_id),
+            restoring_moment_nm = -(gravity_torque + wind_torque) / length
+            available_g = restoring_moment_nm / (total_mass * height_m * gravity)
+            edges.append(
+                SupportEdgeAcceleration(
+                    support_edge=(start.support_id, end.support_id),
+                    available_acceleration_g=available_g,
+                    required_acceleration_g=required_g,
+                    margin_g=available_g - required_g,
                 )
             )
-        return min(edge_margins, key=lambda item: item[0])
+        return tuple(edges)
 
     def _mass_components(self, inputs: StabilityInput) -> list[tuple[float, Point3D]]:
+        height_m = self.parameters.chassis_height_m
+        components: list[tuple[float, Point3D]] = [
+            (
+                component.mass_kg,
+                _above_ground(component.center_m, height_m),
+            )
+            for component in self.parameters.components
+        ]
+        components.append(
+            (
+                self.parameters.tank_capacity_kg * inputs.tank_fill_fraction,
+                _lift(self.parameters.tank_com_m, height_m),
+            )
+        )
         mast = self.parameters.mast_cases[inputs.mast_case]
         mast_length = self.parameters.mast_retracted_length_m + inputs.extension_m
         direction = _mast_direction(inputs.yaw_rad, inputs.elevation_rad)
+        mast_base = _lift(self.parameters.mast_base_m, height_m)
         mast_com = _advance(
-            self.parameters.mast_base_m, direction, mast_length * mast.center_fraction
-        )
-        head_com = _advance(self.parameters.mast_base_m, direction, mast_length)
-        return [
-            (self.parameters.chassis_mass_kg, self.parameters.chassis_com_m),
-            (
-                self.parameters.tank_capacity_kg * inputs.tank_fill_fraction,
-                self.parameters.tank_com_m,
+            mast_base,
+            direction,
+            mast.center_offset_m(
+                inputs.extension_m, self.parameters.mast_retracted_length_m
             ),
-            (mast.mass_kg, mast_com),
-            (self.parameters.cleaning_head_mass_kg, head_com),
-        ]
+        )
+        head_com = _advance(mast_base, direction, mast_length)
+        components.append((mast.mass_kg, mast_com))
+        components.append((self.parameters.cleaning_head_mass_kg, head_com))
+        return components
 
     def _wind_application_point(self, inputs: StabilityInput) -> Point3D:
         mast = self.parameters.mast_cases[inputs.mast_case]
-        mast_length = self.parameters.mast_retracted_length_m + inputs.extension_m
         return _advance(
-            self.parameters.mast_base_m,
+            _lift(self.parameters.mast_base_m, self.parameters.chassis_height_m),
             _mast_direction(inputs.yaw_rad, inputs.elevation_rad),
-            mast_length * mast.center_fraction,
+            mast.center_offset_m(
+                inputs.extension_m, self.parameters.mast_retracted_length_m
+            ),
         )
 
     def _maximums(
@@ -189,16 +235,17 @@ class StabilityEvaluator:
         safe = 0.0
         for index in range(65):
             value = self.parameters.maximum_yaw_rad * index / 64
-            positive_margin, _ = self._margin(
-                inputs.model_copy(update={"yaw_rad": value}), wind_x_n, wind_y_n
+            positive_margin, _ = _limiting_margin(
+                self._edge_accelerations(
+                    inputs.model_copy(update={"yaw_rad": value}), wind_x_n, wind_y_n
+                )
             )
-            negative_margin, _ = self._margin(
-                inputs.model_copy(update={"yaw_rad": -value}), wind_x_n, wind_y_n
+            negative_margin, _ = _limiting_margin(
+                self._edge_accelerations(
+                    inputs.model_copy(update={"yaw_rad": -value}), wind_x_n, wind_y_n
+                )
             )
-            if (
-                min(positive_margin, negative_margin)
-                >= self.parameters.minimum_margin_nm
-            ):
+            if min(positive_margin, negative_margin) >= 0.0:
                 safe = value
         return safe
 
@@ -214,15 +261,35 @@ class StabilityEvaluator:
         for index in range(65):
             value = upper * index / 64
             candidate = inputs.model_copy(update={field: value})
-            margin, _ = self._margin(candidate, wind_x_n, wind_y_n)
-            if margin >= self.parameters.minimum_margin_nm:
+            margin, _ = _limiting_margin(
+                self._edge_accelerations(candidate, wind_x_n, wind_y_n)
+            )
+            if margin >= 0.0:
                 safe = value
         return safe
 
 
-def load_stability_parameters(path: Path) -> StabilityParameters:
-    """Load a versioned Pydantic parameter set from a checked-in JSON file."""
-    return StabilityParameters.model_validate_json(path.read_text())
+def load_stability_parameters(
+    path: Path, components_path: Path | None = None
+) -> StabilityParameters:
+    """Load a versioned Pydantic parameter set from a checked-in JSON file.
+
+    The mass rows are not repeated in the gate's file: they come from the one
+    component list, so the mechanism and the gate cannot describe different
+    machines. The tank's capacity and centre follow the tank shell.
+    """
+    mass = load_mass_components(components_path or mass_components_path())
+    document = json.loads(path.read_text(encoding="utf-8"))
+    x_m, y_m, z_m = mass.tank_center_m
+    document.update(
+        {
+            "components": [component.model_dump() for component in mass.components],
+            "chassis_height_m": mass.chassis_height_m,
+            "tank_capacity_kg": mass.tank_capacity_kg,
+            "tank_com_m": {"x_m": x_m, "y_m": y_m, "z_m": z_m},
+        }
+    )
+    return StabilityParameters.model_validate_json(json.dumps(document))
 
 
 def sample_wind(profile: WindProfile, at_s: float) -> tuple[float, float]:
@@ -277,6 +344,17 @@ def _advance(origin: Point3D, direction: Point3D, distance_m: float) -> Point3D:
     )
 
 
+def _lift(point: Point3D, height_m: float) -> Point3D:
+    """Return a chassis-frame point in the ground frame the supports sit in."""
+    return Point3D(x_m=point.x_m, y_m=point.y_m, z_m=point.z_m + height_m)
+
+
+def _above_ground(center_m: tuple[float, float, float], height_m: float) -> Point3D:
+    """Return a component centre in the ground frame."""
+    x_m, y_m, z_m = center_m
+    return Point3D(x_m=x_m, y_m=y_m, z_m=z_m + height_m)
+
+
 def _weighted_center(components: list[tuple[float, Point3D]]) -> Point3D:
     total_mass = sum(mass for mass, _ in components)
     return Point3D(
@@ -284,6 +362,16 @@ def _weighted_center(components: list[tuple[float, Point3D]]) -> Point3D:
         y_m=sum(mass * point.y_m for mass, point in components) / total_mass,
         z_m=sum(mass * point.z_m for mass, point in components) / total_mass,
     )
+
+
+def _limiting_margin(
+    edges: tuple[SupportEdgeAcceleration, ...],
+) -> tuple[float, tuple[str, str] | None]:
+    """Return the smallest signed edge margin and the edge that carries it."""
+    if not edges:
+        return -float("inf"), None
+    limiting = min(edges, key=lambda edge: edge.margin_g)
+    return limiting.margin_g, limiting.support_edge
 
 
 def _torque_about_edge(

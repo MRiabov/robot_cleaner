@@ -37,6 +37,18 @@ elevation mechanism, mast, and cleaning head as one upper assembly. A servo
 under the turntable drives it about the vertical axis; the servo itself is
 inside the chassis housing and is not exterior geometry.
 
+The turret turns that whole upper assembly as one body, and the trunnion is not
+on the axis it turns about. On the built mechanism the elevation pivot stands
+`0.139 m` from that axis, so a yaw carries the pivot around a circle instead of
+leaving it where it was: a description that holds the pivot still misses the
+measured brush by `21.7 mm` at the `0.18 rad` a cleaning stile sits at,
+`26.4 mm` at `0.22 rad`, and `59.4 mm` at `0.5 rad` ([the mast-kinematics
+derivation](../../scripts/numeric-derivation/hardware/mechanism/derive.py)). A
+yaw is therefore a rotation of the head about the turret, not a change of facing
+about a pivot that stays put, and any description of where the brush is has to
+carry the offset
+([simulation hardware-definition ADR 12](../simulation/hardware-definition/ADR.md#12-the-kinematics-turn-the-pivot-with-the-turret)).
+
 The yaw joint needs high torque at low speed, absolute or homed position
 feedback, mechanical hard stops or a software-defined safe range, cable and hose
 routing that cannot wind up destructively, and an emergency stop that removes
@@ -90,7 +102,7 @@ machine has no stowed-upright pose at `90°` and no travel below the working
 elevation band. The mobility pose is `75°`, inside the working elevation band,
 and an actuator command, a fault, or a person cannot drive the mast past either
 end because the stop is in the load path
-([ADR 11](ADR.md#11-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band)).
+([ADR 15](ADR.md#15-the-elevation-stop-is-structural-at-each-end-of-the-working-elevation-band)).
 
 The load is not monotonic across the working elevation band. The gravity moment
 falls as `cos θ`, but the wind moment about the elevation joint is the wind
@@ -106,6 +118,18 @@ A longer stroke could take the mast toward `90°`, subject to linkage travel,
 load, end stops, and near-singularity behaviour, but the brush would then sit
 above the pivot and could reach no wall the chassis does not touch first. The
 working elevation band stops at `80°`.
+
+The drive is sized for the gravity moment plus a bounded brush press, and its
+declared ceiling is `100 N·m`
+([the articulation parameters](../simulation/hardware-definition/data-models.md#articulationparameters)).
+The gravity moment alone reached `58 N·m` in the measured run at `0.82 rad` and
+saturates the servo before the mast is fully extended, so the press the brush
+may apply falls as the mast extends. Raising the ceiling is not the repair, and
+it is not mainly a cost question either: a lead screw buys force with lead, so
+more press means a finer screw and less travel per turn, trading the
+`0.20 rad/s` rate and the stroke time for force. The press-versus-reach envelope
+is measured on the built mechanism and recorded beside the articulation
+parameters.
 
 The elevation mechanism needs position feedback, limit switches or hard end-stop
 detection, current or load sensing, a linkage sized for the `80°` wind case,
@@ -141,8 +165,8 @@ upper-storey work.
 The `6.5 m` is the whole mast: about `1.5 m` contracted plus `5 m` of stroke. At
 `75°` it puts the brush about `6.5 m` above the ground, which is what reaches
 the `5.5 m` head of a period two-storey. Full stroke is available only from
-about `60°`; below that, forward stability limits the stroke, down to about
-`3 m` at `40°`.
+about `46°`; below that, forward stability limits the stroke, down to about
+`4.2 m` at the bottom of the working elevation band.
 
 The candidate approaches are an off-the-shelf carbon water-fed mast with a
 motorised extension retrofit, pneumatic extension, an antenna-style telescopic
@@ -157,13 +181,13 @@ The mass cases that stability and handling must cover:
 | Case | Mass | Meaning |
 | --- | --- | --- |
 | Unpowered carbon reference | about `1.5 kg` | lightweight reference for a mast of roughly the required reach, without powered extension hardware |
-| Quoted mechanical internal-cable mast | about `5 kg` | nominal powered estimate; the exact scope of sheaves, cable, drive, locks, guides, and fittings is unconfirmed |
-| Pessimistic mechanical case | `8 kg` | design case for stability and handling until the architecture and supplier scope are resolved |
+| Mechanical internal-cable mast | about `4.5 kg` | design case; the specification is `4.5 kg` or less |
 
-The difference between `1.5 kg` and `8 kg` is not explained by one component. It
-comes from sheaves, cable, bearings, shafts, a winch or capstan, a motor and
-gearbox, section locks, collars and guides, fasteners, hose and camera routing,
-and the structural reinforcement the extension mechanism demands. Weight
+The difference between `1.5 kg` and `4.5 kg` is not explained by one
+component. It comes from sheaves, cable, bearings, shafts, a winch or capstan,
+a motor and gearbox, section locks, collars and guides, fasteners, hose and
+camera routing, and the structural reinforcement the extension mechanism
+demands. Weight
 reduction therefore starts with the whole system: keep the motor, gearbox, and
 winch at the base wherever the mechanism allows, compare rated aluminium or
 polymer sheaves against steel where groove pressure, bearing fit, water
@@ -174,8 +198,8 @@ radius and fatigue, and separate fixed from moving-stage mass in every supplier
 quote.
 
 Extension length feedback, anti-rotation behaviour, hose routing that cannot
-kink or snag, cable routing for the head camera, a mechanical lock or brake
-against collapse under load, and a transport lock or quick detach are all
+kink or snag, cable routing for the cleaning-head camera, a mechanical lock or
+brake against collapse under load, and a transport lock or quick detach are all
 required.
 
 Extension speed is part of the stability envelope. Acceleration, deceleration,
@@ -211,8 +235,8 @@ The prototype path follows the measurement order rather than the ambition:
 1. Validate reach and cleaning mechanics with a simple telescopic mast.
 2. Use the `1.5 kg` unpowered carbon reference to establish the minimum
    practical stiffness, deflection, and manual cleaning behaviour.
-3. Obtain or reconstruct a stage-by-stage mass breakdown for the quoted `5 kg`
-   cable mast, and identify what produces the `8 kg` case.
+3. Obtain or reconstruct a section-by-section mass breakdown for the `4.5 kg`
+   design mast.
 4. Bench-test the cable and pneumatic risks before selecting powered extension.
 5. Add powered extension once stroke, stiffness, hose and camera routing, moving
    mass, and safe locking behaviour are understood.
@@ -241,31 +265,48 @@ perfectly, so a compliant mount reduces the risk of striking glass or frame and
 keeps contact through small base and mast error. A rigid mount is the wrong
 default.
 
-The face also has to stay on the glass across the working elevation band, which
-is `73°` of face travel: at `30°` the face is `60°` from the glass and at `80°`
-it is `10°`. A fixed mounting angle covers about `20°`, so the head needs a
-swivel or the working elevation band narrows to what a fixed mount can hold.
-Passive compliance absorbs a few degrees of positioning error; it does not
-substitute for the swivel.
+The brush has to stay on the glass across the working elevation band, which is
+`73°` of pitch: at `30°` above the ground the head is `60°` off the glass, and
+at `80°` it is `10°`. A flat face would be parallel at one angle only. The tips
+therefore lie on a quarter-cylinder bed of radius `0.127 m`, with tufts on the
+curved face, so the tangent point moves around the arc as the mast pitches; the
+two end faces also carry tufts, which cover the pane edge
+([hardware ADR 12](ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
+The brush stays on the glass without a swivel. Passive compliance absorbs a few
+degrees of positioning error and is still required; it is not what provides the
+`73°`.
 
 Head mass is assembled from parts, not assumed as one number:
 
 | Part | Provisional value |
 | --- | --- |
 | Brush | `350 g` expected, `500 g` conservative first-pass design |
-| Head camera package | separate: module, watertight enclosure, lens protection, mount, connector, cable, strain relief |
 | Compliance hardware, fittings, sensors, local hose and cable | separate |
 | Retained water | separate |
 
 The `350` to `500 g` range applies to the brush alone. Stability calculations
-sum every item into the measured complete moving head.
+sum every item into the measured complete moving head. The cleaning-head camera
+is not head mass: it is fixed to the mast on two rods behind the head, at the
+head's bottom edge and set back from its forward edge
+([hardware ADR 19](ADR.md#19-the-cleaning-head-camera-is-set-back-from-the-masts-forward-edge)),
+and its module, watertight enclosure, lens protection, mount, connector, cable,
+and strain relief enter the mast-tip mass instead.
 
 Brush force is unknown. The prototype measures actual force during manual
 water-fed cleaning and during controlled robot passes before actuator sizing and
 safety limits are fixed. Candidate sensing is a contact switch, a load cell, a
 spring-deflection sensor, motor-current inference from mast and elevation load,
-and a small camera near the brush. No single one of them observes the head's
-true pose.
+and a camera on the mast watching the brush contact. No single one of them
+observes the head's true pose.
+
+Bristle deflection is not a channel of its own. A sensor at the head reports
+mast bending, joint play, head compliance, and bristle deflection as one sum,
+and nothing in that sum identifies the bristles, so compression is never
+measured directly. Contact is bounded on geometry the machine can produce — the
+carrier's clearance to the pane surface — and the deflection only localises the
+contact; pane coverage is credited from the carrier's pose and the gap it held
+([cleaning ADR 06](../policy/features/cleaning/ADR.md#06-the-contact-bound-is-the-carriers-clearance-not-the-bristles-compression),
+[03](../policy/features/cleaning/ADR.md#03-the-executor-measures-the-engaged-tips-not-the-brush-centre)).
 
 ## Brush pose
 
@@ -276,50 +317,10 @@ and angular rate; without an independent aiding source, integrating it does not
 give a bounded absolute position. It remains useful for impact, vibration,
 angular-rate, and short-dropout detection.
 
-The leading low-cost experiment observes the head directly: one monochrome
-camera, preferably one already on the machine, watching three or four
-non-collinear near-infrared emitters on the rear or top of the head, with a
-common wavelength range around `850 nm`, a matching band-pass filter if outdoor
-tests demand it, and continuous, strobed, or coded emitters selected by test.
-Pose comes from calibrated centroid and projective geometry, fused with absolute
-yaw, elevation, and extension feedback, direct contact or force sensing, and
-optionally a head inertial unit.
-
-Three emitters are the minimum non-collinear set. Two leave orientation and
-depth ambiguous; a fourth improves identification, partial-occlusion tolerance,
-and failed-emitter diagnosis. Stereo and a global-shutter sensor are held as
-upgrades, not paid for in advance: stereo adds depth observability and removes
-monocular ambiguity at the cost of a second camera, optics, baseline
-calibration, and synchronisation, and a global shutter is justified only if a
-rolling shutter with short exposure or compatible modulation cannot stay inside
-the error and diagnostic bounds. Structural sensing, including fibre strain
-measurement, stays a complementary candidate with its own temperature
-compensation, shape estimation, telescoping-section routing, and cost.
-
-The cost hypothesis is about `$5` to `$10` for optical electronics at production
-volume, reusing existing compute, power, camera integration, and head wiring. It
-excludes enclosure, cable, connector, calibration, assembly, incoming
-inspection, end-of-line test, maintenance, and conformity work, and no supplier
-quote supports it.
-
-Whatever is chosen, the channel reports head position, and orientation where
-observable, in a documented robot frame with a timestamp, age, source set,
-calibration revision, and a conservative error bound. Its channel state is at
-least valid, degraded, or unknown: the controller always knows whether the
-estimate is usable, and a stale value never stays authoritative. Missing, stale,
-non-finite, geometrically impossible, under-constrained, or over-bound
-measurements cannot authorize continued hazardous motion. Optical pose is
-compared with kinematics and with whatever inertial, contact, compliance, and
-load measurements exist, and a disagreement outside the validated envelope
-raises a named fault instead of being averaged away. Losing the channel turns
-water off and stops or holds mast motion; automatic retraction needs its own
-validated trajectory and enough surviving measurement. The channel is never the
-only protection against excessive glass or frame force, over-extension,
-instability, collision, or uncontrolled motion, and emitter identity must
-survive partial visibility so a swap or a failed emitter is detected rather than
-believed.
-
-The limits that decide it come from a hazard analysis before any data is
-collected: required position and orientation error, update rate, latency,
-measurement age, stopping distance, and fault-detection time. Those numbers are
-preregistered, and they are not relaxed after failures are seen.
+[Brush pose](brush-pose.md) owns the measurement that closes that gap: the
+elevated camera with its measured direction, the marker chain along the mast,
+the marker group on the head, the translation solve that fuses the markers with
+the inertial units and joint feedback, the channel contract a consumer may rely
+on, and the numbers that size it.
+The camera watches from the base so it measures the deflection instead of riding
+it ([ADR 20](ADR.md#20-the-pose-camera-watches-the-mast-from-the-base)).

@@ -18,24 +18,20 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
 
 from robot_cleaner.policy.features.cleaning.window.cleaning import build_window_target  # noqa: E402
-from robot_cleaner.policy.features.cleaning.window.models import (  # noqa: E402
-    CleaningStrokePhase,
-)
 from robot_cleaner.policy.features.cleaning.window.planning import (  # noqa: E402
     TopFirstWindowPlanner,
+)
+from robot_cleaner.policy.features.cleaning.window.presentation import (  # noqa: E402
+    STROKE_PHASE_COLOURS,
+)
+from robot_cleaner.simulation.hardware_definition.brush import (
+    BrushParameters,
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (  # noqa: E402
     ResidentialSceneGenerator,
 )
 
-_COLOURS = {
-    CleaningStrokePhase.TOP_FRAME_PASS: "#1f77b4",
-    CleaningStrokePhase.FRAME_PASS: "#8c564b",
-    CleaningStrokePhase.UPPER_BOX: "#2ca02c",
-    CleaningStrokePhase.MIDDLE_BOX: "#ff9f1c",
-    CleaningStrokePhase.LOWER_BOX: "#9467bd",
-    CleaningStrokePhase.TOP_CORNER_SCRUB: "#d62728",
-}
+_COLOURS = STROKE_PHASE_COLOURS
 
 
 def main() -> int:
@@ -75,6 +71,18 @@ def main() -> int:
                 zorder=2,
             )
         )
+    for region in target.geometry.frame_regions:
+        axis.add_patch(
+            Rectangle(
+                (region.lower_x_m, region.lower_y_m),
+                region.upper_x_m - region.lower_x_m,
+                region.upper_y_m - region.lower_y_m,
+                facecolor="#efe7d8",
+                edgecolor="#8d6e63",
+                linewidth=0.8,
+                zorder=2,
+            )
+        )
     for stroke in plan.strokes:
         colour = _COLOURS[stroke.phase]
         axis.annotate(
@@ -84,8 +92,8 @@ def main() -> int:
             arrowprops={
                 "arrowstyle": "-|>",
                 "color": colour,
-                "lw": 1.4 if stroke.pane_coverage_credit else 0.8,
-                "alpha": 0.95 if stroke.pane_coverage_credit else 0.45,
+                "lw": 1.4 if stroke.pane_coverage_credit else 1.2,
+                "alpha": 0.95 if stroke.pane_coverage_credit else 0.90,
             },
             zorder=3,
         )
@@ -97,13 +105,32 @@ def main() -> int:
             color=colour,
             zorder=4,
         )
-    axis.set_xlim(-0.05, target.geometry.width_m + 0.05)
-    axis.set_ylim(-0.05, target.geometry.height_m + 0.10)
+    lower_x_m = min(
+        [0.0, *(region.lower_x_m for region in target.geometry.frame_regions)]
+    )
+    upper_x_m = max(
+        [
+            target.geometry.width_m,
+            *(region.upper_x_m for region in target.geometry.frame_regions),
+        ]
+    )
+    lower_y_m = min(
+        [0.0, *(region.lower_y_m for region in target.geometry.frame_regions)]
+    )
+    upper_y_m = max(
+        [
+            target.geometry.height_m,
+            *(region.upper_y_m for region in target.geometry.frame_regions),
+        ]
+    )
+    axis.set_xlim(lower_x_m - 0.05, upper_x_m + 0.05)
+    axis.set_ylim(lower_y_m - 0.05, upper_y_m + 0.10)
     axis.set_aspect("equal")
     axis.set_xlabel("window-local x (m)")
     axis.set_ylabel("window-local y (m)")
     axis.set_title(
-        f"{window_id}\n{len(plan.strokes)} strokes, top-first pane coverage bands, "
+        f"{window_id}\n{len(plan.strokes)} strokes, "
+        f"{len(target.geometry.frame_regions)} frame regions, "
         f"planned pane coverage {plan.planned_pane_coverage_ratio:.3f}"
     )
     handles = [
@@ -126,8 +153,12 @@ def _parser() -> ArgumentParser:
     parser.add_argument("--seed", type=int, default=801)
     parser.add_argument("--window", default="")
     parser.add_argument("--output", default="artifacts/verification/window-plan.png")
-    parser.add_argument("--brush-width", type=float, default=0.38)
-    parser.add_argument("--brush-height", type=float, default=0.12)
+    parser.add_argument(
+        "--brush-width", type=float, default=BrushParameters().design_swath_width_m
+    )
+    parser.add_argument(
+        "--brush-height", type=float, default=BrushParameters().design_swath_height_m
+    )
     parser.add_argument("--overlap", type=float, default=0.20)
     parser.add_argument("--pane-coverage-width-fraction", type=float, default=0.90)
     parser.add_argument("--reachable-lower", type=float, default=0.0)

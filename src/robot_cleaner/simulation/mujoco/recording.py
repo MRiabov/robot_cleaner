@@ -14,7 +14,10 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
+from robot_cleaner.simulation.models import (
+    SimulationRuntimeStateSnapshot,
+    yaw_from_quaternion,
+)
 from robot_cleaner.simulation.mujoco.backend import MuJoCoCamera
 
 CameraFactory = Callable[[SimulationRuntimeStateSnapshot], MuJoCoCamera]
@@ -76,6 +79,10 @@ class MuJoCoRecorder:
             raise RuntimeError("ffmpeg stdin was not created")
         self._stdin = self._process.stdin
 
+    def rebind(self, backend: Any) -> None:
+        """Point the recorder at a rebuilt backend after a staged reset."""
+        self._backend = backend
+
     def __call__(self, tick: int, snapshot: SimulationRuntimeStateSnapshot) -> None:
         del tick
         self.capture(snapshot)
@@ -104,7 +111,7 @@ class MuJoCoRecorder:
             f"base=({snapshot.chassis_position_m[0]:+.2f},"
             f"{snapshot.chassis_position_m[1]:+.2f},"
             f"{snapshot.chassis_position_m[2]:.3f})m  "
-            f"|v|={speed:.2f}m/s  brush={snapshot.brush_compression_m or 0.0:.4f}m"
+            f"|v|={speed:.2f}m/s  brush={snapshot.maximum_brush_compression_m or 0.0:.4f}m"
         )
         draw.rectangle([0, 0, image.width, 18], fill=(0, 0, 0))
         draw.text((6, 3), text, fill=(255, 255, 255))
@@ -132,7 +139,7 @@ def follow_camera(
     """Track the chassis from behind its heading, not from a fixed scene angle."""
     del backend
     w, x, y, z = snapshot.chassis_quaternion_wxyz
-    yaw_deg = np.degrees(np.arctan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)))
+    yaw_deg = np.degrees(yaw_from_quaternion((w, x, y, z)))
     position = snapshot.chassis_position_m
     return MuJoCoCamera(
         lookat=(position[0], position[1], position[2] + height_offset_m),

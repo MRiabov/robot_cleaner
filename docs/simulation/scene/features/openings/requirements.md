@@ -25,6 +25,7 @@ it has to get past.
 | Porches and canopies sit over a supported entrance and clear the window assemblies beside them.                                                                                                                                     | `ENV-010`   |
 | Pane soiling is generated as pane-local regions of at most `25 %` of the pane, recording seed, class, severity, expected extra passes, and whether extra scrub is expected; the labels stay outside the policy's view.              | `ENV-007`   |
 | The nominal integrated house exposes at least two target windows and four cleanable panes without a hand-authored reachability flag.                                                                                                | `ENV-002`   |
+| A pane's cleanability is scene intent, not reachability: a target pane is `CLEANABLE` whether or not a working position exists, and a pane a person must clean is `MANUAL` before the run.                                            | `ENV-004`   |
 
 ## Acceptance
 
