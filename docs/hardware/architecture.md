@@ -197,7 +197,7 @@ two carried offboard, sized for an assumed average load of `117.8 W` and a
 `4.43 h` route after a `20%` reserve and `15%` end-of-life capacity loss. Those
 loads are study assumptions to be replaced by logged power measurements; the
 arithmetic and every duty factor are in
-[the base packaging study](research/base-internal-mass-layout/README.md).
+[the base packaging study](research/computation/base-internal-mass-layout/README.md).
 Cartridge exchange is not hot-swap: it happens between jobs or in a deliberate
 safe pause, after contactors open, the robot powers down, the replacement
 latches, and readiness checks pass.

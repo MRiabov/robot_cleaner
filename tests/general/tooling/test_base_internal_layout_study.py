@@ -11,7 +11,9 @@ from scripts.hardware.render_base_internal_layout import (
     tank_geometric_capacity_l,
 )
 
-LAYOUT_PATH = Path("docs/hardware/research/base-internal-mass-layout/layout-v0.json")
+LAYOUT_PATH = Path(
+    "docs/hardware/research/computation/base-internal-mass-layout/layout-v0.json"
+)
 
 
 @pytest.fixture

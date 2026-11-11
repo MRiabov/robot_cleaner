@@ -88,8 +88,9 @@ about `30°` with the robot `0.8 m` from the wall. The top is the closest
 stand-off with the full mast, which is `80°`, and it also stops short of
 vertical because an extension presses the brush into the glass by `cos θ` —
 nothing at `90°` — and a vertical mast has no gravity bias against lateral wind.
-[The reach study](research/mast-reach-limits/README.md) derives both ends, the
-stroke allowed at each angle, and the glass reachable at each stand-off.
+[The reach study](research/computation/mast-reach-limits/README.md) derives both
+ends, the stroke allowed at each angle, and the glass reachable at each
+stand-off.
 
 The stop at each end of the working elevation band is a rated structural part,
 not the thread: a collar at the end of the threaded length that transfers into

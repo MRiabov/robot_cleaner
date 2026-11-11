@@ -52,11 +52,16 @@ measurements of a built machine.
   actuator sensor the machine carries, and what each one is spent by.
 - [Stability](stability.md): the movement modes and interlocks, support legs,
   wind, the mass and stability calculation, and self-righting.
-- [Research](research/README.md): the design studies and the numbers they
-  reproduce.
-- [Research: base packaging and mass](research/base-internal-mass-layout/README.md):
+- [Research](research/README.md): the design studies, the sources they weigh,
+  and the numbers they reproduce.
+- [Research: adhesion cleaning head](research/adhesion-cleaning-head/README.md):
+  whether the head can hold itself to the pane, the degrees of freedom the
+  cleaning motion needs, and the contact loop.
+- [Policy research: frame detection at close range](../policy/research/adhesion-head-perception/README.md):
+  the perception half of the adhesion question.
+- [Research: base packaging and mass](research/computation/base-internal-mass-layout/README.md):
   the base arrangement, with its reproducible geometry and drawings.
-- [Research: mast reach limits](research/mast-reach-limits/README.md): the
-  working elevation band, the stroke allowed at each angle, and the glass height
-  at each stand-off.
+- [Research: mast reach limits](research/computation/mast-reach-limits/README.md):
+  the working elevation band, the stroke allowed at each angle, and the glass
+  height at each stand-off.
 - [Decisions](ADR.md): the choices this area has already made.

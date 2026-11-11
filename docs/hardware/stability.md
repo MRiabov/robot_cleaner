@@ -358,7 +358,7 @@ a pose may use and the margin that pose is refused on describe one machine. The
 reach study's table is the earlier arithmetic on the study's `21.8 kg` chassis:
 it is `0.31 m` more permissive at `30°`, which is the tank centre and a trim the
 study draws with the legs stowed. [The reach
-study](research/mast-reach-limits/README.md) keeps both columns.
+study](research/computation/mast-reach-limits/README.md) keeps both columns.
 
 The mass and centre-of-mass side of this calculation is one list of components
 ([ADR 18](ADR.md#18-one-component-list-carries-the-machines-mass)): the study's
@@ -368,7 +368,7 @@ chassis frame with the legs deployed, and `32.753 kg` at full tank. It is static
 point-mass arithmetic: it excludes suspension, acceleration, slope, hose drag,
 wind, slosh transients, brush contact, structural deflection, and measured
 support reactions. The complete assumption set and the reproducible outputs are
-in [the study](research/base-internal-mass-layout/README.md).
+in [the study](research/computation/base-internal-mass-layout/README.md).
 
 ## Mast-tip thrust
 

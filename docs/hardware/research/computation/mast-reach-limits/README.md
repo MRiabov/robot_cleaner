@@ -8,7 +8,8 @@ This is a derivation, not a measurement. Every input is a checked-in dimension,
 a packaging-study result, or a stated product requirement. The values that are
 still open are named at the end. The study does not select the extension
 architecture, the mast mass case, or the elevation actuator; those are in
-[mechanism](../../mechanism.md) and [the hardware decisions](../../ADR.md).
+[mechanism](../../../mechanism.md) and
+[the hardware decisions](../../../ADR.md).
 
 ## What Decides The Limits
 
@@ -91,7 +92,7 @@ breakdown as one component list, and the gate reads the same list:
 
 | Input | Value | Source |
 | --- | --- | --- |
-| Chassis, empty | `22.773 kg` | the machine's component list ([ADR 18](../../ADR.md#18-one-component-list-carries-the-machines-mass)); the study is `21.813 kg` |
+| Chassis, empty | `22.773 kg` | the machine's component list ([ADR 18](../../../ADR.md#18-one-component-list-carries-the-machines-mass)); the study is `21.813 kg` |
 | Tank at full | `9.98 kg` | [the packaging study](../base-internal-mass-layout/README.md) |
 | Mast, design case | `4.5 kg` | `PHY-010` |
 | Cleaning head | `0.5 kg` | the gate's head mass |
@@ -104,7 +105,7 @@ The shipped stability parameter set carries the same components and the same
 tank, so it reports the same reach as the recomputed column below. The study's
 own table is kept as the earlier arithmetic on `21.8 kg`; the machine is
 `0.96 kg` heavier because of the parts the study does not describe
-([ADR 18](../../ADR.md#18-one-component-list-carries-the-machines-mass)).
+([ADR 18](../../../ADR.md#18-one-component-list-carries-the-machines-mass)).
 
 ## The Two Ends Of The Working Elevation Band
 
@@ -187,7 +188,7 @@ of the working elevation band.
 
 The table uses the packaging study's `21.8 kg` chassis, a full tank, and the
 `4.5 kg` sequential design mast
-([ADR 11](../../ADR.md#11-the-mast-extends-sequentially)) at the required
+([ADR 11](../../../ADR.md#11-the-mast-extends-sequentially)) at the required
 `0.15 m` clearance. Its four sections are `0.72`, `1.08`, `1.26`, and `1.44 kg`
 from the top down, the URDF tube proportion scaled to `4.5 kg`.
 

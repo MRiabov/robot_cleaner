@@ -220,7 +220,7 @@ This is a study, not the machine's parameter file. The mechanism build and the
 stability gate read one component list,
 `config/hardware/mass-components.json`, which carries these twenty-seven
 components plus the parts the study does not describe
-([hardware ADR 18](../../ADR.md#18-one-component-list-carries-the-machines-mass)).
+([hardware ADR 18](../../../ADR.md#18-one-component-list-carries-the-machines-mass)).
 The difference is itemized, not absorbed:
 
 | Part | Mass | Where it comes from |
