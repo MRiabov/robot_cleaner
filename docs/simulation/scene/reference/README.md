@@ -27,7 +27,7 @@ It owns three things and nothing else:
 
 An image is not a measurement, and a reference set is never cited as what
 acceptance means. The internal mass study for the chassis lives with
-[the hardware area](../../../hardware/research/base-internal-mass-layout/README.md),
+[the hardware area](../../../hardware/research/computation/base-internal-mass-layout/README.md),
 because its question is a hardware question.
 
 External media carries its own terms. Check the source and licence note in each

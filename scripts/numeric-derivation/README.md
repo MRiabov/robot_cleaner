@@ -11,7 +11,7 @@ name; the script tree uses underscores so one feature can import another, the
 same way `src/robot_cleaner/` uses underscores against the document's hyphens:
 
 ```text
-docs/hardware/research/base-internal-mass-layout/README.md
+docs/hardware/research/computation/base-internal-mass-layout/README.md
 scripts/numeric-derivation/hardware/research/base_internal_mass_arrangement/
 ```
 
@@ -36,7 +36,7 @@ the values. The cache is what keeps an import from recomputing the whole study.
 ```bash
 # 1. derive the packaging study
 uv run --locked python scripts/numeric-derivation/hardware/research/base_internal_mass_arrangement/derive.py \
-    --mass-study docs/hardware/research/base-internal-mass-layout/layout-v0.json
+    --mass-study docs/hardware/research/computation/base-internal-mass-layout/layout-v0.json
 
 # 2. read its cache in the studies that depend on it
 uv run --locked python scripts/numeric-derivation/hardware/research/mast_reach_limits/derive.py \

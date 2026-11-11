@@ -102,7 +102,7 @@ Each epic's documents:
 | Epic | Documents |
 | --- | --- |
 | `simulation/` | `README.md`, `ADR.md`, `architecture.md`, `backend-mujoco.md`, `simulation-loop/`, `steps/`, `experiments/` |
-| `policy/` | `README.md`, `ADR.md`, `architecture.md`, `data.md`, `perception.md`, `experiments/` |
+| `policy/` | `README.md`, `ADR.md`, `architecture.md`, `data.md`, `perception.md`, `experiments/`, `research/` |
 | `runtime/` | `README.md`, `ADR.md`, `architecture.md`, `safety-review.md`, `experiments/` |
 | `evaluation/` | `README.md`, `ADR.md`, `architecture.md`, `experiments/` |
 | `shared/` | `README.md`, `geometry/primitives/README.md` |
@@ -137,7 +137,8 @@ The list is short on purpose. Adding a directory needs a reason, not a heading.
 `infrastructure/` holds `README.md`, `ADR.md`, `compute.md`, `assets.md`, and
 `rendering.md`. `hardware/` holds `README.md`, `ADR.md`, `architecture.md`,
 `mechanism.md`, `brush-pose.md`, `sensors.md`, `stability.md`, `images/`, and
-`research/base-internal-mass-layout/`. `todo/` holds `README.md` and `ADR.md`;
+`research/`, which holds the design studies and the computation studies under
+`research/computation/`. `todo/` holds `README.md` and `ADR.md`;
 the feature actions live beside their features. `paper/` holds `README.md`, the
 LaTeX source, and `figures/`, the directory its LaTeX source names.
 

@@ -2478,3 +2478,6 @@ moves to its section, with or without code.
 - **mast guardrail height ceiling** — the plane above the highest window top in
   the job, plus the margin, that no part of the boom, the head, or the tips may
   cross. Internal; it is specified and not implemented.
+- **adhesion cleaning head** — a cleaning head that holds itself to the pane
+  with a pressure difference, so the mast positions it rather than presses it.
+  Internal; a research concept, not a requirement.

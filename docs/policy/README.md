@@ -78,5 +78,6 @@ clears the tier, nothing else is built.
 - [perception](perception.md)
 - [data](data.md)
 - [experiments](experiments/README.md)
+- [research](research/README.md)
 - [ADR](ADR.md)
 - [features](features/README.md)

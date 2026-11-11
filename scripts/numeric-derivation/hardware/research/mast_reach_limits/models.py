@@ -19,7 +19,7 @@ from robot_cleaner.runtime.features.stability.models import (
 TOLERANCE_M = 0.01
 
 # The proposed support rectangle and the required centre-of-mass clearance.
-# docs/hardware/research/mast-reach-limits/README.md, section "Reproduce".
+# docs/hardware/research/computation/mast-reach-limits/README.md, section "Reproduce".
 PROPOSED_SUPPORT_POINTS = (
     SupportPoint(support_id="front_left", x_m=0.492, y_m=0.322, minimum_load_n=50.0),
     SupportPoint(support_id="front_right", x_m=0.492, y_m=-0.322, minimum_load_n=50.0),

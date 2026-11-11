@@ -525,6 +525,6 @@ The product is acceptable for a controlled physical field trial when:
   and a `0.75 m` sill, which the `6.5 m` mast covers with about `1 m` of
   margin, and a raised-basement upper storey is excluded per pane by the reach
   check
-  ([the reach study](hardware/research/mast-reach-limits/README.md),
+  ([the reach study](hardware/research/computation/mast-reach-limits/README.md),
   [hardware ADR 07](hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground),
   2026-10-30).

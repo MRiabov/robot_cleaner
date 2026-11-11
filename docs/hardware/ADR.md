@@ -118,8 +118,9 @@ strip above the sill is best-effort, which is glass the water running down
 cleans anyway. The top is the closest permitted clearance with the full mast,
 `acos(1.125 / 6.5)`, and ten degrees short of vertical is also where an
 extension still has a wall-normal effect and the mast still has a gravity bias
-against lateral wind. [The reach study](research/mast-reach-limits/README.md)
-derives both ends.
+against lateral wind.
+[The reach study](research/computation/mast-reach-limits/README.md) derives both
+ends.
 
 **Rejected:** a working elevation band up to `90` degrees, where the brush sits
 above the pivot and cannot reach a wall the chassis does not touch first; a
@@ -1040,7 +1041,7 @@ visibility and update time rather than a lost measurement.
   sill, which the `6.5 m` mast covers with about `1 m` of margin; a
   raised-basement upper storey is out of scope and is excluded per pane by the
   job specification's reach check
-  ([the reach study](research/mast-reach-limits/README.md),
+  ([the reach study](research/computation/mast-reach-limits/README.md),
   [07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)).
 - Does the head articulate? The face swings `73` degrees across the working
   elevation band and a fixed mounting covers about `20`, so either a passive

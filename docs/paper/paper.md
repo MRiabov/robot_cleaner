@@ -368,9 +368,9 @@ The paper is organised as follows:
 - The `4.5 kg` is a specification, not a weighed assembly ([assumptions](../development-context.md#what-is-assumed-not-verified)).
 - The mast is detachable for transport, maintenance, and recovery ([extension](../hardware/mechanism.md#extension)).
 - Working elevation band: `30°` to `80°` above the ground; `75°` is the mobility pose ([elevation](../hardware/mechanism.md#elevation)).
-- The top is `acos((0.6 + 0.525) / 6.5) = 80.0°`; the bottom is the linkage floor at `30°` ([reach study](../hardware/research/mast-reach-limits/README.md#the-two-ends-of-the-working-elevation-band)).
-- A contracted mast reaches the sill at `asin(0.51 / 1.5) = 20°`, but the linkage stops at `30°`; the last ten degrees need a longer elevation stroke and a stronger linkage ([reach study](../hardware/research/mast-reach-limits/README.md#the-two-ends-of-the-working-elevation-band)).
-- At `30°`, the robot stands about `0.8 m` from the wall and the brush reaches about `1.0 m`; the `0.25 m` below that is the best-effort strip ([reach study](../hardware/research/mast-reach-limits/README.md#the-two-ends-of-the-working-elevation-band)).
+- The top is `acos((0.6 + 0.525) / 6.5) = 80.0°`; the bottom is the linkage floor at `30°` ([reach study](../hardware/research/computation/mast-reach-limits/README.md#the-two-ends-of-the-working-elevation-band)).
+- A contracted mast reaches the sill at `asin(0.51 / 1.5) = 20°`, but the linkage stops at `30°`; the last ten degrees need a longer elevation stroke and a stronger linkage ([reach study](../hardware/research/computation/mast-reach-limits/README.md#the-two-ends-of-the-working-elevation-band)).
+- At `30°`, the robot stands about `0.8 m` from the wall and the brush reaches about `1.0 m`; the `0.25 m` below that is the best-effort strip ([reach study](../hardware/research/computation/mast-reach-limits/README.md#the-two-ends-of-the-working-elevation-band)).
 - The elevation drive ceiling is `100 N·m` ([elevation](../hardware/mechanism.md#elevation)).
 - Gravity moment alone reached `58 N·m` at `0.82 rad` in the measured run and saturates the servo before full extension ([elevation](../hardware/mechanism.md#elevation)).
 - At a `10 m/s` lateral wind on a full mast, the elevation joint sees about `68 N·m` against the `100 N·m` P0 allowance ([elevation](../hardware/mechanism.md#elevation)).
@@ -426,11 +426,11 @@ The paper is organised as follows:
 ### Power and mass
 
 - Battery target: about 4 hours of runtime under documented normal use ([PWR-002](../prd.md#power-weight-and-transport)).
-- Battery arithmetic: `117.84 W` average load, `471.36 Wh` for 4 h, `693.18 Wh` required nominal after `0.85` end-of-life and `0.80` usable-to-reserve ([battery](../hardware/research/base-internal-mass-layout/README.md#battery-calculation)).
-- Route inventory: three `25.6 V`, `10 Ah`, `256 Wh` LiFePO4 cartridges, `768 Wh`; one installed at a time ([battery](../hardware/research/base-internal-mass-layout/README.md#battery-calculation)).
-- One-cartridge end-of-life runtime to 20 % reserve: `1.48 h`; three-cartridge route runtime: `4.43 h` ([battery](../hardware/research/base-internal-mass-layout/README.md#battery-calculation)).
-- The field technician expects two exchanges during a four-hour powered route under this conservative duty assumption ([battery](../hardware/research/base-internal-mass-layout/README.md#battery-calculation)).
-- These are provisional point-mass and duty assumptions, not logged power measurements ([battery](../hardware/research/base-internal-mass-layout/README.md#battery-calculation)).
+- Battery arithmetic: `117.84 W` average load, `471.36 Wh` for 4 h, `693.18 Wh` required nominal after `0.85` end-of-life and `0.80` usable-to-reserve ([battery](../hardware/research/computation/base-internal-mass-layout/README.md#battery-calculation)).
+- Route inventory: three `25.6 V`, `10 Ah`, `256 Wh` LiFePO4 cartridges, `768 Wh`; one installed at a time ([battery](../hardware/research/computation/base-internal-mass-layout/README.md#battery-calculation)).
+- One-cartridge end-of-life runtime to 20 % reserve: `1.48 h`; three-cartridge route runtime: `4.43 h` ([battery](../hardware/research/computation/base-internal-mass-layout/README.md#battery-calculation)).
+- The field technician expects two exchanges during a four-hour powered route under this conservative duty assumption ([battery](../hardware/research/computation/base-internal-mass-layout/README.md#battery-calculation)).
+- These are provisional point-mass and duty assumptions, not logged power measurements ([battery](../hardware/research/computation/base-internal-mass-layout/README.md#battery-calculation)).
 - Chassis dry mass target: under `10 kg`, mast excluded ([PHY-001](../prd.md#power-weight-and-transport)).
 - Chassis operating mass target: about `20 kg` with water, mast excluded ([PHY-002](../prd.md#power-weight-and-transport)).
 - Component list: `22.773 kg` dry, `32.753 kg` at full tank ([mass](../hardware/architecture.md#mass-and-transport)).

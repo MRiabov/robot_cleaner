@@ -1,6 +1,6 @@
 """Print the mast stroke table and write the cached result.
 
-Backs `docs/hardware/research/mast-reach-limits/README.md`, section "The Stroke
+Backs `docs/hardware/research/computation/mast-reach-limits/README.md`, section "The Stroke
 At Each Angle". Run it after a mass or support constant changes; the table
 shows the computed stroke beside the documented one.
 
