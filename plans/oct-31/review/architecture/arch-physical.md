@@ -8,7 +8,7 @@ is [the gap register](architecture-gaps.md). This file holds the evidence,
 options, and recommendation per gap.
 # PHYS — architectural gap analysis: physical machine and lifecycle
 
-Repository: `/home/maksym/Work/business/robot_cleaner/.worktrees/docs-cutover-shared` (read-only review).
+Repository: this repository's `.worktrees/docs-cutover-shared` worktree (read-only review).
 Scope: structural, actuation, power, water, sensing, environment, manufacturing, service, transport, physical safety, sim-to-real, and the hardware/software contract.
 
 Basis: `docs/prd.md`, `docs/hardware/{architecture,mechanism,stability,ADR}.md`, the two hardware research studies, `docs/simulation/hardware-definition/*`, `docs/development-plan.md` steps 20–22, and the control contracts in `src/robot_cleaner/contracts/control/`.

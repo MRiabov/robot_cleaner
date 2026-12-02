@@ -100,3 +100,9 @@ Consequential choices are numbered entries in the `ADR.md` of the area that owns
 them ([format](docs/docs-conventions.md#decisions)). A change is defined by its
 owning documents and acceptance scenario, not by a new process file
 ([how a change is delivered](docs/development-principles.md#how-a-change-is-delivered)).
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE). The license covers
+the source, documentation, and figures in this repository. It does not cover the
+prepared large assets in the private R2 store, which are not redistributed here.

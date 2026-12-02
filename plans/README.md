@@ -23,7 +23,7 @@ line for its state, and its `Order and handoff` section for what must land first
 
 ## Plan format
 
-Copied from the working reference at `~/Work/job/RunAudit/runaudit/plans/`:
+Copied from the plans directory of a prior private repository:
 
 ```markdown
 # <Initiative> plan

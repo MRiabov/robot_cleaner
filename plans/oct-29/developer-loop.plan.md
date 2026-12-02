@@ -52,8 +52,8 @@ In scope:
   `ubuntu-latest` running `uv sync --locked`, lint, file size, the general tier,
   and the environment-generation tier. It replaces the self-hosted control,
   image, prepare, activate, and shard jobs in place.
-- Do not carry over the `plan` job or a path-routing script. RunAudit needs one
-  because it is a monorepo whose services can be built independently; this is
+- Do not carry over the `plan` job or a path-routing script. A monorepo needs one
+  because its services can be built independently; this is
   one Python package, so the only split is general and environment-generation,
   and both are fixed jobs. Where the environment tier should skip a docs-only
   change, use the workflow's `paths` filter. `ci_plan.py` is deleted in PR 3 and

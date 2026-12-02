@@ -21,9 +21,9 @@ identifiers for capabilities, and the same concept appears as `environment`,
 `scene`, `site`, and `layout` in different modules.
 
 Context and decisions:
-- The working reference tree is `~/Work/job/RunAudit/runaudit/docs/`; the
-  `develop` worktree carries the current convention and its own cutover plan
-  (`plans/clarify-docs-structure.md`) is the model for this one.
+- The working reference tree is another private repository's `docs/`; its
+  `develop` worktree carries the current convention and its own cutover plan,
+  which is the model for this one.
 - [simulation ADR 03](../../docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend) - the simulator decision, whose
   implementation backlog moves out of the ADR and into a plan.
 
@@ -297,7 +297,7 @@ In scope:
 
   | Repository | Lines | Why that length |
   | --- | --- | --- |
-  | RunAudit | 2,384 | audit and compliance: ISACA and IIA standard vocabularies, pinned as corpora |
+  | Reference audit repository | 2,384 | audit and compliance: ISACA and IIA standard vocabularies, pinned as corpora |
   | placis | 2,014 | contractor and marketing: many near-synonyms a customer would use one way and the code another |
   | CAD-QA | 762 | mostly technical, few borrowed standards |
 
@@ -339,9 +339,9 @@ In scope:
   - **Every entry bans the bare term. Qualification is the escape.** No home
     markers, no path scoping. Do not reintroduce markers because placis has
     them: placis was the first repository to run this rule and its markers were
-    abandoned afterwards. redo-product-launch and RunAudit, both later, carry
-    none, except redo's `(in prompts)`, which scopes by file kind rather than by
-    feature home. Nothing in this repository scopes by file kind today; when
+    abandoned afterwards. Two later repositories carry none, except one's
+    `(in prompts)`, which scopes by file kind rather than by feature home.
+    Nothing in this repository scopes by file kind today; when
     prompts exist the ban applies to them too, because a prompt that needs an
     unqualified word is a prompt that will be misunderstood.
     That said: `surface` alone is banned because it could be an
