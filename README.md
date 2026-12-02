@@ -101,6 +101,15 @@ them ([format](docs/docs-conventions.md#decisions)). A change is defined by its
 owning documents and acceptance scenario, not by a new process file
 ([how a change is delivered](docs/development-principles.md#how-a-change-is-delivered)).
 
+## Trajectories
+
+The coding-assistant sessions behind the work are published as a training
+dataset:
+[robot_cleaner trajectories](https://huggingface.co/datasets/MRiabov/robot-cleaner-agent-trajectories)
+(225 sessions from OpenCode and Claude Code, STS-Format, redacted before
+release). The dataset card and `SCAN_REPORT.md` describe the format and the
+redaction limits.
+
 ## License
 
 Licensed under the [Apache License, Version 2.0](LICENSE). The license covers
